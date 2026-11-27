@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="communitymaps_common_btn_retry">Retry</string>
+    <string name="communitymaps_common_a11y_back">Back</string>
+    <string name="communitymaps_common_format_years_range" translatable="false">%1$d–%2$d</string>
+    <string name="communitymaps_common_format_meta" translatable="false">%1$s · %2$s</string>
+    <plurals name="communitymaps_common_label_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="communitymaps_maps_title_screen">Community maps</string>
+    <string name="communitymaps_maps_label_how_others">How others installed on %1$s</string>
+    <string name="communitymaps_maps_label_last_selected">Last selected</string>
+    <string name="communitymaps_maps_btn_change_vehicle">Change vehicle</string>
+    <string name="communitymaps_maps_title_no_vehicle">Choose a vehicle</string>
+    <string name="communitymaps_maps_msg_no_vehicle">Community maps are tied to a specific vehicle. Connect to a unit or choose a vehicle in the catalog.</string>
+    <string name="communitymaps_maps_btn_pick_vehicle">Choose in catalog</string>
+    <string name="communitymaps_maps_title_empty">No community maps for this vehicle yet</string>
+    <string name="communitymaps_maps_msg_empty">Installed a system on this vehicle? Share your experience — after review other installers will see your map.</string>
+    <string name="communitymaps_maps_error_load">Couldn’t load maps</string>
+    <string name="communitymaps_maps_loading_more">Loading more…</string>
+    <string name="communitymaps_map_title_screen">Community map</string>
+    <string name="communitymaps_map_title_photos">Photos · %1$d</string>
+    <string name="communitymaps_map_error_load">Couldn’t load the map</string>
+    <string name="communitymaps_map_a11y_open_file">Open %1$s</string>
+    <string name="communitymaps_map_a11y_photo">Photo %1$d</string>
+    <string name="communitymaps_map_a11y_full">Open full screen</string>
+</resources>

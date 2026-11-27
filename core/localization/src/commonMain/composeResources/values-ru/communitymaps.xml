@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="communitymaps_common_btn_retry">Повторить</string>
+    <string name="communitymaps_common_a11y_back">Назад</string>
+    <plurals name="communitymaps_common_label_photos">
+        <item quantity="one">%1$d фото</item>
+        <item quantity="few">%1$d фото</item>
+        <item quantity="many">%1$d фото</item>
+        <item quantity="other">%1$d фото</item>
+    </plurals>
+    <string name="communitymaps_maps_title_screen">Народные карты</string>
+    <string name="communitymaps_maps_label_how_others">Как другие ставили на %1$s</string>
+    <string name="communitymaps_maps_label_last_selected">Последнее выбранное</string>
+    <string name="communitymaps_maps_btn_change_vehicle">Сменить авто</string>
+    <string name="communitymaps_maps_title_no_vehicle">Выберите автомобиль</string>
+    <string name="communitymaps_maps_msg_no_vehicle">Народные карты привязаны к конкретной машине. Подключитесь к блоку или выберите авто в каталоге.</string>
+    <string name="communitymaps_maps_btn_pick_vehicle">Выбрать в каталоге</string>
+    <string name="communitymaps_maps_title_empty">Для этого авто ещё нет народных карт</string>
+    <string name="communitymaps_maps_msg_empty">Ставили систему на такую машину? Поделитесь опытом — после проверки карту увидят другие монтажники.</string>
+    <string name="communitymaps_maps_error_load">Не удалось загрузить карты</string>
+    <string name="communitymaps_maps_loading_more">Загружаем ещё…</string>
+    <string name="communitymaps_map_title_screen">Народная карта</string>
+    <string name="communitymaps_map_title_photos">Фото · %1$d</string>
+    <string name="communitymaps_map_error_load">Не удалось загрузить карту</string>
+    <string name="communitymaps_map_a11y_open_file">Открыть %1$s</string>
+    <string name="communitymaps_map_a11y_photo">Фото %1$d</string>
+    <string name="communitymaps_map_a11y_full">Открыть на весь экран</string>
+</resources>

@@ -32,6 +32,7 @@ kotlin {
             implementation(project(":feature:main"))
             implementation(project(":feature:support-chat"))
             implementation(project(":feature:tech-requests"))
+            implementation(project(":feature:community-maps"))
             implementation(project(":feature:product-info"))
             implementation(project(":feature:app-update"))
             implementation(project(":feature:device:selection"))

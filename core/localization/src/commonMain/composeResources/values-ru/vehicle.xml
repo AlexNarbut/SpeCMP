@@ -116,6 +116,8 @@
     <string name="vehicle_photo_a11y_next">Следующее фото</string>
     <string name="vehicle_photo_a11y_full">Открыть на весь экран</string>
     <string name="vehicle_doc_a11y_open">Открыть</string>
+    <string name="vehicle_manuals_label_how_others">Как другие ставили на %1$s</string>
+    <string name="vehicle_manuals_btn_all">Все карты</string>
     <string name="vehicle_card_msg_no_tabs">Подробных данных по этой комплектации пока нет: функции, точки подключения и схемы не добавлены.</string>
     <string name="vehicle_card_btn_pick">Выбрать · %1$s</string>
     <string name="vehicle_mismatch_title_dialog">CAN-код не совпадает с прошивкой блока</string>

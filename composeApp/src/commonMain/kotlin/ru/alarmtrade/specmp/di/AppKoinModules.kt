@@ -13,6 +13,7 @@ import ru.alarmtrade.specmp.feature.appearance.di.appearanceModule
 import ru.alarmtrade.specmp.feature.appsettings.di.appSettingsModule
 import ru.alarmtrade.specmp.feature.appupdate.di.appUpdateModule
 import ru.alarmtrade.specmp.feature.authstate.di.authStateModule
+import ru.alarmtrade.specmp.feature.communitymaps.di.communityMapsModule
 import ru.alarmtrade.specmp.feature.configurator.di.configuratorModule
 import ru.alarmtrade.specmp.feature.configurator.ui.di.configuratorUiModule
 import ru.alarmtrade.specmp.feature.device.autostart.di.deviceAutostartModule
@@ -52,6 +53,7 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(mainModule)
     add(supportChatModule)
     add(techRequestsModule)
+    add(communityMapsModule)
     add(productInfoModule)
     add(appUpdateModule)
     add(deviceSelectionModule)

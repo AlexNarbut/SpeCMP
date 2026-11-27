@@ -210,7 +210,11 @@ private fun TabBody(card: CarCard, tab: CardTab, ui: CardUi, actions: CardAction
 
         CardTab.MAPS -> DocumentsList(documents = card.mountingMaps, onOpen = actions.onOpenDocument)
 
-        CardTab.USER_MANUALS -> UserManualsList(manuals = card.userManuals, onOpen = actions.onOpenUserManual)
+        CardTab.USER_MANUALS -> UserManualsList(
+            card = card,
+            onOpen = actions.onOpenUserManual,
+            onOpenAll = actions.onOpenAllUserManuals,
+        )
     }
 }
 

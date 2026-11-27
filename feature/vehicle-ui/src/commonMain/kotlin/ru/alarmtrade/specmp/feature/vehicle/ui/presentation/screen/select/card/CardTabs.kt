@@ -28,6 +28,8 @@ import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_fil
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_filtered_none
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_legend
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_warning
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_btn_all
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_label_how_others
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_no_photos
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_photos
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
@@ -35,6 +37,9 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
@@ -49,11 +54,12 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBus
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarDocument
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeature
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeatureGroup
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.MountPoint
-import ru.alarmtrade.specmp.feature.vehicle.domain.model.UserManualRef
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.BusChip
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.model.groupLabel
@@ -334,9 +340,32 @@ internal fun DocumentsList(documents: List<CarDocument>, onOpen: (String) -> Uni
 }
 
 @Composable
-internal fun UserManualsList(manuals: List<UserManualRef>, onOpen: ((Int) -> Unit)?) {
+internal fun UserManualsList(card: CarCard, onOpen: ((Int) -> Unit)?, onOpenAll: ((CarSummary) -> Unit)?) {
+    // Сервер отдаёт первые 15 карт и признак «есть ещё»: числа нет, поэтому «Все карты» — без счётчика.
+    val showAll = onOpenAll != null && card.hasUserManuals && card.userManuals.size >= USER_MANUALS_PREVIEW
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-        manuals.forEach { manual ->
+        CmpRow(
+            modifier = Modifier.fillMaxWidth().heightIn(min = CmpSize.touchMin),
+            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CmpText(
+                text = stringResource(Strings.string.vehicle_manuals_label_how_others, card.summary.manualsTitle()),
+                style = CmpTextStyle.Headline2,
+                modifier = Modifier.weight(1f),
+            )
+            if (showAll && onOpenAll != null) {
+                CmpButton(
+                    text = stringResource(Strings.string.vehicle_manuals_btn_all),
+                    onClick = { onOpenAll(card.summary) },
+                    type = CmpButtonType.Tertiary,
+                    size = CmpButtonSize.S,
+                    uppercase = false,
+                    modifier = Modifier.testTag(VehicleTestTags.MANUALS_ALL),
+                )
+            }
+        }
+        card.userManuals.forEach { manual ->
             CmpListItem(
                 title = manual.title,
                 subtitle = manual.description,
@@ -347,6 +376,12 @@ internal fun UserManualsList(manuals: List<UserManualRef>, onOpen: ((Int) -> Uni
         }
     }
 }
+
+private fun CarSummary.manualsTitle(): String = listOf(brand, model).filter {
+    it.isNotBlank()
+}.distinct().joinToString(" ")
+
+private const val USER_MANUALS_PREVIEW = 15
 
 private val BusLabelWidth = 110.dp
 

@@ -186,4 +186,6 @@ enum class CmpIcons {
     DesktopWindows,
     LaptopMac,
     Palette,
+    Map,
+    ZoomOutMap,
 }

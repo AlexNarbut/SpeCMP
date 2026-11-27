@@ -260,6 +260,16 @@ class VehicleSelectGallery {
     fun `25 card manuals`() = render("25-card-manuals", cardState(ui = CardUi(tab = CardTab.USER_MANUALS)))
 
     @Test
+    fun `25b card manuals with all maps`() = render(
+        "25b-card-manuals-all",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)).copy(
+            card = LCEState.Content(
+                card.copy(userManuals = (1..15).map { UserManualRef(it, "Карта $it", "Описание карты $it") }),
+            ),
+        ),
+    )
+
+    @Test
     fun `26 card filtered`() = render("26-card-filtered", cardState().copy(groups = setOf(CarFeatureGroup.EXTENDED)))
 
     @Test
@@ -325,6 +335,7 @@ class VehicleSelectGallery {
             onOpenDocument = {},
             onOpenFirmwareArchive = {},
             onOpenUserManual = {},
+            onOpenAllUserManuals = {},
             onDialogDismiss = {},
             onMismatchConfirm = {},
         )

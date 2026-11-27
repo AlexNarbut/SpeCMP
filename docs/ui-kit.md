@@ -183,6 +183,7 @@ commonMain.dependencies {
 | Загрузка с кастомным placeholder'ом (Coil) | `image/CmpAsyncImage.kt` |
 | Картинка по url с заглушкой на время загрузки и при ошибке | `image/CmpAsyncImage.kt` (`CmpAsyncImageWithPlaceholder`) |
 | Картинка по url с зумом (щипок, двойной тап) | `image/CmpZoomableImage.kt` |
+| Полноэкранная галерея фото (свайп, зум, «2 / 7», подпись, ←/→ и Esc) | `image/CmpImageGallery.kt` (`CmpImageGallery`, `CmpGalleryImage`) |
 | Диалог | `dialog/CmpDialog.kt` |
 | Полноэкранный диалог | `dialog/CmpFullScreenDialog.kt` |
 | Snackbar (внизу; `showSnackbar(tone = Success/Error/Info)`) | `dialog/CmpSnackbar.kt` |
@@ -199,6 +200,7 @@ commonMain.dependencies {
 | Spacer | `layout/CmpSpacer.kt` |
 | Размер области экрана и класс окна (Compact / Medium / Expanded / Large, низкое окно) | `layout/CmpWindowSize.kt` (`CmpAdaptiveBox`, `cmpWindowSize`, `CmpBreakpoints`) |
 | Перетаскиваемая граница панелей (ширина левой панели; сохранение — `PaneWidthStore` через VM) | `layout/PaneWidthState.kt` (`CmpResizeHandle`, `rememberPaneWidthState`) |
+| Обновление жестом «потянуть вниз» | `scroll/CmpPullToRefresh.kt` (`CmpPullToRefreshBox`) |
 | Постоянная полоса прокрутки `LazyColumn` (iOS своей не рисует) | `scroll/CmpScrollbar.kt` (`Modifier.cmpVerticalScrollbar`) |
 
 Галерея новых компонентов (PNG, светлая/тёмная тема, без окна): `./gradlew :core:ui:jvmTest --tests '*KitGallery*'` →

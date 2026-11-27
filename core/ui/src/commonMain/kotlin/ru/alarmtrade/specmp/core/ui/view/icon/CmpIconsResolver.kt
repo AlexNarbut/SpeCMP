@@ -99,6 +99,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Luggage
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
@@ -169,6 +170,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -341,6 +343,8 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Science -> Icons.Filled.Science
     CmpIcons.Layers -> Icons.Filled.Layers
     CmpIcons.Palette -> Icons.Filled.Palette
+    CmpIcons.Map -> Icons.Filled.Map
+    CmpIcons.ZoomOutMap -> Icons.Filled.ZoomOutMap
     CmpIcons.FileDownloadOff -> Icons.Filled.FileDownloadOff
     CmpIcons.Inbox -> Icons.Filled.Inbox
     CmpIcons.DesktopWindows -> Icons.Filled.DesktopWindows

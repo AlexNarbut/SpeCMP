@@ -58,6 +58,11 @@ class AppKoinModulesTest {
                     VehicleSelectRequest::class,
                 ),
                 internalDefinition(
+                    "feature.communitymaps.presentation.screen.maps.CommunityMapsViewModel",
+                    internalType("feature.communitymaps.presentation.screen.maps.MapsTarget"),
+                ),
+                internalDefinition("feature.communitymaps.presentation.screen.map.CommunityMapViewModel", Int::class),
+                internalDefinition(
                     "feature.configurator.ui.presentation.screen.models.ModelsViewModel",
                     internalType("feature.configurator.ui.presentation.navigation.SourceKey\$File"),
                 ),
