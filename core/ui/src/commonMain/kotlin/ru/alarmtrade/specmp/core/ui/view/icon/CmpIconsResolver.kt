@@ -3,6 +3,8 @@ package ru.alarmtrade.specmp.core.ui.view.icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.AssignmentReturn
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.FactCheck
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddLink
+import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.ArrowCircleUp
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AttachFile
@@ -54,6 +57,7 @@ import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -353,4 +357,8 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Inbox -> Icons.Filled.Inbox
     CmpIcons.DesktopWindows -> Icons.Filled.DesktopWindows
     CmpIcons.LaptopMac -> Icons.Filled.LaptopMac
+    CmpIcons.EditNote -> Icons.Filled.EditNote
+    CmpIcons.AssignmentReturn -> Icons.AutoMirrored.Filled.AssignmentReturn
+    CmpIcons.AddLocationAlt -> Icons.Filled.AddLocationAlt
+    CmpIcons.Chat -> Icons.AutoMirrored.Filled.Chat
 }

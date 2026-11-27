@@ -34,7 +34,12 @@ import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 
-data class CmpTabItem(val title: String, val icon: (@Composable () -> Unit)? = null)
+/** [badge] — после подписи (счётчик вкладки). */
+data class CmpTabItem(
+    val title: String,
+    val icon: (@Composable () -> Unit)? = null,
+    val badge: (@Composable () -> Unit)? = null,
+)
 
 private const val TAB_COLOR_MS = 600
 private const val DENSE_TABS = 3
@@ -121,7 +126,9 @@ private fun RowScope.TabSegment(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 autoSize = true,
+                modifier = if (fill && tab.badge != null) Modifier.weight(1f, fill = false) else Modifier,
             )
+            tab.badge?.invoke()
         }
     }
 }

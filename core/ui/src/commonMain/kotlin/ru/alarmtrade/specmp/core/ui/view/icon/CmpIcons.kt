@@ -190,4 +190,8 @@ enum class CmpIcons {
     ZoomOutMap,
     ZoomIn,
     ZoomOut,
+    EditNote,
+    AssignmentReturn,
+    AddLocationAlt,
+    Chat,
 }

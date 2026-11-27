@@ -10,6 +10,7 @@ enum class MainNavigationTarget {
     ProductInfo,
     MountPassports,
     TechSupportChat,
+    CommunityMaps,
     TechRequests,
     Warehouse1C,
     Settings,

@@ -25,4 +25,28 @@
     <string name="communitymaps_map_a11y_open_file">Open %1$s</string>
     <string name="communitymaps_map_a11y_photo">Photo %1$d</string>
     <string name="communitymaps_map_a11y_full">Open full screen</string>
+    <string name="communitymaps_section_label_tab_maps">Maps</string>
+    <string name="communitymaps_section_label_tab_requests">My requests</string>
+    <string name="communitymaps_section_a11y_needs_action">Need action: %1$d</string>
+    <string name="communitymaps_common_status_draft">Draft</string>
+    <string name="communitymaps_common_status_review">Under review</string>
+    <string name="communitymaps_common_status_revision">Needs changes</string>
+    <string name="communitymaps_common_status_published">Published</string>
+    <string name="communitymaps_common_status_rejected">Rejected</string>
+    <string name="communitymaps_common_status_unknown">Unknown status</string>
+    <string name="communitymaps_requests_btn_new">New request</string>
+    <string name="communitymaps_requests_label_needs_action">Need action · %1$d</string>
+    <string name="communitymaps_requests_label_others">Others</string>
+    <string name="communitymaps_requests_label_all">Requests</string>
+    <string name="communitymaps_requests_label_number">Request No. %1$s · %2$s</string>
+    <string name="communitymaps_requests_label_untitled">Untitled</string>
+    <string name="communitymaps_requests_label_no_description">No description</string>
+    <string name="communitymaps_requests_title_moderator_comment">Moderator comment</string>
+    <string name="communitymaps_requests_title_empty">You have not shared any installation maps yet</string>
+    <string name="communitymaps_requests_msg_empty">A community map is a description and photos of how you installed an alarm on a specific car. After review, other installers will see it in this car card.</string>
+    <string name="communitymaps_requests_error_load">Could not load requests</string>
+    <string name="communitymaps_requests_msg_offline">No network. Showing previously loaded requests</string>
+    <string name="communitymaps_requests_format_date_time" translatable="false">%1$s, %2$s</string>
+    <string name="communitymaps_requests_format_vehicle_year" translatable="false">%1$s, %2$d</string>
+    <string name="communitymaps_requests_format_more" translatable="false">+%1$d</string>
 </resources>

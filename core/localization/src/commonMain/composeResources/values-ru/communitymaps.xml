@@ -25,4 +25,25 @@
     <string name="communitymaps_map_a11y_open_file">Открыть %1$s</string>
     <string name="communitymaps_map_a11y_photo">Фото %1$d</string>
     <string name="communitymaps_map_a11y_full">Открыть на весь экран</string>
+    <string name="communitymaps_section_label_tab_maps">Карты</string>
+    <string name="communitymaps_section_label_tab_requests">Мои заявки</string>
+    <string name="communitymaps_section_a11y_needs_action">Требуют действия: %1$d</string>
+    <string name="communitymaps_common_status_draft">Черновик</string>
+    <string name="communitymaps_common_status_review">На проверке</string>
+    <string name="communitymaps_common_status_revision">Требует доработки</string>
+    <string name="communitymaps_common_status_published">Опубликована</string>
+    <string name="communitymaps_common_status_rejected">Отклонена</string>
+    <string name="communitymaps_common_status_unknown">Неизвестный статус</string>
+    <string name="communitymaps_requests_btn_new">Новая заявка</string>
+    <string name="communitymaps_requests_label_needs_action">Требуют действия · %1$d</string>
+    <string name="communitymaps_requests_label_others">Остальные</string>
+    <string name="communitymaps_requests_label_all">Заявки</string>
+    <string name="communitymaps_requests_label_number">Заявка № %1$s · %2$s</string>
+    <string name="communitymaps_requests_label_untitled">Без названия</string>
+    <string name="communitymaps_requests_label_no_description">Описание не заполнено</string>
+    <string name="communitymaps_requests_title_moderator_comment">Комментарий модератора</string>
+    <string name="communitymaps_requests_title_empty">Вы ещё не делились картами монтажа</string>
+    <string name="communitymaps_requests_msg_empty">Народная карта — описание и фото того, как вы ставили сигнализацию на конкретную машину. После проверки её увидят другие монтажники в карточке этого авто.</string>
+    <string name="communitymaps_requests_error_load">Не удалось загрузить заявки</string>
+    <string name="communitymaps_requests_msg_offline">Нет сети. Показаны заявки, загруженные ранее</string>
 </resources>

@@ -52,6 +52,8 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CarCom
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CarCommunityMapsRoute
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapEntry
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapRoute
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsRoute
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsTab
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfigurationPickerEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorRoute
@@ -132,6 +134,7 @@ private val navConfig = SavedStateConfiguration {
             subclass(VehicleSelectRoute::class, VehicleSelectRoute.serializer())
             subclass(CarCommunityMapsRoute::class, CarCommunityMapsRoute.serializer())
             subclass(CommunityMapRoute::class, CommunityMapRoute.serializer())
+            subclass(CommunityMapsRoute::class, CommunityMapsRoute.serializer())
             subclass(ConfiguratorRoute::class, ConfiguratorRoute.serializer())
             subclass(AppSettingsRoute::class, AppSettingsRoute.serializer())
             subclass(AppearanceRoute::class, AppearanceRoute.serializer())
@@ -273,12 +276,15 @@ private fun AuthedNavGraph() {
                 )
             }
             entry<CommunityMapRoute> { key -> CommunityMapEntry(route = key, onBack = { backStack.popSafe() }) }
+            entry<CommunityMapsRoute> { key -> CommunityMapsHome(key, backStack) { backStack.popSafe() } }
             entry<AdvancedMountRoute> { _ -> AdvancedMountFlow(backStack) }
             entry<SerialFirmwareRoute> { _ -> SerialFirmwareHome(onExit = { backStack.popSafe() }) }
         },
     )
 }
 
+// Плоская таблица слотов графа монтажа; дробление её только запутает.
+@Suppress("LongMethod")
 @Composable
 private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
     // «Обновить» периферию: устройство уходит в режим прошивки — сессия закрывается, открывается поиск.
@@ -376,6 +382,9 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                     onConnectDevice = {},
                     onOpenChat = { backStack.navigateSafe(SupportChatRoute) },
                 )
+            },
+            communityMaps = { onBack ->
+                CommunityMapsHome(CommunityMapsRoute(CommunityMapsTab.REQUESTS), backStack, onBack)
             },
             assistant = { onBack, onOpenSection, onOpenSettings ->
                 AdvancedMountAssistant(
@@ -591,23 +600,27 @@ private fun navigateFromMain(target: MainNavigationTarget, backStack: NavBackSta
 
         MainNavigationTarget.TechRequests -> backStack.navigateSafe(TechRequestsRoute())
 
-        MainNavigationTarget.ProductInfo -> backStack.navigateSafe(ProductInfoRoute())
-
-        MainNavigationTarget.MountPassports -> backStack.navigateSafe(MountPassportArchiveRoute)
-
-        MainNavigationTarget.Settings -> backStack.navigateSafe(AppSettingsRoute)
-
-        MainNavigationTarget.Appearance -> backStack.navigateSafe(AppearanceRoute)
-
-        MainNavigationTarget.AppUpdate,
-        MainNavigationTarget.AppUpdatePrompt,
-        MainNavigationTarget.AppUpdateInstall,
-        -> backStack.navigateSafe(appUpdateRoute(target))
-
-        MainNavigationTarget.Feedback,
-        MainNavigationTarget.Warehouse1C,
-        -> Unit
+        else -> mainToolRoute(target)?.let { backStack.navigateSafe(it) }
     }
+}
+
+private fun mainToolRoute(target: MainNavigationTarget): NavKey? = when (target) {
+    MainNavigationTarget.CommunityMaps -> CommunityMapsRoute(CommunityMapsTab.MAPS)
+
+    MainNavigationTarget.ProductInfo -> ProductInfoRoute()
+
+    MainNavigationTarget.MountPassports -> MountPassportArchiveRoute
+
+    MainNavigationTarget.Settings -> AppSettingsRoute
+
+    MainNavigationTarget.Appearance -> AppearanceRoute
+
+    MainNavigationTarget.AppUpdate,
+    MainNavigationTarget.AppUpdatePrompt,
+    MainNavigationTarget.AppUpdateInstall,
+    -> appUpdateRoute(target)
+
+    else -> null
 }
 
 private fun appUpdateRoute(target: MainNavigationTarget): AppUpdateRoute = when (target) {
@@ -650,7 +663,7 @@ internal fun NavBackStack<NavKey>.techRequestOpener(): (origin: String, text: St
 }
 
 /** Народная карта поверх текущего экрана (карточка авто в справочнике и в расширенном монтаже). */
-private fun NavBackStack<NavKey>.communityMapOpener(): (Int) -> Unit = { id -> navigateSafe(CommunityMapRoute(id)) }
+internal fun NavBackStack<NavKey>.communityMapOpener(): (Int) -> Unit = { id -> navigateSafe(CommunityMapRoute(id)) }
 
 private fun NavBackStack<NavKey>.carCommunityMapsOpener(): (CarSummary) -> Unit =
     { car -> navigateSafe(CarCommunityMapsRoute.of(car)) }

@@ -28,6 +28,8 @@
     <string name="main_main_msg_mount_passports">Найти, открыть и отправить снова</string>
     <string name="main_main_title_tech_support_chat">Чат тех. поддержки</string>
     <string name="main_main_msg_tech_support_chat">Напишите в чат нашему специалисту о вашей проблеме</string>
+    <string name="main_main_title_community_maps">Народные карты</string>
+    <string name="main_main_msg_community_maps">Опыт монтажа других монтажников и ваши заявки</string>
     <string name="main_main_title_tech_requests">Заявки на техпомощь</string>
     <string name="main_main_msg_tech_requests">Обратный звонок специалиста и история заявок</string>
     <string name="main_main_title_warehouse_1c">Склад 1С</string>

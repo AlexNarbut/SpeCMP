@@ -173,7 +173,7 @@ commonMain.dependencies {
 | Bottom sheet | `sheet/CmpBottomSheet.kt` |
 | Top bar (прозрачный; `CmpTopAppBar(title: String, subtitle, large)` — заголовок Headline2/Headline1) | `navigation/CmpTopAppBar.kt` |
 | Нижняя навигация | `navigation/CmpNavigationBar.kt` |
-| Вкладки-сегменты (`inset`, `scrollable`) | `navigation/CmpTab.kt` |
+| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи) | `navigation/CmpTab.kt` |
 | Хлебные крошки (путь, свёртка начала в «…») | `navigation/CmpBreadcrumbs.kt` |
 | Иконка | `icon/CmpIcon.kt` |
 | Каталог иконок (enum) | `icon/CmpIcons.kt` |

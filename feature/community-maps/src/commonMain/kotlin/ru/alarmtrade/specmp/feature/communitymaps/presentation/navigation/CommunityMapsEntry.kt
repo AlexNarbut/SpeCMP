@@ -2,25 +2,28 @@
 
 package ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ru.alarmtrade.specmp.core.common.safeRun
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_maps_error_load
+import ru.alarmtrade.specmp.core.localization.resources.communitymaps_requests_error_load
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
 import ru.alarmtrade.specmp.core.ui.error.messageText
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
@@ -32,11 +35,15 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.map.Commun
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.map.CommunityMapViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CarCommunityMapsScreen
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CommunityMapsActions
-import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CommunityMapsBody
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CommunityMapsEffect
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CommunityMapsState
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CommunityMapsViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.MapsTarget
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.requests.MapRequestsActions
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.requests.MapRequestsEffect
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.requests.MapRequestsState
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.requests.MapRequestsViewModel
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.section.CommunityMapsSectionScreen
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 
 /** Все карты авто (комплектации [equipmentId]) из карточки авто; [carTitle] — «Марка Модель» в подзаголовке. */
@@ -75,36 +82,87 @@ fun CarCommunityMapsEntry(route: CarCommunityMapsRoute, onBack: () -> Unit, onOp
     }
 }
 
+/** Раздел «Народные карты»: с главного — вкладка «Карты», из расширенного монтажа — «Мои заявки». */
+@Serializable
+@SerialName("community-maps.CommunityMapsRoute")
+data class CommunityMapsRoute(val tab: CommunityMapsTab = CommunityMapsTab.MAPS) : NavKey
+
+@Serializable
+@SerialName("community-maps.CommunityMapsTab")
+enum class CommunityMapsTab { MAPS, REQUESTS }
+
 /**
- * Содержимое вкладки «Карты»: авто «Последнее выбранное», «Сменить авто» и карты этого авто. Хост с вкладками
- * даёт [contentPadding] и [snackbar]; на время выбора авто вместо содержимого — [vehiclePicker].
+ * Раздел с вкладками «Карты» и «Мои заявки». На время выбора авто вместо раздела — [vehiclePicker].
+ * [onCreateRequest] / [onOpenRequest] — форма заявки; `null` — «Новая заявка» скрыта, карточки не нажимаются.
  */
+@Suppress("LongParameterList") // колбэки раздела — разные переходы composeApp
 @Composable
-fun CommunityMapsTabContent(
+fun CommunityMapsEntry(
+    route: CommunityMapsRoute,
     vehiclePicker: CommunityMapsVehiclePicker,
+    onBack: () -> Unit,
     onOpenMap: (id: Int) -> Unit,
-    snackbar: CmpSnackbarHostState,
-    modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(),
+    onCreateRequest: (() -> Unit)? = null,
+    onOpenRequest: ((id: Int) -> Unit)? = null,
 ) {
+    val snackbar = rememberCmpSnackbarHostState()
+    var tab by rememberSaveable(route) { mutableStateOf(route.tab) }
     MapsHost(
         key = "CommunityMapsTab",
         target = MapsTarget.LastSelected,
         snackbar = snackbar,
         onOpenMap = onOpenMap,
-    ) { state, actions ->
-        if (state.picking) {
-            vehiclePicker(actions.onVehiclePicked, actions.onPickerDismiss)
-        } else {
-            CommunityMapsBody(
-                state = state,
-                actions = actions,
-                showVehicle = true,
-                contentPadding = contentPadding,
-                modifier = modifier,
-            )
+    ) { maps, mapsActions ->
+        RequestsHost(snackbar, onCreateRequest, onOpenRequest) { requests, requestsActions ->
+            if (maps.picking) {
+                vehiclePicker(mapsActions.onVehiclePicked, mapsActions.onPickerDismiss)
+            } else {
+                CommunityMapsSectionScreen(
+                    tab = tab,
+                    onTabSelect = { tab = it },
+                    maps = maps,
+                    mapsActions = mapsActions,
+                    requests = requests,
+                    requestsActions = requestsActions,
+                    snackbar = snackbar,
+                    onBack = onBack,
+                )
+            }
         }
     }
+}
+
+/** Свои заявки: VM, снекбар ошибки обновления и колбэки формы (`null` — формы нет). */
+@Composable
+private fun RequestsHost(
+    snackbar: CmpSnackbarHostState,
+    onCreate: (() -> Unit)?,
+    onOpen: ((Int) -> Unit)?,
+    content: @Composable (MapRequestsState, MapRequestsActions) -> Unit,
+) {
+    val viewModel = koinViewModel<MapRequestsViewModel>(key = "CommunityMapRequests")
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    viewModel.sideEffect.collectSideEffect { effect ->
+        when (effect) {
+            is MapRequestsEffect.RefreshFailed -> scope.launch {
+                snackbar.showSnackbar(effect.error.messageText(Strings.string.communitymaps_requests_error_load))
+            }
+        }
+    }
+    val currentOnCreate by rememberUpdatedState(onCreate)
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    val hasCreate = onCreate != null
+    val hasOpen = onOpen != null
+    val actions = remember(viewModel, hasCreate, hasOpen) {
+        MapRequestsActions(
+            onRetry = viewModel::onRetry,
+            onRefresh = viewModel::onRefresh,
+            onCreate = if (hasCreate) ({ currentOnCreate?.invoke() }) else null,
+            onOpen = if (hasOpen) ({ id -> currentOnOpen?.invoke(id) }) else null,
+        )
+    }
+    content(state, actions)
 }
 
 /** Общая точка входа списков карт: VM, снекбар ошибки обновления и колбэки экрана. */
@@ -163,7 +221,9 @@ fun CommunityMapEntry(route: CommunityMapRoute, onBack: () -> Unit) {
     CommunityMapScreen(state = state, actions = actions)
 }
 
-private suspend fun CommunityMapsError.messageText(): String = when (this) {
+private suspend fun CommunityMapsError.messageText(
+    unknown: StringResource = Strings.string.communitymaps_maps_error_load,
+): String = when (this) {
     is CommunityMapsError.Common -> error.messageText()
-    CommunityMapsError.Unknown -> getString(Strings.string.communitymaps_maps_error_load)
+    CommunityMapsError.Unknown -> getString(unknown)
 }

@@ -5,6 +5,7 @@ import org.jetbrains.compose.resources.StringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_advanced_mount
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_cars
+import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_community_maps
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_configurator
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_feedback
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_firmware_archive
@@ -16,6 +17,7 @@ import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_tech_suppo
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_warehouse_1c
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_advanced_mount
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_cars
+import ru.alarmtrade.specmp.core.localization.resources.main_main_title_community_maps
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_configurator
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_feedback
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_firmware_archive
@@ -30,6 +32,7 @@ import ru.alarmtrade.specmp.feature.main.domain.model.MainUserCommercial
 import specmp.feature.main.generated.resources.Res
 import specmp.feature.main.generated.resources.adv_mount
 import specmp.feature.main.generated.resources.chat
+import specmp.feature.main.generated.resources.community_maps
 import specmp.feature.main.generated.resources.fast_mount
 import specmp.feature.main.generated.resources.feedback
 import specmp.feature.main.generated.resources.firmware_archive
@@ -86,6 +89,13 @@ enum class MainHomeAction(
         icon = Res.drawable.vehicle_support,
         title = Strings.string.main_main_title_cars,
         description = Strings.string.main_main_msg_cars,
+    ),
+    CommunityMaps(
+        target = MainNavigationTarget.CommunityMaps,
+        group = MainHomeActionGroup.Tool,
+        icon = Res.drawable.community_maps,
+        title = Strings.string.main_main_title_community_maps,
+        description = Strings.string.main_main_msg_community_maps,
     ),
     TechRequests(
         target = MainNavigationTarget.TechRequests,

@@ -27,7 +27,7 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 
 /**
  * Галерея состояний читателя народных карт: `./gradlew :feature:community-maps:jvmTest --tests '*Gallery*'` →
- * `build/state-gallery/community-maps`. Вкладка «Карты» — содержимое без хоста вкладок (хост — этап 2).
+ * `build/state-gallery/community-maps`. Вкладка «Карты» — содержимое без хоста вкладок (хост — `MapRequestsGallery`).
  */
 class CommunityMapsGallery {
 
