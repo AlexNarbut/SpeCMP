@@ -53,9 +53,8 @@ data class CarCommunityMapsRoute(val equipmentId: Int, val carTitle: String) : N
 @SerialName("community-maps.CommunityMapRoute")
 data class CommunityMapRoute(val id: Int) : NavKey
 
-/** Выбор авто из каталога `vehicle-ui` (PICK): [deviceName] — модель подключённого блока для фильтра, иначе `null`. */
-typealias CommunityMapsVehiclePicker =
-    @Composable (deviceName: String?, onPick: (CarSummary) -> Unit, onBack: () -> Unit) -> Unit
+/** Выбор авто из каталога `vehicle-ui` (PICK) — весь каталог, без фильтра по подключённому блоку. */
+typealias CommunityMapsVehiclePicker = @Composable (onPick: (CarSummary) -> Unit, onBack: () -> Unit) -> Unit
 
 @Composable
 fun CarCommunityMapsEntry(route: CarCommunityMapsRoute, onBack: () -> Unit, onOpenMap: (id: Int) -> Unit) {
@@ -95,7 +94,7 @@ fun CommunityMapsTabContent(
         onOpenMap = onOpenMap,
     ) { state, actions ->
         if (state.picking) {
-            vehiclePicker(state.deviceName, actions.onVehiclePicked, actions.onPickerDismiss)
+            vehiclePicker(actions.onVehiclePicked, actions.onPickerDismiss)
         } else {
             CommunityMapsBody(
                 state = state,

@@ -24,7 +24,6 @@ val communityMapsModule = module {
     }
     viewModel { params ->
         CommunityMapsViewModel(
-            deviceSession = get(),
             repository = get(),
             vehicles = get(),
             dispatchers = get(),

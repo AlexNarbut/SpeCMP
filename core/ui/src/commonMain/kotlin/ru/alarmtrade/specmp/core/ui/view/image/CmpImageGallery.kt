@@ -42,6 +42,7 @@ import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.common_gallery_a11y_close
 import ru.alarmtrade.specmp.core.localization.resources.common_gallery_a11y_next
 import ru.alarmtrade.specmp.core.localization.resources.common_gallery_a11y_prev
+import ru.alarmtrade.specmp.core.localization.resources.common_gallery_a11y_zoom
 import ru.alarmtrade.specmp.core.localization.resources.common_gallery_format_counter
 import ru.alarmtrade.specmp.core.ui.theme.cmpDomainColors
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
@@ -64,7 +65,8 @@ data class CmpGalleryImage(val url: String, val caption: String? = null, val con
 
 /**
  * Полноэкранная галерея: свайп, зум (щипок, двойной тап), счётчик «2 / 7», подпись фото внизу; [title] — строка под
- * счётчиком. На широком окне стрелки по бокам, на узком — внизу; клавиатура: ←/→ — листать, Esc — закрыть.
+ * счётчиком. На широком окне стрелки по бокам, на узком — внизу; клавиатура: ←/→ — листать, Esc — закрыть. На desktop
+ * в шапке ещё кнопка «Масштаб» (на сенсорных экранах — только жесты).
  */
 @Composable
 fun CmpImageGallery(
@@ -89,6 +91,7 @@ internal fun CmpImageGalleryContent(
     modifier: Modifier = Modifier,
     title: String? = null,
     onIndexChange: (Int) -> Unit = {},
+    showZoomButton: Boolean = showsGalleryZoomButton(),
 ) {
     val count = images.size
     val pager = rememberPagerState(initialPage = initialIndex.coerceIn(0, count - 1)) { count }
@@ -98,6 +101,7 @@ internal fun CmpImageGalleryContent(
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { currentOnIndexChange(it) } }
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
+    val zoom = remember(images) { List(count) { CmpZoomState() } }
     val camera = cmpDomainColors()
     BoxWithConstraints(
         modifier = modifier
@@ -122,6 +126,7 @@ internal fun CmpImageGalleryContent(
                 counter = stringResource(Strings.string.common_gallery_format_counter, pager.currentPage + 1, count),
                 title = title,
                 onDismiss = onDismiss,
+                zoom = zoom[pager.currentPage].takeIf { showZoomButton },
             )
             CmpBox(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
@@ -129,6 +134,7 @@ internal fun CmpImageGalleryContent(
                         model = images[page].url,
                         contentDescription = images[page].contentDescription,
                         modifier = Modifier.fillMaxSize(),
+                        state = zoom[page],
                     )
                 }
                 if (wide && count > 1) {
@@ -166,7 +172,7 @@ internal fun CmpImageGalleryContent(
 }
 
 @Composable
-private fun GalleryTopBar(counter: String, title: String?, onDismiss: () -> Unit) {
+private fun GalleryTopBar(counter: String, title: String?, onDismiss: () -> Unit, zoom: CmpZoomState?) {
     val camera = cmpDomainColors()
     CmpRow(
         modifier = Modifier.fillMaxWidth().height(CmpSize.topbar).padding(horizontal = CmpSpacing.space8),
@@ -190,7 +196,16 @@ private fun GalleryTopBar(counter: String, title: String?, onDismiss: () -> Unit
                 )
             }
         }
-        CmpSpacer(modifier = Modifier.size(CmpSize.touchMin))
+        if (zoom == null) {
+            CmpSpacer(modifier = Modifier.size(CmpSize.touchMin))
+        } else {
+            CmpIconButton(
+                onClick = zoom::toggle,
+                icon = if (zoom.isZoomed) CmpIcons.ZoomOut else CmpIcons.ZoomIn,
+                contentDescription = stringResource(Strings.string.common_gallery_a11y_zoom),
+                tint = camera.onCamera,
+            )
+        }
     }
 }
 

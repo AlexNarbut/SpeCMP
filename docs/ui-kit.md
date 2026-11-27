@@ -182,8 +182,8 @@ commonMain.dependencies {
 | Загрузка изображения по url (Coil) | `image/CmpAsyncImage.kt` |
 | Загрузка с кастомным placeholder'ом (Coil) | `image/CmpAsyncImage.kt` |
 | Картинка по url с заглушкой на время загрузки и при ошибке | `image/CmpAsyncImage.kt` (`CmpAsyncImageWithPlaceholder`) |
-| Картинка по url с зумом (щипок, двойной тап) | `image/CmpZoomableImage.kt` |
-| Полноэкранная галерея фото (свайп, зум, «2 / 7», подпись, ←/→ и Esc) | `image/CmpImageGallery.kt` (`CmpImageGallery`, `CmpGalleryImage`) |
+| Картинка по url с зумом (щипок, двойной тап; состояние снаружи — `CmpZoomState`, `toggle()`) | `image/CmpZoomableImage.kt` |
+| Полноэкранная галерея фото (свайп, зум, «2 / 7», подпись, ←/→ и Esc; на desktop — кнопка «Масштаб») | `image/CmpImageGallery.kt` (`CmpImageGallery`, `CmpGalleryImage`) |
 | Диалог | `dialog/CmpDialog.kt` |
 | Полноэкранный диалог | `dialog/CmpFullScreenDialog.kt` |
 | Snackbar (внизу; `showSnackbar(tone = Success/Error/Info)`) | `dialog/CmpSnackbar.kt` |

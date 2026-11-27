@@ -170,6 +170,8 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -345,6 +347,8 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Palette -> Icons.Filled.Palette
     CmpIcons.Map -> Icons.Filled.Map
     CmpIcons.ZoomOutMap -> Icons.Filled.ZoomOutMap
+    CmpIcons.ZoomIn -> Icons.Filled.ZoomIn
+    CmpIcons.ZoomOut -> Icons.Filled.ZoomOut
     CmpIcons.FileDownloadOff -> Icons.Filled.FileDownloadOff
     CmpIcons.Inbox -> Icons.Filled.Inbox
     CmpIcons.DesktopWindows -> Icons.Filled.DesktopWindows

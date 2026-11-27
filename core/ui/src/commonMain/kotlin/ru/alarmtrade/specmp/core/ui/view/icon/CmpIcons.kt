@@ -188,4 +188,6 @@ enum class CmpIcons {
     Palette,
     Map,
     ZoomOutMap,
+    ZoomIn,
+    ZoomOut,
 }

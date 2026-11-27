@@ -15,7 +15,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -37,10 +36,6 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.Commu
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.MapsTarget
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.MapsVehicle
 import ru.alarmtrade.specmp.feature.communitymaps.sportage
-import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
-import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
-import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
-import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CommunityMapsViewModelTest {
@@ -67,16 +62,8 @@ class CommunityMapsViewModelTest {
 
     private fun TestScope.viewModel(
         target: MapsTarget = MapsTarget.Car(equipmentId = 42, title = "Kia Sportage V"),
-        withDevice: Boolean = false,
     ): CommunityMapsViewModel {
-        val session = testDeviceSession(
-            FakeDeviceSessionRepository(
-                link = MutableStateFlow(if (withDevice) DeviceLinkState.READY else DeviceLinkState.DISCONNECTED),
-            ),
-            dispatcher = dispatcher,
-            transport = ConnectionTransport.BLE.takeIf { withDevice },
-        )
-        val vm = CommunityMapsViewModel(session, repository, vehicles, testDispatchers(dispatcher), target)
+        val vm = CommunityMapsViewModel(repository, vehicles, testDispatchers(dispatcher), target)
             .also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -106,7 +93,7 @@ class CommunityMapsViewModelTest {
         assertFalse(vm.state.value.list.canLoadMore)
         vm.onLoadMore()
         runCurrent()
-        assertEquals(1, repository.nextPageCalls)
+        assertEquals(listOf(42), repository.nextPageCalls)
     }
 
     @Test
@@ -261,16 +248,17 @@ class CommunityMapsViewModelTest {
     }
 
     @Test
-    fun connectedDeviceNameFiltersCatalog() = test {
-        val vm = viewModel(MapsTarget.LastSelected, withDevice = true)
-
-        assertEquals("DX4G", vm.state.value.deviceName)
-    }
-
-    @Test
-    fun withoutDeviceCatalogIsNotFiltered() = test {
+    fun nextPageGoesForCurrentVehicle() = test {
+        vehicles.last = sportage
+        repository.firstPages += Response.Success(page(1, hasMore = true))
+        repository.firstPages += Response.Success(page(7, hasMore = true))
         val vm = viewModel(MapsTarget.LastSelected)
 
-        assertNull(vm.state.value.deviceName)
+        vm.onVehiclePicked(sportage.copy(id = 77))
+        runCurrent()
+        vm.onLoadMore()
+        runCurrent()
+
+        assertEquals(listOf(77), repository.nextPageCalls)
     }
 }

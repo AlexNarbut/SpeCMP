@@ -9,7 +9,7 @@ import ru.alarmtrade.specialist.interactors.userManual.requests.GetUserManualReq
 
 internal interface CommunityMapsDataSource {
     suspend fun loadFirstPage(request: GetUserManualFlowRequest): SpecialistResponse<UserManualsPage>
-    suspend fun loadNextPage(): SpecialistResponse<UserManualsPage>
+    suspend fun loadNextPage(request: GetUserManualFlowRequest): SpecialistResponse<UserManualsPage>
     suspend fun manual(request: GetUserManualRequest): SpecialistResponse<UserManual>
 }
 
@@ -18,8 +18,8 @@ internal class SpecialistCommunityMapsDataSource(private val interactor: UserMan
     override suspend fun loadFirstPage(request: GetUserManualFlowRequest): SpecialistResponse<UserManualsPage> =
         interactor.loadFirstUserManualsPageUseCase.execute(request)
 
-    override suspend fun loadNextPage(): SpecialistResponse<UserManualsPage> =
-        interactor.loadNextUserManualsPageUseCase.execute()
+    override suspend fun loadNextPage(request: GetUserManualFlowRequest): SpecialistResponse<UserManualsPage> =
+        interactor.loadNextVehicleUserManualsPageUseCase.execute(request)
 
     override suspend fun manual(request: GetUserManualRequest): SpecialistResponse<UserManual> =
         interactor.getUserManualUseCase.execute(request)

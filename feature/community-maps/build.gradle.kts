@@ -11,8 +11,6 @@ kotlin {
             implementation(project(":core:specialist"))
             implementation(project(":core:ui"))
             implementation(project(":feature:vehicle"))
-            implementation(project(":feature:device:interaction"))
-            implementation(project(":feature:device:presentation-core"))
 
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime)
@@ -35,7 +33,6 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(project(":core:testing"))
-            implementation(project(":feature:device:interaction:testing"))
         }
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)

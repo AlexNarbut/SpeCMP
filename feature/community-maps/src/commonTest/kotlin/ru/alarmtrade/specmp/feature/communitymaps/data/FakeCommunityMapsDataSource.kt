@@ -13,13 +13,17 @@ internal class FakeCommunityMapsDataSource : CommunityMapsDataSource {
     var manual: SpecialistResponse<UserManual>? = null
     val firstPageRequests = mutableListOf<Int>()
     val manualRequests = mutableListOf<Int>()
+    val nextPageRequests = mutableListOf<Int>()
 
     override suspend fun loadFirstPage(request: GetUserManualFlowRequest): SpecialistResponse<UserManualsPage> {
         firstPageRequests += request.equipmentId
         return firstPage
     }
 
-    override suspend fun loadNextPage(): SpecialistResponse<UserManualsPage> = nextPage
+    override suspend fun loadNextPage(request: GetUserManualFlowRequest): SpecialistResponse<UserManualsPage> {
+        nextPageRequests += request.equipmentId
+        return nextPage
+    }
 
     override suspend fun manual(request: GetUserManualRequest): SpecialistResponse<UserManual> {
         manualRequests += request.id

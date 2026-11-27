@@ -36,11 +36,12 @@ class SpecialistCommunityMapsRepositoryTest {
     }
 
     @Test
-    fun nextPageIsMapped() = runTest {
+    fun nextPageGoesForEquipment() = runTest {
         source.nextPage = SpecialistResponse.Success(UserManualsPage(listOf(sdkManual(8), sdkManual(9)), false))
 
-        val page = assertIs<Response.Success<CommunityMapsPage>>(repository.loadNextPage()).value
+        val page = assertIs<Response.Success<CommunityMapsPage>>(repository.loadNextPage(42)).value
 
+        assertEquals(listOf(42), source.nextPageRequests)
         assertEquals(listOf(8, 9), page.items.map { it.id })
         assertEquals(false, page.hasMore)
     }

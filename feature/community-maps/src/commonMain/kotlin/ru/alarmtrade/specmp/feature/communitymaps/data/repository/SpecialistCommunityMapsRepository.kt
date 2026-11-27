@@ -17,8 +17,8 @@ internal class SpecialistCommunityMapsRepository(private val dataSource: Communi
     override suspend fun loadFirstPage(equipmentId: Int): Response<CommunityMapsPage> =
         dataSource.loadFirstPage(GetUserManualFlowRequest(equipmentId)).toResponse().map { it.toDomain() }
 
-    override suspend fun loadNextPage(): Response<CommunityMapsPage> =
-        dataSource.loadNextPage().toResponse().map { it.toDomain() }
+    override suspend fun loadNextPage(equipmentId: Int): Response<CommunityMapsPage> =
+        dataSource.loadNextPage(GetUserManualFlowRequest(equipmentId)).toResponse().map { it.toDomain() }
 
     override suspend fun map(id: Int): Response<CommunityMap> =
         dataSource.manual(GetUserManualRequest(id)).toResponse().map { it.toDomain() }

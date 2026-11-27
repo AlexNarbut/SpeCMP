@@ -31,4 +31,5 @@
     <string name="common_gallery_a11y_close">Закрыть</string>
     <string name="common_gallery_a11y_prev">Предыдущее фото</string>
     <string name="common_gallery_a11y_next">Следующее фото</string>
+    <string name="common_gallery_a11y_zoom">Масштаб</string>
 </resources>

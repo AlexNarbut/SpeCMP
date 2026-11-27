@@ -12,7 +12,7 @@ internal class FakeCommunityMapsRepository : CommunityMapsRepository {
     val nextPages = ArrayDeque<Response<CommunityMapsPage>>()
     val maps = ArrayDeque<Response<CommunityMap>>()
     val firstPageCalls = mutableListOf<Int>()
-    var nextPageCalls = 0
+    val nextPageCalls = mutableListOf<Int>()
     val mapCalls = mutableListOf<Int>()
     var firstPageGate: CompletableDeferred<Unit>? = null
 
@@ -22,8 +22,8 @@ internal class FakeCommunityMapsRepository : CommunityMapsRepository {
         return firstPages.removeFirstOrNull() ?: Response.Success(CommunityMapsPage(emptyList(), hasMore = false))
     }
 
-    override suspend fun loadNextPage(): Response<CommunityMapsPage> {
-        nextPageCalls++
+    override suspend fun loadNextPage(equipmentId: Int): Response<CommunityMapsPage> {
+        nextPageCalls += equipmentId
         return nextPages.removeFirstOrNull() ?: Response.Success(CommunityMapsPage(emptyList(), hasMore = false))
     }
 

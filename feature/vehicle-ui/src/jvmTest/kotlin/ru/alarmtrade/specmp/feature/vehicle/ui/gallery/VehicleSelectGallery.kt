@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import java.io.File
 import kotlin.test.Test
+import kotlinx.datetime.Instant
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.view.dialog.rememberCmpSnackbarHostState
@@ -114,7 +115,14 @@ class VehicleSelectGallery {
         schemes = listOf(CarDocument("Схема подключения", "Основной жгут", "https://x/a.pdf")),
         mountingMaps = listOf(CarDocument("Карта монтажа", null, "https://x/b.pdf")),
         userManuals = listOf(
-            UserManualRef(1, "Монтаж без обходчика", "Опыт установщика: где взять CAN и как снять панель"),
+            UserManualRef(
+                1,
+                "Монтаж без обходчика",
+                "Опыт установщика: где взять CAN и как снять панель",
+                manualDate,
+                null,
+                4,
+            ),
         ),
         hasUserManuals = true,
     )
@@ -264,7 +272,18 @@ class VehicleSelectGallery {
         "25b-card-manuals-all",
         cardState(ui = CardUi(tab = CardTab.USER_MANUALS)).copy(
             card = LCEState.Content(
-                card.copy(userManuals = (1..15).map { UserManualRef(it, "Карта $it", "Описание карты $it") }),
+                card.copy(
+                    userManuals = (1..15).map {
+                        UserManualRef(
+                            it,
+                            "Карта $it",
+                            "Описание карты $it",
+                            manualDate,
+                            null,
+                            it % 5,
+                        )
+                    },
+                ),
             ),
         ),
     )
@@ -321,6 +340,7 @@ class VehicleSelectGallery {
     )
 
     private companion object {
+        val manualDate: Instant = Instant.parse("2026-10-26T10:00:00Z")
         val noCard = CardActions(
             onTabSelect = {},
             onPointOpen = {},

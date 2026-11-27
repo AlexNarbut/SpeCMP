@@ -5,28 +5,25 @@ import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
+import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.CommunityMapsRepository
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.CommunityMapsVehicleRepository
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMapsError
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.mapsTitle
-import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
-import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 
 /**
  * Карты одного авто: из карточки авто ([MapsTarget.Car]) или вкладка «Карты» с последним выбранным авто
- * ([MapsTarget.LastSelected]). Подключённый блок нужен только для фильтра каталога при выборе авто.
+ * ([MapsTarget.LastSelected]); авто выбирают в каталоге без привязки к подключённому блоку.
  */
 internal class CommunityMapsViewModel(
-    deviceSession: DeviceSession,
     private val repository: CommunityMapsRepository,
     private val vehicles: CommunityMapsVehicleRepository,
     private val dispatchers: AppDispatchers,
     target: MapsTarget,
-) : BaseDeviceViewModel<CommunityMapsState, CommunityMapsEffect>(deviceSession, target.initialState()) {
+) : BaseViewModel<CommunityMapsState, CommunityMapsEffect>(target.initialState()) {
 
     override suspend fun IntentScope.onStart() {
-        connectedDeviceName.collectIntoState { name -> copy(deviceName = name) }
         when (val vehicle = currentState.vehicle) {
             is MapsVehicle.Selected -> loadFirstPage(vehicle.equipmentId, refresh = false)
             MapsVehicle.Loading -> restoreLastVehicle()
@@ -47,15 +44,17 @@ internal class CommunityMapsViewModel(
 
     fun onLoadMore() {
         intent {
+            val equipmentId = currentState.equipmentId ?: return@intent
             if (!currentState.list.canLoadMore) return@intent
-            loadNextPage()
+            loadNextPage(equipmentId)
         }
     }
 
     fun onRetryMore() {
         intent {
+            val equipmentId = currentState.equipmentId ?: return@intent
             if (currentState.list.moreError == null || currentState.list.loadingMore) return@intent
-            loadNextPage()
+            loadNextPage(equipmentId)
         }
     }
 
@@ -114,10 +113,10 @@ internal class CommunityMapsViewModel(
         }
     }
 
-    private suspend fun loadNextPage() = subIntent {
+    private suspend fun loadNextPage(equipmentId: Int) = subIntent {
         reduce { copy(list = list.withMoreLoading()) }
         launchReplacing(PAGE) {
-            val response = withContext(dispatchers.io) { repository.loadNextPage() }
+            val response = withContext(dispatchers.io) { repository.loadNextPage(equipmentId) }
             reduce {
                 when (response) {
                     is Response.Success -> copy(list = list.withNextPage(response.value))

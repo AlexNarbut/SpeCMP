@@ -1,5 +1,7 @@
 package ru.alarmtrade.specmp.feature.vehicle.domain.model
 
+import kotlinx.datetime.Instant
+
 /** Списки уже отсортированы по `order` сервера. */
 data class CarCard(
     val summary: CarSummary,
@@ -40,4 +42,12 @@ data class MountPhoto(val name: String, val url: String)
 
 data class CarDocument(val name: String, val description: String?, val url: String)
 
-data class UserManualRef(val id: Int, val title: String, val description: String?)
+/** Строка народной карты в карточке: [previewUrl] — первое фото (`null` — фото нет), [photoCount] — число фото. */
+data class UserManualRef(
+    val id: Int,
+    val title: String,
+    val description: String?,
+    val createdAt: Instant,
+    val previewUrl: String?,
+    val photoCount: Int,
+)

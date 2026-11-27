@@ -42,7 +42,6 @@ internal data class CommunityMapsState(
     val vehicle: MapsVehicle,
     val list: MapsList = MapsList(),
     val picking: Boolean = false,
-    val deviceName: String? = null,
 ) {
     val equipmentId: Int?
         get() = (vehicle as? MapsVehicle.Selected)?.equipmentId

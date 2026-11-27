@@ -13,7 +13,7 @@
     <string name="communitymaps_maps_label_last_selected">Последнее выбранное</string>
     <string name="communitymaps_maps_btn_change_vehicle">Сменить авто</string>
     <string name="communitymaps_maps_title_no_vehicle">Выберите автомобиль</string>
-    <string name="communitymaps_maps_msg_no_vehicle">Народные карты привязаны к конкретной машине. Подключитесь к блоку или выберите авто в каталоге.</string>
+    <string name="communitymaps_maps_msg_no_vehicle">Народные карты привязаны к конкретной машине. Выберите авто в каталоге.</string>
     <string name="communitymaps_maps_btn_pick_vehicle">Выбрать в каталоге</string>
     <string name="communitymaps_maps_title_empty">Для этого авто ещё нет народных карт</string>
     <string name="communitymaps_maps_msg_empty">Ставили систему на такую машину? Поделитесь опытом — после проверки карту увидят другие монтажники.</string>

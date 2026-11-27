@@ -8,8 +8,8 @@ interface CommunityMapsRepository {
     /** Сбрасывает постраничную загрузку: первая страница карт комплектации [equipmentId]. */
     suspend fun loadFirstPage(equipmentId: Int): Response<CommunityMapsPage>
 
-    /** Следующая страница последнего [loadFirstPage]: постраничное состояние в SDK одно на приложение. */
-    suspend fun loadNextPage(): Response<CommunityMapsPage>
+    /** Следующая страница карт [equipmentId] после его [loadFirstPage]; списки разных авто независимы. */
+    suspend fun loadNextPage(equipmentId: Int): Response<CommunityMapsPage>
 
     suspend fun map(id: Int): Response<CommunityMap>
 }

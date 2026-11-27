@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_doc_a11y_open
@@ -29,14 +31,18 @@ import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_fil
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_legend
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_warning
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_btn_all
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_format_meta
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_label_how_others
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_label_photos
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_no_photos
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_photos
+import ru.alarmtrade.specmp.core.ui.format.rememberCmpDateLabeler
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
+import ru.alarmtrade.specmp.core.ui.time.currentTimeZone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
@@ -60,8 +66,10 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeature
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeatureGroup
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.MountPoint
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.UserManualRef
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.BusChip
+import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CarPhoto
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.model.groupLabel
 
 private const val FEATURE_NAME_WEIGHT = 1.2f
@@ -368,8 +376,15 @@ internal fun UserManualsList(card: CarCard, onOpen: ((Int) -> Unit)?, onOpenAll:
         card.userManuals.forEach { manual ->
             CmpListItem(
                 title = manual.title,
-                subtitle = manual.description,
-                icon = CmpIcons.Groups,
+                subtitle = manualMeta(manual),
+                titleMaxLines = 2,
+                leading = {
+                    CarPhoto(
+                        url = manual.previewUrl,
+                        radius = CmpRadius.cardSmall,
+                        modifier = Modifier.size(ManualThumbWidth, ManualThumbHeight),
+                    )
+                },
                 onClick = onOpen?.let { open -> { open(manual.id) } },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -382,6 +397,17 @@ private fun CarSummary.manualsTitle(): String = listOf(brand, model).filter {
 }.distinct().joinToString(" ")
 
 private const val USER_MANUALS_PREVIEW = 15
+private val ManualThumbWidth = 72.dp
+private val ManualThumbHeight = 54.dp
+
+/** «26 октября · 4 фото» — как в списке народных карт. */
+@Composable
+private fun manualMeta(manual: UserManualRef): String {
+    val date = rememberCmpDateLabeler()(manual.createdAt.toLocalDateTime(currentTimeZone()).date)
+    val photos =
+        pluralStringResource(Strings.plurals.vehicle_manuals_label_photos, manual.photoCount, manual.photoCount)
+    return stringResource(Strings.string.vehicle_manuals_format_meta, date, photos)
+}
 
 private val BusLabelWidth = 110.dp
 
