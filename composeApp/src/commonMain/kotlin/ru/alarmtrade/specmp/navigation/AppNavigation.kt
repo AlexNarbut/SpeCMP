@@ -605,7 +605,7 @@ private fun navigateFromMain(target: MainNavigationTarget, backStack: NavBackSta
 }
 
 private fun mainToolRoute(target: MainNavigationTarget): NavKey? = when (target) {
-    MainNavigationTarget.CommunityMaps -> CommunityMapsRoute(CommunityMapsTab.MAPS)
+    MainNavigationTarget.CommunityMaps -> CommunityMapsRoute(CommunityMapsTab.REQUESTS)
 
     MainNavigationTarget.ProductInfo -> ProductInfoRoute()
 
