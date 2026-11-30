@@ -26,6 +26,7 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
@@ -52,6 +53,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkSt
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceConnectionRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 
@@ -90,6 +92,7 @@ class FirmwareUpdateViewModelTest {
 
     private val repository = FakeFirmwareRepository()
     private val sessionRepository = FakeDeviceSessionRepository(bootDevice)
+    private val connectionRepository = FakeDeviceConnectionRepository()
     private val updateRepository = FakeUpdateRepository()
     private val requester = FirmwareBootRequester()
     private val picker = FirmwareArchivePicker()
@@ -113,9 +116,16 @@ class FirmwareUpdateViewModelTest {
 
     private fun TestScope.viewModel(
         transport: ConnectionTransport = ConnectionTransport.USB,
+        peripheral: Boolean = false,
     ): Pair<FirmwareUpdateViewModel, MutableList<FirmwareUpdateEffect>> {
         val dispatchers = testDispatchers(dispatcher)
-        session = testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = transport)
+        session = testDeviceSession(
+            sessionRepository,
+            connectionRepository,
+            dispatcher = dispatcher,
+            transport = transport,
+            peripheral = peripheral,
+        )
         val vm = FirmwareUpdateViewModel(session, repository, updateRepository, requester, picker, dispatchers)
             .also { viewModels += it }
         stateCollectors += backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
@@ -219,6 +229,235 @@ class FirmwareUpdateViewModelTest {
         runCurrent()
 
         assertEquals(UpdatePhase.Source, vm.state.value.phase)
+    }
+
+    private fun tagInBootloader() {
+        sessionRepository.bluetoothVersions = listOf(
+            Response.Success(
+                BluetoothModule(
+                    BluetoothModuleMode.BOOT,
+                    BluetoothManufacturer("1", "BTM790", "BTM-790 boot", "1.0", "1.14"),
+                ),
+            ),
+        )
+    }
+
+    private fun TestScope.confirmFile(vm: FirmwareUpdateViewModel) {
+        vm.onFilePicked(FirmwareFilePickResult.Picked("tag.bin", "/cache/tag.bin"))
+        runCurrent()
+        vm.onConfirmUpdate()
+        runCurrent()
+    }
+
+    @Test
+    fun `bluetooth loader of a device missing in the base offers the file only and updates from it`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Error(FirmwareDeviceUnknownException())
+        val (vm, _) = viewModel(ConnectionTransport.BLE)
+
+        val state = vm.state.value
+        assertEquals(UpdatePhase.Source, state.phase)
+        assertTrue(state.fileOnly)
+        assertEquals(UpdateProfile.Bluetooth, state.profile)
+        assertEquals("BTM-790 boot", state.deviceTitle)
+        assertEquals(emptyList(), state.moduleTitles)
+        assertEquals("1.14", state.currentVersion)
+
+        // «Скачать» и «Архив» без модуля ничего не делают.
+        vm.onDownloadClick()
+        vm.onArchiveClick()
+        runCurrent()
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        assertEquals(emptyList(), repository.latestCalls)
+
+        confirmFile(vm)
+        assertEquals(listOf(BootModeTarget.BluetoothModule to "/cache/tag.bin"), updateRepository.fileCalls)
+        assertEquals(UpdatePhase.Prepare, vm.state.value.phase)
+    }
+
+    @Test
+    fun `bluetooth loader without a module to flash over ble offers the file only`() = test {
+        tagInBootloader()
+        // В базе у устройства только модуль, который по BLE не прошить.
+        repository.modulesResult = Response.Success(listOf(alarmModule))
+        val (vm, _) = viewModel(ConnectionTransport.BLE)
+
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        assertTrue(vm.state.value.fileOnly)
+    }
+
+    @Test
+    fun `base read failure in the bluetooth loader stays a data error`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Error(IllegalStateException("db"))
+        val (vm, _) = viewModel(ConnectionTransport.BLE)
+
+        assertEquals(UpdatePhase.DataError, vm.state.value.phase)
+        assertEquals(false, vm.state.value.fileOnly)
+
+        vm.onFilePicked(FirmwareFilePickResult.Picked("tag.bin", "/cache/tag.bin"))
+        runCurrent()
+        assertEquals(UpdatePhase.DataError, vm.state.value.phase)
+    }
+
+    @Test
+    fun `main program loader of a device missing in the base stays a data error`() = test {
+        repository.modulesResult = Response.Error(FirmwareDeviceUnknownException())
+        val (vm, _) = viewModel(ConnectionTransport.BLE)
+
+        assertEquals(UpdatePhase.DataError, vm.state.value.phase)
+        assertEquals(false, vm.state.value.fileOnly)
+    }
+
+    @Test
+    fun `finished update of a peripheral ends at once and the button closes the session and opens the search`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Error(FirmwareDeviceUnknownException())
+        val (vm, effects) = viewModel(ConnectionTransport.BLE, peripheral = true)
+        confirmFile(vm)
+        updateRepository.emit(FirmwareUpdateProgress.Sending(100))
+        updateRepository.emit(FirmwareUpdateProgress.Finished)
+        runCurrent()
+
+        assertEquals(UpdatePhase.Done, vm.state.value.phase)
+        assertTrue(vm.state.value.locked)
+        // Команда перезагрузки ушла, а ожидания возврата нет.
+        assertEquals(listOf(BootModeTarget.BluetoothModule), sessionRepository.exitTargets)
+        assertNull(session.reboot.value)
+
+        // Устройство перезагрузилось и молчит: экран не превращается в «Завершаем» или «Связь потеряна».
+        linkDrop()
+        advanceTimeBy(61_000)
+        runCurrent()
+        assertEquals(UpdatePhase.Done, vm.state.value.phase)
+
+        // «OK» и системная «Назад» здесь не действуют — только кнопка поиска.
+        vm.onResultOk()
+        vm.onBackClick()
+        runCurrent()
+        assertEquals(UpdatePhase.Done, vm.state.value.phase)
+        assertEquals(emptyList(), effects)
+        assertEquals(ConnectionTransport.BLE, session.transport.value)
+
+        vm.onSearchClick()
+        runCurrent()
+
+        assertEquals(listOf<FirmwareUpdateEffect>(FirmwareUpdateEffect.ExitToSearch), effects)
+        assertNull(session.transport.value)
+        assertEquals(false, session.peripheral.value)
+        assertEquals(1, connectionRepository.closeCount)
+    }
+
+    @Test
+    fun `exit from the update of a peripheral sends the command, closes the session and opens the search`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Error(FirmwareDeviceUnknownException())
+        val (vm, effects) = viewModel(ConnectionTransport.BLE, peripheral = true)
+        val phases = mutableListOf<UpdatePhase>()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect { phases += it.phase } }
+        assertTrue(vm.state.value.canExitBoot)
+
+        vm.onExitBootClick()
+        runCurrent()
+
+        assertEquals(listOf(BootModeTarget.BluetoothModule), sessionRepository.exitTargets)
+        assertEquals(listOf<FirmwareUpdateEffect>(FirmwareUpdateEffect.ExitToSearch), effects)
+        assertNull(session.transport.value)
+        assertNull(session.reboot.value)
+        // Связь не рвём, пока устройство само не перезагрузится: иначе команда не успеет уйти.
+        assertEquals(0, connectionRepository.closeCount)
+        linkDrop()
+        runCurrent()
+        assertEquals(1, connectionRepository.closeCount)
+        assertEquals(0, sessionRepository.reconnectCount)
+        advanceTimeBy(61_000)
+        runCurrent()
+        assertTrue(UpdatePhase.Finishing !in phases)
+    }
+
+    @Test
+    fun `peripheral that does not answer the exit command is still left at once`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Success(listOf(bluetoothModule))
+        sessionRepository.exitHangs = true
+        val (vm, effects) = viewModel(ConnectionTransport.BLE, peripheral = true)
+        val phases = mutableListOf<UpdatePhase>()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect { phases += it.phase } }
+
+        vm.onExitBootClick()
+        runCurrent()
+
+        // Эффект и снятие транспорта — сразу, закрытие — после короткого ожидания ответа.
+        assertEquals(listOf<FirmwareUpdateEffect>(FirmwareUpdateEffect.ExitToSearch), effects)
+        assertEquals(listOf(BootModeTarget.BluetoothModule), sessionRepository.exitTargets)
+        assertNull(session.transport.value)
+        assertNull(session.reboot.value)
+        assertEquals(0, connectionRepository.closeCount)
+        advanceTimeBy(3_001)
+        runCurrent()
+        assertEquals(1, connectionRepository.closeCount)
+        assertTrue(UpdatePhase.Finishing !in phases)
+    }
+
+    @Test
+    fun `exit from the update after an error of a peripheral update leaves at once too`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Success(listOf(bluetoothModule))
+        val (vm, effects) = viewModel(ConnectionTransport.BLE, peripheral = true)
+        confirmFile(vm)
+        updateRepository.fail(FirmwareFailure.Write(WriteFailureReason.Crc))
+        runCurrent()
+        assertIs<UpdatePhase.Error>(vm.state.value.phase)
+
+        vm.onRetry()
+        runCurrent()
+        vm.onExitBootClick()
+        runCurrent()
+
+        assertEquals(listOf<FirmwareUpdateEffect>(FirmwareUpdateEffect.ExitToSearch), effects)
+        assertEquals(1, sessionRepository.exitCalls)
+        assertNull(session.transport.value)
+    }
+
+    @Test
+    fun `failed exit command after the update of a peripheral still ends the scenario`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Success(listOf(bluetoothModule))
+        sessionRepository.exitResults = listOf(Response.Error(IllegalStateException("no link")))
+        val (vm, _) = viewModel(ConnectionTransport.BLE, peripheral = true)
+        confirmFile(vm)
+        updateRepository.emit(FirmwareUpdateProgress.Finished)
+        runCurrent()
+
+        assertEquals(UpdatePhase.Done, vm.state.value.phase)
+        assertEquals(1, sessionRepository.exitCalls)
+    }
+
+    @Test
+    fun `finished bluetooth module update of an alarm keeps the usual result and exit command`() = test {
+        tagInBootloader()
+        repository.modulesResult = Response.Success(listOf(bluetoothModule))
+        val (vm, effects) = viewModel(ConnectionTransport.BLE)
+        confirmFile(vm)
+        updateRepository.emit(FirmwareUpdateProgress.Finished)
+        runCurrent()
+
+        assertEquals(UpdatePhase.Success, vm.state.value.phase)
+        assertEquals(0, sessionRepository.exitCalls)
+
+        // Кнопка поиска вне итога не сигнализации ничего не делает.
+        vm.onSearchClick()
+        runCurrent()
+        assertEquals(emptyList(), effects)
+        assertEquals(ConnectionTransport.BLE, session.transport.value)
+
+        vm.onResultOk()
+        runCurrent()
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        vm.onExitBootClick()
+        runCurrent()
+        assertEquals(UpdatePhase.Finishing, vm.state.value.phase)
+        assertEquals(DeviceReboot.ToMain, session.reboot.value)
     }
 
     @Test

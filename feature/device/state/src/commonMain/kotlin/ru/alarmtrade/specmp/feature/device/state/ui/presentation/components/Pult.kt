@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -146,12 +145,12 @@ private val ProgressHeight = 6.dp
 internal fun PultCard(
     state: CheckStateState,
     carWidth: Dp,
+    hold: HoldState,
     onFire: (CommandUi) -> Unit,
     onAllCommands: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val vehicle = state.vehicle
-    val hold = remember { HoldState() }
     val progress = holdProgress(hold, HOLD_MILLIS_PULT)
     SectionCard(modifier = modifier) {
         CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {

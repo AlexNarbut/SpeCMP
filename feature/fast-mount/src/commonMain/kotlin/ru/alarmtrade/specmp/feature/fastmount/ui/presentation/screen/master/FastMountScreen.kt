@@ -58,6 +58,7 @@ import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpSurface
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountCar
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.components.DockFrame
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.components.Hero
@@ -183,6 +184,8 @@ internal fun FastMountScreen(
         onToastHide = viewModel::onToastShown,
         onExit = viewModel::onExit,
         passportExport = slots.passport.export,
+        onBlockDisarm = viewModel::onBlockDisarm,
+        onBlockDismiss = viewModel::onBlockDismiss,
     )
 }
 
@@ -314,6 +317,8 @@ internal fun FastMountContent(
     onExit: () -> Unit,
     passportExport: PassportExportSlot,
     rebootSecondsOverride: Int? = null,
+    onBlockDisarm: () -> Unit = {},
+    onBlockDismiss: () -> Unit = {},
 ) {
     val rebooting = state.screen == WizardScreen.MASTER && state.master.screen == MasterScreen.REBOOTING
     val rebootSeconds = rebootSecondsOverride ?: rememberRebootSeconds(rebooting)
@@ -360,6 +365,14 @@ internal fun FastMountContent(
             }
         }
         state.dialog?.let { WizardDialogView(it, onConfirm = onDialogConfirm, onDismiss = onDialogDismiss) }
+        state.block?.let { block ->
+            ProgramModeBlockDialog(
+                state = block,
+                onDisarm = onBlockDisarm,
+                onDismiss = onBlockDismiss,
+                testTagPrefix = "fastmount_block",
+            )
+        }
         state.wrongDevice?.let { connected -> WrongDeviceOverlay(state.fixed?.title.orEmpty(), connected, onExit) }
     }
 }

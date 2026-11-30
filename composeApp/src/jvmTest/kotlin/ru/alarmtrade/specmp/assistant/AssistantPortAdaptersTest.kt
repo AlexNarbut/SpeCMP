@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.assistant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -15,6 +16,8 @@ import kotlinx.datetime.LocalDate
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.AutostartState
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneCondition
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneEvent
@@ -152,6 +155,25 @@ class AssistantPortAdaptersTest {
         assertEquals(Response.Success(AutostartStatus(true, CloneState.REQUIRED, 2)), adapter.status())
         attempts = Response.Error(IllegalStateException())
         assertEquals(Response.Success(AutostartStatus(true, CloneState.REQUIRED, null)), adapter.status())
+    }
+
+    @Test
+    fun `a blocked autostart status stays a plain error and attempts are not read`() = runTest {
+        val blocked = ProgramModeBlockedException(setOf(ProgramModeBlocker.ARMED))
+        val status = object : AutostartStatusRepository {
+            override suspend fun status(): Response<AutostartState> = Response.Error(blocked)
+        }
+        var attemptsCalls = 0
+        val clone = object : CloneRepository {
+            override suspend fun attempts(): Response<Int?> = Response.Success(2).also { attemptsCalls++ }
+
+            override fun run(): Flow<Response<CloneEvent>> = emptyFlow()
+        }
+
+        val response = AppAssistantAutostartRepository(status, clone).status()
+
+        assertSame(blocked, assertIs<Response.Error>(response).exception)
+        assertEquals(0, attemptsCalls)
     }
 
     private class FakeStateRepository(private val source: Flow<Response<VehicleState>>) : DeviceStateRepository {

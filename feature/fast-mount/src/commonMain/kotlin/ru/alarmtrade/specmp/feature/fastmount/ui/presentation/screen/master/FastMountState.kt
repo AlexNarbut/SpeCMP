@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.feature.fastmount.ui.presentation.screen.master
 import androidx.compose.runtime.Immutable
 import kotlin.time.TimeSource
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountConfiguration
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountPassport
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountPlan
@@ -27,6 +28,7 @@ data class FastMountState(
     val plan: FastMountPlan? = null,
     val master: MasterState = MasterState(),
     val dialog: WizardDialog? = null,
+    val block: ProgramModeBlockState? = null,
 ) {
     val usb: Boolean get() = fixed?.transport == ConnectionTransport.USB
 }

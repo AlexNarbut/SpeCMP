@@ -25,12 +25,16 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ProgramModeResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
@@ -52,6 +56,7 @@ class CheckStateViewModelTest {
     private val sessionRepository = FakeDeviceSessionRepository()
     private val repository = FakeDeviceStateRepository()
     private val programMode = FakeProgramModeRepository()
+    private val disarm = FakeDisarmRepository()
     private val time = TestTimeSource()
     private val cooldown = ServicePinCooldown(time)
     private val viewModels = mutableListOf<CheckStateViewModel>()
@@ -77,7 +82,17 @@ class CheckStateViewModelTest {
         val session =
             testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
         val entry = ProgramModeEntry(session, programMode, cooldown)
-        val vm = CheckStateViewModel(session, repository, entry, programMode, cooldown, dispatchers, fastMount, time)
+        val vm = CheckStateViewModel(
+            session,
+            repository,
+            entry,
+            programMode,
+            cooldown,
+            disarm,
+            dispatchers,
+            fastMount,
+            time,
+        )
             .also { viewModels += it }
         collector = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -297,5 +312,86 @@ class CheckStateViewModelTest {
         sessionRepository.link.value = DeviceLinkState.DISCONNECTED
         runCurrent()
         assertNull(vm.state.value.pending)
+    }
+
+    private fun blocked(vararg blockers: ProgramModeBlocker): Response<ProgramModeResult> =
+        Response.Error(ProgramModeBlockedException(blockers.toSet()))
+
+    private fun TestScope.blockedViewModel(vararg blockers: ProgramModeBlocker): CheckStateViewModel {
+        programMode.results = listOf(blocked(*blockers), Response.Success(ProgramModeResult.ENTERED))
+        val vm = viewModel()
+        emit(vehicle())
+        vm.onCommand(StateCommand.PROGRAM_MODE_ON)
+        runCurrent()
+        return vm
+    }
+
+    @Test
+    fun `an armed unit blocks program mode with a disarm dialog and no pin`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertEquals(setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON), block.blockers)
+        assertTrue(block.canDisarm)
+        assertNull(vm.state.value.pending)
+        assertEquals(CommandStatus.Idle, vm.state.value.status(StateCommand.PROGRAM_MODE_ON))
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `disarming from the dialog enters program mode again`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertEquals(2, programMode.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(
+            CheckStateEffect.CommandFinished(StateCommand.PROGRAM_MODE_ON, CommandOutcome.DONE),
+            effects.last(),
+        )
+    }
+
+    @Test
+    fun `other reasons left after disarming come back in the dialog`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED, ProgramModeBlocker.ENGINE_RUNNING)
+        programMode.results = listOf(blocked(ProgramModeBlocker.ENGINE_RUNNING))
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertEquals(setOf(ProgramModeBlocker.ENGINE_RUNNING), block.blockers)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED)
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertTrue(block.disarmFailed)
+        assertEquals(1, programMode.calls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.SERVICE_MODE)
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertTrue(!block.canDisarm)
+        vm.onBlockDisarm()
+        runCurrent()
+        assertEquals(0, disarm.calls)
+
+        vm.onDialogDismiss()
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(1, programMode.calls)
     }
 }

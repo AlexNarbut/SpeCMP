@@ -103,6 +103,7 @@ import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.component
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.SkeletonRow
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.ui
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import specmp.feature.device.peripherals.generated.resources.Res
 import specmp.feature.device.peripherals.generated.resources.peripherals_ic_menu_peripheral_devices
 
@@ -128,6 +129,7 @@ internal class SystemDevicesActions(
     val onFirmwareDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
     val onPinDismiss: () -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
 )
 
 /**
@@ -178,6 +180,7 @@ fun SystemDevicesEntry(onBack: () -> Unit, onOpenPairing: () -> Unit, onOpenDevi
             onFirmwareDismiss = viewModel::onFirmwareDismiss,
             onPinSubmit = viewModel::onPinSubmit,
             onPinDismiss = viewModel::onPinDismiss,
+            onBlockDisarm = viewModel::onBlockDisarm,
         )
     }
     SystemDevicesContent(state = state, actions = actions, snackbar = snackbar)
@@ -549,6 +552,13 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                     onClick = actions.onFirmwareDismiss,
                 )
             },
+        )
+
+        is FirmwareStep.Blocked -> ProgramModeBlockDialog(
+            state = step.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onFirmwareDismiss,
+            testTagPrefix = "peripherals_block",
         )
 
         is FirmwareStep.Waiting -> BusyDialog(

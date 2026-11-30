@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneEvent
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneFailure
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneProcedureFailure
@@ -16,9 +18,12 @@ import ru.alarmtrade.specmp.feature.device.autostart.domain.repository.CloneRepo
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 
 /**
@@ -29,6 +34,7 @@ class CloneViewModel(
     deviceSession: DeviceSession,
     private val repository: CloneRepository,
     private val pinCooldown: ServicePinCooldown,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
     fromBypass: Boolean,
 ) : BaseDeviceViewModel<CloneState, CloneEffect>(deviceSession, CloneState(fromBypass = fromBypass)) {
@@ -61,7 +67,8 @@ class CloneViewModel(
 
     private suspend fun onConnectionLost() = subIntent {
         reduce {
-            val running = phase as? ClonePhase.Running ?: return@reduce this
+            val running = phase as? ClonePhase.Running
+                ?: return@reduce if (dialog is CloneDialog.Blocked) copy(dialog = null) else this
             val interruption = if (running.stage.ordinal < CloneStage.CALCULATING.ordinal) {
                 CloneInterruption.ATTEMPT_KEPT
             } else {
@@ -111,9 +118,24 @@ class CloneViewModel(
     fun onDialogDismiss() {
         intent {
             reduce {
-                val sending = (dialog as? CloneDialog.Pin)?.pin?.sending == true
-                if (sending) this else copy(dialog = null)
+                val busy = when (val current = dialog) {
+                    is CloneDialog.Pin -> current.pin.sending
+                    is CloneDialog.Blocked -> current.block.disarming
+                    CloneDialog.Confirm, CloneDialog.Exit, null -> false
+                }
+                if (busy) this else copy(dialog = null)
             }
+        }
+    }
+
+    /** Снято с охраны — процедура стартует сама (её уже подтвердили): остались другие причины — диалог вернётся. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val block = (currentState.dialog as? CloneDialog.Blocked)?.block
+            val disarmed = disarm.disarmFrom(block, dispatchers) { next ->
+                reduce { copy(dialog = next?.let(CloneDialog::Blocked)) }
+            }
+            if (disarmed && currentState.phase !is ClonePhase.Running) run()
         }
     }
 
@@ -153,7 +175,9 @@ class CloneViewModel(
                 .collect { step ->
                     when (step) {
                         is Response.Success -> onEvent(step.value)
-                        is Response.Error -> onFailure(step.exception.toCloneProcedureFailure(), pinTries)
+
+                        is Response.Error -> step.exception.programModeBlockers?.let { showBlocked(it) }
+                            ?: onFailure(step.exception.toCloneProcedureFailure(), pinTries)
                     }
                 }
         }
@@ -164,6 +188,11 @@ class CloneViewModel(
             is CloneEvent.Stage -> reduce { copy(phase = ClonePhase.Running(event.stage, event.inQueue)) }
             is CloneEvent.Finished -> finish(event.result)
         }
+    }
+
+    // SDK отказал до входа в режим программирования: PIN не отправлялся, процедура не начиналась.
+    private suspend fun showBlocked(blockers: Set<ProgramModeBlocker>) = subIntent {
+        reduce { copy(phase = ClonePhase.Start(), dialog = CloneDialog.Blocked(ProgramModeBlockState(blockers))) }
     }
 
     private suspend fun onFailure(failure: CloneProcedureFailure, pinTries: Int) = subIntent {

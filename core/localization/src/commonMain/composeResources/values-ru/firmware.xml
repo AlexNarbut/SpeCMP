@@ -94,6 +94,9 @@
     <string name="firmware_update_btn_ok">OK</string>
     <string name="firmware_update_title_finishing">Завершаем обновление</string>
     <string name="firmware_update_msg_finishing">Ожидаем блок. Это может занять несколько минут, затем откроется расширенный монтаж.</string>
+    <string name="firmware_update_title_done">Прошивка установлена</string>
+    <string name="firmware_update_msg_done">Устройство перезагрузится само. Вернитесь к поиску, чтобы выбрать другое устройство.</string>
+    <string name="firmware_update_btn_search">К поиску устройств</string>
     <string name="firmware_update_error_title">Обновление не выполнено</string>
     <string name="firmware_update_error_msg">Блок остался в режиме обновления. Повторите попытку: прошивка скачается заново.</string>
     <string name="firmware_update_error_failure_crc">Блок получил повреждённые данные (ошибка контрольной суммы).</string>

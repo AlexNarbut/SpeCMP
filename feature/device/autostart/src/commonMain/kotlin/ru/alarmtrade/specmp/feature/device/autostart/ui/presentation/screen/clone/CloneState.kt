@@ -5,6 +5,7 @@ import kotlin.time.Duration
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneResult
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneStage
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 
 sealed interface CloneAttempts {
     data object Loading : CloneAttempts
@@ -35,6 +36,8 @@ sealed interface CloneDialog {
     data object Confirm : CloneDialog
 
     data class Pin(val pin: ServicePinDialogState = ServicePinDialogState()) : CloneDialog
+
+    data class Blocked(val block: ProgramModeBlockState) : CloneDialog
 
     data object Exit : CloneDialog
 }

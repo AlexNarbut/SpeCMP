@@ -13,7 +13,9 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareUpdateProgress
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareFailure
@@ -44,7 +46,11 @@ class FirmwareUpdateViewModel(
     private val archivePicker: FirmwareArchivePicker,
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<FirmwareUpdateState, FirmwareUpdateEffect>(
-    bootRequester.take().initialUpdateState(deviceSession.state.value, deviceSession.reboot.value),
+    bootRequester.take().initialUpdateState(
+        deviceSession.state.value,
+        deviceSession.reboot.value,
+        deviceSession.peripheral.value,
+    ),
 ) {
 
     private val core: UpdateCore get() = currentState.core
@@ -142,7 +148,11 @@ class FirmwareUpdateViewModel(
         reduceCore { if (stage == UpdatePhase.DataError) copy(stage = UpdatePhase.Loading) else this }
         val source = session.bootSource() ?: return@subIntent
         val response = withContext(dispatchers.io) { repository.modules(source.deviceName, transport) }
-        val modules = (response as? Response.Success)?.value.orEmpty().filter { it.bootTarget == source.target }
+        val unknown = (response as? Response.Error)?.exception is FirmwareDeviceUnknownException
+        val modules = when (response) {
+            is Response.Success -> response.value.filter { it.bootTarget == source.target }
+            is Response.Error -> emptyList<FirmwareModule>().takeIf { unknown }
+        }
         reduceCore { withBlock(source, modules, transport) }
         applyPreselect()
     }
@@ -297,14 +307,32 @@ class FirmwareUpdateViewModel(
         }
     }
 
-    /** Ожидание возврата — до команды: блок может перезагрузиться раньше ответа; обрыв связи и есть перезагрузка. */
+    fun onSearchClick() {
+        intent {
+            if (core.stage != UpdatePhase.Done) return@intent
+            deviceSession.close()
+            postSideEffect(FirmwareUpdateEffect.ExitToSearch)
+        }
+    }
+
+    /**
+     * Ожидание возврата — до команды: блок может перезагрузиться раньше ответа; обрыв связи и есть перезагрузка.
+     * Не сигнализация в рабочем режиме сессии не ответит — ждать нечего: команда, закрытие сессии и поиск.
+     */
     fun onExitBootClick() {
         val current = core
         val profile = current.profile ?: return
         if (current.stage != UpdatePhase.Source || !profile.canExit) return
         val target = profile.target
+
         intent {
             executeWithProceedLock {
+                if (current.peripheral) {
+                    deviceSession.exitBootModeAndClose(target)
+                    postSideEffect(FirmwareUpdateEffect.ExitToSearch)
+                    return@executeWithProceedLock
+                }
+
                 deviceSession.expectReboot(DeviceReboot.ToMain)
                 deviceSession.acknowledgeReboot()
                 reduceCore { copy(acknowledged = true, exitError = false) }
@@ -427,8 +455,21 @@ class FirmwareUpdateViewModel(
             }
 
             // После успеха блок остаётся в загрузчике: выход — отдельной командой (или блок перезагрузится сам).
-            FirmwareUpdateProgress.Finished -> setStage(UpdatePhase.Success)
+            FirmwareUpdateProgress.Finished -> onFinished()
         }
+    }
+
+    // Не сигнализация в рабочем режиме сессии не ответит: команда перезагрузки уходит без ожидания её итога и
+    // возврата устройства.
+    private suspend fun onFinished() = subIntent {
+        val target = core.profile?.target?.takeIf { core.peripheral }
+        if (target == null) {
+            setStage(UpdatePhase.Success)
+            return@subIntent
+        }
+        if (deviceSession.reboot.value == DeviceReboot.ToMain) deviceSession.cancelReboot()
+        setStage(UpdatePhase.Done)
+        deviceSession.exitBootModeUnawaited(target)
     }
 
     private suspend fun onFailed(failure: FirmwareFailure) = subIntent {

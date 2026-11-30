@@ -199,6 +199,27 @@ class DeviceSessionImplTest {
     }
 
     @Test
+    fun `peripheral mark is set by attach and cleared on close and by the next attach`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val session = testSession(FakeDeviceSessionRepository(), FakeDeviceConnectionRepository())
+            assertEquals(false, session.peripheral.value)
+
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            assertEquals(true, session.peripheral.value)
+
+            session.closeAndAwait()
+            assertEquals(false, session.peripheral.value)
+
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            session.close()
+            assertEquals(false, session.peripheral.value)
+
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            session.attach(ConnectionTransport.USB)
+            assertEquals(false, session.peripheral.value)
+        }
+
+    @Test
     fun `boot mode command is repeated after a pause`() = runTest(UnconfinedTestDispatcher()) {
         val repository = FakeDeviceSessionRepository()
         val session = testSession(repository, FakeDeviceConnectionRepository())
@@ -828,6 +849,132 @@ class DeviceSessionImplTest {
 
         assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
     }
+
+    @Test
+    fun `exit from the loader closes after the device drops the link itself and does not reconnect`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(repository, connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            backgroundScope.launch { session.state.collect {} }
+            session.expectReboot(DeviceReboot.ToMain)
+            runCurrent()
+
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            // Повторное нажатие: сессия уже снята.
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            runCurrent()
+
+            assertEquals(listOf(BootModeTarget.BluetoothModule), repository.exitTargets)
+            assertNull(session.transport.value)
+            assertEquals(false, session.peripheral.value)
+            assertNull(session.reboot.value)
+            // Команда принята: связь не рвём, пока устройство не перезагрузится.
+            advanceTimeBy(500)
+            assertEquals(0, connection.closeCount)
+
+            repository.link.value = DeviceLinkState.DISCONNECTED
+            runCurrent()
+
+            assertEquals(1, connection.closeCount)
+            advanceTimeBy(5_000)
+            assertEquals(0, repository.reconnectCount)
+            assertEquals(0, repository.disconnectCount)
+        }
+
+    @Test
+    fun `exit from the loader closes by the timeout when the device keeps the link`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(FakeDeviceSessionRepository(DeviceLinkState.READY), connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            advanceTimeBy(1_999)
+            assertEquals(0, connection.closeCount)
+
+            advanceTimeBy(2)
+            assertEquals(1, connection.closeCount)
+        }
+
+    @Test
+    fun `failed exit command closes at once`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            exitResult = Response.Error(IllegalStateException("no link"))
+        }
+        val connection = FakeDeviceConnectionRepository()
+        val session = testSession(repository, connection)
+        session.attach(ConnectionTransport.BLE, peripheral = true)
+
+        session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+        runCurrent()
+
+        assertEquals(1, connection.closeCount)
+    }
+
+    @Test
+    fun `silent device closes after the command timeout without waiting for the link`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply { exitHangs = true }
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(repository, connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            runCurrent()
+
+            assertNull(session.transport.value)
+            assertEquals(0, connection.closeCount)
+            advanceTimeBy(3_001)
+            assertEquals(1, connection.closeCount)
+        }
+
+    @Test
+    fun `close during the wait for the device does not drop the link earlier`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val connection = FakeDeviceConnectionRepository()
+        val session = testSession(repository, connection)
+        session.attach(ConnectionTransport.BLE, peripheral = true)
+
+        session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+        // Хост закрывает сессию при уходе с экрана, поиск ждёт закрытия перед новым подключением.
+        session.close()
+        val awaited = async { session.closeAndAwait() }
+        advanceTimeBy(1_000)
+        assertEquals(0, connection.closeCount)
+        assertEquals(false, awaited.isCompleted)
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+
+        assertEquals(3, connection.closeCount)
+        assertEquals(Response.Success(Unit), awaited.await())
+    }
+
+    @Test
+    fun `unawaited exit command keeps the session and holds a later close until the device drops the link`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(repository, connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+
+            session.exitBootModeUnawaited(BootModeTarget.BluetoothModule)
+            assertEquals(listOf(BootModeTarget.BluetoothModule), repository.exitTargets)
+            assertEquals(ConnectionTransport.BLE, session.transport.value)
+
+            // Кнопка нажата сразу: закрытие не обгоняет команду.
+            session.close()
+            advanceTimeBy(1_000)
+            assertEquals(0, connection.closeCount)
+            advanceTimeBy(1_001)
+            assertEquals(1, connection.closeCount)
+
+            // На закрытой сессии команду слать некуда.
+            session.exitBootModeUnawaited(BootModeTarget.BluetoothModule)
+            assertEquals(1, repository.exitTargets.size)
+        }
 
     @Test
     fun `reboot is published to observers`() = runTest(UnconfinedTestDispatcher()) {

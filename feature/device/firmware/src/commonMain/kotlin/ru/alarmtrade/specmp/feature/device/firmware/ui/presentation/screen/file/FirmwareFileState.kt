@@ -30,4 +30,5 @@ class FirmwareFileActions(
     val onDialogDismiss: () -> Unit = {},
     val onConfirmBoot: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
 )

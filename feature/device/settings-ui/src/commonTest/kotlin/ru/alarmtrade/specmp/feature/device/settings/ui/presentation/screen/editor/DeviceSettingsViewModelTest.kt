@@ -31,6 +31,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.FakePaneWidthStore
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
@@ -42,6 +44,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTr
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 import ru.alarmtrade.specmp.feature.device.presentation.core.navigation.ConfigurationPickKind
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFileSaveResult
@@ -160,6 +163,7 @@ class DeviceSettingsViewModelTest {
     }
 
     private val writes = FakeSettingsWrites()
+    private val disarm = FakeDisarmRepository()
 
     private fun TestScope.viewModel(
         source: SettingsSource = SettingsSource.Device,
@@ -178,6 +182,7 @@ class DeviceSettingsViewModelTest {
             paneWidths,
             cars,
             session,
+            disarm,
             dispatchers,
         )
             .also { viewModels += it }
@@ -992,6 +997,92 @@ class DeviceSettingsViewModelTest {
 
         assertEquals(SettingsSource.Device, repository.closed.last())
         assertEquals(1, repository.discarded.size)
+    }
+
+    private fun blocked(vararg blockers: ProgramModeBlocker): Response<Unit> =
+        Response.Error(ProgramModeBlockedException(blockers.toSet()))
+
+    private fun TestScope.blockedWrite(vararg blockers: ProgramModeBlocker): DeviceSettingsViewModel {
+        val vm = viewModel()
+        vm.onValueChange(11, SettingValue.Switch(true))
+        settle()
+        repository.saveResult = blocked(*blockers)
+        vm.onWrite()
+        settle()
+        return vm
+    }
+
+    @Test
+    fun `an armed unit blocks the write with a disarm dialog instead of the write error`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+
+        val dialog = assertIs<SettingsDialog.Blocked>(vm.state.value.dialog)
+        assertTrue(dialog.block.canDisarm)
+        assertEquals(BlockedSettingsAction.Write(exitTo = null), dialog.action)
+        assertEquals(setOf(11), vm.state.value.changedIds)
+        assertEquals(false, vm.state.value.isWriting)
+    }
+
+    @Test
+    fun `disarming from the dialog writes the settings`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED)
+        val effects = mutableListOf<DeviceSettingsEffect>()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
+        repository.saveResult = Response.Success(Unit)
+
+        vm.onBlockDisarm()
+        settle()
+
+        assertEquals(1, disarm.calls)
+        assertNull(vm.state.value.dialog)
+        assertTrue(vm.state.value.changedIds.isEmpty())
+        assertEquals(listOf<DeviceSettingsEffect>(DeviceSettingsEffect.Written(1)), effects)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED)
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+
+        vm.onBlockDisarm()
+        settle()
+
+        assertTrue(assertIs<SettingsDialog.Blocked>(vm.state.value.dialog).block.disarmFailed)
+        assertEquals(setOf(11), vm.state.value.changedIds)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.SERVICE_MODE)
+
+        assertFalse(assertIs<SettingsDialog.Blocked>(vm.state.value.dialog).block.canDisarm)
+        vm.onBlockDisarm()
+        vm.onDialogDismiss()
+        settle()
+
+        assertEquals(0, disarm.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(setOf(11), vm.state.value.changedIds)
+    }
+
+    @Test
+    fun `a blocked factory reset is repeated after disarming`() = test {
+        val vm = viewModel()
+        val effects = mutableListOf<DeviceSettingsEffect>()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
+        repository.resetResult = blocked(ProgramModeBlocker.ARMED)
+        vm.onResetRequest()
+        vm.onResetConfirm()
+        settle()
+        val dialog = assertIs<SettingsDialog.Blocked>(vm.state.value.dialog)
+        assertEquals(BlockedSettingsAction.Reset, dialog.action)
+
+        repository.resetResult = Response.Success(Unit)
+        vm.onBlockDisarm()
+        settle()
+
+        assertNull(vm.state.value.dialog)
+        assertEquals(DeviceSettingsEffect.ResetDone, effects.last())
     }
 }
 

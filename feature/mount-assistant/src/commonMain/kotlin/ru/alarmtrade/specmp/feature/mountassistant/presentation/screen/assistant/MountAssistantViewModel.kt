@@ -13,12 +13,15 @@ import kotlinx.datetime.Clock
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
 import ru.alarmtrade.specmp.feature.device.settings.domain.service.DeviceSettingsSessionController
@@ -364,6 +367,21 @@ class MountAssistantViewModel(
         }
     }
 
+    /** Снято с охраны — запись повторяется сама: остались другие причины — диалог вернётся уже с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val prompt = currentState.block ?: return@launchOnDevice
+            val disarmed = disarmFrom(prompt.dialog, dispatchers, settings::disarm) { next ->
+                reduce { copy(block = next?.let { prompt.copy(dialog = it) }) }
+            }
+            if (disarmed) onWriteConfirm(prompt.entryId)
+        }
+    }
+
+    fun onBlockDismiss() {
+        intent { reduce { if (block?.dialog?.disarming == true) this else copy(block = null) } }
+    }
+
     fun onPinDismiss() {
         intent {
             val prompt = currentState.pin ?: return@intent
@@ -588,13 +606,26 @@ class MountAssistantViewModel(
                 openTopic(AssistantTopic.SETTINGS, pulse = true)
             }
 
-            is Response.Error -> if ((response.exception as? AssistantWriteException)?.failure ==
-                WriteFailure.WRONG_PIN
-            ) {
+            is Response.Error -> onWriteError(entryId, response.exception)
+        }
+    }
+
+    private suspend fun onWriteError(entryId: Long, error: Throwable) = subIntent {
+        val blockers = error.programModeBlockers
+        when {
+            // Карточка остаётся в «Повторить»: закрыли диалог — запись можно повторить с неё.
+            blockers != null -> {
+                updateConfirm(entryId) { it.copy(status = WriteStatus.ERROR, failure = ResultFailure.Failed) }
+                reduce { copy(pin = null, block = BlockPrompt(entryId, ProgramModeBlockState(blockers))) }
+            }
+
+            (error as? AssistantWriteException)?.failure == WriteFailure.WRONG_PIN -> {
                 updateConfirm(entryId) { it.copy(status = WriteStatus.PIN) }
                 showPin(entryId)
-            } else {
-                updateConfirm(entryId) { it.copy(status = WriteStatus.ERROR, failure = response.exception.toFailure()) }
+            }
+
+            else -> {
+                updateConfirm(entryId) { it.copy(status = WriteStatus.ERROR, failure = error.toFailure()) }
                 reduce { copy(pin = null) }
             }
         }
@@ -785,7 +816,7 @@ class MountAssistantViewModel(
             .forEach { entry ->
                 updateConfirm(entry.id) { it.copy(status = WriteStatus.ERROR, failure = ResultFailure.LinkLost) }
             }
-        reduce { copy(pin = null) }
+        reduce { copy(pin = null, block = null) }
     }
 
     // После возврата с другого экрана пульт остаётся на уровне, с которого уходили: иначе приходится шагать назад.

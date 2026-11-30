@@ -306,6 +306,10 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                 vehiclePicker = { deviceName, onPick, onPickerBack ->
                     ArchiveVehiclePicker(deviceName, onPick, onPickerBack)
                 },
+                onExitToSearch = {
+                    reopenSearch = true
+                    onExit()
+                },
             )
         },
     ) { device, onExit ->

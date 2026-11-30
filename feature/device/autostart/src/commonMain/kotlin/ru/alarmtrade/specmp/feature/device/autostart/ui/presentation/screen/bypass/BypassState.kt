@@ -5,6 +5,7 @@ import kotlin.time.Duration
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassResult
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassStep
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 
 sealed interface BypassPhase {
     /** @property interrupted вернулись на старт после обрыва связи на шаге. */
@@ -18,6 +19,8 @@ sealed interface BypassPhase {
 
 sealed interface BypassDialog {
     data class Pin(val pin: ServicePinDialogState = ServicePinDialogState()) : BypassDialog
+
+    data class Blocked(val block: ProgramModeBlockState) : BypassDialog
 
     data object Exit : BypassDialog
 }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -75,6 +76,8 @@ internal class DeviceSessionImpl(
 
     private val _transport = MutableStateFlow<ConnectionTransport?>(null)
 
+    private val _peripheral = MutableStateFlow(false)
+
     // Идёт передача прошивки — её режим. На переподключении BLE режим не перечитываем: SDK занят передачей (чтение
     // блока ждало бы протокол и рвало связь по тайм-ауту) и сам продолжает её. attach/close сбрасывают.
     private val transferMode = MutableStateFlow<DeviceSessionState?>(null)
@@ -95,6 +98,8 @@ internal class DeviceSessionImpl(
     override val reboot: StateFlow<DeviceReboot?> = _reboot.asStateFlow()
 
     override val transport: StateFlow<ConnectionTransport?> = _transport.asStateFlow()
+
+    override val peripheral: StateFlow<Boolean> = _peripheral.asStateFlow()
 
     override val firmwareTransfer: StateFlow<Boolean> = _firmwareTransfer.asStateFlow()
 
@@ -171,14 +176,15 @@ internal class DeviceSessionImpl(
         expectation.onEach { expected -> _reboot.update { expected?.kind } }.launchIn(scope)
     }
 
-    override fun attach(transport: ConnectionTransport) {
+    override fun attach(transport: ConnectionTransport, peripheral: Boolean) {
         stageClock.update { TimeSource.Monotonic.markNow() }
         wasReady.update { false }
         databaseSynced.update { false }
         expectation.update { null }
         transferMode.update { null }
         _firmwareTransfer.update { false }
-        logStage { "attach transport=$transport" }
+        logStage { "attach transport=$transport peripheral=$peripheral" }
+        _peripheral.update { peripheral }
         _transport.update { transport }
     }
 
@@ -189,12 +195,52 @@ internal class DeviceSessionImpl(
 
     override suspend fun closeAndAwait(): Response<Unit> = startClosing().await()
 
-    private fun startClosing(): Deferred<Response<Unit>> {
-        logStage { "close requested" }
+    override fun exitBootModeAndClose(target: BootModeTarget) {
+        // Сессия уже закрыта или закрывается (повторное нажатие) — команду слать некуда.
+        if (_transport.value == null) return
+        logStage { "exit boot mode and close requested" }
+        detach()
+        scope.launch {
+            sessionMutex.withLock {
+                sendExitBootMode(target)
+                connectionRepository.closeSessions().onError { logger.w(it) { "Failed to close device session" } }
+                logStage { "close done" }
+            }
+        }
+    }
+
+    override fun exitBootModeUnawaited(target: BootModeTarget) {
+        if (_transport.value == null) return
+        logStage { "exit boot mode requested" }
+        scope.launch { sessionMutex.withLock { sendExitBootMode(target) } }
+    }
+
+    /**
+     * Под [sessionMutex]: закрытие сессии ждёт конца. SDK отвечает успехом, как только запись передана системе
+     * (write without response), — разрыв связи сразу после ответа отменяет её до выхода в эфир. Поэтому после успеха
+     * ждём, пока устройство само оборвёт связь перезагрузкой.
+     */
+    private suspend fun sendExitBootMode(target: BootModeTarget) {
+        val response = withTimeoutOrNull(EXIT_COMMAND_TIMEOUT_MILLIS) { sessionRepository.exitBootMode(target) }
+        logStage { "exit boot mode response=${response?.let { it::class.simpleName } ?: "timeout"}" }
+        if (response !is Response.Success) return
+        val dropped = withTimeoutOrNull(EXIT_LINK_DROP_TIMEOUT_MILLIS) {
+            sessionRepository.linkState().first { it.getValueIfSuccess() != DeviceLinkState.READY }
+        }
+        logStage { "exit boot mode link ${if (dropped != null) "dropped by the device" else "still up: timeout"}" }
+    }
+
+    private fun detach() {
         _transport.update { null }
+        _peripheral.update { false }
         expectation.update { null }
         transferMode.update { null }
         _firmwareTransfer.update { false }
+    }
+
+    private fun startClosing(): Deferred<Response<Unit>> {
+        logStage { "close requested" }
+        detach()
         return scope.async {
             sessionMutex.withLock {
                 connectionRepository.closeSessions().also { logStage { "close done" } }
@@ -469,6 +515,8 @@ internal class DeviceSessionImpl(
         const val REBOOT_TIMEOUT_MILLIS = 60_000L
         const val RECONNECT_INTERVAL_MILLIS = 1_000L
         const val RECONNECT_TIMEOUT_MILLIS = 15_000L
+        const val EXIT_COMMAND_TIMEOUT_MILLIS = 3_000L
+        const val EXIT_LINK_DROP_TIMEOUT_MILLIS = 2_000L
         const val SERIAL_POLL_INTERVAL_MILLIS = 1_000L
         const val SERIAL_POLL_TIMEOUT_MILLIS = 2_000L
         const val SERIAL_WATCH_INTERVAL_MILLIS = 3_000L

@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneEvent
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneFailure
@@ -36,6 +37,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTr
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +50,7 @@ class CloneViewModelTest {
     private val cooldown = ServicePinCooldown(time)
     private val viewModels = mutableListOf<CloneViewModel>()
     private val effects = mutableListOf<CloneEffect>()
+    private val disarm = FakeDisarmRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -67,7 +70,8 @@ class CloneViewModelTest {
         val dispatchers = testDispatchers(dispatcher)
         val session =
             testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
-        val vm = CloneViewModel(session, repository, cooldown, dispatchers, fromBypass).also { viewModels += it }
+        val vm = CloneViewModel(session, repository, cooldown, disarm, dispatchers, fromBypass)
+            .also { viewModels += it }
         if (subscribe) backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
         runCurrent()
@@ -257,6 +261,60 @@ class CloneViewModelTest {
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         runCurrent()
         assertEquals(ClonePhase.Running(CloneStage.READING), vm.state.value.phase)
+        assertEquals(1, repository.runs)
+    }
+
+    private fun TestScope.blockedBy(vararg blockers: ProgramModeBlocker): CloneViewModel = started().also {
+        repository.block(*blockers)
+        runCurrent()
+    }
+
+    @Test
+    fun `an armed unit blocks the procedure with a disarm dialog and no pin`() = test {
+        val vm = blockedBy(ProgramModeBlocker.ARMED)
+
+        val block = assertIs<CloneDialog.Blocked>(vm.state.value.dialog).block
+        assertTrue(block.canDisarm)
+        assertEquals(ClonePhase.Start(), vm.state.value.phase)
+        assertEquals(0, sessionRepository.pins.size)
+    }
+
+    @Test
+    fun `disarming from the dialog reruns the procedure without a new confirmation`() = test {
+        val vm = blockedBy(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertEquals(2, repository.runs)
+        assertNull(vm.state.value.dialog)
+        assertIs<ClonePhase.Running>(vm.state.value.phase)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+        val vm = blockedBy(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertTrue(assertIs<CloneDialog.Blocked>(vm.state.value.dialog).block.disarmFailed)
+        assertEquals(1, repository.runs)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        val vm = blockedBy(ProgramModeBlocker.IGNITION_ON)
+
+        assertFalse(assertIs<CloneDialog.Blocked>(vm.state.value.dialog).block.canDisarm)
+        vm.onBlockDisarm()
+        vm.onDialogDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(vm.state.value.dialog)
         assertEquals(1, repository.runs)
     }
 }

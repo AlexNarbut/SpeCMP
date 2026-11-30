@@ -23,6 +23,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.displayFirmwareVersion
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 
 /** Серверная версия запрашивается только после текущей: результат сравнения считается в момент ответа. */
@@ -196,6 +197,17 @@ class FirmwareCheckViewModel(
         startBoot(dialog.moduleId, servicePin)
     }
 
+    /** Снято с охраны — вход в загрузчик повторяется сам: остались другие причины — диалог вернётся с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val dialog = currentState.dialog as? CheckDialog.Blocked ?: return@launchOnDevice
+            val disarmed = disarmFrom(dialog.block, dispatchers, bootEntry::disarm) { next ->
+                reduce { copy(dialog = next?.let { dialog.copy(block = it) }) }
+            }
+            if (disarmed) startBoot(dialog.moduleId, pin = null)
+        }
+    }
+
     private fun startBoot(moduleId: Long, pin: ServicePin?) {
         intent { executeWithProceedLock { enterBootMode(moduleId, pin) } }
     }
@@ -211,11 +223,12 @@ class FirmwareCheckViewModel(
         reduce { copy(dialog = dialog.replacedBy(dialog.sending(moduleId, pin != null)), bootFailed = false) }
         val preselect = autoBoot?.takeIf { it.moduleId == moduleId }?.preselect
         val request = FirmwareBootRequest(moduleId, currentState.channel, preselect)
-        when (bootEntry.enter(request, target, systemId, pin)) {
+        when (val result = bootEntry.enter(request, target, systemId, pin)) {
             BootEntryResult.Entered -> reduce { copy(dialog = null) }
             BootEntryResult.Failed -> reduce { copy(dialog = null, bootFailed = true) }
             BootEntryResult.PinLocked -> showPin(moduleId)
             BootEntryResult.WrongPin -> showPin(moduleId, wrongPin = pin != null)
+            is BootEntryResult.Blocked -> reduce { copy(dialog = blockedDialog(moduleId, result.blockers)) }
         }
     }
 

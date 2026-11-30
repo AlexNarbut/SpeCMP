@@ -25,6 +25,7 @@ class SpecialistDeviceConnectionRepositoryTest {
         dataSource.bluetooth = flowOf(
             SpecialistResponse.Success(ConnectingStatus.BONDING),
             SpecialistResponse.Success(ConnectingStatus.BONDING_FAIL),
+            SpecialistResponse.Success(ConnectingStatus.PHONE_BOND_REMOVAL_REQUIRED),
             SpecialistResponse.Success(ConnectingStatus.CONNECTING_FAIL),
             SpecialistResponse.Success(ConnectingStatus.CONNECTED),
         )
@@ -35,6 +36,7 @@ class SpecialistDeviceConnectionRepositoryTest {
             listOf(
                 DeviceConnectionState.CONNECTING,
                 DeviceConnectionState.PAIRING_REQUIRED,
+                DeviceConnectionState.PHONE_BOND_REMOVAL_REQUIRED,
                 DeviceConnectionState.FAILED,
                 DeviceConnectionState.CONNECTED,
             ).map { Response.Success(it) },

@@ -5,6 +5,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -118,6 +119,7 @@ class ScanDeviceViewModelTest {
         assertEquals(1, connection.serialConnectCount)
         assertEquals(0, connection.bleConnectCount)
         assertEquals(ConnectionTransport.SERIAL, lastSession?.transport?.value)
+        assertEquals(false, lastSession?.peripheral?.value)
     }
 
     @Test
@@ -166,6 +168,21 @@ class ScanDeviceViewModelTest {
 
         assertEquals(listOf<ScanDeviceEffect>(ScanDeviceEffect.SessionCreated(ConnectionTransport.BLE)), effects)
         assertEquals(ConnectionTransport.BLE, lastSession?.transport?.value)
+        assertEquals(false, lastSession?.peripheral?.value)
+    }
+
+    @Test
+    fun `ble device that is not an alarm attaches the session as a peripheral`() = runTest(testDispatcher) {
+        listOf(DeviceKind.TAG, DeviceKind.OTHER, DeviceKind.MICROBOT).forEach { kind ->
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            viewModel.onConnect(bleItem().copy(mode = ScannedDeviceMode.BOOT, kind = kind))
+            advanceUntilIdle()
+
+            assertEquals(ConnectionTransport.BLE, lastSession?.transport?.value)
+            assertEquals(true, lastSession?.peripheral?.value, "kind=$kind")
+        }
     }
 
     @Test
@@ -247,6 +264,43 @@ class ScanDeviceViewModelTest {
         assertEquals(2, connection.bleConnectCount)
         assertTrue(effects.any { it is ScanDeviceEffect.SessionCreated })
         assertTrue(effects.none { it is ScanDeviceEffect.PairingRequired })
+    }
+
+    @Test
+    fun `stale phone bond asks to forget the device without retry`() = runTest(testDispatcher) {
+        val effects = mutableListOf<ScanDeviceEffect>()
+        val pairingDevice = ScannedDevice.Ble(
+            id = "AA:BB",
+            name = "Pandora",
+            kind = DeviceKind.ALARM,
+            mode = ScannedDeviceMode.PAIRING,
+            rssi = -50,
+            hasDeviceBond = false,
+            hasPhoneBond = true,
+        )
+        val connection = FakeDeviceConnectionRepository(
+            bleAttempts = listOf(
+                listOf(Response.Success(DeviceConnectionState.PHONE_BOND_REMOVAL_REQUIRED)),
+                listOf(Response.Success(DeviceConnectionState.CONNECTED)),
+            ),
+        )
+        val viewModel = viewModel(scan = FakeDeviceScanRepository(ble = listOf(pairingDevice)), connection = connection)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.state.collect {} }
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.sideEffect.collect { effects += it } }
+        advanceUntilIdle()
+
+        viewModel.onConnect(pairingDevice.toUiItem())
+        advanceUntilIdle()
+
+        assertEquals(1, connection.bleConnectCount)
+        assertEquals(ScanDeviceDialog.PhoneBondRemovalRequired, viewModel.state.value.dialog)
+        assertTrue(effects.none { it is ScanDeviceEffect.SessionCreated })
+        assertTrue(effects.none { it is ScanDeviceEffect.ConnectionFailed })
+
+        viewModel.onDialogDismiss()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.dialog)
     }
 
     @Test

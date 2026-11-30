@@ -6,6 +6,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingNameMatch
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingValue
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
@@ -19,7 +23,8 @@ import ru.alarmtrade.specmp.feature.mountassistant.testing.FakeDeviceSettingsRep
 
 class AssistantSettingsRepositoryImplTest {
     private val settings = FakeDeviceSettingsRepository()
-    private val repository = AssistantSettingsRepositoryImpl(settings)
+    private val disarm = FakeDisarmRepository()
+    private val repository = AssistantSettingsRepositoryImpl(settings, disarm)
 
     @Test
     fun `find opens the device session without reload and keeps sdk order first`() = runTest {
@@ -66,6 +71,17 @@ class AssistantSettingsRepositoryImplTest {
         assertEquals(Response.Success(Unit), repository.write(11, AssistantSettingValue.Switch(true)))
         assertEquals(listOf<Pair<Int, SettingValue>>(11 to SettingValue.Switch(true)), settings.values)
         assertEquals(1, settings.saves)
+    }
+
+    @Test
+    fun `a blocked program mode keeps the blockers and disarm goes to the unit`() = runTest {
+        settings.saveResults += Response.Error(ProgramModeBlockedException(setOf(ProgramModeBlocker.ARMED)))
+
+        val error = assertIs<Response.Error>(repository.write(11, AssistantSettingValue.Switch(true)))
+
+        assertEquals(setOf(ProgramModeBlocker.ARMED), error.exception.programModeBlockers)
+        assertEquals(Response.Success(Unit), repository.disarm())
+        assertEquals(1, disarm.calls)
     }
 
     @Test

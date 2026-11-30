@@ -1,10 +1,12 @@
 package ru.alarmtrade.specmp.feature.mountassistant.data.repository
 
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.mapIfError
 import ru.alarmtrade.specmp.core.common.mapIfSuccess
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.Setting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsWrongPinException
@@ -24,8 +26,10 @@ import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantSe
  * Сессия настроек блока одна на приложение: открываем без перечитывания (не сбрасывая чужих правок) и не закрываем —
  * закрывает экран. Дерево не кэшируем: после редактора значения могли измениться.
  */
-internal class AssistantSettingsRepositoryImpl(private val repository: DeviceSettingsRepository) :
-    AssistantSettingsRepository {
+internal class AssistantSettingsRepositoryImpl(
+    private val repository: DeviceSettingsRepository,
+    private val disarm: DisarmRepository,
+) : AssistantSettingsRepository {
 
     override suspend fun find(query: String): Response<List<FoundSetting>> =
         repository.open(SettingsSource.Device, reload = false).mapIfSuccess { root ->
@@ -58,8 +62,15 @@ internal class AssistantSettingsRepositoryImpl(private val repository: DeviceSet
 
     override suspend fun save(): Response<Unit> = repository.save(SettingsSource.Device).mapIfError { error ->
         val failure = if (error.exception is SettingsWrongPinException) WriteFailure.WRONG_PIN else WriteFailure.FAILED
-        Response.Error(AssistantWriteException(failure, error.exception))
+        // Отказ блока войти в режим программирования идёт наружу как есть — ассистент показывает общий диалог причин.
+        if (error.exception is ProgramModeBlockedException) {
+            error
+        } else {
+            Response.Error(AssistantWriteException(failure, error.exception))
+        }
     }
+
+    override suspend fun disarm(): Response<Unit> = disarm.disarm()
 
     override suspend fun revert(settingId: Int, value: AssistantSettingValue): Response<Unit> =
         repository.setValue(SettingsSource.Device, settingId, value.toSettingValue()).map { }

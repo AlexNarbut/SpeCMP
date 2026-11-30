@@ -275,7 +275,8 @@ val dispatchers = testDispatchers(StandardTestDispatcher())
 | `DeviceSessionRepository` | `FakeDeviceSessionRepository(device, link)` — связь `link`, сценарные ответы списками, счётчики | `:feature:device:interaction:testing` |
 | `DeviceConnectionRepository` | `FakeDeviceConnectionRepository(states, …)` — статусы подключения, счётчики подключений/закрытий | `:feature:device:interaction:testing` |
 | `ProgramModeRepository` | `FakeProgramModeRepository` (`results` по порядку, `calls`/`exits`) | `:feature:device:interaction:testing` |
-| `DeviceSession` | `testDeviceSession(repo, conn, dispatcher, transport)` — настоящая сессия, `start()` и `attach` уже сделаны | `:feature:device:interaction:testing` |
+| `DisarmRepository` | `FakeDisarmRepository` (`results` по порядку, `calls`) | `:feature:device:interaction:testing` |
+| `DeviceSession` | `testDeviceSession(repo, conn, dispatcher, transport, peripheral)` — настоящая сессия, `start()` и `attach` уже сделаны | `:feature:device:interaction:testing` |
 | `LocalConfigurationsRepository` | `FakeLocalConfigurationsRepository` — `items`/`changes`, `createResult` + `createGate`, записи `createCalls`/`deleted` | `:feature:configurator:testing` |
 | `RegisterPushTokenUseCase` | `TestPushRegistration` — настоящий use case поверх `FakePushTokenSource`, `FakePushTokenRepository` (`sends`, `result`), `FakeSentPushTokenRepository`, `FakeAppLocaleStore` | `:feature:push:testing` |
 

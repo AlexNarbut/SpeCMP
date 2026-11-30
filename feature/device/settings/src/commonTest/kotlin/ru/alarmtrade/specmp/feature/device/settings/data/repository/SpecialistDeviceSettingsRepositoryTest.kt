@@ -14,7 +14,11 @@ import ru.alarmtrade.common.settings.interaction.model.search.SettingSearchResul
 import ru.alarmtrade.specialist.domain.alarmDevice.settings.menu.SettingsSubmenu as SdkSettingsSubmenu
 import ru.alarmtrade.specialist.domain.alarmDevice.settings.menu.SwitchSetting as SdkSwitchSetting
 import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingNameMatch
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingValue
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsMismatchException
@@ -96,6 +100,20 @@ class SpecialistDeviceSettingsRepositoryTest {
         val request = dataSource.copyRequests.single()
         assertEquals(SettingsPath.DefaultSettings("DX-9X"), request.from)
         assertEquals(SettingsPath.CurrentSessionDevice, request.to)
+    }
+
+    @Test
+    fun `a unit state that blocks program mode keeps the blockers on save`() = runTest {
+        dataSource.unitResult = SpecialistResponse.Error.Bluetooth(
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED, SdkProgramModeBlocker.ENGINE_RUNNING)),
+        )
+
+        val error = assertIs<Response.Error>(repository.save(SettingsSource.Device))
+
+        assertEquals(
+            setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.ENGINE_RUNNING),
+            error.exception.programModeBlockers,
+        )
     }
 
     @Test

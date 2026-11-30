@@ -22,6 +22,10 @@ sealed interface ScanStep {
     data class Connecting(val device: DeviceUiItem) : ScanStep
 }
 
+sealed interface ScanDeviceDialog {
+    data object PhoneBondRemovalRequired : ScanDeviceDialog
+}
+
 @Immutable
 data class ScanDeviceState(
     val step: ScanStep = ScanStep.PermissionCheck,
@@ -32,6 +36,7 @@ data class ScanDeviceState(
     val searchedLongEnough: Boolean = false,
     /** Идёт попытка подключения: повторное «Подключить» её не прерывает. */
     val connectAttempt: Boolean = false,
+    val dialog: ScanDeviceDialog? = null,
 )
 
 @Immutable

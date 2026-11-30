@@ -220,6 +220,7 @@ private fun SettingsEditorHost(source: SettingsSource, options: SettingsEditorOp
             onDialogDismiss = viewModel::onDialogDismiss,
             onResetRequest = viewModel::onResetRequest,
             onResetConfirm = viewModel::onResetConfirm,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onSingleCanUpdate = viewModel::onSingleCanUpdate,
             editor = EditorActions(
                 onDraftChange = viewModel::onDraftChange,

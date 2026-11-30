@@ -14,10 +14,13 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceFeature
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.displayFirmwareVersion
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntryResult
@@ -31,6 +34,8 @@ import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.toPeripheral
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.repository.SystemPeripheralsRepository
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.needsAttention
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 
 /** Опрос — в `repeatOnSubscription`: экран в фоне блок не опрашивает; потеря связи отменяет опрос. */
@@ -40,6 +45,7 @@ class SystemDevicesViewModel(
     private val repository: SystemPeripheralsRepository,
     private val programMode: ProgramModeEntry,
     private val pinCooldown: ServicePinCooldown,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<SystemDevicesState, SystemDevicesEffect>(deviceSession, SystemDevicesState()) {
 
@@ -151,21 +157,31 @@ class SystemDevicesViewModel(
 
     fun onFirmwareConfirm() {
         val step = currentState.firmware ?: return
-        if (step is FirmwareStep.Waiting || step is FirmwareStep.Closing) return
+        if (step !is FirmwareStep.Confirm && step !is FirmwareStep.Failed) return
         enterFirmwareMode(step.device, pin = null)
     }
 
     fun onFirmwareDismiss() {
         intent {
             reduce {
-                if (firmware is FirmwareStep.Confirm ||
-                    firmware is FirmwareStep.Failed
-                ) {
-                    copy(firmware = null)
-                } else {
-                    this
+                val closable = when (val step = firmware) {
+                    is FirmwareStep.Confirm, is FirmwareStep.Failed -> true
+                    is FirmwareStep.Blocked -> !step.block.disarming
+                    is FirmwareStep.Waiting, is FirmwareStep.Closing, null -> false
                 }
+                if (closable) copy(firmware = null) else this
             }
+        }
+    }
+
+    /** Снято с охраны — перевод в режим прошивки повторяется сам: остались другие причины — диалог вернётся. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val step = currentState.firmware as? FirmwareStep.Blocked ?: return@launchOnDevice
+            val disarmed = disarm.disarmFrom(step.block, dispatchers) { next ->
+                reduce { copy(firmware = next?.let { step.copy(block = it) }) }
+            }
+            if (disarmed) enterFirmwareMode(step.device, pin = null)
         }
     }
 
@@ -192,11 +208,12 @@ class SystemDevicesViewModel(
                     pin = this.pin?.copy(sending = true),
                 )
             }
-            when (withContext(dispatchers.io) { programMode.enter(systemId, pin) }) {
-                ProgramModeEntryResult.ENTERED -> sendFirmwareMode(key, device)
-                ProgramModeEntryResult.PIN_LOCKED -> showPin(wrong = false)
-                ProgramModeEntryResult.WRONG_PIN -> showPin(wrong = pin != null)
-                ProgramModeEntryResult.FAILED -> fail(key, FirmwareFailure.REFUSED)
+            when (val result = withContext(dispatchers.io) { programMode.enter(systemId, pin) }) {
+                ProgramModeEntryResult.Entered -> sendFirmwareMode(key, device)
+                ProgramModeEntryResult.PinLocked -> showPin(wrong = false)
+                ProgramModeEntryResult.WrongPin -> showPin(wrong = pin != null)
+                is ProgramModeEntryResult.Blocked -> showBlocked(key, result.blockers)
+                ProgramModeEntryResult.Failed -> fail(key, FirmwareFailure.REFUSED)
             }
         }
     }
@@ -211,13 +228,18 @@ class SystemDevicesViewModel(
             }
 
             is Response.Error -> {
+                val blockers = result.exception.programModeBlockers
                 val reason = when (result.exception.toPeripheralFailure()) {
                     PeripheralFailure.PROGRAM_MODE_REFUSED -> FirmwareFailure.REFUSED
                     else -> FirmwareFailure.NO_ANSWER
                 }
-                fail(key, reason)
+                if (blockers != null) showBlocked(key, blockers) else fail(key, reason)
             }
         }
+    }
+
+    private suspend fun showBlocked(key: DeviceKey, blockers: Set<ProgramModeBlocker>) = subIntent {
+        reduce { copy(firmware = FirmwareStep.Blocked(key, ProgramModeBlockState(blockers)), pin = null) }
     }
 
     private suspend fun fail(key: DeviceKey, reason: FirmwareFailure) = subIntent {

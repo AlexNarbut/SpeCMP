@@ -39,6 +39,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.platform.NoF
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveRequest
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.ConfirmBody
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.DataErrorBody
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.DoneBody
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.DownloadBody
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.EnteringBody
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.ErrorBody
@@ -59,6 +60,7 @@ fun FirmwareUpdateScreen(
     onOpenArchive: (FirmwareArchiveRequest) -> Unit,
     filePicker: FirmwareFilePicker = NoFirmwareFilePicker,
     sources: FirmwareSources = FirmwareSources.All,
+    onExitToSearch: () -> Unit = onExit,
 ) {
     val viewModel = koinViewModel<FirmwareUpdateViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -68,6 +70,7 @@ fun FirmwareUpdateScreen(
             FirmwareUpdateEffect.OpenSupportChat -> onOpenSupportChat()
             is FirmwareUpdateEffect.OpenArchive -> onOpenArchive(effect.args)
             FirmwareUpdateEffect.Exit -> onExit()
+            FirmwareUpdateEffect.ExitToSearch -> onExitToSearch()
         }
     }
     // Результаты пикера буферизуются на уровне платформы: подписка забирает и тот, что пришёл после пересоздания.
@@ -89,6 +92,7 @@ fun FirmwareUpdateScreen(
             onConfirmUpdate = viewModel::onConfirmUpdate,
             onCancelConfirm = viewModel::onCancelConfirm,
             onResultOk = viewModel::onResultOk,
+            onSearchClick = viewModel::onSearchClick,
             onRetry = viewModel::onRetry,
             onExitBootClick = viewModel::onExitBootClick,
             onSupportClick = viewModel::onSupportClick,
@@ -130,7 +134,7 @@ private fun subtitleOf(state: FirmwareUpdateState, title: String): String = devi
 @Composable
 private fun PhaseHero(phase: UpdatePhase, size: Dp) {
     when (phase) {
-        UpdatePhase.Success -> FirmwareHero(CmpIcons.Check, size = size)
+        UpdatePhase.Success, UpdatePhase.Done -> FirmwareHero(CmpIcons.Check, size = size)
 
         is UpdatePhase.Error -> FirmwareHero(CmpIcons.PriorityHigh, tone = HeroTone.Error, size = size)
 
@@ -154,13 +158,13 @@ private fun PhaseHero(phase: UpdatePhase, size: Dp) {
 
 @Composable
 private fun PhaseBody(state: FirmwareUpdateState, actions: FirmwareUpdateActions, sources: FirmwareSources) {
-    val fileOnly = sources == FirmwareSources.FileOnly
+    val fileOnlyApp = sources == FirmwareSources.FileOnly
     when (val phase = state.phase) {
         UpdatePhase.Loading -> LoadingBody()
 
         UpdatePhase.Entering -> EnteringBody()
 
-        UpdatePhase.Source -> SourceBody(state, actions, fileOnly)
+        UpdatePhase.Source -> SourceBody(state, actions, fileOnlyApp)
 
         UpdatePhase.DataError -> DataErrorBody(actions.onRetry)
 
@@ -176,10 +180,12 @@ private fun PhaseBody(state: FirmwareUpdateState, actions: FirmwareUpdateActions
 
         UpdatePhase.Finishing -> FinishingBody()
 
+        UpdatePhase.Done -> DoneBody(actions.onSearchClick)
+
         is UpdatePhase.Error -> ErrorBody(
             phase.failure,
             actions.onRetry,
-            actions.onSupportClick.takeUnless { fileOnly },
+            actions.onSupportClick.takeUnless { fileOnlyApp },
         )
 
         is UpdatePhase.Lost -> LostBody(phase.updating, actions.onReconnect, actions.onDisconnect)

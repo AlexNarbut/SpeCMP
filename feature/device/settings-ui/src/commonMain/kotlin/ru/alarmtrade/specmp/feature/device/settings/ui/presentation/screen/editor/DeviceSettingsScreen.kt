@@ -84,6 +84,7 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ReadOnlyBadge
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.SourceTag
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.findNode
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.pathTo
@@ -520,6 +521,13 @@ private fun Dialogs(state: DeviceSettingsState, wide: Boolean, actions: DeviceSe
             changed = state.changedCount,
             onRetry = actions.onWrite,
             onDismiss = actions.onDialogDismiss,
+        )
+
+        is SettingsDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "settings_block",
         )
 
         SettingsDialog.LoadSources -> LoadSourcesPanel(

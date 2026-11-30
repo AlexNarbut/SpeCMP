@@ -108,7 +108,7 @@ import specmp.feature.device.state.generated.resources.devicestate_cmd_service_m
 internal const val COMMAND_TAG_PREFIX = "devicestate_cmd_"
 internal const val HOLD_MILLIS_PULT = 1_000L
 internal const val CONFIRM_HOLD_TAG = "devicestate_confirm_hold"
-private const val HOLD_MILLIS = 1_000L
+internal const val HOLD_MILLIS = 1_000L
 private const val CONFIRM_HOLD_MILLIS = 2_000
 private const val HINT_MILLIS = 1_800L
 

@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.edit
 import androidx.compose.runtime.Immutable
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.device.presentation.core.navigation.ConfigurationPickRequest
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.Setting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingNode
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingValue
@@ -131,6 +132,9 @@ internal sealed interface SettingsDialog {
 
     data object SingleCanFirmware : SettingsDialog
     data object WriteError : SettingsDialog
+
+    /** Блок не готов к режиму программирования: [action] повторяется после снятия с охраны из диалога. */
+    data class Blocked(val block: ProgramModeBlockState, val action: BlockedSettingsAction) : SettingsDialog
     data object ResetConfirm : SettingsDialog
     data object ResetError : SettingsDialog
 
@@ -161,6 +165,12 @@ internal enum class LoadErrorKind {
     FILE,
 
     OTHER,
+}
+
+internal sealed interface BlockedSettingsAction {
+    data class Write(val exitTo: ExitTarget?) : BlockedSettingsAction
+
+    data object Reset : BlockedSettingsAction
 }
 
 internal sealed interface SaveRetry {

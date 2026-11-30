@@ -186,6 +186,10 @@ class ScanDeviceViewModel(
         }
     }
 
+    fun onDialogDismiss() {
+        intent { reduce { copy(dialog = null) } }
+    }
+
     fun onCancelConnecting() {
         cancelLaunched(CONNECT_KEY)
         intent {
@@ -224,7 +228,8 @@ class ScanDeviceViewModel(
                 is DeviceUiItem.Serial -> ConnectionTransport.SERIAL.takeIf { connectSerial(item) }
             }
             if (connection != null) {
-                deviceSession.attach(connection)
+                // Вид известен только у BLE; неизвестный тип (OTHER) — тоже не сигнализация.
+                deviceSession.attach(connection, peripheral = item is DeviceUiItem.Ble && item.kind != DeviceKind.ALARM)
                 postSideEffect(ScanDeviceEffect.SessionCreated(connection))
             } else {
                 closeSession()
@@ -262,6 +267,11 @@ class ScanDeviceViewModel(
                         return@repeat
                     }
                     postSideEffect(ScanDeviceEffect.PairingRequired)
+                    return@subIntent false
+                }
+                if (result is Response.Success && result.value == DeviceConnectionState.PHONE_BOND_REMOVAL_REQUIRED) {
+                    // Пока пользователь не «забудет» блок в настройках телефона, повтор бесполезен.
+                    reduce { copy(dialog = ScanDeviceDialog.PhoneBondRemovalRequired) }
                     return@subIntent false
                 }
                 return@subIntent isConnected(result)
