@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Народные карты: состояния</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A}a{color:#2F6BFF}a:hover{color:#1F57E6}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:72px;width:max-content">
+  <header style="display:flex;flex-direction:column;gap:12px;max-width:1000px">
+    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">Народные карты — состояния и варианты</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">ТЗ: uploads/community-maps-design-brief.md. Интерактивный прототип со всеми переходами, окнами и темами — <a href="CommunityMaps.dc.html">CommunityMaps.dc.html</a>. Выбрано: <a href="#1a">1a</a> карточка заявки, <a href="#2c">2c</a> плитка фото, <a href="#3a">3a</a> лента карты, <a href="#4b">4b</a> вход с главного. Правки — ТЗ п. 9.</p>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:24px">
+    <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">0 · Развилки — выберите вариант</h2>
+    <sc-for list="{{ forks }}" as="fk" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:4px;max-width:1000px"><span style="font:700 21px var(--font-sans)">{{ fk.title }}</span><span style="font-size:16px;line-height:22px;font-weight:500;color:#0A1A3AA6">{{ fk.note }}</span></div>
+        <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap">
+          <sc-for list="{{ fk.items }}" as="c" hint-placeholder-count="2">
+            <div id="{{ c.id }}" style="display:flex;flex-direction:column;gap:12px;width:{{ c.w }}">
+              <div style="display:flex;gap:10px;align-items:flex-start;min-height:48px">
+                <span style="flex:none;height:28px;padding:0 10px;border-radius:8px;background:#0A1A3A;color:#fff;font:700 15px/28px var(--font-sans)">{{ c.id }}</span>
+                <div style="display:flex;flex-direction:column;gap:2px"><span style="font:700 17px var(--font-sans)">{{ c.title }}</span><span style="font-size:14px;line-height:19px;font-weight:500;color:#0A1A3AA6">{{ c.note }}</span></div>
+              </div>
+              <div style="width:{{ c.w }};height:{{ c.h }};border-radius:{{ c.r }};overflow:hidden;box-shadow:0 12px 40px #0a1a3a33">
+                <dc-import name="CommunityMaps" bare="true" scenario="{{ c.sc }}" theme="{{ c.theme }}" frame="{{ c.frame }}" card-v="{{ c.cardV }}" tile-v="{{ c.tileV }}" feed-v="{{ c.feedV }}" style="width:100%;height:100%" hint-size="412px,915px"></dc-import>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+    <section style="display:flex;flex-direction:column;gap:24px">
+      <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">{{ g.title }}</h2>
+      <sc-for list="{{ g.rows }}" as="row" hint-placeholder-count="2">
+        <div style="display:flex;gap:40px;align-items:flex-start">
+          <sc-for list="{{ row.items }}" as="c" hint-placeholder-count="6">
+            <div style="display:flex;flex-direction:column;gap:12px;width:{{ c.w }}">
+              <div style="display:flex;flex-direction:column;gap:2px;min-height:48px">
+                <span style="font:700 17px var(--font-sans)">{{ c.code }} · {{ c.title }}</span>
+                <span style="font-size:14px;line-height:19px;font-weight:500;color:#0A1A3AA6">{{ c.note }}</span>
+              </div>
+              <div style="width:{{ c.w }};height:{{ c.h }};border-radius:{{ c.r }};overflow:hidden;box-shadow:0 12px 40px #0a1a3a33">
+                <dc-import name="CommunityMaps" bare="true" scenario="{{ c.sc }}" theme="{{ c.theme }}" frame="{{ c.frame }}" card-v="{{ c.cardV }}" tile-v="{{ c.tileV }}" feed-v="{{ c.feedV }}" style="width:100%;height:100%" hint-size="412px,915px"></dc-import>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <section style="display:flex;flex-direction:column;gap:16px;max-width:1000px">
+    <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">Статусы и иконки</h2>
+    <div style="display:flex;gap:24px;flex-wrap:wrap">
+      <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+        <div data-theme="{{ th.key }}" style="width:460px;display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:24px;background:var(--background);color:var(--on-surface)">
+          <span style="font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ th.label }}</span>
+          <sc-for list="{{ chips }}" as="ch" hint-placeholder-count="6">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:8px;background:{{ ch.bg }};border:{{ ch.bd }};font-size:var(--t-additional0-size);font-weight:700;white-space:nowrap"><span class="material-icons" style="font-size:18px;color:{{ ch.ic }}">{{ ch.icon }}</span>{{ ch.label }}</span>
+              <span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ ch.note }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+      <div style="width:420px;display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:24px;background:#F3F6FB">
+        <span style="font:700 17px var(--font-sans)">Иконки (Material Icons, вместо legacy)</span>
+        <sc-for list="{{ icons }}" as="ic" hint-placeholder-count="8">
+          <div style="display:flex;align-items:center;gap:12px;min-height:40px"><span class="material-icons" style="font-size:28px;color:#2F6BFF">{{ ic.n }}</span><span style="font:500 14px var(--font-mono)">{{ ic.n }}</span><span style="font-size:14px;font-weight:500;color:#0A1A3AA6">{{ ic.t }}</span></div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const SZ = { compact: [412, 915, 28], medium: [800, 1280, 24], expanded: [1280, 800, 20], desktop: [800, 600, 12] };
+const C = (code, title, sc, o) => { o = o || {}; const f = o.frame || 'compact'; const z = SZ[f]; return { code, title, sc, note: o.note || '', theme: o.theme || 'light', frame: f, cardV: o.cardV || 'a', tileV: o.tileV || 'c', feedV: o.feedV || 'a', id: o.id || '', w: z[0] + 'px', h: z[1] + 'px', r: z[2] + 'px' }; };
+const rows = (arr, n) => { const out = []; for (let i = 0; i < arr.length; i += n) out.push({ items: arr.slice(i, i + n) }); return out; };
+const mk = (list, theme) => list.map(a => C(a[0], a[1], a[2], { note: a[3], theme }));
+const MINE = [['L1', 'Список', 'mine', 'Грузится целиком, сверху требующие действия'], ['L2', 'Загрузка', 'mine-loading', 'Скелетоны'], ['L3', 'Пусто', 'mine-empty', 'Что это и зачем + «Новая заявка»'], ['L4', 'Ошибка', 'mine-error', ''], ['L5', 'Нет сети', 'mine-offline', 'Данные из памяти, пока открыт раздел'], ['L6', 'Pull-to-refresh', 'mine-refresh', '']];
+const FORM = [['F1', 'Новая, пустая', 'new', 'Фото недоступны до названия'], ['F2', 'Авто подставлено', 'autofill', 'Метки не сдвигают поля; код — hex'], ['F3', 'Черновик', 'draft', 'Загрузка, ошибка, без подписи'], ['F4', 'Ошибки', 'errors', 'Прокрутка к первой + снекбар'], ['F5', 'Сохраняем…', 'saving', ''], ['F6', 'Не сохранено', 'save-fail', '«Повторить» в шапке'], ['F7', 'Подтверждение', 'confirm', ''], ['F8', 'Отправка', 'sending', 'Прогресс на кнопке'], ['F9', 'Отправлено', 'sent', 'Список + снекбар'], ['F10', 'Требует доработки', 'rework', 'Комментарий над формой'], ['V1', 'На проверке', 'view-review', 'Только чтение'], ['V2', 'Опубликована', 'view-published', ''], ['V3', 'Отклонена', 'view-rejected', 'Комментарий модератора'], ['V4', 'Неизвестный статус', 'view-unknown', ''], ['F11', 'Вернулся после выхода', 'leave', 'Без диалога: недозагруженное — плитка с ошибкой']];
+const PH = [['P1', 'Добавить', 'photo-add', 'Камера / Галерея'], ['P2', 'Меню фото', 'photo-menu', ''], ['P3', 'Подпись', 'photo-caption', 'Лист редактирования'], ['P4', 'Удалить?', 'photo-delete', ''], ['P5', 'Перетаскивание', 'photo-drag', 'Долгое нажатие'], ['P6', 'Галерея', 'gallery', 'Свайп, зум, «2 / 3»']];
+const READ = [['R1', 'Карты для авто', 'maps', 'Последнее выбранное авто, без числа карт'], ['R2', 'Авто не выбрано', 'maps-novehicle', ''], ['R3', 'Загрузка', 'maps-loading', ''], ['R4', 'Пусто', 'maps-empty', ''], ['R5', 'Ошибка', 'maps-error', ''], ['R6', 'Экран карты', 'map', 'Лента'], ['R7', 'Галерея карты', 'map-gallery', ''], ['R8', 'PDF-вьюер — позже', 'map-pdf', 'Сейчас PDF открывается системным приложением'], ['P7', 'Фото из редактора', 'photo-caption', '«На весь экран» на фото'], ['A1', 'Карточка авто', 'vehicle-tab', 'Вкладка «Народные карты»'], ['A2', 'Больше 15 карт', 'vehicle-tab-many', '«Все карты» без числа'], ['A3', 'Нет карт', 'vehicle-tab-empty', ''], ['A4', 'Все карты авто', 'vehicle-all', 'Без вкладок']];
+const DARK = [['L1', 'Список', 'mine', ''], ['F3', 'Черновик', 'draft', ''], ['F4', 'Ошибки', 'errors', ''], ['F10', 'Доработка', 'rework', ''], ['V3', 'Отклонена', 'view-rejected', ''], ['P2', 'Меню фото', 'photo-menu', ''], ['P6', 'Галерея', 'gallery', ''], ['R1', 'Карты', 'maps', ''], ['R6', 'Карта', 'map', ''], ['A1', 'Карточка авто', 'vehicle-tab', ''], ['L3', 'Пусто', 'mine-empty', ''], ['H', 'Главный', 'home-tools', '']];
+
+class Component extends DCLogic {
+  renderVals() {
+    const W = (code, title, sc, frame, note, theme) => C(code, title, sc, { frame, note, theme });
+    return {
+      forks: [
+        { title: 'Выбрано по ревью', note: 'Карточка заявки 1a, плитка фото 2c, лента карты 3a, вход с главного 4b (пункт в «Инструментах»). Остальные варианты убраны.', items: [C('', 'Карточка заявки', 'mine', { id: '1a', note: 'Текст первым, миниатюры строкой' }), C('', 'Плитка фото', 'draft', { id: '2c', note: 'Без полей ввода, тап — редактор фото' }), C('', 'Лента карты', 'map', { id: '3a', note: 'Фото, подпись под ним' }), C('', 'Вход с главного', 'home-tools', { id: '4b', note: 'Пункт в «Инструментах»' })] },
+        { title: 'Плитка фото 2c — редактор', note: 'Тап по плитке — редактор: крупное фото, «На весь экран», «Что на фото», Заменить / Удалить, «Далее». После добавления открывается сам. Над сеткой — «Подписать фото: N».', items: [C('', 'Редактор фото', 'photo-caption', { id: '2c-edit', note: '«Фото 3 из 3», Далее / Готово' }), C('', 'Сразу после добавления', 'photo-batch', { id: '2c-batch', note: 'Подпись, пока фото грузится' }), C('', 'Ошибки после «Отправить»', 'errors', { id: '2c-err', note: 'Красная рамка + «Подписать фото: 1»' }), C('', 'Вернулся после выхода', 'leave', { id: '2c-leave', note: 'Недозагруженное — «Фото N не загрузилось»' })] }
+      ],
+      groups: [
+        { title: '1 · «Мои заявки» — телефон', rows: rows(mk(MINE, 'light'), 8) },
+        { title: '2 · Форма и просмотр — телефон', rows: rows(mk(FORM, 'light'), 8) },
+        { title: '3 · Фото — телефон', rows: rows(mk(PH, 'light'), 8) },
+        { title: '4 · Читатель и карточка авто — телефон', rows: rows(mk(READ, 'light'), 7) },
+        { title: '5 · Широкое окно — список слева, форма или карта справа', rows: [
+          { items: [W('E1', '1280×800 · черновик', 'draft', 'expanded', 'Сетка фото 3 колонки, перетаскивание мышью'), W('E2', '1280×800 · карта', 'map', 'expanded', 'Лента — сетка 2 колонки')] },
+          { items: [W('E3', '1280×800 · ошибки', 'errors', 'expanded', ''), W('E4', '1280×800 · галерея', 'map-gallery', 'expanded', '←/→, Esc')] },
+          { items: [W('E5', '1280×800 · PDF-вьюер — позже', 'map-pdf', 'expanded', 'Сейчас — системное приложение')] },
+          { items: [W('M1', '800×1280 · черновик', 'draft', 'medium', ''), W('M2', '800×1280 · карточка авто', 'vehicle-tab', 'medium', ''), W('M3', '800×1280 · главный', 'home-tools', 'medium', '')] },
+          { items: [W('D1', 'Desktop 800×600 · список', 'mine', 'desktop', ''), W('D2', 'Desktop · файлы в окно', 'drop', 'desktop', 'Перетаскивание из папки'), W('D3', 'Desktop · просмотр', 'view-rejected', 'desktop', ''), W('D4', 'Desktop · подтверждение', 'confirm', 'desktop', '')] }
+        ] },
+        { title: '6 · Тёмная тема', rows: rows(mk(DARK, 'dark'), 6).concat([{ items: [W('E1', '1280×800 · черновик', 'draft', 'expanded', '', 'dark'), W('E2', '1280×800 · карта', 'map', 'expanded', '', 'dark')] }, { items: [W('M1', '800×1280 · список', 'mine', 'medium', '', 'dark'), W('D1', 'Desktop 800×600', 'rework', 'desktop', '', 'dark')] }]) }
+      ],
+      themes: [{ key: 'light', label: 'Светлая' }, { key: 'dark', label: 'Тёмная' }],
+      chips: [
+        { label: 'Черновик', bg: 'var(--background-surface-highlight)', bd: '1px solid transparent', icon: 'edit_note', ic: 'var(--on-surface-variant)', note: 'можно править' },
+        { label: 'На проверке', bg: 'var(--primary-container)', bd: '1px solid transparent', icon: 'schedule', ic: 'var(--primary)', note: '2 серверных статуса' },
+        { label: 'Требует доработки', bg: 'var(--warning-highlight)', bd: '1px solid transparent', icon: 'assignment_return', ic: 'var(--warning-default)', note: 'призыв к действию' },
+        { label: 'Опубликована', bg: 'var(--success-highlight)', bd: '1px solid transparent', icon: 'check_circle', ic: 'var(--success-default)', note: 'было «Утверждена»' },
+        { label: 'Отклонена', bg: 'var(--error-highlight)', bd: '1px solid transparent', icon: 'block', ic: 'var(--error)', note: 'окончательно' },
+        { label: 'Неизвестный статус', bg: 'transparent', bd: '1.5px solid var(--border-light)', icon: 'help_outline', ic: 'var(--on-surface-variant)', note: 'новое значение' }
+      ],
+      icons: [
+        { n: 'add_location_alt', t: 'предложить карту, пустое (ic_open_manual_request)' }, { n: 'map', t: 'народные карты, вход' }, { n: 'list_alt', t: 'из каталога' }, { n: 'memory', t: 'с блока (только код модели)' }, { n: 'history', t: 'последнее выбранное авто' },
+        { n: 'add_a_photo', t: 'плитка «Добавить» (ic_file_add)' }, { n: 'cloud_off', t: 'ошибка загрузки' }, { n: 'drag_indicator', t: 'перетаскивание' }, { n: 'delete', t: 'удалить (ic_delete)' }, { n: 'picture_as_pdf', t: 'файл в карте (ic_file)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

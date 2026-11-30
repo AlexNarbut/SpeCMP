@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Народные карты</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
+@keyframes cmSpin{to{transform:rotate(360deg)}}
+@keyframes cmShimmer{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes cmUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes cmFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+textarea::placeholder,input::placeholder{color:var(--foreground-on-dark-tertiary)}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:16px;padding:{{ outerPad }};height:{{ outerH }};min-height:{{ outerMinH }}">
+  <sc-if value="{{ showControls }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:1280px;font-family:var(--font-sans)">
+      <sc-for list="{{ ctrlGroups }}" as="g" hint-placeholder-count="5">
+        <div style="display:flex;align-items:center;gap:4px;padding:4px;background:#ffffffaa;border-radius:14px">
+          <span style="padding:0 6px 0 8px;font:700 13px var(--font-sans);color:#0a1a3a99">{{ g.label }}</span>
+          <sc-for list="{{ g.items }}" as="f" hint-placeholder-count="2">
+            <button onClick="{{ f.pick }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;font:700 15px var(--font-sans);cursor:pointer;background:{{ f.bg }};color:{{ f.fg }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+      </sc-for>
+      <div style="display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;background:#ffffffaa;border-radius:14px"><span style="font:700 13px var(--font-sans);color:#0a1a3a99">Сценарий</span>{{ scSelect }}</div>
+      <a href="CommunityMapsStates.dc.html" style="font:700 15px var(--font-sans);padding:0 8px">Все состояния →</a>
+    </div>
+  </sc-if>
+
+  <div data-theme="{{ theme }}" data-screen-label="Народные карты" onDragOver="{{ onFrameDragOver }}" style="position:relative;flex:none;width:{{ frameW }};max-width:100%;height:{{ frameH }};border-radius:{{ frameR }};overflow:hidden;box-shadow:{{ frameShadow }};background:var(--background);color:var(--on-surface);font-family:var(--font-sans);display:grid;grid-template-columns:{{ cols }};grid-template-rows:minmax(0,1fr)">
+
+    <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}">
+      <div style="position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;border-right:{{ listBorder }}">
+
+        <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+          <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+            <button aria-label="Меню" style="width:48px;height:48px;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">menu</span></button>
+            <h1 style="flex:1;margin:0;padding-left:4px;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Pandora Spec</h1>
+          </header>
+          <div style="flex:1;min-height:0;overflow-y:auto;padding:16px {{ padX }} 24px">
+            <div style="max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+              <div style="display:grid;grid-template-columns:{{ homeMainCols }};gap:16px">
+                <div style="min-height:136px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:20px;border-radius:var(--r-card-large-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <span style="width:56px;height:56px;border-radius:16px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:32px">bolt</span></span>
+                  <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Быстрый монтаж</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Пошагово: подключение, обход, проверка</span></div>
+                </div>
+                <div style="min-height:136px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:20px;border-radius:var(--r-card-large-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <span style="width:56px;height:56px;border-radius:16px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:32px">build</span></span>
+                  <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Расширенный монтаж</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Все разделы и настройки блока</span></div>
+                </div>
+              </div>
+              <sc-if value="{{ homeTile }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ openMapsTab }}" style="box-sizing:border-box;width:100%;min-height:96px;display:flex;align-items:center;gap:16px;padding:16px;border-radius:var(--r-card-large-radius);border:2px solid var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--background));color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:color-mix(in srgb,var(--primary) 12%,var(--background))">
+                  <span style="width:56px;height:56px;flex:none;border-radius:16px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:32px">map</span></span>
+                  <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Народные карты</span><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Как другие ставили на Kia Sportage V</span></span>
+                  <span class="material-icons" style="font-size:28px;color:var(--on-surface-variant)">chevron_right</span>
+                </button>
+              </sc-if>
+              <div style="display:grid;grid-template-columns:{{ homeToolCols }};gap:12px">
+                <sc-for list="{{ tools }}" as="t" hint-placeholder-count="5">
+                  <button onClick="{{ t.go }}" style="box-sizing:border-box;min-height:72px;display:flex;align-items:center;gap:14px;padding:12px 12px 12px 14px;border-radius:var(--r-card-medium-radius);border:{{ t.bd }};background:{{ t.bg }};color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-highlight)">
+                    <span style="width:44px;height:44px;flex:none;border-radius:12px;background:var(--background-surface-highlight);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:26px;color:{{ t.ic }}">{{ t.icon }}</span></span>
+                    <span style="flex:1;min-width:0;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ t.label }}</span>
+                    <span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">chevron_right</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isVehicle }}" hint-placeholder-val="{{ false }}">
+          <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+            <button onClick="{{ backVehicle }}" aria-label="Назад" style="width:48px;height:48px;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
+            <h1 style="flex:1;margin:0;padding-left:4px;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Kia Sportage V</h1>
+          </header>
+          <div style="flex:1;min-height:0;overflow-y:auto">
+            <div style="display:flex;gap:16px;align-items:center;padding:16px {{ padX }}">
+              <div style="width:120px;height:80px;flex:none;border-radius:12px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px);display:flex;align-items:center;justify-content:center;font:500 11px var(--font-mono);color:var(--on-surface-variant)">фото авто</div>
+              <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Kia Sportage V (NQ5)</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">2021–2024 · 2.0 MPI AT · ключ-кнопка</span></div>
+            </div>
+            <div style="display:flex;overflow-x:auto;border-bottom:1px solid var(--border-highlight);padding:0 8px">
+              <sc-for list="{{ vehTabs }}" as="vt" hint-placeholder-count="4">
+                <span style="flex:none;height:56px;display:flex;align-items:center;padding:0 14px;font-size:var(--t-headline3-size);font-weight:700;white-space:nowrap;color:{{ vt.fg }};box-shadow:{{ vt.line }}">{{ vt.label }}</span>
+              </sc-for>
+            </div>
+            <div style="padding:16px {{ padX }} 24px;display:flex;flex-direction:column;gap:12px">
+              <sc-if value="{{ vehHasMaps }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;align-items:center;gap:12px;min-height:48px">
+                  <span style="flex:1;font-size:var(--t-headline2-size);font-weight:700">{{ vehCountLabel }}</span>
+                  <sc-if value="{{ vehShowAll }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ openAllMaps }}" style="height:48px;display:flex;align-items:center;gap:4px;padding:0 8px 0 14px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-highlight)">{{ vehAllLabel }}<span class="material-icons" style="font-size:22px">chevron_right</span></button>
+                  </sc-if>
+                </div>
+                <div style="display:flex;flex-direction:column;border:1px solid var(--border-highlight);border-radius:var(--r-card-medium-radius);overflow:hidden;background:var(--background-surface-card)">
+                  <sc-for list="{{ vehRows }}" as="m" hint-placeholder-count="4">
+                    <button onClick="{{ m.open }}" style="min-height:80px;display:flex;align-items:center;gap:14px;padding:12px 8px 12px 12px;border:0;border-bottom:1px solid var(--border-highlight);background:{{ m.bg }};color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-highlight)">
+                      <span style="width:72px;height:54px;flex:none;border-radius:10px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 6px,var(--background-surface-ultra-highlight) 6px 12px)"></span>
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span style="font-size:var(--t-headline3-size);line-height:21px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ m.title }}</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ m.meta }}</span></span>
+                      <span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">chevron_right</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <button onClick="{{ proposeFromVehicle }}" style="height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--border-tertiary);border-radius:var(--r-buttons-radius);background:transparent;color:var(--on-surface);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px;color:var(--primary)">add_location_alt</span>Предложить свою карту</button>
+              </sc-if>
+              <sc-if value="{{ vehEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:32px 8px;text-align:center">
+                  <span style="width:96px;height:96px;border-radius:48px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">map</span></span>
+                  <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;text-wrap:balance">Для этого авто ещё нет народных карт</h2>
+                  <p style="margin:0;max-width:420px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Ставили систему на такую машину? Поделитесь опытом — после проверки карту увидят другие монтажники.</p>
+                  <button onClick="{{ proposeFromVehicle }}" style="height:56px;display:flex;align-items:center;gap:8px;padding:0 24px 0 18px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:24px">add_location_alt</span>Предложить свою карту</button>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isSection }}" hint-placeholder-val="{{ true }}">
+          <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:{{ headBorder }}">
+            <button onClick="{{ backSection }}" aria-label="Назад" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-left:4px">
+              <h1 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Народные карты</h1>
+              <sc-if value="{{ hasSecSub }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ secSub }}</span></sc-if>
+            </div>
+          </header>
+          <sc-if value="{{ showTabs }}" hint-placeholder-val="{{ true }}">
+            <div role="tablist" style="flex:none;display:flex;border-bottom:1px solid var(--border-highlight)">
+              <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="2">
+                <button role="tab" onClick="{{ tb.pick }}" aria-selected="{{ tb.on }}" style="flex:1;height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;color:{{ tb.fg }};box-shadow:{{ tb.line }};font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-ultra-highlight)">{{ tb.label }}<sc-if value="{{ tb.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="min-width:24px;height:24px;box-sizing:border-box;padding:0 7px;border-radius:12px;background:var(--warning-default);color:var(--static-white);font-size:var(--t-additional0-size);font-weight:700;display:flex;align-items:center;justify-content:center">{{ tb.badge }}</span></sc-if></button>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ tabMine }}" hint-placeholder-val="{{ true }}">
+            <div style="position:relative;flex:1;min-height:0">
+              <div style="position:absolute;inset:0;overflow-y:auto;box-sizing:border-box;padding:12px {{ padX }} 112px;display:flex;flex-direction:column;gap:12px">
+                <sc-if value="{{ wideNewBtn }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ newReq }}" style="flex:none;height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:24px">add</span>Новая заявка</button>
+                </sc-if>
+                <sc-if value="{{ mineOffline }}" hint-placeholder-val="{{ false }}">
+                  <div role="status" style="display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 8px 8px 16px;border-radius:var(--r-card-medium-radius);background:var(--warning-highlight)">
+                    <span class="material-icons" style="font-size:24px;color:var(--warning-default)">cloud_off</span>
+                    <span style="flex:1;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">Нет сети. Показаны заявки, загруженные ранее</span>
+                    <button onClick="{{ retryList }}" style="height:48px;padding:0 14px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">Повторить</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ mineRefresh }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;justify-content:center;padding:4px 0"><span style="width:48px;height:48px;border-radius:24px;background:var(--surface-container-high);box-shadow:var(--elevation-3);display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:3px solid var(--border-light);border-top-color:var(--primary);animation:cmSpin .8s linear infinite"></span></span></div>
+                </sc-if>
+                <sc-if value="{{ listLoading }}" hint-placeholder-val="{{ false }}">
+                  <sc-for list="{{ skel }}" as="k" hint-placeholder-count="4">
+                    <div aria-hidden="true" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                      <div style="display:flex;justify-content:space-between"><span style="width:150px;height:16px;border-radius:6px;background:var(--background-surface-highlight);animation:cmShimmer 1.4s ease-in-out infinite"></span><span style="width:110px;height:32px;border-radius:8px;background:var(--background-surface-highlight);animation:cmShimmer 1.4s ease-in-out infinite"></span></div>
+                      <span style="width:85%;height:20px;border-radius:6px;background:var(--background-surface-highlight);animation:cmShimmer 1.4s ease-in-out infinite"></span>
+                      <span style="width:65%;height:16px;border-radius:6px;background:var(--background-surface-highlight);animation:cmShimmer 1.4s ease-in-out infinite"></span>
+                      <div style="display:flex;gap:8px"><span style="width:64px;height:48px;border-radius:8px;background:var(--background-surface-highlight)"></span><span style="width:64px;height:48px;border-radius:8px;background:var(--background-surface-highlight)"></span><span style="width:64px;height:48px;border-radius:8px;background:var(--background-surface-highlight)"></span></div>
+                    </div>
+                  </sc-for>
+                </sc-if>
+                <sc-if value="{{ mineEmpty }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 8px;text-align:center">
+                    <span style="width:112px;height:112px;border-radius:56px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:56px">add_location_alt</span></span>
+                    <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;text-wrap:balance">Вы ещё не делились картами монтажа</h2>
+                    <p style="margin:0;max-width:440px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Народная карта — описание и фото того, как вы ставили сигнализацию на конкретную машину. После проверки её увидят другие монтажники в карточке этого авто.</p>
+                    <button onClick="{{ newReq }}" style="height:56px;display:flex;align-items:center;gap:8px;padding:0 24px 0 18px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:24px">add</span>Новая заявка</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ listError }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 8px;text-align:center">
+                    <span style="width:96px;height:96px;border-radius:48px;background:var(--error-highlight);color:var(--error);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">cloud_off</span></span>
+                    <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ listErrTitle }}</h2>
+                    <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Проверьте интернет и попробуйте ещё раз.</p>
+                    <button onClick="{{ retryList }}" style="height:56px;display:flex;align-items:center;gap:8px;padding:0 24px 0 18px;border:1.5px solid var(--border-tertiary);border-radius:var(--r-buttons-radius);background:transparent;color:var(--on-surface);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer"><span class="material-icons" style="font-size:24px">refresh</span>Повторить</button>
+                  </div>
+                </sc-if>
+                <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+                  <h3 style="margin:8px 0 0;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface-variant)">{{ g.title }}</h3>
+                  <sc-for list="{{ g.cards }}" as="c" hint-placeholder-count="2">
+                    <sc-if value="{{ cardA }}" hint-placeholder-val="{{ true }}">
+                      <button onClick="{{ c.open }}" style="flex:none;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:{{ c.border }};color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-ultra-highlight)">
+                        <span style="width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                          <span style="flex:1;min-width:150px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--on-surface-variant)">{{ c.head }}</span>
+                          <span style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:8px;background:{{ c.chip.bg }};border:{{ c.chip.bd }};font-size:var(--t-additional0-size);font-weight:700;white-space:nowrap"><span class="material-icons" style="font-size:18px;color:{{ c.chip.ic }}">{{ c.chip.icon }}</span>{{ c.chip.label }}</span>
+                        </span>
+                        <span style="width:100%;font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.title }}</span>
+                        <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ c.desc }}</span>
+                        <span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)"><span class="material-icons" style="font-size:18px">directions_car</span>{{ c.car }}</span>
+                        <sc-if value="{{ c.hasThumbs }}" hint-placeholder-val="{{ true }}">
+                          <span style="display:flex;gap:8px">
+                            <sc-for list="{{ c.thumbs }}" as="t" hint-placeholder-count="3"><span style="width:72px;height:54px;border-radius:8px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 6px,var(--background-surface-ultra-highlight) 6px 12px)"></span></sc-for>
+                            <sc-if value="{{ c.hasMore }}" hint-placeholder-val="{{ false }}"><span style="width:72px;height:54px;border-radius:8px;background:var(--background-surface-highlight);display:flex;align-items:center;justify-content:center;font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ c.more }}</span></sc-if>
+                          </span>
+                        </sc-if>
+                        <sc-if value="{{ c.hasComment }}" hint-placeholder-val="{{ false }}">
+                          <span style="width:100%;box-sizing:border-box;display:flex;gap:10px;padding:12px;border-radius:12px;background:{{ c.cbg }}">
+                            <span class="material-icons" style="font-size:22px;color:{{ c.cic }}">chat</span>
+                            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-additional0-size);line-height:var(--t-additional0-line);font-weight:700">Комментарий модератора</span><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ c.comment }}</span></span>
+                          </span>
+                        </sc-if>
+                      </button>
+                    </sc-if>
+                    <sc-if value="{{ cardB }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ c.open }}" style="flex:none;box-sizing:border-box;width:100%;display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px 14px;padding:12px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:{{ c.border }};color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-ultra-highlight)">
+                        <span style="position:relative;width:104px;height:104px;border-radius:12px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px);display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant)">
+                          <sc-if value="{{ c.noPhotos }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:32px">hide_image</span></sc-if>
+                          <sc-if value="{{ c.hasThumbs }}" hint-placeholder-val="{{ true }}"><span style="position:absolute;right:6px;bottom:6px;height:26px;display:flex;align-items:center;gap:4px;padding:0 8px 0 6px;border-radius:8px;background:var(--inverse-surface);color:var(--inverse-on-surface);font-size:var(--t-additional0-size);font-weight:700"><span class="material-icons" style="font-size:16px">photo_library</span>{{ c.count }}</span></sc-if>
+                        </span>
+                        <span style="min-width:0;display:flex;flex-direction:column;gap:6px">
+                          <span style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:8px;background:{{ c.chip.bg }};border:{{ c.chip.bd }};font-size:var(--t-additional0-size);font-weight:700;white-space:nowrap"><span class="material-icons" style="font-size:18px;color:{{ c.chip.ic }}">{{ c.chip.icon }}</span>{{ c.chip.label }}</span>
+                          <span style="font-size:var(--t-headline3-size);line-height:21px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.title }}</span>
+                          <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ c.desc }}</span>
+                        </span>
+                        <span style="grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)"><span style="font-weight:700">{{ c.head }}</span><span>·</span><span>{{ c.car }}</span></span>
+                        <sc-if value="{{ c.hasComment }}" hint-placeholder-val="{{ false }}">
+                          <span style="grid-column:1/-1;display:flex;gap:10px;padding:12px;border-radius:12px;background:{{ c.cbg }}">
+                            <span class="material-icons" style="font-size:22px;color:{{ c.cic }}">chat</span>
+                            <span style="flex:1;min-width:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ c.comment }}</span>
+                          </span>
+                        </sc-if>
+                      </button>
+                    </sc-if>
+                  </sc-for>
+                </sc-for>
+                <sc-if value="{{ mineMore }}" hint-placeholder-val="{{ false }}">
+                  <div style="height:64px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid var(--border-light);border-top-color:var(--primary);animation:cmSpin .8s linear infinite"></span>Загружаем ещё…</div>
+                </sc-if>
+                <sc-if value="{{ mineMoreErr }}" hint-placeholder-val="{{ false }}">
+                  <div role="status" style="display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 8px 8px 16px;border-radius:var(--r-card-medium-radius);background:var(--error-highlight)">
+                    <span class="material-icons" style="font-size:22px;color:var(--error)">error</span>
+                    <span style="flex:1;font-size:var(--t-paragraph2-size);font-weight:500">Не удалось загрузить</span>
+                    <button onClick="{{ retryList }}" style="height:48px;padding:0 14px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">Повторить</button>
+                  </div>
+                </sc-if>
+              </div>
+              <sc-if value="{{ showFab }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ newReq }}" style="position:absolute;right:16px;bottom:16px;height:64px;display:flex;align-items:center;gap:10px;padding:0 24px 0 20px;border:0;border-radius:18px;background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer;box-shadow:var(--elevation-3)" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:26px">add</span>Новая заявка</button>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ tabMaps }}" hint-placeholder-val="{{ false }}">
+            <div style="flex:1;min-height:0;overflow-y:auto;box-sizing:border-box;padding:16px {{ padX }} 24px;display:flex;flex-direction:column;gap:12px">
+              <sc-if value="{{ showVehBlock }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <div style="display:flex;gap:14px;align-items:center">
+                    <span style="width:96px;height:64px;flex:none;border-radius:10px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 6px,var(--background-surface-ultra-highlight) 6px 12px);display:flex;align-items:center;justify-content:center;font:500 10px var(--font-mono);color:var(--on-surface-variant)">фото авто</span>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                      <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Kia Sportage V</span>
+                      <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">2021–2024 · 2.0 MPI AT</span>
+                      <span style="display:flex;align-items:center;gap:4px;font-size:var(--t-additional0-size);line-height:var(--t-additional0-line);font-weight:700;color:var(--on-surface-variant)"><span class="material-icons" style="font-size:16px">history</span>Последнее выбранное</span>
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+                    <button onClick="{{ changeCar }}" style="height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--border-tertiary);border-radius:var(--r-buttons-radius);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:20px">swap_horiz</span>Сменить авто</button>
+                    <button onClick="{{ proposeFromVehicle }}" style="height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:var(--r-buttons-radius);background:var(--brand-primary-highlight);color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-medium-highlight)"><span class="material-icons" style="font-size:20px;color:var(--primary)">add_location_alt</span>Предложить</button>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ mapsNoVeh }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 8px;text-align:center">
+                  <span style="width:96px;height:96px;border-radius:48px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">directions_car</span></span>
+                  <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Выберите автомобиль</h2>
+                  <p style="margin:0;max-width:420px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Народные карты привязаны к конкретной машине. Подключитесь к блоку или выберите авто в каталоге.</p>
+                  <button onClick="{{ pickCar }}" style="height:56px;display:flex;align-items:center;gap:8px;padding:0 24px 0 18px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer"><span class="material-icons" style="font-size:24px">list_alt</span>Выбрать в каталоге</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ mapsLoading }}" hint-placeholder-val="{{ false }}">
+                <sc-for list="{{ skel }}" as="k" hint-placeholder-count="4">
+                  <div aria-hidden="true" style="display:flex;gap:14px;padding:12px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                    <span style="width:112px;height:84px;flex:none;border-radius:10px;background:var(--background-surface-highlight);animation:cmShimmer 1.4s ease-in-out infinite"></span>
+                    <span style="flex:1;display:flex;flex-direction:column;gap:10px"><span style="width:90%;height:18px;border-radius:6px;background:var(--background-surface-highlight);animation:cmShimmer 1.4s ease-in-out infinite"></span><span style="width:70%;height:14px;border-radius:6px;background:var(--background-surface-highlight)"></span><span style="width:40%;height:14px;border-radius:6px;background:var(--background-surface-highlight)"></span></span>
+                  </div>
+                </sc-for>
+              </sc-if>
+              <sc-if value="{{ mapsEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:32px 8px;text-align:center">
+                  <span style="width:96px;height:96px;border-radius:48px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">map</span></span>
+                  <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;text-wrap:balance">Для этого авто ещё нет народных карт</h2>
+                  <p style="margin:0;max-width:420px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Ставили систему на такую машину? Поделитесь опытом — после проверки карту увидят другие монтажники.</p>
+                  <button onClick="{{ proposeFromVehicle }}" style="height:56px;display:flex;align-items:center;gap:8px;padding:0 24px 0 18px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer"><span class="material-icons" style="font-size:24px">add_location_alt</span>Предложить свою карту</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ mapsError }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:32px 8px;text-align:center">
+                  <span style="width:96px;height:96px;border-radius:48px;background:var(--error-highlight);color:var(--error);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">cloud_off</span></span>
+                  <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Не удалось загрузить карты</h2>
+                  <button onClick="{{ retryMaps }}" style="height:56px;display:flex;align-items:center;gap:8px;padding:0 24px 0 18px;border:1.5px solid var(--border-tertiary);border-radius:var(--r-buttons-radius);background:transparent;color:var(--on-surface);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer"><span class="material-icons" style="font-size:24px">refresh</span>Повторить</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ mapsOk }}" hint-placeholder-val="{{ true }}">
+                <span style="padding-top:4px;font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ mapsCountLabel }}</span>
+                <sc-for list="{{ mapCards }}" as="m" hint-placeholder-count="4">
+                  <button onClick="{{ m.open }}" style="flex:none;box-sizing:border-box;width:100%;display:flex;gap:14px;padding:12px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:{{ m.border }};color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-ultra-highlight)">
+                    <span style="position:relative;width:112px;height:84px;flex:none;border-radius:10px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px);display:flex;align-items:center;justify-content:center;font:500 10px var(--font-mono);color:var(--on-surface-variant)">{{ m.label }}<span style="position:absolute;right:6px;bottom:6px;height:24px;display:flex;align-items:center;gap:3px;padding:0 7px 0 5px;border-radius:8px;background:var(--inverse-surface);color:var(--inverse-on-surface);font:700 var(--t-additional0-size) var(--font-sans)"><span class="material-icons" style="font-size:15px">photo_library</span>{{ m.count }}</span></span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                      <span style="font-size:var(--t-headline3-size);line-height:21px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ m.title }}</span>
+                      <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ m.desc }}</span>
+                      <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--on-surface-variant)">{{ m.at }}</span>
+                    </span>
+                  </button>
+                </sc-for>
+                <sc-if value="{{ mapsMore }}" hint-placeholder-val="{{ false }}">
+                  <div style="height:64px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid var(--border-light);border-top-color:var(--primary);animation:cmSpin .8s linear infinite"></span>Загружаем ещё…</div>
+                </sc-if>
+              </sc-if>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showDetail }}" hint-placeholder-val="{{ false }}">
+      <div style="position:relative;min-width:0;min-height:0;display:flex;flex-direction:column">
+
+        <sc-if value="{{ detEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center;color:var(--on-surface-variant)">
+            <span class="material-icons" style="font-size:64px;opacity:.5">{{ detEmptyIcon }}</span>
+            <span style="max-width:360px;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500">{{ detEmptyText }}</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ detForm }}" hint-placeholder-val="{{ false }}">
+          <header style="flex:none;height:72px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+            <button onClick="{{ closeDetail }}" aria-label="Закрыть" title="Закрыть (Esc)" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">{{ backIcon }}</span></button>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-left:4px">
+              <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ formTitle }}</h2>
+              <span role="status" style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:{{ saveC }}">
+                <sc-if value="{{ saveSpin }}" hint-placeholder-val="{{ false }}"><span style="width:14px;height:14px;box-sizing:border-box;border-radius:7px;border:2px solid var(--border-light);border-top-color:var(--primary);animation:cmSpin .8s linear infinite"></span></sc-if>
+                <sc-if value="{{ saveHasIcon }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:18px">{{ saveIcon }}</span></sc-if>{{ saveText }}
+              </span>
+            </div>
+            <sc-if value="{{ saveFail }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ retrySave }}" style="height:48px;flex:none;padding:0 14px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-highlight)">Повторить</button>
+            </sc-if>
+          </header>
+          <div ref="{{ formRef }}" style="flex:1;min-height:0;overflow-y:auto">
+            <div style="max-width:720px;margin:0 auto;box-sizing:border-box;padding:16px {{ padX }} 24px;display:flex;flex-direction:column;gap:16px">
+              <sc-if value="{{ fShowComment }}" hint-placeholder-val="{{ false }}">
+                <div role="note" style="display:flex;gap:12px;padding:16px;border-radius:var(--r-card-medium-radius);background:var(--warning-highlight);border:1.5px solid color-mix(in srgb,var(--warning-default) 40%,transparent)">
+                  <span class="material-icons" style="font-size:28px;color:var(--warning-default)">assignment_return</span>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                    <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Модератор вернул заявку на доработку</span>
+                    <span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500">«{{ fComment }}»</span>
+                    <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ fCommentAt }} · Исправьте и отправьте повторно</span>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-for list="{{ secs }}" as="s" hint-placeholder-count="4">
+                <section style="display:flex;flex-direction:column;gap:16px;padding:20px {{ secPad }};border-radius:var(--r-card-large-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <div style="display:flex;align-items:baseline;gap:12px">
+                    <h3 style="flex:1;margin:0;font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">{{ s.title }}</h3>
+                    <sc-if value="{{ s.hasRight }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ s.right }}</span></sc-if>
+                  </div>
+                  <sc-if value="{{ s.hasSub }}" hint-placeholder-val="{{ false }}"><p style="margin:-8px 0 0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ s.sub }}</p></sc-if>
+                  <sc-if value="{{ s.isCar }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ fromCatalog }}" style="height:56px;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px;border:1.5px solid var(--border-tertiary);border-radius:var(--r-buttons-radius);background:transparent;color:var(--on-surface);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer;text-align:left" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px;color:var(--primary)">list_alt</span><span style="flex:1">Выбрать из каталога</span><span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">chevron_right</span></button>
+                  </sc-if>
+                  <sc-if value="{{ s.hasFields }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:grid;grid-template-columns:{{ s.cols }};gap:16px 12px">
+                      <sc-for list="{{ s.fields }}" as="f" hint-placeholder-count="2">
+                        <div data-err="{{ f.dataErr }}" style="grid-column:{{ f.span }};min-width:0;display:flex;flex-direction:column;gap:6px">
+                          <div style="height:24px;flex:none;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden">
+                            <label for="{{ f.id }}" style="flex:none;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface-variant);white-space:nowrap">{{ f.label }}</label>
+                            <sc-if value="{{ f.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 6px;border-radius:var(--r-tags-radius);background:var(--info-highlight);font-size:var(--t-additional0-size);font-weight:700"><span class="material-icons" style="font-size:16px;color:var(--info-default)">{{ f.badgeIcon }}</span>{{ f.badge }}</span></sc-if>
+                          </div>
+                          <sc-if value="{{ f.single }}" hint-placeholder-val="{{ true }}">
+                            <input id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.onCh }}" placeholder="{{ f.ph }}" inputMode="{{ f.im }}" maxLength="{{ f.max }}" aria-invalid="{{ f.hasErr }}" style="box-sizing:border-box;width:100%;height:56px;padding:0 16px;border-radius:var(--r-inputs-radius);border:{{ f.border }};background:{{ f.bg }};color:var(--on-surface);font:500 var(--t-headline2-size)/var(--t-headline2-line) var(--font-sans);outline:none" style-focus="outline:2px solid var(--border-focus);outline-offset:1px">
+                          </sc-if>
+                          <sc-if value="{{ f.multi }}" hint-placeholder-val="{{ false }}">
+                            <textarea id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.onCh }}" placeholder="{{ f.ph }}" maxLength="{{ f.max }}" rows="5" aria-invalid="{{ f.hasErr }}" style="box-sizing:border-box;width:100%;padding:14px 16px;border-radius:var(--r-inputs-radius);border:{{ f.border }};background:{{ f.bg }};color:var(--on-surface);font:500 var(--t-paragraph1-size)/var(--t-paragraph1-line) var(--font-sans);outline:none;resize:vertical" style-focus="outline:2px solid var(--border-focus);outline-offset:1px"></textarea>
+                          </sc-if>
+                          <sc-if value="{{ f.hasFoot }}" hint-placeholder-val="{{ false }}">
+                            <div style="display:flex;gap:12px;align-items:flex-start">
+                              <span style="flex:1;display:flex;gap:6px;color:{{ f.footC }};font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500"><sc-if value="{{ f.hasErr }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:18px">error</span></sc-if>{{ f.foot }}</span>
+                              <sc-if value="{{ f.hasCounter }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);font-weight:700;color:{{ f.cntC }};font-variant-numeric:tabular-nums">{{ f.counter }}</span></sc-if>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ s.isPhotos }}" hint-placeholder-val="{{ false }}">
+                    <div data-err="{{ photoErrFlag }}" style="display:flex;flex-direction:column;gap:14px">
+                      <p style="margin:-8px 0 0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ photoHint }}</p>
+                      <sc-if value="{{ photosLocked }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex;gap:14px;align-items:center;padding:16px;border-radius:var(--r-card-medium-radius);border:2px dashed var(--border-light);color:var(--on-surface-variant)">
+                          <span class="material-icons" style="font-size:32px">add_photo_alternate</span>
+                          <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface)">Сначала укажите название</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500">После этого заявка сохранится как черновик и можно будет добавлять фото</span></div>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ tilesA }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:grid;grid-template-columns:{{ tileCols }};gap:16px 12px">
+                          <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="3">
+                            <sc-if value="{{ t.notErr }}" hint-placeholder-val="{{ true }}">
+                            <div draggable="{{ canDrag }}" onDragStart="{{ t.dStart }}" onDragOver="{{ t.dOver }}" onDrop="{{ t.dDrop }}" onDragEnd="{{ t.dEnd }}" style="min-width:0;display:flex;flex-direction:column;gap:8px;transform:{{ t.lift }};box-shadow:{{ t.shadow }};border-radius:14px;opacity:{{ t.op }};transition:transform .15s,box-shadow .15s;background:{{ t.liftBg }};padding:{{ t.liftPad }}">
+                              <div style="position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px)">
+                                <button onClick="{{ t.open }}" aria-label="{{ t.aria }}" style="position:absolute;inset:0;border:0;background:transparent;cursor:zoom-in;display:flex;align-items:center;justify-content:center;font:500 11px var(--font-mono);color:var(--on-surface-variant)">{{ t.label }}</button>
+                                <span style="position:absolute;left:8px;top:8px;min-width:28px;height:28px;box-sizing:border-box;padding:0 8px;border-radius:14px;background:var(--inverse-surface);color:var(--inverse-on-surface);font:700 var(--t-additional0-size) var(--font-sans);display:flex;align-items:center;justify-content:center;pointer-events:none">{{ t.n }}</span>
+                                <sc-if value="{{ t.done }}" hint-placeholder-val="{{ true }}">
+                                  <button onClick="{{ t.menu }}" aria-label="Действия с фото" title="Действия с фото" style="position:absolute;right:4px;top:4px;width:48px;height:48px;border:0;border-radius:24px;background:color-mix(in srgb,var(--background) 85%,transparent);color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background)"><span class="material-icons" style="font-size:24px">more_vert</span></button>
+                                </sc-if>
+                                <sc-if value="{{ t.up }}" hint-placeholder-val="{{ false }}">
+                                  <div style="position:absolute;inset:0;background:color-mix(in srgb,var(--background) 70%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px">
+                                    <span style="font-size:var(--t-headline3-size);font-weight:700">{{ t.prTxt }}</span>
+                                    <span style="width:80%;height:6px;border-radius:3px;background:var(--background-surface-medium-highlight);overflow:hidden"><span style="display:block;height:100%;width:{{ t.prW }};background:var(--primary);border-radius:3px;transition:width .25s"></span></span>
+                                  </div>
+                                </sc-if>
+                                <sc-if value="{{ t.err }}" hint-placeholder-val="{{ false }}">
+                                  <div style="position:absolute;inset:0;background:color-mix(in srgb,var(--error) 14%,var(--background));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px">
+                                    <span style="display:flex;align-items:center;gap:6px;font-size:var(--t-headline3-size);font-weight:700;color:var(--error)"><span class="material-icons" style="font-size:22px">cloud_off</span>Не загрузилось</span>
+                                    <div style="display:flex;gap:4px">
+                                      <button onClick="{{ t.retry }}" aria-label="Повторить загрузку" title="Повторить" style="width:56px;height:48px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:26px">refresh</span></button>
+                                      <button onClick="{{ t.del }}" aria-label="Удалить фото" title="Удалить" style="width:56px;height:48px;border:1.5px solid var(--error);border-radius:var(--r-buttons-radius);background:transparent;color:var(--error);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:26px">delete</span></button>
+                                    </div>
+                                  </div>
+                                </sc-if>
+                              </div>
+                              <input value="{{ t.cap }}" onChange="{{ t.onCap }}" placeholder="Что на фото" aria-label="{{ t.capAria }}" disabled="{{ t.capOff }}" style="box-sizing:border-box;width:100%;height:48px;padding:0 12px;border-radius:var(--r-inputs-radius);border:{{ t.capBorder }};background:var(--background-surface-card);color:var(--on-surface);font:500 var(--t-headline3-size) var(--font-sans);outline:none" style-focus="outline:2px solid var(--border-focus);outline-offset:1px">
+                              <sc-if value="{{ t.noCap }}" hint-placeholder-val="{{ false }}">
+                                <button onClick="{{ t.editCap }}" style="align-self:flex-start;height:32px;display:flex;align-items:center;gap:4px;padding:0 10px 0 6px;margin:-2px 0;border:0;border-radius:var(--r-tags-radius);background:{{ t.tagBg }};color:var(--on-surface);font:700 var(--t-additional0-size) var(--font-sans);cursor:pointer"><span class="material-icons" style="font-size:16px;color:{{ t.tagIc }}">edit_note</span>Нужна подпись</button>
+                              </sc-if>
+                            </div>
+                            </sc-if>
+                            <sc-if value="{{ t.err }}" hint-placeholder-val="{{ false }}">
+                              <div role="group" aria-label="Фото {{ t.n }} не загрузилось" style="min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:2px solid color-mix(in srgb,var(--error) 45%,transparent);background:var(--error-highlight)">
+                                <div style="display:flex;align-items:flex-start;gap:10px"><span class="material-icons" style="font-size:28px;color:var(--error)">cloud_off</span><div style="min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline3-size);line-height:21px;font-weight:700;color:var(--on-surface)">Фото {{ t.n }} не загрузилось</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Проверьте сеть и повторите</span></div></div>
+                                <div style="margin-top:auto;display:flex;flex-wrap:wrap;gap:8px">
+                                  <button onClick="{{ t.retry }}" style="flex:1 1 120px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:22px">refresh</span>Повторить</button>
+                                  <button onClick="{{ t.del }}" style="flex:1 1 100px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--error);border-radius:var(--r-buttons-radius);background:transparent;color:var(--error);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--error-highlight)"><span class="material-icons" style="font-size:22px">delete</span>Удалить</button>
+                                </div>
+                              </div>
+                            </sc-if>
+                          </sc-for>
+                          <sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}">
+                            <button onClick="{{ openAdd }}" style="aspect-ratio:4/3;box-sizing:border-box;border-radius:12px;border:2px dashed var(--border-tertiary);background:transparent;color:var(--primary);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--font-sans)" style-hover="background:var(--brand-primary-highlight)"><span class="material-icons" style="font-size:36px">add_a_photo</span><span style="font-size:var(--t-headline3-size);font-weight:700">Добавить фото</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ addLeft }}</span></button>
+                          </sc-if>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ tilesB }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex;flex-direction:column;gap:10px">
+                          <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="3">
+                            <sc-if value="{{ t.notErr }}" hint-placeholder-val="{{ true }}">
+                            <div draggable="{{ canDrag }}" onDragStart="{{ t.dStart }}" onDragOver="{{ t.dOver }}" onDrop="{{ t.dDrop }}" onDragEnd="{{ t.dEnd }}" style="display:flex;gap:12px;align-items:stretch;padding:8px;border-radius:14px;border:1px solid var(--border-highlight);background:var(--background-surface-card);transform:{{ t.lift }};box-shadow:{{ t.shadow }};opacity:{{ t.op }};transition:transform .15s,box-shadow .15s">
+                              <sc-if value="{{ canDrag }}" hint-placeholder-val="{{ false }}"><span title="Перетащите, чтобы изменить порядок" style="width:24px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);cursor:grab"><span class="material-icons" style="font-size:24px">drag_indicator</span></span></sc-if>
+                              <div style="position:relative;width:{{ rowThumb }};aspect-ratio:4/3;flex:none;align-self:flex-start;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px)">
+                                <button onClick="{{ t.open }}" aria-label="{{ t.aria }}" style="position:absolute;inset:0;border:0;background:transparent;cursor:zoom-in;font:500 10px var(--font-mono);color:var(--on-surface-variant)">{{ t.label }}</button>
+                                <span style="position:absolute;left:6px;top:6px;min-width:26px;height:26px;box-sizing:border-box;padding:0 7px;border-radius:13px;background:var(--inverse-surface);color:var(--inverse-on-surface);font:700 var(--t-additional0-size) var(--font-sans);display:flex;align-items:center;justify-content:center;pointer-events:none">{{ t.n }}</span>
+                                <sc-if value="{{ t.up }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--background-surface-medium-highlight)"><span style="display:block;height:100%;width:{{ t.prW }};background:var(--primary)"></span></span></sc-if>
+                              </div>
+                              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                                <sc-if value="{{ t.done }}" hint-placeholder-val="{{ true }}">
+                                  <textarea value="{{ t.cap }}" onChange="{{ t.onCap }}" placeholder="Что на фото: разъём под панелью приборов…" aria-label="{{ t.capAria }}" rows="2" style="box-sizing:border-box;width:100%;min-height:72px;padding:10px 12px;border-radius:var(--r-inputs-radius);border:{{ t.capBorder }};background:var(--background-surface-card);color:var(--on-surface);font:500 var(--t-paragraph2-size)/var(--t-paragraph2-line) var(--font-sans);outline:none;resize:none" style-focus="outline:2px solid var(--border-focus);outline-offset:1px"></textarea>
+                                  <sc-if value="{{ t.noCap }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:4px;font-size:var(--t-paragraph3-size);font-weight:700;color:{{ t.tagIc }}"><span class="material-icons" style="font-size:18px">edit_note</span>Нужна подпись</span></sc-if>
+                                </sc-if>
+                                <sc-if value="{{ t.up }}" hint-placeholder-val="{{ false }}"><span style="flex:1;display:flex;align-items:center;font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ t.prTxt }}</span></sc-if>
+                                <sc-if value="{{ t.err }}" hint-placeholder-val="{{ false }}">
+                                  <span style="display:flex;align-items:center;gap:6px;font-size:var(--t-headline3-size);font-weight:700;color:var(--error)"><span class="material-icons" style="font-size:20px">cloud_off</span>Не загрузилось</span>
+                                  <div style="display:flex;gap:4px"><button onClick="{{ t.retry }}" style="height:48px;display:flex;align-items:center;gap:4px;padding:0 12px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer"><span class="material-icons" style="font-size:20px">refresh</span>Повторить</button><button onClick="{{ t.del }}" style="height:48px;padding:0 12px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:var(--error);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">Удалить</button></div>
+                                </sc-if>
+                              </div>
+                              <sc-if value="{{ t.done }}" hint-placeholder-val="{{ true }}">
+                                <button onClick="{{ t.menu }}" aria-label="Действия с фото" title="Действия с фото" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">more_vert</span></button>
+                              </sc-if>
+                            </div>
+                            </sc-if>
+                            <sc-if value="{{ t.err }}" hint-placeholder-val="{{ false }}">
+                              <div role="group" aria-label="Фото {{ t.n }} не загрузилось" style="min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:2px solid color-mix(in srgb,var(--error) 45%,transparent);background:var(--error-highlight)">
+                                <div style="display:flex;align-items:flex-start;gap:10px"><span class="material-icons" style="font-size:28px;color:var(--error)">cloud_off</span><div style="min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline3-size);line-height:21px;font-weight:700;color:var(--on-surface)">Фото {{ t.n }} не загрузилось</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Проверьте сеть и повторите</span></div></div>
+                                <div style="margin-top:auto;display:flex;flex-wrap:wrap;gap:8px">
+                                  <button onClick="{{ t.retry }}" style="flex:1 1 120px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:22px">refresh</span>Повторить</button>
+                                  <button onClick="{{ t.del }}" style="flex:1 1 100px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--error);border-radius:var(--r-buttons-radius);background:transparent;color:var(--error);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--error-highlight)"><span class="material-icons" style="font-size:22px">delete</span>Удалить</button>
+                                </div>
+                              </div>
+                            </sc-if>
+                          </sc-for>
+                          <sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}">
+                            <button onClick="{{ openAdd }}" style="height:72px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;border:2px dashed var(--border-tertiary);background:transparent;color:var(--primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-highlight)"><span class="material-icons" style="font-size:28px">add_a_photo</span>Добавить фото<span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ addLeft }}</span></button>
+                          </sc-if>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ tilesC }}" hint-placeholder-val="{{ true }}">
+                        <sc-if value="{{ hasUnsigned }}" hint-placeholder-val="{{ false }}">
+                          <button onClick="{{ signAll }}" style="height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;border:0;border-radius:var(--r-buttons-radius);background:{{ unsignedBg }};color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer;text-align:left"><span class="material-icons" style="font-size:24px;color:{{ unsignedIc }}">edit_note</span><span style="flex:1">{{ unsignedLabel }}</span><span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">chevron_right</span></button>
+                        </sc-if>
+                        <div style="display:grid;grid-template-columns:{{ tileCols }};gap:16px 12px">
+                          <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="3">
+                            <sc-if value="{{ t.notErr }}" hint-placeholder-val="{{ true }}">
+                            <div draggable="{{ canDrag }}" onDragStart="{{ t.dStart }}" onDragOver="{{ t.dOver }}" onDrop="{{ t.dDrop }}" onDragEnd="{{ t.dEnd }}" style="position:relative;min-width:0;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:{{ t.cBorder }};background:var(--background);transform:{{ t.lift }};box-shadow:{{ t.shadow }};opacity:{{ t.op }};transition:transform .15s,box-shadow .15s">
+                              <button onClick="{{ t.edit }}" aria-label="{{ t.editAria }}" style="display:flex;flex-direction:column;padding:0;border:0;background:transparent;color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-ultra-highlight)">
+                                <span style="position:relative;width:100%;aspect-ratio:4/3;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px);display:flex;align-items:center;justify-content:center;font:500 11px var(--font-mono);color:var(--on-surface-variant)">{{ t.label }}
+                                  <span style="position:absolute;left:8px;top:8px;min-width:28px;height:28px;box-sizing:border-box;padding:0 8px;border-radius:14px;background:var(--inverse-surface);color:var(--inverse-on-surface);font:700 var(--t-additional0-size) var(--font-sans);display:flex;align-items:center;justify-content:center">{{ t.n }}</span>
+                                  <sc-if value="{{ t.up }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:color-mix(in srgb,var(--background) 80%,transparent)"><span style="font:700 var(--t-paragraph3-size) var(--font-sans);color:var(--on-surface)">{{ t.prTxt }}</span><span style="height:6px;border-radius:3px;background:var(--background-surface-medium-highlight);overflow:hidden"><span style="display:block;height:100%;width:{{ t.prW }};background:var(--primary)"></span></span></span></sc-if>
+                                  <sc-if value="{{ t.err }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;inset:0;background:color-mix(in srgb,var(--error) 14%,var(--background));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--error);font:700 var(--t-headline3-size) var(--font-sans)"><span class="material-icons" style="font-size:32px">cloud_off</span>Не загрузилось</span></sc-if>
+                                </span>
+                                <span style="min-height:64px;box-sizing:border-box;display:flex;align-items:flex-start;gap:6px;padding:10px 12px 12px">
+                                  <sc-if value="{{ t.hasCapTxt }}" hint-placeholder-val="{{ true }}"><span style="flex:1;min-width:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ t.cap }}</span></sc-if>
+                                  <sc-if value="{{ t.capEmpty }}" hint-placeholder-val="{{ false }}"><span style="flex:1;display:flex;align-items:center;gap:6px;min-height:42px;font-size:var(--t-headline3-size);font-weight:700;color:{{ t.tagIc }}"><span class="material-icons" style="font-size:22px">add_comment</span>Добавить подпись</span></sc-if>
+                                  <sc-if value="{{ t.err }}" hint-placeholder-val="{{ false }}"><span style="flex:1;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Нажмите, чтобы повторить или удалить</span></sc-if>
+                                </span>
+                              </button>
+                              <sc-if value="{{ t.done }}" hint-placeholder-val="{{ true }}">
+                                <button onClick="{{ t.menu }}" aria-label="Действия с фото" title="Действия с фото" style="position:absolute;right:4px;top:4px;width:48px;height:48px;border:0;border-radius:24px;background:color-mix(in srgb,var(--background) 85%,transparent);color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background)"><span class="material-icons" style="font-size:24px">more_vert</span></button>
+                              </sc-if>
+                            </div>
+                            </sc-if>
+                            <sc-if value="{{ t.err }}" hint-placeholder-val="{{ false }}">
+                              <div role="group" aria-label="Фото {{ t.n }} не загрузилось" style="min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:2px solid color-mix(in srgb,var(--error) 45%,transparent);background:var(--error-highlight)">
+                                <div style="display:flex;align-items:flex-start;gap:10px"><span class="material-icons" style="font-size:28px;color:var(--error)">cloud_off</span><div style="min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline3-size);line-height:21px;font-weight:700;color:var(--on-surface)">Фото {{ t.n }} не загрузилось</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Проверьте сеть и повторите</span></div></div>
+                                <div style="margin-top:auto;display:flex;flex-wrap:wrap;gap:8px">
+                                  <button onClick="{{ t.retry }}" style="flex:1 1 120px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:22px">refresh</span>Повторить</button>
+                                  <button onClick="{{ t.del }}" style="flex:1 1 100px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--error);border-radius:var(--r-buttons-radius);background:transparent;color:var(--error);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--error-highlight)"><span class="material-icons" style="font-size:22px">delete</span>Удалить</button>
+                                </div>
+                              </div>
+                            </sc-if>
+                          </sc-for>
+                          <sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}">
+                            <button onClick="{{ openAdd }}" style="min-height:180px;box-sizing:border-box;border-radius:14px;border:2px dashed var(--border-tertiary);background:transparent;color:var(--primary);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--font-sans)" style-hover="background:var(--brand-primary-highlight)"><span class="material-icons" style="font-size:36px">add_a_photo</span><span style="font-size:var(--t-headline3-size);font-weight:700">Добавить фото</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ addLeft }}</span></button>
+                          </sc-if>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ hasPhotoErr }}" hint-placeholder-val="{{ false }}"><span style="display:flex;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--error)"><span class="material-icons" style="font-size:18px">error</span>{{ photoErr }}</span></sc-if>
+                      <sc-if value="{{ showDeskHint }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)"><span class="material-icons" style="font-size:18px">open_with</span>Порядок — перетаскиванием мышью. Фото можно перетащить в окно из папки.</span></sc-if>
+                    </div>
+                  </sc-if>
+                </section>
+              </sc-for>
+            </div>
+          </div>
+          <footer style="flex:none;border-top:1px solid var(--border-highlight);background:var(--background);padding:12px {{ padX }}">
+            <div style="max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:6px">
+              <button onClick="{{ submit }}" disabled="{{ sending }}" style="height:56px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)">
+                <sc-if value="{{ sending }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid color-mix(in srgb,var(--on-primary) 35%,transparent);border-top-color:var(--on-primary);animation:cmSpin .8s linear infinite"></span></sc-if>
+                <sc-if value="{{ notSending }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px">send</span></sc-if>{{ submitLabel }}
+              </button>
+              <sc-if value="{{ showKeyHint }}" hint-placeholder-val="{{ false }}"><span style="text-align:center;font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">Ctrl + Enter — отправить · Esc — закрыть</span></sc-if>
+            </div>
+          </footer>
+        </sc-if>
+
+        <sc-if value="{{ detView }}" hint-placeholder-val="{{ false }}">
+          <header style="flex:none;height:72px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+            <button onClick="{{ closeDetail }}" aria-label="Закрыть" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">{{ backIcon }}</span></button>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-left:4px">
+              <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ v.no }}</h2>
+              <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ v.at }}</span>
+            </div>
+          </header>
+          <div style="flex:1;min-height:0;overflow-y:auto">
+            <div style="max-width:720px;margin:0 auto;box-sizing:border-box;padding:16px {{ padX }} 32px;display:flex;flex-direction:column;gap:16px">
+              <div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--r-card-medium-radius);background:{{ v.chip.bg }};border:{{ v.chip.bd }}">
+                <span style="display:flex;align-items:center;gap:8px;font-size:var(--t-headline2-size);font-weight:700"><span class="material-icons" style="font-size:26px;color:{{ v.chip.ic }}">{{ v.chip.icon }}</span>{{ v.chip.label }}</span>
+                <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ v.note }}</span>
+                <sc-if value="{{ v.hasComment }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;background:var(--background)">
+                    <span style="font-size:var(--t-additional0-size);font-weight:700;color:var(--on-surface-variant)">Комментарий модератора · {{ v.commentAt }}</span>
+                    <span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500">«{{ v.comment }}»</span>
+                  </div>
+                </sc-if>
+              </div>
+              <section style="display:flex;flex-direction:column;gap:10px;padding:20px {{ secPad }};border-radius:var(--r-card-large-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                <span style="font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">О карте</span>
+                <h3 style="margin:0;font-size:var(--t-headline1-size);line-height:30px;font-weight:700;text-wrap:pretty">{{ v.title }}</h3>
+                <p style="margin:0;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;text-wrap:pretty">{{ v.desc }}</p>
+              </section>
+              <section style="display:flex;flex-direction:column;padding:12px {{ secPad }};border-radius:var(--r-card-large-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                <sc-for list="{{ v.rows }}" as="r" hint-placeholder-count="5">
+                  <div style="display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--border-ultra-highlight)"><span style="flex:0 0 160px;font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)">{{ r.k }}</span><span style="flex:1;min-width:140px;font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">{{ r.v }}</span></div>
+                </sc-for>
+              </section>
+              <section style="display:flex;flex-direction:column;gap:14px;padding:20px {{ secPad }};border-radius:var(--r-card-large-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                <h3 style="margin:0;font-size:var(--t-headline2-size);font-weight:700">{{ v.photoTitle }}</h3>
+                <div style="display:grid;grid-template-columns:{{ tileCols }};gap:16px 12px">
+                  <sc-for list="{{ v.photos }}" as="p" hint-placeholder-count="3">
+                    <button onClick="{{ p.open }}" style="min-width:0;display:flex;flex-direction:column;gap:8px;padding:0;border:0;background:transparent;color:var(--on-surface);cursor:zoom-in;text-align:left;font-family:var(--font-sans)">
+                      <span style="position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px);display:flex;align-items:center;justify-content:center;font:500 11px var(--font-mono);color:var(--on-surface-variant)">{{ p.label }}<span style="position:absolute;left:8px;top:8px;min-width:28px;height:28px;box-sizing:border-box;padding:0 8px;border-radius:14px;background:var(--inverse-surface);color:var(--inverse-on-surface);font:700 var(--t-additional0-size) var(--font-sans);display:flex;align-items:center;justify-content:center">{{ p.n }}</span></span>
+                      <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ p.cap }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </section>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ detMap }}" hint-placeholder-val="{{ false }}">
+          <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+            <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}"><button onClick="{{ closeDetail }}" aria-label="Назад" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:24px">arrow_back</span></button></sc-if>
+            <span style="flex:1;min-width:0;padding-left:12px;font-size:var(--t-headline2-size);font-weight:700;color:var(--on-surface-variant)">Народная карта</span>
+          </header>
+          <div style="flex:1;min-height:0;overflow-y:auto">
+            <article style="max-width:960px;margin:0 auto;box-sizing:border-box;padding:20px {{ padX }} 40px;display:flex;flex-direction:column;gap:18px">
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <h2 style="margin:0;font-size:var(--t-title2-size);line-height:34px;font-weight:700;text-wrap:balance">{{ map.title }}</h2>
+                <span style="font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)">{{ map.meta }}</span>
+              </div>
+              <div style="display:flex;gap:14px;align-items:center;padding:12px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                <span style="width:88px;height:58px;flex:none;border-radius:10px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 6px,var(--background-surface-ultra-highlight) 6px 12px);display:flex;align-items:center;justify-content:center;font:500 10px var(--font-mono);color:var(--on-surface-variant)">фото авто</span>
+                <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline2-size);font-weight:700">Kia Sportage V</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">2021–2024 · 2.0 MPI AT · ключ-кнопка</span></div>
+              </div>
+              <p style="margin:0;max-width:720px;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;text-wrap:pretty">{{ map.desc }}</p>
+              <sc-for list="{{ map.files }}" as="fl" hint-placeholder-count="1">
+                <button onClick="{{ fl.open }}" aria-label="{{ fl.aria }}" style="max-width:720px;min-height:64px;display:flex;align-items:center;gap:14px;padding:8px 12px;border:1px solid var(--border-highlight);border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:28px;color:var(--error)">picture_as_pdf</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline3-size);font-weight:700">{{ fl.name }}</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ fl.meta }}</span></span><span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">open_in_new</span></button>
+              </sc-for>
+              <h3 style="margin:8px 0 0;font-size:var(--t-headline1-size);font-weight:700">{{ map.photoTitle }}</h3>
+              <div style="display:grid;grid-template-columns:{{ feedCols }};gap:28px 20px">
+                <sc-for list="{{ map.photos }}" as="p" hint-placeholder-count="3">
+                  <sc-if value="{{ feedA }}" hint-placeholder-val="{{ true }}">
+                    <figure style="margin:0;min-width:0;display:flex;flex-direction:column;gap:10px">
+                      <button onClick="{{ p.open }}" aria-label="{{ p.aria }}" style="position:relative;width:100%;aspect-ratio:4/3;border:0;border-radius:14px;padding:0;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 10px,var(--background-surface-ultra-highlight) 10px 20px);cursor:zoom-in;font:500 12px var(--font-mono);color:var(--on-surface-variant)">{{ p.label }}<span style="position:absolute;right:8px;bottom:8px;width:40px;height:40px;border-radius:20px;background:color-mix(in srgb,var(--background) 85%,transparent);display:flex;align-items:center;justify-content:center;color:var(--on-surface)"><span class="material-icons" style="font-size:24px">zoom_out_map</span></span></button>
+                      <figcaption style="display:flex;gap:10px;align-items:flex-start"><span style="min-width:28px;height:28px;flex:none;box-sizing:border-box;padding:0 8px;border-radius:14px;background:var(--inverse-surface);color:var(--inverse-on-surface);font:700 var(--t-additional0-size) var(--font-sans);display:flex;align-items:center;justify-content:center">{{ p.n }}</span><span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;text-wrap:pretty">{{ p.cap }}</span></figcaption>
+                    </figure>
+                  </sc-if>
+                  <sc-if value="{{ feedB }}" hint-placeholder-val="{{ false }}">
+                    <figure style="margin:0;min-width:0;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:var(--r-card-large-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                      <figcaption style="display:flex;gap:12px;align-items:flex-start"><span style="width:40px;height:40px;flex:none;border-radius:20px;background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);display:flex;align-items:center;justify-content:center">{{ p.n }}</span><span style="padding-top:8px;font-size:var(--t-headline2-size);line-height:25px;font-weight:700;text-wrap:pretty">{{ p.cap }}</span></figcaption>
+                      <button onClick="{{ p.open }}" aria-label="{{ p.aria }}" style="width:100%;aspect-ratio:4/3;border:0;border-radius:10px;padding:0;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 10px,var(--background-surface-ultra-highlight) 10px 20px);cursor:zoom-in;font:500 12px var(--font-mono);color:var(--on-surface-variant)">{{ p.label }}</button>
+                    </figure>
+                  </sc-if>
+                </sc-for>
+              </div>
+            </article>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ scrimOn }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closeOverlay }}" style="position:absolute;inset:0;z-index:20;background:color-mix(in srgb,var(--scrim) 42%,transparent);animation:cmFade .2s"></div>
+    </sc-if>
+
+    <sc-if value="{{ sheetOn }}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-modal="true" style="position:absolute;z-index:21;left:{{ sh.l }};right:{{ sh.r }};top:{{ sh.t }};bottom:{{ sh.b }};width:{{ sh.w }};transform:{{ sh.tf }};box-sizing:border-box;border-radius:{{ sh.rad }};background:var(--surface-container-high);color:var(--on-surface);padding:8px 16px 20px;display:flex;flex-direction:column;gap:8px;animation:cmUp .22s ease-out;max-height:90%">
+        <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}"><span style="align-self:center;width:40px;height:4px;border-radius:2px;background:var(--border-tertiary);margin:6px 0 4px"></span></sc-if>
+        <sc-if value="{{ sheetAdd }}" hint-placeholder-val="{{ false }}">
+          <h2 style="margin:8px 8px 4px;font-size:var(--t-headline1-size);font-weight:700">Добавить фото</h2>
+          <span style="margin:0 8px 8px;font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)">{{ addLeftLong }}</span>
+          <sc-for list="{{ addOpts }}" as="o" hint-placeholder-count="2">
+            <button onClick="{{ o.go }}" style="min-height:72px;display:flex;align-items:center;gap:16px;padding:8px 16px;border:0;border-radius:var(--r-list-item-radius);background:var(--background-surface-ultra-highlight);color:var(--on-surface);cursor:pointer;text-align:left;font-family:var(--font-sans)" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:30px;color:var(--primary)">{{ o.icon }}</span><span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline2-size);font-weight:700">{{ o.label }}</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ o.sub }}</span></span></button>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ sheetMenu }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:14px;padding:8px">
+            <span style="width:96px;aspect-ratio:4/3;flex:none;border-radius:10px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 6px,var(--background-surface-ultra-highlight) 6px 12px)"></span>
+            <div style="min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:var(--t-headline2-size);font-weight:700">{{ mp.title }}</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ mp.cap }}</span></div>
+          </div>
+          <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="6">
+            <button onClick="{{ mi.go }}" disabled="{{ mi.off }}" style="height:56px;display:flex;align-items:center;gap:16px;padding:0 16px;border:0;border-radius:var(--r-list-item-radius);background:transparent;color:{{ mi.fg }};cursor:pointer;opacity:{{ mi.op }};font:700 var(--t-headline2-size) var(--font-sans);text-align:left" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:26px">{{ mi.icon }}</span>{{ mi.label }}</button>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ sheetCap }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:4px;padding:0 0 0 8px">
+            <h2 style="flex:1;margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ mp.title }}</h2>
+            <sc-if value="{{ mp.canReplace }}" hint-placeholder-val="{{ true }}"><button onClick="{{ mp.replace }}" aria-label="Заменить фото" title="Заменить" style="width:48px;height:48px;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">cached</span></button></sc-if>
+            <button onClick="{{ mp.del }}" aria-label="Удалить фото" title="Удалить" style="width:48px;height:48px;border:0;border-radius:24px;background:transparent;color:var(--error);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--error-highlight)"><span class="material-icons" style="font-size:24px">delete</span></button>
+          </div>
+          <span style="position:relative;margin:0 8px;aspect-ratio:16/9;max-height:240px;border-radius:12px;background:repeating-linear-gradient(135deg,var(--background-surface-highlight) 0 10px,var(--background-surface-ultra-highlight) 10px 20px);display:flex;align-items:center;justify-content:center;font:500 12px var(--font-mono);color:var(--on-surface-variant)">{{ mp.label }}<sc-if value="{{ mp.canOpen }}" hint-placeholder-val="{{ true }}"><button onClick="{{ mp.open }}" aria-label="Открыть на весь экран" title="На весь экран" style="position:absolute;right:8px;top:8px;height:48px;display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;border:0;border-radius:24px;background:color-mix(in srgb,var(--background) 88%,transparent);color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background)"><span class="material-icons" style="font-size:22px">open_in_full</span>На весь экран</button></sc-if><sc-if value="{{ mp.up }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:12px;right:12px;bottom:12px;height:6px;border-radius:3px;background:var(--background-surface-medium-highlight);overflow:hidden"><span style="display:block;height:100%;width:{{ mp.prW }};background:var(--primary)"></span></span></sc-if></span>
+          <sc-if value="{{ mp.err }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:0 8px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--error-highlight)"><span class="material-icons" style="font-size:22px;color:var(--error)">cloud_off</span><span style="flex:1;font-size:var(--t-paragraph2-size);font-weight:700">Фото не загрузилось</span><button onClick="{{ mp.retry }}" style="height:48px;padding:0 14px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">Повторить</button></div>
+          </sc-if>
+          <label for="cm-cap" style="margin:8px 8px 0;font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">Что на фото</label>
+          <textarea id="cm-cap" key="{{ mp.key }}" autoFocus="{{ mp.focus }}" value="{{ mp.cap }}" onChange="{{ mp.onCap }}" rows="3" maxLength="250" placeholder="Например: разъём под панелью приборов, CAN-H — оранжевый провод" style="margin:0 8px;box-sizing:border-box;padding:14px 16px;border-radius:var(--r-inputs-radius);border:2px solid var(--border-focus);background:var(--background);color:var(--on-surface);font:500 var(--t-paragraph1-size)/var(--t-paragraph1-line) var(--font-sans);outline:none;resize:none"></textarea>
+          <span style="margin:0 8px;font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">Где это в машине и что подключать. Можно писать, пока фото загружается.</span>
+          <div style="margin:8px 8px 0;display:flex;gap:8px">
+            <button onClick="{{ mp.prev }}" disabled="{{ mp.first }}" aria-label="Предыдущее фото" style="width:56px;height:56px;flex:none;border:1.5px solid var(--border-tertiary);border-radius:var(--r-buttons-radius);background:transparent;color:var(--on-surface);cursor:pointer;opacity:{{ mp.prevOp }};display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:26px">chevron_left</span></button>
+            <button onClick="{{ mp.next }}" style="flex:1;height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)">{{ mp.nextLabel }}<span class="material-icons" style="font-size:24px">{{ mp.nextIcon }}</span></button>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ dialogOn }}" hint-placeholder-val="{{ false }}">
+      <div role="alertdialog" aria-modal="true" style="position:absolute;z-index:22;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(100% - 48px);max-width:520px;box-sizing:border-box;padding:24px;border-radius:28px;background:var(--surface-container-high);color:var(--on-surface);display:flex;flex-direction:column;gap:14px;animation:cmFade .18s">
+        <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:30px;font-weight:700">{{ dlg.title }}</h2>
+        <p style="margin:0;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ dlg.body }}</p>
+        <div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:8px">
+          <button onClick="{{ closeOverlay }}" style="height:56px;padding:0 20px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:var(--primary);font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-highlight)">{{ dlg.no }}</button>
+          <button onClick="{{ dlg.go }}" style="height:56px;padding:0 24px;border:0;border-radius:var(--r-buttons-radius);background:{{ dlg.bg }};color:{{ dlg.fg }};font:700 var(--t-headline2-size) var(--font-sans);cursor:pointer">{{ dlg.yes }}</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ galOn }}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-modal="true" aria-label="Галерея" style="position:absolute;inset:0;z-index:30;background:var(--static-black);color:var(--static-white);display:flex;flex-direction:column;animation:cmFade .2s">
+        <div style="flex:none;height:64px;display:flex;align-items:center;gap:8px;padding:0 8px">
+          <button onClick="{{ closeGal }}" aria-label="Закрыть" title="Закрыть (Esc)" style="width:56px;height:56px;border:0;border-radius:28px;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:#ffffff1f"><span class="material-icons" style="font-size:28px">close</span></button>
+          <span style="flex:1;text-align:center;font-size:var(--t-headline2-size);font-weight:700;font-variant-numeric:tabular-nums">{{ gal.counter }}</span>
+          <button onClick="{{ toggleZoom }}" aria-label="Масштаб" title="Масштаб (двойной тап)" style="width:56px;height:56px;border:0;border-radius:28px;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:#ffffff1f"><span class="material-icons" style="font-size:28px">{{ gal.zoomIcon }}</span></button>
+        </div>
+        <div onDoubleClick="{{ toggleZoom }}" style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden">
+          <div style="width:100%;max-width:1100px;max-height:100%;aspect-ratio:4/3;background:repeating-linear-gradient(135deg,#ffffff1a 0 12px,#ffffff0d 12px 24px);display:flex;align-items:center;justify-content:center;font:500 14px var(--font-mono);color:#ffffffb3;transform:scale({{ gal.scale }});transition:transform .25s">{{ gal.label }}</div>
+          <sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ galPrev }}" disabled="{{ gal.first }}" aria-label="Предыдущее" title="← Предыдущее" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);width:64px;height:64px;border:0;border-radius:32px;background:#ffffff26;color:inherit;cursor:pointer;opacity:{{ gal.prevOp }};display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:36px">chevron_left</span></button>
+            <button onClick="{{ galNext }}" disabled="{{ gal.last }}" aria-label="Следующее" title="Следующее →" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);width:64px;height:64px;border:0;border-radius:32px;background:#ffffff26;color:inherit;cursor:pointer;opacity:{{ gal.nextOp }};display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:36px">chevron_right</span></button>
+          </sc-if>
+        </div>
+        <div style="flex:none;display:flex;align-items:center;gap:8px;padding:16px {{ padX }} 24px;background:linear-gradient(transparent,#000c)">
+          <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}"><button onClick="{{ galPrev }}" disabled="{{ gal.first }}" aria-label="Предыдущее" style="width:56px;height:56px;flex:none;border:0;border-radius:28px;background:#ffffff26;color:inherit;cursor:pointer;opacity:{{ gal.prevOp }};display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:30px">chevron_left</span></button></sc-if>
+          <p style="flex:1;margin:0;max-width:760px;margin:0 auto;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;text-align:center;text-wrap:pretty">{{ gal.cap }}</p>
+          <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}"><button onClick="{{ galNext }}" disabled="{{ gal.last }}" aria-label="Следующее" style="width:56px;height:56px;flex:none;border:0;border-radius:28px;background:#ffffff26;color:inherit;cursor:pointer;opacity:{{ gal.nextOp }};display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:30px">chevron_right</span></button></sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ pdfOn }}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-modal="true" aria-label="{{ pdf.name }}" style="position:absolute;inset:0;z-index:30;background:color-mix(in srgb,var(--static-black) 86%,var(--static-white));color:var(--static-white);display:flex;flex-direction:column;animation:cmFade .2s">
+        <div style="flex:none;min-height:64px;display:flex;align-items:center;gap:4px;padding:4px 8px;background:var(--static-black)">
+          <button onClick="{{ closePdf }}" aria-label="Закрыть" title="Закрыть (Esc)" style="width:56px;height:56px;flex:none;border:0;border-radius:28px;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:#ffffff1f"><span class="material-icons" style="font-size:28px">close</span></button>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:var(--t-headline3-size);line-height:21px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ pdf.name }}</span>
+            <span style="font-size:var(--t-paragraph3-size);font-weight:500;color:#ffffffb3">{{ pdf.meta }}</span>
+          </div>
+          <button onClick="{{ pdfZoomOut }}" disabled="{{ pdf.minZoom }}" aria-label="Уменьшить" title="Уменьшить" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:inherit;cursor:pointer;opacity:{{ pdf.outOp }};display:flex;align-items:center;justify-content:center" style-hover="background:#ffffff1f"><span class="material-icons" style="font-size:26px">zoom_out</span></button>
+          <span style="min-width:48px;text-align:center;font-size:var(--t-headline3-size);font-weight:700;font-variant-numeric:tabular-nums">{{ pdf.zoomTxt }}</span>
+          <button onClick="{{ pdfZoomIn }}" disabled="{{ pdf.maxZoom }}" aria-label="Увеличить" title="Увеличить" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:inherit;cursor:pointer;opacity:{{ pdf.inOp }};display:flex;align-items:center;justify-content:center" style-hover="background:#ffffff1f"><span class="material-icons" style="font-size:26px">zoom_in</span></button>
+          <button aria-label="Скачать" title="Скачать" style="height:48px;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;border:0;border-radius:24px;background:transparent;color:inherit;cursor:pointer;font:700 var(--t-headline3-size) var(--font-sans)" style-hover="background:#ffffff1f"><span class="material-icons" style="font-size:24px">file_download</span>{{ pdf.dlLabel }}</button>
+        </div>
+        <div onScroll="{{ onPdfScroll }}" style="position:relative;flex:1;min-height:0;overflow:auto">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px;width:{{ pdf.w }};margin:0 auto;box-sizing:border-box">
+            <sc-for list="{{ pdf.pages }}" as="pg" hint-placeholder-count="3">
+              <div style="width:100%;aspect-ratio:1/1.414;flex:none;box-sizing:border-box;padding:8%;background:var(--static-white);color:var(--static-black);border-radius:4px;box-shadow:0 8px 24px #0006;display:flex;flex-direction:column;gap:14px">
+                <span style="height:18px;width:55%;border-radius:4px;background:#0000001f"></span>
+                <span style="height:10px;width:90%;border-radius:4px;background:#00000012"></span>
+                <span style="height:10px;width:80%;border-radius:4px;background:#00000012"></span>
+                <span style="flex:1;border-radius:6px;background:repeating-linear-gradient(135deg,#0000000f 0 10px,#00000007 10px 20px);display:flex;align-items:center;justify-content:center;font:500 12px var(--font-mono);color:#0009">{{ pg.label }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <span style="position:absolute;left:50%;bottom:20px;transform:translateX(-50%);height:40px;display:flex;align-items:center;padding:0 16px;border-radius:20px;background:#000c;font-size:var(--t-headline3-size);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none">{{ pdf.counter }}</span>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ dropOn }}" hint-placeholder-val="{{ false }}">
+      <div onDragOver="{{ onDropOver }}" onDragLeave="{{ onDropLeave }}" onDrop="{{ onDropFiles }}" style="position:absolute;inset:0;z-index:40;padding:16px;box-sizing:border-box;background:color-mix(in srgb,var(--background) 70%,transparent);animation:cmFade .15s">
+        <div style="height:100%;box-sizing:border-box;border:3px dashed var(--primary);border-radius:24px;background:color-mix(in srgb,var(--primary) 10%,var(--background));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;pointer-events:none">
+          <span class="material-icons" style="font-size:64px;color:var(--primary)">file_download</span>
+          <span style="font-size:var(--t-title2-size);line-height:34px;font-weight:700">Отпустите, чтобы добавить фото</span>
+          <span style="font-size:var(--t-paragraph1-size);font-weight:500;color:var(--on-surface-variant)">{{ addLeftLong }}</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ snackOn }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position:absolute;z-index:35;left:16px;right:16px;bottom:{{ snackB }};margin:0 auto;max-width:520px;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:var(--r-snackbar-radius);background:var(--inverse-surface);color:var(--inverse-on-surface);box-shadow:var(--elevation-3);animation:cmUp .2s ease-out">
+        <span style="flex:1;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ snack }}</span>
+        <button onClick="{{ closeSnack }}" aria-label="Закрыть" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:22px">close</span></button>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;mine&quot;,&quot;mine-loading&quot;,&quot;mine-empty&quot;,&quot;mine-error&quot;,&quot;mine-offline&quot;,&quot;mine-refresh&quot;,&quot;new&quot;,&quot;autofill&quot;,&quot;draft&quot;,&quot;errors&quot;,&quot;saving&quot;,&quot;save-fail&quot;,&quot;confirm&quot;,&quot;sending&quot;,&quot;sent&quot;,&quot;rework&quot;,&quot;view-review&quot;,&quot;view-published&quot;,&quot;view-rejected&quot;,&quot;view-unknown&quot;,&quot;leave&quot;,&quot;photo-add&quot;,&quot;photo-menu&quot;,&quot;photo-caption&quot;,&quot;photo-batch&quot;,&quot;photo-delete&quot;,&quot;photo-drag&quot;,&quot;drop&quot;,&quot;gallery&quot;,&quot;maps&quot;,&quot;maps-novehicle&quot;,&quot;maps-loading&quot;,&quot;maps-empty&quot;,&quot;maps-error&quot;,&quot;map&quot;,&quot;map-gallery&quot;,&quot;map-pdf&quot;,&quot;vehicle-tab&quot;,&quot;vehicle-tab-many&quot;,&quot;vehicle-tab-empty&quot;,&quot;vehicle-all&quot;,&quot;home-tools&quot;],&quot;default&quot;:&quot;mine&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;compact&quot;,&quot;medium&quot;,&quot;expanded&quot;,&quot;desktop&quot;],&quot;default&quot;:&quot;compact&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;bare&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const truthy = v => v === true || v === 'true' || v === '1' || v === 1;
+const pad2 = n => String(n).padStart(2, '0');
+const nowHM = () => { const d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+let UID = 100;
+const ph = (label, cap, st, pr, failAt) => ({ id: ++UID, label, cap: cap || '', st: st || 'done', pr: pr == null ? 100 : pr, failAt: failAt || 0 });
+const PROFILE = { name: 'Сергей Котов', phone: '+7 912 345-67-80' };
+const FR = { compact: { w: 412, h: 915, r: 28, lw: 0 }, medium: { w: 800, h: 1280, r: 24, lw: 340 }, expanded: { w: 1280, h: 800, r: 20, lw: 400 }, desktop: { w: 800, h: 600, r: 12, lw: 320 } };
+const LIMIT = 8;
+const editable = st => st === 'draft' || st === 'rework';
+const ST = {
+  draft: { label: 'Черновик', bg: 'var(--background-surface-highlight)', bd: '1px solid transparent', icon: 'edit_note', ic: 'var(--on-surface-variant)', note: '' },
+  review: { label: 'На проверке', bg: 'var(--primary-container)', bd: '1px solid transparent', icon: 'schedule', ic: 'var(--primary)', note: 'Модератор проверяет заявку. Изменить её нельзя, пока он не вернёт её на доработку.' },
+  rework: { label: 'Требует доработки', bg: 'var(--warning-highlight)', bd: '1px solid transparent', icon: 'assignment_return', ic: 'var(--warning-default)', note: '' },
+  published: { label: 'Опубликована', bg: 'var(--success-highlight)', bd: '1px solid transparent', icon: 'check_circle', ic: 'var(--success-default)', note: 'Карта опубликована — её видят монтажники в карточке этого авто.' },
+  rejected: { label: 'Отклонена', bg: 'var(--error-highlight)', bd: '1px solid transparent', icon: 'block', ic: 'var(--error)', note: 'Заявка отклонена окончательно, изменить её нельзя.' },
+  unknown: { label: 'Неизвестный статус', bg: 'transparent', bd: '1.5px solid var(--border-light)', icon: 'help_outline', ic: 'var(--on-surface-variant)', note: 'Этот статус приложение пока не знает. Обновите приложение, чтобы увидеть подробности.' }
+};
+const chipOf = st => ST[st] || ST.unknown;
+const many = (n, pre) => Array.from({ length: n }, (_, i) => ph(pre + ' ' + (i + 1), 'Фото ' + (i + 1)));
+const REQS = () => [
+  { no: 1287, st: 'draft', at: '26.11.2026, 14:05', title: 'Kia Sportage 2024 — CAN по OBD и штатный обход', desc: 'CAN брал на разъёме OBD, обход иммобилайзера — штатный по CAN, метку не трогал. Массу посадил на болт кузова за левой стойкой. Нижняя панель держится на клипсах, снимается без инструмента.', make: 'Kia', model: 'Sportage', year: '2024', code: '2041', src: { make: 'catalog', model: 'catalog', year: 'catalog', code: 'block' }, name: PROFILE.name, phone: PROFILE.phone, photos: [ph('разъём OBD', 'Разъём OBD под панелью слева. CAN-H — 6, CAN-L — 14'), ph('масса за стойкой', 'Масса: болт кузова за левой стойкой'), ph('блок под рулём', '')] },
+  { no: 1279, st: 'rework', at: '24.11.2026, 18:40', title: 'Hyundai Creta 2022 — замки по CAN, багажник проводом', desc: 'Двери управляются по CAN. Багажник — отдельным проводом от кнопки на пятой двери, разъём в левой обшивке багажника.', make: 'Hyundai', model: 'Creta', year: '2022', code: '1186', name: PROFILE.name, phone: PROFILE.phone, comment: 'Фото 3 размытое, разъём не читается. Переснимите его и добавьте фото, куда подключена масса.', commentAt: '25.11.2026, 11:20', photos: [ph('кнопка багажника', 'Кнопка открытия багажника, провод серо-синий'), ph('обшивка багажника', 'Разъём в левой обшивке багажника'), ph('разъём (размыто)', 'Разъём под рулём'), ph('блок', 'Блок закреплён за бардачком')] },
+  { no: 1265, st: 'review', at: '20.11.2026, 10:12', title: 'Toyota Camry XV70 — автозапуск без обходчика', desc: 'Обходчик не нужен: двигатель запускается по CAN. Подключение — к разъёму за бардачком, бардачок снимается вниз.', make: 'Toyota', model: 'Camry', year: '2021', code: '3107', name: PROFILE.name, phone: PROFILE.phone, photos: [ph('бардачок', 'Бардачок снимается вниз, две защёлки по бокам'), ph('разъём за бардачком', 'Разъём CAN двигателя за бардачком'), ph('провода CAN', 'CAN-H — жёлтый, CAN-L — белый'), ph('масса', 'Масса на шпильке у разъёма'), ph('блок', 'Блок за бардачком на стяжках')] },
+  { no: 1240, st: 'published', at: '12.11.2026, 16:30', title: 'Lada Vesta 2023 — сигнализация с автозапуском', desc: 'Аналоговое подключение: замок зажигания, концевики дверей и капота. Все провода — в жгуте под рулевой колонкой.', make: 'Lada', model: 'Vesta', year: '2023', code: '0712', name: PROFILE.name, phone: PROFILE.phone, photos: many(6, 'vesta') },
+  { no: 1198, st: 'rejected', at: '02.11.2026, 09:05', title: 'Haval Jolion 2022 — точки CAN', desc: 'CAN-шина на разъёме блока комфорта под панелью приборов справа.', make: 'Haval', model: 'Jolion', year: '2022', code: '2210', name: PROFILE.name, phone: PROFILE.phone, comment: 'Такая карта уже опубликована для этого авто. Если нашли новые точки подключения, создайте заявку и опишите только их.', commentAt: '03.11.2026, 15:40', photos: many(2, 'jolion') },
+  { no: 1150, st: 'ARCHIVED', at: '15.10.2026, 13:20', title: 'Chery Tiggo 7 Pro — концевик капота', desc: 'Штатного концевика нет, ставил свой на кронштейн у замка капота.', make: 'Chery', model: 'Tiggo 7 Pro', year: '2023', code: '1904', name: PROFILE.name, phone: PROFILE.phone, photos: many(1, 'tiggo') }
+];
+const MAPS = () => [
+  { id: 1, title: 'Сигнализация с автозапуском: CAN по OBD, обход штатный', at: '26.10.2026', desc: 'Всё подключение — под панелью слева от рулевой колонки. CAN берём на разъёме OBD, обход иммобилайзера штатный по CAN, метку не трогаем. Блок крепим стяжками к жгуту за панелью.', files: [{ name: 'Распиновка разъёма OBD.pdf', meta: 'PDF' }], photos: [ph('панель слева', 'Снимаем нижнюю панель слева от руля: тянем на себя, держится на 4 клипсах'), ph('разъём OBD', 'Разъём OBD с обратной стороны. CAN-H — контакт 6, CAN-L — контакт 14'), ph('жгут за панелью', 'Жгут для крепления блока — над разъёмом OBD'), ph('масса', 'Масса: болт кузова за левой стойкой, головка на 10'), ph('концевик капота', 'Штатного концевика капота нет — ставим свой на кронштейн у замка'), ph('антенна', 'Антенну клеим в верхний левый угол лобового стекла'), ph('блок на месте', 'Блок закреплён стяжками, разъёмы смотрят вниз')] },
+  { id: 2, title: 'Разборка панели и точка массы под рулём', at: '14.09.2026', desc: 'Как снять кожух рулевой колонки и где удобная масса, если OBD занят.', files: [], photos: [ph('кожух', 'Кожух рулевой колонки: два винта снизу'), ph('масса', 'Масса на кронштейне колонки'), ph('провода', 'Провода прячем в гофру вдоль жгута')] },
+  { id: 3, title: 'Концевик капота: куда ставить', at: '02.08.2026', desc: 'Штатного концевика нет. Кронштейн у замка капота подходит без сверления.', files: [], photos: [ph('кронштейн', 'Кронштейн справа от замка капота'), ph('провод', 'Провод заводим в салон через резинку слева')] },
+  { id: 4, title: 'Где искать метку иммобилайзера', at: '19.06.2026', desc: 'Если нужен обход с меткой: где стоит антенна иммобилайзера и как к ней добраться.', files: [], photos: [ph('кольцо', 'Кольцо антенны на замке зажигания'), ph('разъём', 'Разъём антенны под кожухом'), ph('место', 'Место под обходчик за панелью'), ph('готово', 'Обходчик на месте')] }
+];
+const EXTRA = ['Автозапуск на вариаторе', 'Подключение к штатному сабвуферу', 'Свет и поворотники по CAN', 'Разборка левой стойки', 'Где брать зажигание', 'Блокировка двигателя', 'Датчик удара: куда ставить', 'Подогрев сидений с брелока', 'Обход для версии с ключом', 'Багажник по CAN', 'Сирена под капотом', 'Подключение GPS-антенны', 'Где спрятать блок', 'Концевики дверей'];
+const MAPS_MANY = () => MAPS().concat(EXTRA.map((t, i) => ({ id: 10 + i, title: t, at: pad2(28 - i) + '.05.2026', desc: 'Короткое описание подключения на этой машине.', files: [], photos: [ph('фото 1', 'Фото 1'), ph('фото 2', 'Фото 2')] })));
+const emptyDraft = () => ({ no: null, st: 'draft', at: '', title: '', desc: '', make: '', model: '', year: '', code: '', src: { name: 'profile', phone: 'profile' }, name: PROFILE.name, phone: PROFILE.phone, photos: [] });
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const SCEN = [
+  ['mine', 'Мои заявки'], ['mine-loading', 'Мои заявки: загрузка'], ['mine-empty', 'Мои заявки: пусто'], ['mine-error', 'Мои заявки: ошибка'], ['mine-offline', 'Мои заявки: нет сети'], ['mine-refresh', 'Мои заявки: обновление'],
+  ['new', 'Форма: новая, пустая'], ['autofill', 'Форма: авто из каталога + код с блока'], ['draft', 'Форма: черновик с фото'], ['errors', 'Форма: ошибки после «Отправить»'], ['saving', 'Форма: сохраняем…'], ['save-fail', 'Форма: не сохранено'], ['confirm', 'Форма: подтверждение'], ['sending', 'Форма: отправка'], ['sent', 'Отправлено → список'], ['rework', 'Требует доработки'], ['view-review', 'Просмотр: на проверке'], ['view-published', 'Просмотр: опубликована'], ['view-rejected', 'Просмотр: отклонена'], ['view-unknown', 'Просмотр: неизвестный статус'], ['leave', 'Выход при загрузке → фото с ошибкой'],
+  ['photo-add', 'Фото: добавить'], ['photo-menu', 'Фото: меню'], ['photo-caption', 'Фото: подпись'], ['photo-batch', 'Фото: подпись сразу после добавления'], ['photo-delete', 'Фото: удалить?'], ['photo-drag', 'Фото: перетаскивание'], ['drop', 'Фото: файлы в окно (desktop)'], ['gallery', 'Галерея заявки'],
+  ['maps', 'Карты: список'], ['maps-novehicle', 'Карты: авто не выбрано'], ['maps-loading', 'Карты: загрузка'], ['maps-empty', 'Карты: пусто'], ['maps-error', 'Карты: ошибка'], ['map', 'Экран карты'], ['map-gallery', 'Карта: галерея'], ['map-pdf', 'Карта: PDF-вьюер (позже)'],
+  ['vehicle-tab', 'Карточка авто: вкладка'], ['vehicle-tab-many', 'Карточка авто: «Все карты»'], ['vehicle-tab-empty', 'Карточка авто: нет карт'], ['vehicle-all', 'Все карты авто'],
+  ['home-tools', 'Главный: в инструментах'], ['home-tile', 'Главный: плитка (не выбрано)']
+];
+
+class Component extends DCLogic {
+  formRef = React.createRef();
+  timers = [];
+  state = this.init(this.props || {});
+
+  init(p) {
+    const sc = p.scenario || 'mine';
+    const s = { sc, frame: p.frame || 'compact', theme: p.theme || 'light', cardV: p.cardV || 'a', tileV: p.tileV || 'c', feedV: p.feedV || 'a',
+      view: 'section', from: 'mount', tab: 'mine', listSt: 'ok', mapsSt: 'ok', many: false, reqs: REQS(), cur: null, mapId: null, draft: null,
+      tried: false, save: 'saved', savedAt: '14:05', dialog: null, sheet: null, pi: null, sending: false, gal: null, zoom: false, snack: null, drag: null, drop: false, pdf: null, pdfZoom: 1, pdfPage: 1, homeV: 'tools' };
+    const open = no => { s.cur = no; const r = s.reqs.find(x => x.no === no); s.draft = editable(r.st) ? clone(r) : null; };
+    const ready = () => { open(1287); s.draft.photos[2].cap = 'Блок под рулём, крепление стяжками к жгуту'; };
+    const busy = () => { open(1287); s.draft.photos.push(ph('щиток', '', 'uploading', 62), ph('замок капота', '', 'error')); };
+    const L = { 'mine-loading': 'loading', 'mine-empty': 'empty', 'mine-error': 'error', 'mine-offline': 'offline', 'mine-refresh': 'refresh', 'mine-more': 'more', 'mine-more-error': 'moreError' };
+    if (L[sc]) s.listSt = L[sc];
+    if (sc === 'mine-empty') s.reqs = [];
+    switch (sc) {
+      case 'new': s.cur = 'new'; s.draft = emptyDraft(); s.save = 'none'; break;
+      case 'autofill': s.cur = 'new'; s.draft = Object.assign(emptyDraft(), { make: 'Kia', model: 'Sportage', year: '2024', code: '2041' }); s.draft.src = Object.assign(s.draft.src, { make: 'catalog', model: 'catalog', year: 'catalog', code: 'block' }); s.save = 'none'; break;
+      case 'draft': busy(); break;
+      case 'errors': s.cur = 'new'; s.draft = Object.assign(emptyDraft(), { no: 1288, title: 'Kia Sportage 2024', make: 'Kia', model: 'Sportage', year: '24', photos: [ph('разъём OBD', 'Разъём OBD, CAN-H — 6'), ph('масса', '')] }); s.tried = true; s.snack = 'Не всё заполнено — проверьте 4 отмеченных места'; break;
+      case 'saving': ready(); s.save = 'saving'; break;
+      case 'save-fail': ready(); s.save = 'fail'; break;
+      case 'confirm': ready(); s.dialog = 'confirm'; break;
+      case 'sending': ready(); s.sending = true; break;
+      case 'sent': s.reqs = s.reqs.map(r => r.no === 1287 ? Object.assign(r, { st: 'review' }) : r); s.snack = 'Заявка № 1287 отправлена на проверку'; break;
+      case 'rework': open(1279); break;
+      case 'view-review': open(1265); break;
+      case 'view-published': open(1240); break;
+      case 'view-rejected': open(1198); break;
+      case 'view-unknown': open(1150); break;
+      case 'leave': s.reqs = s.reqs.map(r => r.no === 1287 ? Object.assign(r, { photos: r.photos.concat([ph('щиток', '', 'error')]) }) : r); open(1287); break;
+      case 'photo-add': ready(); s.sheet = 'add'; break;
+      case 'photo-menu': ready(); s.sheet = 'menu'; s.pi = 1; break;
+      case 'photo-caption': open(1287); s.sheet = 'caption'; s.pi = 2; break;
+      case 'photo-batch': open(1287); s.draft.photos.push(ph('новое фото 4', '', 'uploading', 48), ph('новое фото 5', '', 'uploading', 20)); s.sheet = 'caption'; s.pi = 3; break;
+      case 'photo-delete': ready(); s.dialog = 'delete'; s.pi = 1; break;
+      case 'photo-drag': ready(); s.drag = 1; break;
+      case 'drop': ready(); s.drop = true; break;
+      case 'gallery': ready(); s.gal = { src: 'draft', i: 1 }; break;
+    }
+    if (sc.indexOf('maps') === 0 || sc.indexOf('map') === 0) { s.tab = 'maps'; s.from = 'home'; }
+    if (sc === 'maps-novehicle') s.mapsSt = 'novehicle';
+    if (sc === 'maps-loading') s.mapsSt = 'loading';
+    if (sc === 'maps-empty') s.mapsSt = 'empty';
+    if (sc === 'maps-error') s.mapsSt = 'error';
+    if (sc === 'map' || sc === 'map-gallery') s.mapId = 1;
+    if (sc === 'map-gallery') s.gal = { src: 'map', i: 1 };
+    if (sc === 'map-pdf') { s.mapId = 1; s.pdf = { name: 'Распиновка разъёма OBD.pdf', size: 'PDF', pages: 3 }; s.pdfZoom = 1; s.pdfPage = 1; }
+    if (sc.indexOf('vehicle-tab') === 0) s.view = 'vehicle';
+    if (sc === 'vehicle-tab-many') s.many = true;
+    if (sc === 'vehicle-tab-empty') s.mapsSt = 'empty';
+    if (sc === 'vehicle-all') { s.view = 'vehicleMaps'; s.tab = 'maps'; s.many = true; s.mapsSt = 'more'; }
+    if (sc === 'home-tile' || sc === 'home-tools') { s.view = 'home'; s.homeV = sc === 'home-tile' ? 'tile' : 'tools'; }
+    return s;
+  }
+
+  get isStatic() { return truthy(this.props.bare); }
+  later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
+  componentDidMount() {
+    if (this.isStatic) return;
+    this.key = e => this.onKey(e);
+    window.addEventListener('keydown', this.key);
+    this.tick = setInterval(() => this.uploadTick(), 260);
+  }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); clearInterval(this.tick); if (this.key) window.removeEventListener('keydown', this.key); }
+  componentDidUpdate(prev) {
+    const p = this.props;
+    if (prev.scenario !== p.scenario || prev.frame !== p.frame || prev.theme !== p.theme || prev.cardV !== p.cardV || prev.tileV !== p.tileV || prev.feedV !== p.feedV) this.setState(this.init(p));
+  }
+  onKey(e) {
+    const s = this.state;
+    if (e.key === 'Escape') { if (s.pdf) return this.setState({ pdf: null }); if (s.gal) return this.setState({ gal: null, zoom: false }); if (s.sheet || s.dialog) return this.closeOverlay(); if (s.cur != null || s.mapId != null) return this.closeDetail(); }
+    if (s.gal && e.key === 'ArrowLeft') return this.galStep(-1);
+    if (s.gal && e.key === 'ArrowRight') return this.galStep(1);
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && s.draft) { e.preventDefault(); this.submit(); }
+  }
+  uploadTick() {
+    const d = this.state.draft;
+    if (!d || !d.photos.some(p => p.st === 'uploading')) return;
+    const photos = d.photos.map(p => {
+      if (p.st !== 'uploading') return p;
+      const pr = Math.min(100, p.pr + 9);
+      if (p.failAt && pr >= p.failAt) return Object.assign({}, p, { st: 'error', pr, failAt: 0 });
+      return Object.assign({}, p, { pr, st: pr >= 100 ? 'done' : 'uploading' });
+    });
+    this.setState({ draft: Object.assign({}, d, { photos }) });
+  }
+  snack(t) { this.setState({ snack: t }); clearTimeout(this.snT); this.snT = this.later(() => this.setState({ snack: null }), 4000); }
+
+  setDraft(patch, keepSrc) {
+    const d = Object.assign({}, this.state.draft, patch);
+    if (!keepSrc) { d.src = Object.assign({}, d.src); Object.keys(patch).forEach(k => { delete d.src[k]; }); }
+    this.setState({ draft: d }, () => this.autosave());
+  }
+  autosave() {
+    const d = this.state.draft;
+    if (!d || !d.title.trim()) { this.setState({ save: 'none' }); return; }
+    this.setState({ save: 'saving' });
+    clearTimeout(this.svT);
+    this.svT = this.later(() => this.commit(), 700);
+  }
+  commit() {
+    const s = this.state; let d = s.draft; if (!d) return;
+    let cur = s.cur;
+    if (d.no == null) { d = Object.assign({}, d, { no: 1288, at: '27.11.2026, ' + nowHM() }); cur = 1288; }
+    const reqs = s.reqs.some(r => r.no === d.no) ? s.reqs.map(r => r.no === d.no ? clone(d) : r) : [clone(d)].concat(s.reqs);
+    this.setState({ draft: d, cur, reqs, save: 'saved', savedAt: nowHM() });
+  }
+  errs(d) {
+    const E = {};
+    if (!d.title.trim()) E.title = 'Укажите название'; else if (d.title.length > 250) E.title = 'Не больше 250 символов';
+    if (!d.desc.trim()) E.desc = 'Опишите монтаж: где подключались и что снимали'; else if (d.desc.length > 500) E.desc = 'Не больше 500 символов';
+    if (!d.make.trim()) E.make = 'Укажите марку';
+    if (!d.model.trim()) E.model = 'Укажите модель';
+    if (!/^\d{4}$/.test(d.year)) E.year = 'Год — 4 цифры, например 2024';
+    if (!/^[0-9A-F]{4}$/.test(d.code)) E.code = 'Код — 4 символа: цифры или A–F';
+    if (!d.name.trim()) E.name = 'Укажите имя';
+    const dg = d.phone.replace(/\D/g, '').length; if (dg < 10 || dg > 15) E.phone = 'Проверьте номер: 10–15 цифр';
+    const ps = d.photos;
+    if (!ps.length) E.photos = 'Добавьте хотя бы одно фото';
+    else if (ps.some(p => p.st === 'uploading')) E.photos = 'Дождитесь, пока загрузятся все фото';
+    else if (ps.some(p => p.st === 'error')) E.photos = 'Повторите загрузку или удалите фото с ошибкой';
+    else if (ps.some(p => !p.cap.trim())) E.photos = 'Подпишите каждое фото';
+    return E;
+  }
+  submit() {
+    const s = this.state; if (!s.draft || s.sending) return;
+    const E = this.errs(s.draft); const n = Object.keys(E).length;
+    if (n) {
+      this.setState({ tried: true }, () => {
+        const el = this.formRef.current && this.formRef.current.querySelector('[data-err="true"]');
+        if (el && this.formRef.current) this.formRef.current.scrollTo({ top: Math.max(0, el.offsetTop - 24), behavior: 'smooth' });
+      });
+      this.snack(n === 1 ? 'Не всё заполнено — проверьте отмеченное место' : 'Не всё заполнено — проверьте ' + n + ' отмеченных места');
+      return;
+    }
+    this.setState({ dialog: 'confirm' });
+  }
+  send() {
+    this.setState({ dialog: null, sending: true });
+    this.later(() => {
+      const s = this.state; const d = Object.assign({}, s.draft, { st: 'review', no: s.draft.no || 1288 });
+      const reqs = s.reqs.some(r => r.no === d.no) ? s.reqs.map(r => r.no === d.no ? clone(d) : r) : [clone(d)].concat(s.reqs);
+      const compact = s.frame === 'compact';
+      this.setState({ reqs, sending: false, draft: null, tried: false, cur: compact ? null : d.no });
+      this.snack('Заявка № ' + d.no + ' отправлена на проверку');
+    }, 1500);
+  }
+  openReq(no) {
+    const r = this.state.reqs.find(x => x.no === no);
+    this.setState({ cur: no, mapId: null, draft: editable(r.st) ? clone(r) : null, tried: false, save: 'saved', sheet: null, dialog: null });
+  }
+  newReq(veh) {
+    const d = emptyDraft();
+    if (veh) { Object.assign(d, { make: 'Kia', model: 'Sportage', year: '2024', code: '2041' }); Object.assign(d.src, { make: 'catalog', model: 'catalog', year: 'catalog', code: 'block' }); }
+    this.setState({ cur: 'new', mapId: null, draft: d, tried: false, save: 'none' });
+  }
+  closeDetail() {
+    const s = this.state;
+    let reqs = s.reqs;
+    if (s.draft && s.draft.no != null && s.draft.photos.some(p => p.st === 'uploading')) {
+      const d = Object.assign({}, s.draft, { photos: s.draft.photos.map(p => p.st === 'uploading' ? Object.assign({}, p, { st: 'error' }) : p) });
+      reqs = reqs.map(r => r.no === d.no ? clone(d) : r);
+    }
+    this.setState({ reqs, cur: null, mapId: null, draft: null, tried: false, sheet: null, dialog: null });
+  }
+  closeOverlay() { this.setState({ sheet: null, dialog: null }); }
+  addPhotos(n, failSecond) {
+    const d = this.state.draft; const room = LIMIT - d.photos.length; const k = Math.min(n, room);
+    if (k <= 0) return;
+    const add = Array.from({ length: k }, (_, i) => ph('новое фото ' + (d.photos.length + i + 1), '', 'uploading', 0, failSecond && i === 1 ? 45 : 0));
+    const c = this.state.tileV === 'c';
+    this.setState({ sheet: c ? 'caption' : null, pi: c ? d.photos.length : this.state.pi, drop: false });
+    this.setDraft({ photos: d.photos.concat(add) }, true);
+  }
+  setPhoto(i, patch) { const d = this.state.draft; this.setDraft({ photos: d.photos.map((p, j) => j === i ? Object.assign({}, p, patch) : p) }, true); }
+  movePhoto(from, to) {
+    const ps = this.state.draft.photos.slice(); if (to < 0 || to >= ps.length || from === to) return;
+    const [x] = ps.splice(from, 1); ps.splice(to, 0, x);
+    this.setDraft({ photos: ps }, true);
+  }
+  galList() {
+    const s = this.state, g = s.gal; if (!g) return [];
+    if (g.src === 'map') { const m = (s.many ? MAPS_MANY() : MAPS()).find(x => x.id === s.mapId); return m ? m.photos : []; }
+    if (g.src === 'draft') return s.draft ? s.draft.photos.filter(p => p.st === 'done') : [];
+    const r = s.reqs.find(x => x.no === s.cur); return r ? r.photos : [];
+  }
+  galStep(k) { const g = this.state.gal; const n = this.galList().length; const i = Math.max(0, Math.min(n - 1, g.i + k)); this.setState({ gal: Object.assign({}, g, { i }), zoom: false }); }
+
+  renderVals() {
+    const s = this.state;
+    const bare = this.isStatic;
+    const fr = FR[s.frame] || FR.compact;
+    const compact = s.frame === 'compact', wide = !compact;
+    const desk = s.frame === 'desktop' || s.frame === 'expanded';
+    const padX = compact ? '16px' : '24px';
+    const isHome = s.view === 'home', isVehicle = s.view === 'vehicle', isSection = s.view === 'section' || s.view === 'vehicleMaps';
+    const d = s.draft;
+    const req = typeof s.cur === 'number' ? s.reqs.find(r => r.no === s.cur) : null;
+    const hasDetail = s.cur != null || s.mapId != null;
+    const detForm = !!d && s.cur != null;
+    const detView = !d && !!req;
+    const detMap = s.mapId != null && !detForm && !detView;
+    const maps = s.many ? MAPS_MANY() : MAPS();
+    const map = detMap ? maps.find(m => m.id === s.mapId) : null;
+    const set = (o) => () => this.setState(o);
+
+    const ctrlGroups = [
+      { label: 'Окно', items: [['compact', 'Телефон'], ['medium', 'Планшет 800'], ['expanded', '1280×800'], ['desktop', 'Desktop 800×600']].map(([k, l]) => ({ label: l, pick: set({ frame: k }), bg: s.frame === k ? '#0a1a3a' : 'transparent', fg: s.frame === k ? '#fff' : '#0a1a3a' })) },
+      { label: 'Тема', items: [['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, l]) => ({ label: l, pick: set({ theme: k }), bg: s.theme === k ? '#0a1a3a' : 'transparent', fg: s.theme === k ? '#fff' : '#0a1a3a' })) }
+    ];
+    const scSelect = React.createElement('select', { value: s.sc, 'aria-label': 'Сценарий', onChange: e => this.setState(this.init({ scenario: e.target.value, frame: s.frame, theme: s.theme, cardV: s.cardV, tileV: s.tileV, feedV: s.feedV })), style: { height: 44, borderRadius: 10, border: 0, padding: '0 10px', font: '700 15px var(--font-sans)', background: '#fff', color: '#0a1a3a', maxWidth: 280 } }, SCEN.map(([k, l]) => React.createElement('option', { key: k, value: k }, l)));
+
+    const action = s.reqs.filter(r => editable(r.st));
+    const rest = s.reqs.filter(r => !editable(r.st));
+    const card = r => {
+      const c = chipOf(r.st);
+      const n = r.photos.length;
+      return {
+        open: () => this.openReq(r.no), head: 'Заявка № ' + r.no + ' · ' + r.at, title: r.title || 'Без названия', desc: r.desc || 'Описание не заполнено',
+        car: [r.make, r.model].filter(Boolean).join(' ') + (r.year ? ', ' + r.year : ''), chip: c,
+        thumbs: r.photos.slice(0, 3).map(p => ({ id: p.id })), hasThumbs: n > 0, noPhotos: n === 0, count: n, hasMore: n > 3, more: '+' + (n - 3),
+        hasComment: !!r.comment && (r.st === 'rework' || r.st === 'rejected'), comment: r.comment || '',
+        cbg: r.st === 'rejected' ? 'var(--error-highlight)' : 'var(--warning-highlight)', cic: r.st === 'rejected' ? 'var(--error)' : 'var(--warning-default)',
+        border: wide && s.cur === r.no ? '2px solid var(--primary)' : '1px solid var(--border-highlight)'
+      };
+    };
+    const listOk = ['ok', 'offline', 'refresh', 'more', 'moreError'].includes(s.listSt) && s.reqs.length > 0;
+    const groups = listOk ? [action.length && { title: 'Требуют действия · ' + action.length, cards: action.map(card) }, rest.length && { title: action.length ? 'Остальные' : 'Заявки', cards: rest.map(card) }].filter(Boolean) : [];
+    const mineEmpty = s.listSt === 'empty' || (s.listSt === 'ok' && !s.reqs.length);
+    const tabs = [{ k: 'maps', label: 'Карты' }, { k: 'mine', label: 'Мои заявки', badge: action.length }].map(t => ({ label: t.label, on: s.tab === t.k, pick: () => this.setState({ tab: t.k, cur: null, mapId: null, draft: null }), fg: s.tab === t.k ? 'var(--primary)' : 'var(--on-surface-variant)', line: s.tab === t.k ? 'inset 0 -3px 0 var(--primary)' : 'none', hasBadge: !!t.badge, badge: t.badge || '' }));
+
+    const mapCards = maps.map(m => ({ open: () => this.setState({ mapId: m.id, cur: null, draft: null }), title: m.title, desc: m.desc, at: m.at, count: m.photos.length, label: m.photos[0].label, border: wide && s.mapId === m.id ? '2px solid var(--primary)' : '1px solid var(--border-highlight)' }));
+    const mapsOkSt = s.mapsSt === 'ok' || s.mapsSt === 'more';
+    const vehShown = s.many ? maps.slice(0, 15) : maps;
+
+    let secs = [], tiles = [], E = {}, photoErr = '', photosLocked = false, nPh = 0;
+    if (detForm) {
+      E = s.tried ? this.errs(d) : {};
+      photosLocked = !d.title.trim();
+      nPh = d.photos.length;
+      const SRC = { catalog: ['из каталога', 'list_alt'], block: ['с блока', 'memory'], profile: ['из профиля', 'person'] };
+      const F = (key, label, o) => {
+        o = o || {};
+        const v = d[key] || ''; const e = E[key]; const src = d.src && d.src[key]; const b = src && SRC[src];
+        const cnt = o.max && v.length >= (o.cntFrom || 0) && o.cntFrom != null;
+        const foot = e || (key === 'code' ? (src === 'block' ? 'Прочитан с подключённого блока · 4 символа: цифры или A–F' : 'Где взять: настройки сигнализации → «Автомобиль». 4 символа: цифры или A–F') : (o.help || ''));
+        return { id: 'cm-' + key, label, val: v, ph: o.ph || '', im: o.im || 'text', max: o.max || 100, span: o.span || 'auto', single: !o.multi, multi: !!o.multi,
+          onCh: ev => { let x = ev.target.value; if (o.digits) x = x.replace(/\D/g, '').slice(0, 4); if (o.hex) x = x.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 4); this.setDraft({ [key]: x }); },
+          hasErr: !!e, dataErr: !!e, hasBadge: !!b, badge: b ? b[0] : '', badgeIcon: b ? b[1] : '',
+          border: e ? '2px solid var(--error)' : '2px solid var(--border-light)',
+          bg: e ? 'var(--error-highlight)' : b ? 'color-mix(in srgb,var(--info-default) 7%,var(--background))' : 'var(--background)',
+          hasFoot: !!foot || cnt, foot, footC: e ? 'var(--error)' : 'var(--on-surface-variant)', hasCounter: cnt, counter: v.length + ' / ' + o.max, cntC: v.length > o.max * 0.9 ? 'var(--warning-default)' : 'var(--on-surface-variant)' };
+      };
+      const two = 'repeat(auto-fit,minmax(min(100%,240px),1fr))';
+      secs = [
+        { title: 'О карте', hasSub: false, isCar: false, isPhotos: false, hasFields: true, cols: 'minmax(0,1fr)', hasRight: false, fields: [F('title', 'Название', { ph: 'Например: Kia Sportage 2024 — CAN по OBD', max: 250, cntFrom: 200 }), F('desc', 'Описание', { multi: true, ph: 'Где подключались, что снимали, на что обратить внимание', max: 500, cntFrom: 0 })] },
+        { title: 'Автомобиль', hasSub: false, isCar: true, isPhotos: false, hasFields: true, cols: two, hasRight: false, fields: [F('make', 'Марка', { ph: 'Kia' }), F('model', 'Модель', { ph: 'Sportage' }), F('year', 'Год', { im: 'numeric', max: 4, ph: '2024', digits: true }), F('code', 'Код модели', { im: 'text', max: 4, ph: '1A2F', hex: true, span: '1 / -1' })] },
+        { title: 'Фото', hasSub: false, isCar: false, isPhotos: true, hasFields: false, hasRight: !photosLocked, right: nPh + ' из ' + LIMIT, fields: [] },
+        { title: 'Контакты для модератора', hasSub: true, sub: 'Модератор позвонит, если будут вопросы. В карте не публикуются.', isCar: false, isPhotos: false, hasFields: true, cols: two, hasRight: false, fields: [F('name', 'Имя'), F('phone', 'Телефон', { im: 'tel', max: 20 })] }
+      ];
+      photoErr = E.photos || '';
+      tiles = d.photos.map((p, i) => {
+        const done = p.st === 'done'; const noCap = done && !p.cap.trim(); const lifted = s.drag === i;
+        const capEmpty = p.st !== 'error' && !p.cap.trim();
+        return { id: p.id, n: i + 1, label: p.label, cap: p.cap, done, up: p.st === 'uploading', err: p.st === 'error', noCap, capOff: !done,
+          notErr: p.st !== 'error', hasCapTxt: !!p.cap.trim(), capEmpty, edit: () => this.setState({ sheet: 'caption', pi: i }), editAria: 'Фото ' + (i + 1) + ': ' + (p.cap.trim() ? 'изменить подпись' : 'добавить подпись'),
+          cBorder: s.tried && capEmpty ? '2px solid var(--error)' : p.st === 'error' ? '2px solid color-mix(in srgb,var(--error) 50%,transparent)' : '1px solid var(--border-highlight)',
+          prTxt: 'Загрузка ' + p.pr + '%', prW: p.pr + '%', aria: 'Открыть фото ' + (i + 1), capAria: 'Подпись к фото ' + (i + 1),
+          capBorder: s.tried && noCap ? '2px solid var(--error)' : '2px solid var(--border-light)',
+          tagBg: s.tried ? 'var(--error-highlight)' : 'var(--warning-highlight)', tagIc: s.tried ? 'var(--error)' : 'var(--warning-default)',
+          open: () => done && this.setState({ gal: { src: 'draft', i: d.photos.filter(x => x.st === 'done').indexOf(p) } }),
+          menu: () => this.setState({ sheet: 'menu', pi: i }), editCap: () => this.setState({ sheet: 'caption', pi: i }),
+          retry: () => this.setPhoto(i, { st: 'uploading', pr: 0 }), del: () => this.setState({ dialog: 'delete', pi: i }),
+          onCap: ev => this.setPhoto(i, { cap: ev.target.value }),
+          lift: lifted ? 'scale(1.04) rotate(-1.5deg)' : 'none', shadow: lifted ? 'var(--elevation-3)' : 'none', liftBg: lifted ? 'var(--surface-container-high)' : 'transparent', liftPad: lifted ? '6px' : '0', op: s.drag != null && !lifted ? '0.85' : '1',
+          dStart: ev => { this.tileDrag = true; ev.dataTransfer.effectAllowed = 'move'; this.setState({ drag: i }); },
+          dOver: ev => { if (this.tileDrag) ev.preventDefault(); },
+          dDrop: ev => { ev.preventDefault(); if (this.state.drag != null) this.movePhoto(this.state.drag, i); this.tileDrag = false; this.setState({ drag: null }); },
+          dEnd: () => { this.tileDrag = false; this.setState({ drag: null }); } };
+      });
+    }
+    const left = LIMIT - nPh;
+    const saveMap = { none: ['Черновик сохранится, когда укажете название', '', 'var(--on-surface-variant)'], saving: ['Сохраняем…', '', 'var(--on-surface-variant)'], saved: ['Сохранено · ' + s.savedAt, 'cloud_done', 'var(--on-surface-variant)'], fail: ['Не сохранено', 'cloud_off', 'var(--error)'] };
+    const sv = saveMap[s.save] || saveMap.saved;
+    const isRework = detForm && d.st === 'rework';
+
+    let v = null;
+    if (detView) {
+      const c = chipOf(req.st);
+      v = { no: 'Заявка № ' + req.no, at: req.at, chip: c, note: req.st in ST ? c.note : c.note + ' Значение с сервера: ' + req.st, title: req.title, desc: req.desc,
+        hasComment: !!req.comment, comment: req.comment || '', commentAt: req.commentAt || '',
+        rows: [{ k: 'Автомобиль', v: req.make + ' ' + req.model }, { k: 'Год', v: req.year }, { k: 'Код модели', v: req.code }, { k: 'Имя', v: req.name }, { k: 'Телефон', v: req.phone }],
+        photoTitle: 'Фото · ' + req.photos.length, photos: req.photos.map((p, i) => ({ n: i + 1, label: p.label, cap: p.cap, open: () => this.setState({ gal: { src: 'view', i } }) })) };
+    }
+    let mapV = null;
+    if (map) mapV = { title: map.title, meta: map.at + ' · ' + map.photos.length + ' фото', desc: map.desc, files: map.files.map(f => ({ name: f.name, meta: 'PDF', aria: 'Открыть ' + f.name, open: () => this.snack('Открываем «' + f.name + '» в приложении для PDF') })), photoTitle: 'Фото · ' + map.photos.length,
+      photos: map.photos.map((p, i) => ({ n: i + 1, label: p.label, cap: p.cap, aria: 'Открыть фото ' + (i + 1), open: () => this.setState({ gal: { src: 'map', i } }) })) };
+
+    const gl = this.galList(); const gi = s.gal ? Math.min(s.gal.i, gl.length - 1) : 0; const gp = gl[gi];
+    const gal = s.gal && gp ? { counter: (gi + 1) + ' / ' + gl.length, label: gp.label, cap: gp.cap || 'Без подписи', scale: s.zoom ? 2 : 1, zoomIcon: s.zoom ? 'zoom_out' : 'zoom_in', first: gi === 0, last: gi === gl.length - 1, prevOp: gi === 0 ? 0.35 : 1, nextOp: gi === gl.length - 1 ? 0.35 : 1 } : null;
+
+    const pp = detForm && s.pi != null ? d.photos[s.pi] : null;
+    const pi = s.pi;
+    const nAll = detForm ? d.photos.length : 0;
+    const hasNext = pp && pi < nAll - 1;
+    const mp = pp ? { title: 'Фото ' + (pi + 1) + ' из ' + nAll, cap: pp.cap, label: pp.label, key: 'cap' + pp.id, focus: !bare, onCap: ev => this.setPhoto(pi, { cap: ev.target.value }),
+      canOpen: pp.st === 'done', open: () => this.setState({ sheet: null, gal: { src: 'draft', i: d.photos.filter(x => x.st === 'done').indexOf(pp) } }),
+      up: pp.st === 'uploading', err: pp.st === 'error', prW: pp.pr + '%', canReplace: pp.st === 'done',
+      retry: () => this.setPhoto(pi, { st: 'uploading', pr: 0 }), replace: () => this.setPhoto(pi, { st: 'uploading', pr: 0 }), del: () => this.setState({ sheet: null, dialog: 'delete' }),
+      first: pi === 0, prevOp: pi === 0 ? 0.38 : 1, prev: () => pi > 0 && this.setState({ pi: pi - 1 }),
+      next: () => hasNext ? this.setState({ pi: pi + 1 }) : this.setState({ sheet: null }), nextLabel: hasNext ? 'Далее' : 'Готово', nextIcon: hasNext ? 'chevron_right' : 'check' } : { title: '', cap: '', label: '', onCap: null };
+    const unsigned = detForm ? d.photos.filter(p => p.st !== 'error' && !p.cap.trim()).length : 0;
+    const menuItems = pp ? [
+      { icon: 'open_in_full', label: 'Открыть', go: () => this.setState({ sheet: null, gal: { src: 'draft', i: d.photos.filter(x => x.st === 'done').indexOf(pp) } }) },
+      { icon: 'edit', label: 'Изменить подпись', go: () => this.setState({ sheet: 'caption' }) },
+      { icon: 'cached', label: 'Заменить', go: () => { this.setState({ sheet: null }); this.setPhoto(pi, { st: 'uploading', pr: 0 }); } },
+      { icon: 'arrow_back', label: 'Переместить влево', off: pi === 0, go: () => { this.setState({ sheet: null }); this.movePhoto(pi, pi - 1); } },
+      { icon: 'arrow_forward', label: 'Переместить вправо', off: pi === d.photos.length - 1, go: () => { this.setState({ sheet: null }); this.movePhoto(pi, pi + 1); } },
+      { icon: 'delete', label: 'Удалить', danger: true, go: () => this.setState({ sheet: null, dialog: 'delete' }) }
+    ].map(m => ({ icon: m.icon, label: m.label, go: m.go, off: !!m.off, op: m.off ? 0.38 : 1, fg: m.danger ? 'var(--error)' : 'var(--on-surface)' })) : [];
+    const addOpts = desk
+      ? [{ icon: 'folder_open', label: 'Выбрать файлы', sub: 'Можно несколько · или перетащите фото в окно', go: () => this.addPhotos(2, true) }]
+      : [{ icon: 'photo_camera', label: 'Камера', sub: 'Снять сейчас', go: () => this.addPhotos(1) }, { icon: 'photo_library', label: 'Галерея', sub: 'Можно выбрать несколько', go: () => this.addPhotos(2, true) }];
+
+    const DLG = {
+      confirm: { title: isRework ? 'Отправить повторно?' : 'Отправить на проверку?', body: 'После отправки изменить заявку нельзя, пока модератор не вернёт её на доработку.', no: 'Отмена', yes: 'Отправить', bg: 'var(--primary)', fg: 'var(--on-primary)', go: () => this.send() },
+      leave: { title: 'Фото ещё загружаются', body: 'Если выйти сейчас, незагруженные фото не сохранятся. Остальное уже сохранено в черновике.', no: 'Остаться', yes: 'Выйти', bg: 'var(--error)', fg: 'var(--on-error)', go: () => this.setState({ dialog: null, cur: null, draft: null, mapId: null }) },
+      delete: { title: 'Удалить фото ' + ((pi || 0) + 1) + '?', body: 'Подпись к нему тоже удалится.', no: 'Отмена', yes: 'Удалить', bg: 'var(--error)', fg: 'var(--on-error)', go: () => { const ps = d.photos.filter((_, j) => j !== pi); this.setState({ dialog: null, pi: null }); this.setDraft({ photos: ps }, true); this.snack('Фото удалено'); } }
+    };
+    const dlg = s.dialog && detForm ? DLG[s.dialog] : null;
+
+    const sh = compact ? { l: '0', r: '0', t: 'auto', b: '0', w: 'auto', tf: 'none', rad: '28px 28px 0 0' } : { l: '50%', r: 'auto', t: '50%', b: 'auto', w: '560px', tf: 'translate(-50%,-50%)', rad: '28px' };
+    const cols = isHome || compact ? 'minmax(0,1fr)' : fr.lw + 'px minmax(0,1fr)';
+    const tools = [['Проверка состояния', 'fact_check'], ['Паспорт монтажа', 'assignment'], ['Заявки на техпомощь', 'support_agent'], ['Калькулятор', 'calculate']].map(([l, i]) => ({ label: l, icon: i, ic: 'var(--on-surface-variant)', bd: '1px solid var(--border-highlight)', bg: 'var(--background-surface-card)', go: null }));
+    if (s.homeV === 'tools') tools.splice(2, 0, { label: 'Народные карты', icon: 'map', ic: 'var(--primary)', bd: '2px solid var(--primary)', bg: 'color-mix(in srgb,var(--primary) 7%,var(--background))', go: () => this.setState({ view: 'section', tab: 'maps', from: 'home' }) });
+    const showFab = compact && s.tab === 'mine' && listOk;
+
+    return {
+      showControls: !bare, ctrlGroups, scSelect,
+      outerPad: bare ? '0' : '24px', outerH: bare ? '100%' : 'auto', outerMinH: bare ? '0' : '100%',
+      theme: s.theme, frameW: bare ? '100%' : fr.w + 'px', frameH: bare ? '100%' : fr.h + 'px', frameR: bare ? '0' : fr.r + 'px', frameShadow: bare ? 'none' : '0 24px 64px #0a1a3a40',
+      cols, compact, wide, padX, secPad: compact ? '16px' : '24px',
+      showList: isHome || wide || !hasDetail, showDetail: !isHome && (wide || hasDetail), listBorder: wide && !isHome ? '1px solid var(--border-highlight)' : '0',
+      onFrameDragOver: ev => { if (this.tileDrag || !desk || !detForm || photosLocked) return; ev.preventDefault(); if (!this.state.drop) this.setState({ drop: true }); },
+      isHome, homeTile: s.homeV === 'tile', tools, homeMainCols: compact ? 'minmax(0,1fr)' : 'repeat(2,minmax(0,1fr))', homeToolCols: compact ? 'minmax(0,1fr)' : s.frame === 'expanded' ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))',
+      openMapsTab: () => this.setState({ view: 'section', tab: 'maps', from: 'home' }),
+      isVehicle, backVehicle: () => window.psGo && window.psGo('vehicle-select'),
+      vehTabs: ['Функции', 'Точки подключения', 'Схемы', 'Народные карты'].map((l, i) => ({ label: l, fg: i === 3 ? 'var(--primary)' : 'var(--on-surface-variant)', line: i === 3 ? 'inset 0 -3px 0 var(--primary)' : 'none' })),
+      vehHasMaps: s.mapsSt !== 'empty', vehEmpty: s.mapsSt === 'empty', vehCountLabel: 'Как другие ставили на Kia Sportage V', vehShowAll: maps.length > 15, vehAllLabel: 'Все карты',
+      vehRows: vehShown.map(m => ({ title: m.title, meta: m.at + ' · ' + m.photos.length + ' фото', open: () => this.setState({ mapId: m.id, cur: null, draft: null }), bg: wide && s.mapId === m.id ? 'var(--brand-primary-highlight)' : 'transparent' })),
+      openAllMaps: () => this.setState({ view: 'vehicleMaps', tab: 'maps', mapId: null, mapsSt: 'more' }),
+      proposeFromVehicle: () => { this.newReq(true); },
+      isSection, headBorder: s.view === 'vehicleMaps' ? '1px solid var(--border-highlight)' : '0', hasSecSub: s.view === 'vehicleMaps', secSub: 'Kia Sportage V',
+      backSection: () => { if (s.view === 'vehicleMaps') return this.setState({ view: 'vehicle', mapId: null, mapsSt: 'ok' }); if (s.from === 'home') return this.setState({ view: 'home', cur: null, mapId: null, draft: null, homeV: s.homeV || 'tools' }); window.psGo && window.psGo('advanced-mount'); },
+      showTabs: s.view === 'section', tabs, tabMine: s.view === 'section' && s.tab === 'mine', tabMaps: s.tab === 'maps' || s.view === 'vehicleMaps',
+      wideNewBtn: wide && listOk, newReq: () => this.newReq(false), showFab,
+      mineOffline: s.listSt === 'offline', mineRefresh: s.listSt === 'refresh', listLoading: s.listSt === 'loading', skel: [1, 2, 3, 4], mineEmpty, listError: s.listSt === 'error', listErrTitle: 'Не удалось загрузить заявки',
+      retryList: () => { this.setState({ listSt: 'loading' }); this.later(() => this.setState({ listSt: 'ok', reqs: this.state.reqs.length ? this.state.reqs : REQS() }), 900); },
+      groups, cardA: s.cardV !== 'b', cardB: s.cardV === 'b', mineMore: s.listSt === 'more', mineMoreErr: s.listSt === 'moreError',
+      showVehBlock: s.view === 'section' && s.mapsSt !== 'novehicle', changeCar: () => window.psGo && window.psGo('vehicle-select'), pickCar: () => this.setState({ mapsSt: 'loading' }, () => this.later(() => this.setState({ mapsSt: 'ok' }), 800)),
+      mapsNoVeh: s.mapsSt === 'novehicle', mapsLoading: s.mapsSt === 'loading', mapsEmpty: s.mapsSt === 'empty', mapsError: s.mapsSt === 'error', mapsOk: mapsOkSt, mapsMore: s.mapsSt === 'more',
+      retryMaps: () => { this.setState({ mapsSt: 'loading' }); this.later(() => this.setState({ mapsSt: 'ok' }), 800); },
+      mapsCountLabel: 'Как другие ставили на Kia Sportage V', mapCards,
+      detEmpty: !detForm && !detView && !detMap, detEmptyIcon: s.tab === 'mine' && !isVehicle ? 'assignment' : 'map', detEmptyText: s.tab === 'mine' && !isVehicle ? 'Выберите заявку слева или создайте новую' : 'Выберите карту слева',
+      detForm, detView, detMap, closeDetail: () => this.closeDetail(), backIcon: compact ? 'arrow_back' : 'close',
+      formTitle: detForm ? (d.no ? 'Заявка № ' + d.no : 'Новая заявка') : '', saveText: sv[0], saveIcon: sv[1], saveHasIcon: !!sv[1], saveSpin: s.save === 'saving', saveC: sv[2], saveFail: s.save === 'fail',
+      retrySave: () => { this.setState({ save: 'saving' }); this.later(() => this.commit(), 700); },
+      formRef: this.formRef, fShowComment: isRework, fComment: isRework ? d.comment : '', fCommentAt: isRework ? d.commentAt : '',
+      secs, fromCatalog: () => { this.setDraft({ make: 'Kia', model: 'Sportage', year: '2024' }); this.setState(st => ({ draft: Object.assign({}, st.draft, { src: Object.assign({}, st.draft.src, { make: 'catalog', model: 'catalog', year: 'catalog' }) }) })); this.snack('Марка, модель и год подставлены из каталога'); },
+      photoHint: 'Подпишите каждое фото: что на нём и где это в машине. Порядок — как в карте.', photosLocked, tilesA: detForm && !photosLocked && s.tileV === 'a', tilesB: detForm && !photosLocked && s.tileV === 'b', tilesC: detForm && !photosLocked && s.tileV === 'c',
+      hasUnsigned: unsigned > 0, unsignedLabel: unsigned === 1 ? 'Подписать 1 фото' : 'Подписать фото: ' + unsigned, unsignedBg: s.tried ? 'var(--error-highlight)' : 'var(--warning-highlight)', unsignedIc: s.tried ? 'var(--error)' : 'var(--warning-default)',
+      signAll: () => { const i = d.photos.findIndex(p => p.st !== 'error' && !p.cap.trim()); this.setState({ sheet: 'caption', pi: Math.max(0, i) }); },
+      tiles, tileCols: compact ? 'repeat(2,minmax(0,1fr))' : s.frame === 'expanded' ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))', rowThumb: compact ? '112px' : '144px',
+      canDrag: desk, canAdd: left > 0, addLeft: 'ещё ' + left, addLeftLong: 'Можно добавить ещё ' + left + ' из ' + LIMIT + ' · только изображения', openAdd: () => this.setState({ sheet: 'add' }),
+      hasPhotoErr: !!photoErr, photoErr, photoErrFlag: !!photoErr, showDeskHint: desk && detForm && !photosLocked && nPh > 1,
+      submit: () => this.submit(), sending: s.sending, notSending: !s.sending, submitLabel: s.sending ? 'Отправляем…' : isRework ? 'Отправить повторно' : 'Отправить на проверку', showKeyHint: desk,
+      v: v || { chip: {}, rows: [], photos: [] }, map: mapV || { files: [], photos: [] }, feedCols: s.frame === 'expanded' ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', feedA: s.feedV !== 'b', feedB: s.feedV === 'b',
+      scrimOn: !!(s.sheet && detForm) || !!dlg, closeOverlay: () => this.closeOverlay(),
+      sheetOn: !!(s.sheet && detForm), sh, sheetAdd: s.sheet === 'add', sheetMenu: s.sheet === 'menu' && !!pp, sheetCap: s.sheet === 'caption' && !!pp, addOpts, mp, menuItems,
+      dialogOn: !!dlg, dlg: dlg || {},
+      galOn: !!gal, gal: gal || {}, closeGal: () => this.setState({ gal: null, zoom: false }), toggleZoom: () => this.setState({ zoom: !this.state.zoom }), galPrev: () => this.galStep(-1), galNext: () => this.galStep(1),
+      dropOn: s.drop && detForm, onDropOver: ev => ev.preventDefault(), onDropLeave: () => this.setState({ drop: false }),
+      onDropFiles: ev => { ev.preventDefault(); const n = (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) || 1; this.addPhotos(n, false); this.snack('Добавлено фото: ' + Math.min(n, left)); },
+      pdfOn: !!s.pdf, closePdf: () => this.setState({ pdf: null }),
+      pdf: s.pdf ? (() => { const z = s.pdfZoom || 1; return { name: s.pdf.name, meta: s.pdf.size + ' · ' + s.pdf.pages + ' стр.', zoomTxt: Math.round(z * 100) + '%', minZoom: z <= 1, maxZoom: z >= 3, outOp: z <= 1 ? 0.38 : 1, inOp: z >= 3 ? 0.38 : 1, w: 'min(' + Math.round(z * 100) + '%,' + Math.round(z * 760) + 'px)', dlLabel: compact ? '' : 'Скачать', counter: (s.pdfPage || 1) + ' / ' + s.pdf.pages, pages: Array.from({ length: s.pdf.pages }, (_, i) => ({ label: 'стр. ' + (i + 1) })) }; })() : { pages: [] },
+      pdfZoomIn: () => this.setState({ pdfZoom: Math.min(3, (this.state.pdfZoom || 1) + 0.5) }), pdfZoomOut: () => this.setState({ pdfZoom: Math.max(1, (this.state.pdfZoom || 1) - 0.5) }),
+      onPdfScroll: ev => { const el = ev.currentTarget; const n = s.pdf ? s.pdf.pages : 1; const p = Math.min(n, 1 + Math.floor((el.scrollTop + el.clientHeight / 2) / Math.max(1, el.scrollHeight / n))); if (p !== this.state.pdfPage) this.setState({ pdfPage: p }); },
+      snackOn: !!s.snack, snack: s.snack || '', closeSnack: () => this.setState({ snack: null }), snackB: detForm && compact ? '104px' : '16px'
+    };
+  }
+}
+</script>
+</body>
+</html>
