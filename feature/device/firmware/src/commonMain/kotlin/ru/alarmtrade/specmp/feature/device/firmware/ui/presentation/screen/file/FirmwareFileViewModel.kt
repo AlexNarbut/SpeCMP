@@ -11,6 +11,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootE
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootRequest
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.FirmwareError
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.CheckDialog
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.blockedDialog
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.isSending
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.nextPin
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.replacedBy
@@ -21,6 +22,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeTarg
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.displayFirmwareVersion
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 
 /** Список подсистем — из базы устройств SDK (`deviceInformationInteractor`), сервер прошивок не нужен. */
@@ -96,6 +98,17 @@ class FirmwareFileViewModel(
         startBoot(servicePin)
     }
 
+    /** Снято с охраны — вход в загрузчик повторяется сам: остались другие причины — диалог вернётся с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val dialog = currentState.dialog as? CheckDialog.Blocked ?: return@launchOnDevice
+            val disarmed = disarmFrom(dialog.block, dispatchers, bootEntry::disarm) { next ->
+                reduce { copy(dialog = next?.let { dialog.copy(block = it) }) }
+            }
+            if (disarmed) startBoot(pin = null)
+        }
+    }
+
     private fun startBoot(pin: ServicePin?) {
         intent { executeWithProceedLock { enterBootMode(pin) } }
     }
@@ -111,11 +124,12 @@ class FirmwareFileViewModel(
         reduce { copy(dialog = dialog.replacedBy(dialog.sending(target.id, pin != null)), bootFailed = false) }
         // Канал на экране загрузчика с файлом не используется — запрос несёт только модуль.
         val request = FirmwareBootRequest(target.id, FirmwareChannel.RELEASE)
-        when (bootEntry.enter(request, bootTarget, systemId, pin)) {
+        when (val result = bootEntry.enter(request, bootTarget, systemId, pin)) {
             BootEntryResult.Entered -> reduce { copy(dialog = null) }
             BootEntryResult.Failed -> reduce { copy(dialog = null, bootFailed = true) }
             BootEntryResult.PinLocked -> showPin(target.id)
             BootEntryResult.WrongPin -> showPin(target.id, wrongPin = pin != null)
+            is BootEntryResult.Blocked -> reduce { copy(dialog = blockedDialog(target.id, result.blockers)) }
         }
     }
 

@@ -5,6 +5,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -24,12 +25,15 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ProgramModeResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralException
@@ -45,6 +49,7 @@ class PairingViewModelTest {
     private val sessionRepository = FakeDeviceSessionRepository()
     private val repository = FakeDynamicPeripheralsRepository()
     private val programMode = FakeProgramModeRepository()
+    private val disarm = FakeDisarmRepository()
     private val time = TestTimeSource()
     private val cooldown = ServicePinCooldown(time)
     private val viewModels = mutableListOf<PairingViewModel>()
@@ -67,7 +72,7 @@ class PairingViewModelTest {
     private fun TestScope.viewModel(): PairingViewModel {
         val session = testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
         val entry = ProgramModeEntry(session, programMode, cooldown)
-        val vm = PairingViewModel(session, repository, entry, cooldown, testDispatchers(dispatcher))
+        val vm = PairingViewModel(session, repository, entry, cooldown, disarm, testDispatchers(dispatcher))
             .also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -227,5 +232,95 @@ class PairingViewModelTest {
 
         assertEquals(PairingPhase.READY, vm.state.value.phase)
         assertEquals(2, repository.subscriptions)
+    }
+
+    private fun blocked(vararg blockers: ProgramModeBlocker): Response.Error =
+        Response.Error(ProgramModeBlockedException(blockers.toSet()))
+
+    @Test
+    fun `an armed unit blocks reading with a disarm dialog and no pin`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.ARMED))
+        val vm = viewModel()
+
+        val block = assertNotNull(vm.state.value.block)
+        assertTrue(block.dialog.canDisarm)
+        assertEquals(BlockedPairingAction.Read, block.action)
+        assertNull(vm.state.value.pin)
+        assertEquals(PairingPhase.REFUSED, vm.state.value.phase)
+        assertEquals(0, repository.subscriptions)
+    }
+
+    @Test
+    fun `disarming from the dialog enters program mode and reads the table`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.ARMED), Response.Success(ProgramModeResult.ENTERED))
+        val vm = viewModel()
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertNull(vm.state.value.block)
+        assertEquals(2, programMode.calls)
+        assertEquals(1, repository.subscriptions)
+        assertEquals(PairingPhase.READING, vm.state.value.phase)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.ARMED))
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+        val vm = viewModel()
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertTrue(assertNotNull(vm.state.value.block).dialog.disarmFailed)
+        assertEquals(1, programMode.calls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.IGNITION_ON))
+        val vm = viewModel()
+
+        assertFalse(assertNotNull(vm.state.value.block).dialog.canDisarm)
+        vm.onBlockDisarm()
+        vm.onBlockDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(vm.state.value.block)
+        assertEquals(PairingPhase.REFUSED, vm.state.value.phase)
+    }
+
+    @Test
+    fun `a blocked command is repeated after disarming`() = test {
+        val vm = viewModel()
+        table(slot(0), slot(1))
+        repository.reply = blocked(ProgramModeBlocker.ARMED)
+
+        vm.onPair(1)
+        runCurrent()
+        assertEquals(BlockedPairingAction.Pair(1, null), assertNotNull(vm.state.value.block).action)
+        assertEquals(PairingPhase.READY, vm.state.value.phase)
+
+        repository.reply = Response.Success(Unit)
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(listOf("pair 1 null", "pair 1 null"), repository.calls)
+        assertEquals(PairingOutcome.WAITING, vm.state.value.pairing?.outcome)
+    }
+
+    @Test
+    fun `a block reported by the table stream stops polling and shows the dialog`() = test {
+        val vm = viewModel()
+        table(slot(0))
+
+        repository.emit(blocked(ProgramModeBlocker.SERVICE_MODE))
+        runCurrent()
+
+        assertEquals(setOf(ProgramModeBlocker.SERVICE_MODE), assertNotNull(vm.state.value.block).dialog.blockers)
+        assertEquals(PairingPhase.REFUSED, vm.state.value.phase)
     }
 }

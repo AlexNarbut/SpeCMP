@@ -6,12 +6,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeTarget
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 
@@ -23,6 +26,9 @@ sealed interface BootEntryResult {
     data object PinLocked : BootEntryResult
 
     data object WrongPin : BootEntryResult
+
+    /** Мешает состояние блока (BLE): команда входа и PIN не отправлялись, блокировка PIN не запускается. */
+    data class Blocked(val blockers: Set<ProgramModeBlocker>) : BootEntryResult
 
     data object Failed : BootEntryResult
 }
@@ -36,6 +42,7 @@ class FirmwareBootEntry(
     private val deviceSession: DeviceSession,
     private val bootRequester: FirmwareBootRequester,
     private val pinCooldown: ServicePinCooldown,
+    private val disarmRepository: DisarmRepository,
     private val dispatchers: AppDispatchers,
 ) {
     private val logger = Logger.withTag(this::class.simpleName.orEmpty())
@@ -65,7 +72,7 @@ class FirmwareBootEntry(
             is Response.Error -> {
                 logger.d { "Enter boot mode failed: ${result.exception::class.simpleName}" }
                 abandon()
-                BootEntryResult.Failed
+                result.exception.programModeBlockers?.let(BootEntryResult::Blocked) ?: BootEntryResult.Failed
             }
 
             is Response.Success -> when (result.value) {
@@ -79,6 +86,9 @@ class FirmwareBootEntry(
             }
         }
     }
+
+    /** «Снять с охраны» из диалога блокировки; диспетчер выбирает вызывающий. */
+    suspend fun disarm(): Response<Unit> = disarmRepository.disarm()
 
     // Запрос и ожидание перезагрузки больше не нужны; ожидание снимаем, только если блок остался на связи.
     private fun abandon() {

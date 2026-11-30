@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.layout.PaneWidthStore
 import ru.alarmtrade.specmp.core.common.onError
@@ -22,10 +23,13 @@ import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.configurator.domain.model.LocalConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.LocalConfigurationsRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFilePickResult
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFileSaveResult
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.settingsFileName
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.CanCodeSetting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.Setting
@@ -68,6 +72,7 @@ internal class DeviceSettingsViewModel(
     private val paneWidths: PaneWidthStore,
     private val carsRepository: VehicleCatalogRepository,
     deviceSession: DeviceSession,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<DeviceSettingsState, DeviceSettingsEffect>(
     deviceSession,
@@ -300,9 +305,28 @@ internal class DeviceSettingsViewModel(
 
     fun onDialogDismiss() {
         intent {
-            reduce { copy(dialog = null) }
+            reduce { if ((dialog as? SettingsDialog.Blocked)?.block?.disarming == true) this else copy(dialog = null) }
         }
     }
+
+    /** Снято с охраны — запись или сброс повторяются сами: остались другие причины — диалог вернётся с ними. */
+    fun onBlockDisarm() {
+        work {
+            val blocked = currentState.dialog as? SettingsDialog.Blocked ?: return@work
+            val disarmed = disarm.disarmFrom(blocked.block, dispatchers) { next ->
+                reduce { copy(dialog = next?.let { blocked.copy(block = it) }) }
+            }
+            if (!disarmed) return@work
+            when (val action = blocked.action) {
+                is BlockedSettingsAction.Write -> write(action.exitTo)
+                BlockedSettingsAction.Reset -> reset()
+            }
+        }
+    }
+
+    // Отказ блока войти в режим программирования — общий диалог причин вместо ошибки записи или сброса.
+    private fun Response.Error.blockedDialog(action: BlockedSettingsAction): SettingsDialog.Blocked? =
+        exception.programModeBlockers?.let { SettingsDialog.Blocked(ProgramModeBlockState(it), action) }
 
     fun onTreeWidthChange(widthDp: Int) {
         intent {
@@ -366,8 +390,9 @@ internal class DeviceSettingsViewModel(
             }
             val error = saveToSource { state, inProgress -> state.copy(isWriting = inProgress) }
             if (error != null) {
-                logger.w(error.exception) { "Settings write failed: ${error.message}" }
-                reduce { copy(dialog = SettingsDialog.WriteError) }
+                val blocked = error.blockedDialog(BlockedSettingsAction.Write(exitTo))
+                if (blocked == null) logger.w(error.exception) { "Settings write failed: ${error.message}" }
+                reduce { copy(dialog = blocked ?: SettingsDialog.WriteError) }
                 return@withFreshMenu
             }
             if (!changedNames.isNullOrEmpty()) writes.record(SettingsWrite(source, changedNames))
@@ -849,8 +874,9 @@ internal class DeviceSettingsViewModel(
             }
             when (response) {
                 is Response.Error -> {
-                    logger.w(response.exception) { "Factory reset failed: ${response.message}" }
-                    reduce { copy(dialog = SettingsDialog.ResetError) }
+                    val blocked = response.blockedDialog(BlockedSettingsAction.Reset)
+                    if (blocked == null) logger.w(response.exception) { "Factory reset failed: ${response.message}" }
+                    reduce { copy(dialog = blocked ?: SettingsDialog.ResetError) }
                 }
 
                 is Response.Success -> done = true

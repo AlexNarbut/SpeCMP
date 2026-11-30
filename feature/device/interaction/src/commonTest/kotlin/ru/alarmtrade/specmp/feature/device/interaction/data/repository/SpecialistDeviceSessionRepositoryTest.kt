@@ -20,11 +20,15 @@ import ru.alarmtrade.devices.domain.alarmDevice.information.AlarmDeviceOperation
 import ru.alarmtrade.devices.domain.alarmDevice.information.CanInformation
 import ru.alarmtrade.devices.domain.alarmDevice.information.ModemInformation
 import ru.alarmtrade.devices.domain.errors.IncorrectServicePinException
+import ru.alarmtrade.devices.domain.errors.ProgramModeBlockedException
+import ru.alarmtrade.devices.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemFeature
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
 import ru.alarmtrade.specialist.domain.bluetooth.ConnectionState
 import ru.alarmtrade.specialist.domain.errors.alarmDevice.AlarmDeviceNotFoundException
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BluetoothModule
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BluetoothModuleMode
@@ -166,6 +170,16 @@ class SpecialistDeviceSessionRepositoryTest {
             listOf("setAlarmDeviceBootMode", "exitBluetoothModemBootMode", "setBluetoothModemBootMode"),
             dataSource.calls,
         )
+    }
+
+    @Test
+    fun `a unit state that blocks boot mode is an error with the blockers`() = runTest {
+        val blocked = ProgramModeBlockedException(setOf(SdkProgramModeBlocker.ENGINE_RUNNING))
+        dataSource.unitResult = SpecialistResponse.Error.Bluetooth(blocked)
+
+        val error = assertIs<Response.Error>(repository.setBootMode(BootModeTarget.MainProgram))
+
+        assertEquals(setOf(ProgramModeBlocker.ENGINE_RUNNING), error.exception.programModeBlockers)
     }
 
     @Test

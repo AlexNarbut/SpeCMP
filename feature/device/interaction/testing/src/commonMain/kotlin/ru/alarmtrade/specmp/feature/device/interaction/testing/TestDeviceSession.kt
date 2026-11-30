@@ -19,6 +19,7 @@ fun TestScope.testDeviceSession(
     connectionRepository: DeviceConnectionRepository = FakeDeviceConnectionRepository(),
     dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
     transport: ConnectionTransport? = null,
+    peripheral: Boolean = false,
 ): DeviceSession {
     val overrides = module {
         single<DeviceSessionRepository> { sessionRepository }
@@ -29,6 +30,6 @@ fun TestScope.testDeviceSession(
     // Экземпляры single живут в объекте модуля (общий val) — без close() следующий тест получил бы эту же сессию.
     val session = app.koin.get<DeviceSession>().also { app.close() }
     session.start()
-    transport?.let(session::attach)
+    transport?.let { session.attach(it, peripheral) }
     return session
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.safeFlowRun
 import ru.alarmtrade.specmp.core.specialist.sdk.toResponse
@@ -39,12 +40,16 @@ internal class SpecialistBypassLearningRepository(private val dataSource: Autost
             .transformWhile { response ->
                 when (response) {
                     is Response.Success -> emit(Response.Success(response.value.toEvent()))
-                    is Response.Error -> emit(Response.Error(BypassLearningException(response.exception)))
+                    is Response.Error -> emit(Response.Error(response.exception.toBypassError()))
                 }
                 response is Response.Success
             }
         emitAll(events)
     }
+
+    // Отказ блока войти в режим программирования идёт наружу как есть — экран показывает общий диалог причин.
+    private fun Throwable.toBypassError(): Throwable =
+        this as? ProgramModeBlockedException ?: BypassLearningException(this)
 }
 
 internal class SpecialistCloneRepository(private val dataSource: AutostartDataSource) : CloneRepository {
@@ -70,19 +75,17 @@ internal class SpecialistCloneRepository(private val dataSource: AutostartDataSo
                         emit(Response.Success(event))
                     }
 
-                    is Response.Error -> emit(Response.Error(response.exception.toCloneProcedureException()))
+                    is Response.Error -> emit(Response.Error(response.exception.toCloneError()))
                 }
                 response is Response.Success
             }
         emitAll(events)
     }
 
-    private fun Throwable.toCloneProcedureException(): CloneProcedureException {
-        val failure = when (this) {
-            is IncorrectServicePinException -> CloneProcedureFailure.WRONG_PIN
-            else -> CloneProcedureFailure.UNKNOWN
-        }
-        return CloneProcedureException(failure, this)
+    private fun Throwable.toCloneError(): Throwable = when (this) {
+        is ProgramModeBlockedException -> this
+        is IncorrectServicePinException -> CloneProcedureException(CloneProcedureFailure.WRONG_PIN, this)
+        else -> CloneProcedureException(CloneProcedureFailure.UNKNOWN, this)
     }
 }
 

@@ -79,6 +79,8 @@ internal class SpecialistDeviceConnectionRepository(private val dataSource: Devi
 
         ConnectingStatus.BONDING_FAIL -> DeviceConnectionState.PAIRING_REQUIRED
 
+        ConnectingStatus.PHONE_BOND_REMOVAL_REQUIRED -> DeviceConnectionState.PHONE_BOND_REMOVAL_REQUIRED
+
         ConnectingStatus.CONNECTING_FAIL,
         ConnectingStatus.FAIL,
         -> DeviceConnectionState.FAILED

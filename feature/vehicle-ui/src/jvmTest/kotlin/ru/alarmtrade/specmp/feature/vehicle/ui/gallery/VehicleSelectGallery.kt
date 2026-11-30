@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import java.io.File
 import kotlin.test.Test
+import kotlinx.datetime.Instant
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.view.dialog.rememberCmpSnackbarHostState
@@ -114,7 +115,14 @@ class VehicleSelectGallery {
         schemes = listOf(CarDocument("Схема подключения", "Основной жгут", "https://x/a.pdf")),
         mountingMaps = listOf(CarDocument("Карта монтажа", null, "https://x/b.pdf")),
         userManuals = listOf(
-            UserManualRef(1, "Монтаж без обходчика", "Опыт установщика: где взять CAN и как снять панель"),
+            UserManualRef(
+                1,
+                "Монтаж без обходчика",
+                "Опыт установщика: где взять CAN и как снять панель",
+                manualDate,
+                null,
+                4,
+            ),
         ),
         hasUserManuals = true,
     )
@@ -132,17 +140,18 @@ class VehicleSelectGallery {
         recent = recent,
     )
 
-    private fun render(name: String, state: VehicleSelectState) = StateGallery.render(out, name) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            VehicleSelectContent(
-                state = state,
-                layout = vehicleLayoutOf(maxWidth),
-                windowWidth = maxWidth,
-                actions = noActions,
-                snackbarHostState = rememberCmpSnackbarHostState(),
-            )
+    private fun render(name: String, state: VehicleSelectState, actions: VehicleSelectActions = noActions) =
+        StateGallery.render(out, name) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                VehicleSelectContent(
+                    state = state,
+                    layout = vehicleLayoutOf(maxWidth),
+                    windowWidth = maxWidth,
+                    actions = actions,
+                    snackbarHostState = rememberCmpSnackbarHostState(),
+                )
+            }
         }
-    }
 
     @Test
     fun `00 type choice`() = render("00-type", state().copy(deviceType = null))
@@ -260,6 +269,43 @@ class VehicleSelectGallery {
     fun `25 card manuals`() = render("25-card-manuals", cardState(ui = CardUi(tab = CardTab.USER_MANUALS)))
 
     @Test
+    fun `25b card manuals with all maps`() = render(
+        "25b-card-manuals-all",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)).copy(
+            card = LCEState.Content(
+                card.copy(
+                    userManuals = (1..15).map {
+                        UserManualRef(
+                            it,
+                            "Карта $it",
+                            "Описание карты $it",
+                            manualDate,
+                            null,
+                            it % 5,
+                        )
+                    },
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun `25c card manuals with propose`() = render(
+        "25c-card-manuals-propose",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)),
+        proposeActions,
+    )
+
+    @Test
+    fun `25d card manuals empty with propose`() = render(
+        "25d-card-manuals-empty",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)).copy(
+            card = LCEState.Content(card.copy(userManuals = emptyList(), hasUserManuals = false)),
+        ),
+        proposeActions,
+    )
+
+    @Test
     fun `26 card filtered`() = render("26-card-filtered", cardState().copy(groups = setOf(CarFeatureGroup.EXTENDED)))
 
     @Test
@@ -311,7 +357,8 @@ class VehicleSelectGallery {
     )
 
     private companion object {
-        val noCard = CardActions(
+        val manualDate: Instant = Instant.parse("2026-10-26T10:00:00Z")
+        fun cardActions(onPropose: ((CarSummary) -> Unit)? = null) = CardActions(
             onTabSelect = {},
             onPointOpen = {},
             onPointClose = {},
@@ -325,10 +372,15 @@ class VehicleSelectGallery {
             onOpenDocument = {},
             onOpenFirmwareArchive = {},
             onOpenUserManual = {},
+            onOpenAllUserManuals = {},
+            onProposeUserManual = onPropose,
             onDialogDismiss = {},
             onMismatchConfirm = {},
         )
-        val noActions = VehicleSelectActions(
+        val noActions = actions(cardActions())
+        val proposeActions = actions(cardActions(onPropose = {}))
+
+        fun actions(card: CardActions) = VehicleSelectActions(
             onBack = {},
             onTypePick = {},
             onSearchModeChange = {},
@@ -351,7 +403,7 @@ class VehicleSelectGallery {
             onFilterClear = {},
             onPick = {},
             onPaneWidthChange = { _, _ -> },
-            card = noCard,
+            card = card,
         )
     }
 }

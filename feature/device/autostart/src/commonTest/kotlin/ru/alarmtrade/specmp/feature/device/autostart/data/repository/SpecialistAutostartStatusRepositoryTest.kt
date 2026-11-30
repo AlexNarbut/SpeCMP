@@ -10,7 +10,11 @@ import ru.alarmtrade.specialist.domain.alarmDevice.bypass.BypassLearningState
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.BypassLearningStatus
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.CloneBypassState
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.CloneStatus
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.AutostartState
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneCondition
 
@@ -47,5 +51,16 @@ class SpecialistAutostartStatusRepositoryTest {
 
         dataSource.state = null
         assertIs<Response.Error>(repository.status())
+    }
+
+    @Test
+    fun `a unit state that blocks program mode is a plain error with the blockers`() = runTest {
+        dataSource.state = SpecialistResponse.Error.Bluetooth(
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED)),
+        )
+
+        val error = assertIs<Response.Error>(repository.status())
+
+        assertEquals(setOf(ProgramModeBlocker.ARMED), error.exception.programModeBlockers)
     }
 }

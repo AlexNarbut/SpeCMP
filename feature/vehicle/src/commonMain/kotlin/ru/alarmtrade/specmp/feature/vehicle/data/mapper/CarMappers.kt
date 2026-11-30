@@ -1,5 +1,7 @@
 package ru.alarmtrade.specmp.feature.vehicle.data.mapper
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
 import ru.alarmtrade.specialist.domain.cars.Car as SdkCar
 import ru.alarmtrade.specialist.domain.cars.CarBrand as SdkCarBrand
@@ -10,6 +12,8 @@ import ru.alarmtrade.specialist.domain.cars.CarInfo
 import ru.alarmtrade.specialist.domain.cars.CarModel as SdkCarModel
 import ru.alarmtrade.specialist.domain.cars.EngineBlockByCanFeature
 import ru.alarmtrade.specialist.domain.cars.ImmobilizerBypassFeature
+import ru.alarmtrade.specialist.domain.userManuals.UserManual
+import ru.alarmtrade.specialist.domain.userManuals.UserManualFile
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBrand
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBus
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCapability
@@ -68,9 +72,29 @@ internal fun CarInfo.toCard() = CarCard(
     mountingMaps = mountingMaps.sortedBy {
         it.order
     }.map { CarDocument(it.name, it.description?.ifBlank { null }, it.url) },
-    userManuals = userManuals.map { UserManualRef(it.id, it.title, it.description.ifBlank { null }) },
+    userManuals = userManuals.map { it.toRef() },
     hasUserManuals = userManualsExist || userManuals.isNotEmpty(),
 )
+
+// Сервер отдаёт дату без пояса; считаем её UTC, как в народных картах. Фото — файлы с расширением изображения.
+private fun UserManual.toRef(): UserManualRef {
+    val photos = files.filter { it.fileUrl.isNotBlank() && it.isImage() }.sortedBy { it.order }
+    return UserManualRef(
+        id = id,
+        title = title,
+        description = description.ifBlank { null },
+        createdAt = createDate.toInstant(TimeZone.UTC),
+        previewUrl = photos.firstOrNull()?.fileUrl,
+        photoCount = photos.size,
+    )
+}
+
+private val ImageExtensions = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
+
+private fun UserManualFile.isImage(): Boolean {
+    val name = fileName.ifBlank { fileUrl.substringBefore('?') }
+    return name.substringAfterLast('/').substringAfterLast('.', "").lowercase() in ImageExtensions
+}
 
 private fun capability(isSupported: Boolean, description: String?): CarCapability {
     val note = description?.ifBlank { null }

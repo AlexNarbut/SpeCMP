@@ -116,6 +116,16 @@
     <string name="vehicle_photo_a11y_next">Next photo</string>
     <string name="vehicle_photo_a11y_full">Open full screen</string>
     <string name="vehicle_doc_a11y_open">Open</string>
+    <string name="vehicle_manuals_label_how_others">How others installed on %1$s</string>
+    <string name="vehicle_manuals_btn_all">All maps</string>
+    <string name="vehicle_manuals_btn_propose">Suggest your map</string>
+    <string name="vehicle_manuals_title_empty">No community maps for this car yet</string>
+    <string name="vehicle_manuals_msg_empty">Installed a system on this car? Share your experience — after review, other installers will see your map.</string>
+    <string name="vehicle_manuals_format_meta" translatable="false">%1$s · %2$s</string>
+    <plurals name="vehicle_manuals_label_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="vehicle_card_msg_no_tabs">There are no details for this trim yet: features, connection points and diagrams are not added.</string>
     <string name="vehicle_card_btn_pick">Select · %1$s</string>
     <string name="vehicle_mismatch_title_dialog">The CAN code does not match the unit firmware</string>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -21,11 +22,12 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
+import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
+import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGallery
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.FadeContent
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.CardPane
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.PhotoViewer
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.VehicleDialogs
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.subcomponents.CatalogList
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.subcomponents.CrumbsBar
@@ -66,11 +68,14 @@ internal fun VehicleSelectContent(
     state.dialog?.let { VehicleDialogs(dialog = it, wide = layout.isWide, actions = actions.card) }
     val point = state.cardUi.point?.let { index -> state.card.content?.mountPoints?.getOrNull(index) }
     if (state.cardUi.viewerOpen && point != null) {
-        PhotoViewer(
-            point = point,
-            photo = state.cardUi.photo,
-            onPhotoChange = actions.card.onPhotoChange,
-            onClose = actions.card.onViewerClose,
+        val images =
+            remember(point) { point.photos.map { CmpGalleryImage(url = it.url, contentDescription = it.name) } }
+        CmpImageGallery(
+            images = images,
+            initialIndex = state.cardUi.photo,
+            onDismiss = actions.card.onViewerClose,
+            title = point.type,
+            onIndexChange = actions.card.onPhotoChange,
         )
     }
 }

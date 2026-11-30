@@ -17,4 +17,13 @@
     <string name="deviceinteraction_pin_msg_locked">Повторите через %1$d с</string>
     <string name="deviceinteraction_pin_btn_submit">Продолжить</string>
     <string name="deviceinteraction_pin_btn_cancel">Отмена</string>
+    <string name="deviceinteraction_block_title">Блок не готов к программированию</string>
+    <string name="deviceinteraction_block_msg_intro">Чтобы войти в режим программирования:</string>
+    <string name="deviceinteraction_block_item_armed">снимите систему с охраны</string>
+    <string name="deviceinteraction_block_item_ignition">выключите зажигание</string>
+    <string name="deviceinteraction_block_item_engine">заглушите двигатель</string>
+    <string name="deviceinteraction_block_item_service">выключите режим ТО</string>
+    <string name="deviceinteraction_block_btn_disarm">Снять с охраны</string>
+    <string name="deviceinteraction_block_btn_ok">ОК</string>
+    <string name="deviceinteraction_block_error_disarm">Не удалось снять с охраны. Снимите с охраны брелоком или меткой и повторите.</string>
 </resources>

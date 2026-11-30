@@ -8,4 +8,6 @@ sealed interface FirmwareUpdateEffect {
     data class OpenArchive(val args: FirmwareArchiveRequest) : FirmwareUpdateEffect
 
     data object Exit : FirmwareUpdateEffect
+
+    data object ExitToSearch : FirmwareUpdateEffect
 }

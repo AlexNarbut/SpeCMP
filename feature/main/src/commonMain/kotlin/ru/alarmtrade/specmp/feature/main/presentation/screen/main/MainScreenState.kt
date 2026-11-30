@@ -33,7 +33,6 @@ data class MainScreenState(
     /** Уведомление при старте (desktop) — один раз за сессию главного. */
     val updateToastVersion: String? = null,
     val isUpdateToastShown: Boolean = false,
-    val chatAvailabilityState: LCEState<Boolean, MainError> = LCEState.None,
     val visibleActions: List<MainHomeAction> = MainHomeAction.visibleActions(),
     val logoutState: LCEState<Unit, MainError> = LCEState.None,
     /** Выбор «Камера / Галерея»; без камеры (desktop) не показывается — сразу файл. */
@@ -96,10 +95,6 @@ data class MainScreenState(
     val userCommercial: MainUserCommercial
         get() = userCommercialState.content ?: MainUserCommercial()
 
-    /** Плитку чата прячет только явный ответ сервера «недоступен»; пока ответа нет или нет сети — она видна. */
-    val chatAvailability: Boolean
-        get() = chatAvailabilityState.content ?: true
-
     val isAppUpdateChecking: Boolean
         get() = appUpdate.update == MainAppUpdate.Checking
 
@@ -123,6 +118,5 @@ internal fun MainScreenState.withActions(): MainScreenState = copy(
     visibleActions = MainHomeAction.visibleActions(
         features = appFeatures,
         commercial = userCommercial,
-        showChat = chatAvailability,
     ),
 )

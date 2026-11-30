@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import kotlin.time.TimeMark
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
@@ -66,6 +67,8 @@ sealed interface CheckStateDialog {
     data class Confirm(val command: StateCommand) : CheckStateDialog
 
     data class Pin(val pin: ServicePinDialogState = ServicePinDialogState()) : CheckStateDialog
+
+    data class Blocked(val block: ProgramModeBlockState) : CheckStateDialog
 
     data class Exit(val service: Boolean, val program: Boolean) : CheckStateDialog
 

@@ -11,7 +11,10 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 
 interface FirmwareRepository {
-    /** [transport] определяет, какие модули приложение умеет обновлять. */
+    /**
+     * [transport] определяет, какие модули приложение умеет обновлять. Устройства нет в базе — `Response.Error` с
+     * `FirmwareDeviceUnknownException`.
+     */
     suspend fun modules(deviceName: String, transport: ConnectionTransport): Response<List<FirmwareModule>>
 
     /** Последняя версия модуля в канале; [can] — под этот CAN-код и версию CAN-профиля (единая CAN-прошивка). */

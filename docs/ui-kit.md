@@ -148,7 +148,7 @@ commonMain.dependencies {
 | Текстовое поле (многострочное — `singleLine = false`, `minLines`/`maxLines`) | `input/CmpTextField.kt` |
 | Поле поиска (лупа, «очистить») | `input/CmpSearchField.kt` |
 | Телефон с маской страны (Европа, СНГ; значение — цифры с кодом, логика — `PhoneNumbers` в `core/common`) | `input/CmpPhoneField.kt` |
-| Код по ячейкам 56×72, цифра Title1 (CAN-код; `secure` — PIN точками) | `input/CmpCodeField.kt` |
+| Код по ячейкам 56×72, цифра Title1 (CAN-код; `secure` — PIN точками); тап по ячейке выбирает её — цифра заменяет символ, выделение уходит вправо; вставка из буфера заменяет код целиком | `input/CmpCodeField.kt` |
 | Скрытие клавиатуры: тап вне поля, прокрутка, зона «не снимать фокус» | `input/KeyboardDismiss.kt` |
 | Выпадающий список (поле) | `input/CmpDropdown.kt` |
 | Выпадающее меню у кнопки/чипа | `menu/CmpDropdownMenu.kt` |
@@ -171,9 +171,10 @@ commonMain.dependencies {
 | Выбираемая карточка | `surface/CmpSelectableCard.kt` |
 | Surface | `surface/CmpSurface.kt` |
 | Bottom sheet | `sheet/CmpBottomSheet.kt` |
+| Лист, адаптивный к окну: на телефоне — bottom sheet, от Medium (по ширине всего окна, не панели) — по центру, до 560 dp, радиус `sheet` | `sheet/CmpAdaptiveSheet.kt` |
 | Top bar (прозрачный; `CmpTopAppBar(title: String, subtitle, large)` — заголовок Headline2/Headline1) | `navigation/CmpTopAppBar.kt` |
 | Нижняя навигация | `navigation/CmpNavigationBar.kt` |
-| Вкладки-сегменты (`inset`, `scrollable`) | `navigation/CmpTab.kt` |
+| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи) | `navigation/CmpTab.kt` |
 | Хлебные крошки (путь, свёртка начала в «…») | `navigation/CmpBreadcrumbs.kt` |
 | Иконка | `icon/CmpIcon.kt` |
 | Каталог иконок (enum) | `icon/CmpIcons.kt` |
@@ -182,7 +183,8 @@ commonMain.dependencies {
 | Загрузка изображения по url (Coil) | `image/CmpAsyncImage.kt` |
 | Загрузка с кастомным placeholder'ом (Coil) | `image/CmpAsyncImage.kt` |
 | Картинка по url с заглушкой на время загрузки и при ошибке | `image/CmpAsyncImage.kt` (`CmpAsyncImageWithPlaceholder`) |
-| Картинка по url с зумом (щипок, двойной тап) | `image/CmpZoomableImage.kt` |
+| Картинка по url с зумом (щипок, двойной тап; состояние снаружи — `CmpZoomState`, `toggle()`) | `image/CmpZoomableImage.kt` |
+| Полноэкранная галерея фото (свайп, зум, «2 / 7», подпись, ←/→ и Esc; на desktop — кнопка «Масштаб») | `image/CmpImageGallery.kt` (`CmpImageGallery`, `CmpGalleryImage`) |
 | Диалог | `dialog/CmpDialog.kt` |
 | Полноэкранный диалог | `dialog/CmpFullScreenDialog.kt` |
 | Snackbar (внизу; `showSnackbar(tone = Success/Error/Info)`) | `dialog/CmpSnackbar.kt` |
@@ -199,6 +201,7 @@ commonMain.dependencies {
 | Spacer | `layout/CmpSpacer.kt` |
 | Размер области экрана и класс окна (Compact / Medium / Expanded / Large, низкое окно) | `layout/CmpWindowSize.kt` (`CmpAdaptiveBox`, `cmpWindowSize`, `CmpBreakpoints`) |
 | Перетаскиваемая граница панелей (ширина левой панели; сохранение — `PaneWidthStore` через VM) | `layout/PaneWidthState.kt` (`CmpResizeHandle`, `rememberPaneWidthState`) |
+| Обновление жестом «потянуть вниз» | `scroll/CmpPullToRefresh.kt` (`CmpPullToRefreshBox`) |
 | Постоянная полоса прокрутки `LazyColumn` (iOS своей не рисует) | `scroll/CmpScrollbar.kt` (`Modifier.cmpVerticalScrollbar`) |
 
 Галерея новых компонентов (PNG, светлая/тёмная тема, без окна): `./gradlew :core:ui:jvmTest --tests '*KitGallery*'` →

@@ -25,6 +25,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassError
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassEvent
@@ -41,6 +43,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ProgramModeR
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testAlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
@@ -57,6 +60,7 @@ class BypassLearningViewModelTest {
     )
     private val repository = FakeBypassRepository()
     private val programMode = FakeProgramModeRepository()
+    private val disarm = FakeDisarmRepository()
     private val time = TestTimeSource()
     private val cooldown = ServicePinCooldown(time)
     private val viewModels = mutableListOf<BypassLearningViewModel>()
@@ -81,7 +85,8 @@ class BypassLearningViewModelTest {
         val session =
             testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
         val entry = ProgramModeEntry(session, programMode, cooldown)
-        val vm = BypassLearningViewModel(session, repository, entry, cooldown, dispatchers).also { viewModels += it }
+        val vm = BypassLearningViewModel(session, repository, entry, cooldown, disarm, dispatchers)
+            .also { viewModels += it }
         if (subscribe) backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
         runCurrent()
@@ -232,5 +237,73 @@ class BypassLearningViewModelTest {
         runCurrent()
         assertEquals(BypassPhase.Running(step), vm.state.value.phase)
         assertEquals(1, repository.runs)
+    }
+
+    private fun blocked(vararg blockers: ProgramModeBlocker): Response<ProgramModeResult> =
+        Response.Error(ProgramModeBlockedException(blockers.toSet()))
+
+    @Test
+    fun `an armed unit blocks learning with a disarm dialog and no pin`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.ARMED))
+        val vm = started()
+
+        val block = assertIs<BypassDialog.Blocked>(vm.state.value.dialog).block
+        assertTrue(block.canDisarm)
+        assertEquals(BypassPhase.Start(), vm.state.value.phase)
+        assertEquals(0, repository.runs)
+    }
+
+    @Test
+    fun `disarming from the dialog starts learning`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.ARMED), Response.Success(ProgramModeResult.ENTERED))
+        val vm = started()
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertEquals(2, programMode.calls)
+        assertEquals(1, repository.runs)
+        assertNull(vm.state.value.dialog)
+        assertEquals(BypassPhase.Running(), vm.state.value.phase)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.ARMED))
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+        val vm = started()
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertTrue(assertIs<BypassDialog.Blocked>(vm.state.value.dialog).block.disarmFailed)
+        assertEquals(1, programMode.calls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        programMode.results = listOf(blocked(ProgramModeBlocker.IGNITION_ON, ProgramModeBlocker.ENGINE_RUNNING))
+        val vm = started()
+
+        assertFalse(assertIs<BypassDialog.Blocked>(vm.state.value.dialog).block.canDisarm)
+        vm.onBlockDisarm()
+        vm.onDialogDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(BypassPhase.Start(), vm.state.value.phase)
+    }
+
+    @Test
+    fun `a block reported by the learning itself shows the same dialog`() = test {
+        val vm = started()
+        repository.block(ProgramModeBlocker.SERVICE_MODE)
+        runCurrent()
+
+        val block = assertIs<BypassDialog.Blocked>(vm.state.value.dialog).block
+        assertEquals(setOf(ProgramModeBlocker.SERVICE_MODE), block.blockers)
+        assertEquals(BypassPhase.Start(), vm.state.value.phase)
     }
 }

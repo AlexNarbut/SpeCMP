@@ -40,6 +40,8 @@ class BootBlock(
     val overBle: Boolean,
     val can: FirmwareCan? = null,
     val factoryCan: Boolean = false,
+    /** Модулей устройства в базе нет: прошить можно только из файла. */
+    val fileOnly: Boolean = false,
 )
 
 @Immutable
@@ -60,6 +62,8 @@ data class UpdateCore(
     val session: DeviceSessionState = DeviceSessionState.Disconnected,
     val reboot: DeviceReboot? = null,
     val preselect: FirmwarePreselect? = null,
+    /** Подключена не сигнализация: в рабочий режим для приложения не вернётся — после прошивки сценарий окончен. */
+    val peripheral: Boolean = false,
 ) {
     val isAlarmMain: Boolean
         get() = profile?.modules?.firstOrNull { it.id == selectedModuleId }?.kind == FirmwareModuleKind.AlarmMain
@@ -116,41 +120,51 @@ internal fun DeviceSessionState.bootSource(): BootSource? = when (this) {
     else -> null
 }
 
-/** Выбор модуля сохраняется, если он среди подсистем. */
+/**
+ * Выбор модуля сохраняется, если он среди подсистем. [modules] `null` — базу прочитать не удалось. Загрузчик
+ * Bluetooth без модулей в базе (устройства в ней нет или нет прошиваемого по BLE модуля) — только файл.
+ */
 internal fun UpdateCore.withBlock(
     source: BootSource,
-    modules: List<FirmwareModule>,
+    modules: List<FirmwareModule>?,
     transport: ConnectionTransport,
-): UpdateCore = copy(
-    profile = BootBlock(
-        source.kind,
-        source.target,
-        source.deviceName,
-        source.title,
-        source.current,
-        modules,
-        canExit = transport == ConnectionTransport.BLE,
-        overBle = transport == ConnectionTransport.BLE,
-        can = source.can,
-        factoryCan = source.factoryCan,
-    ),
-    selectedModuleId = selectedModuleId?.takeIf { id -> modules.any { it.id == id } } ?: modules.firstOrNull()?.id,
-    stage = if (stage == UpdatePhase.Loading) {
-        if (modules.isEmpty()) UpdatePhase.DataError else UpdatePhase.Source
-    } else {
-        stage
-    },
-)
+): UpdateCore {
+    val known = modules.orEmpty()
+    val fileOnly = modules != null && known.isEmpty() && source.kind == UpdateProfile.Bluetooth
+    return copy(
+        profile = BootBlock(
+            source.kind,
+            source.target,
+            source.deviceName,
+            source.title,
+            source.current,
+            known,
+            canExit = transport == ConnectionTransport.BLE,
+            overBle = transport == ConnectionTransport.BLE,
+            can = source.can,
+            factoryCan = source.factoryCan,
+            fileOnly = fileOnly,
+        ),
+        selectedModuleId = selectedModuleId?.takeIf { id -> known.any { it.id == id } } ?: known.firstOrNull()?.id,
+        stage = if (stage == UpdatePhase.Loading) {
+            if (known.isEmpty() && !fileOnly) UpdatePhase.DataError else UpdatePhase.Source
+        } else {
+            stage
+        },
+    )
+}
 
 internal fun FirmwareBootRequest?.initialUpdateState(
     session: DeviceSessionState,
     reboot: DeviceReboot?,
+    peripheral: Boolean = false,
 ): FirmwareUpdateState = UpdateCore(
     selectedModuleId = this?.moduleId,
     channel = this?.channel ?: FirmwareChannel.RELEASE,
     session = session,
     reboot = reboot,
     preselect = this?.preselect,
+    peripheral = peripheral,
 ).toState()
 
 internal fun UpdateCore.toState(): FirmwareUpdateState {
@@ -180,6 +194,7 @@ internal fun UpdateCore.toState(): FirmwareUpdateState {
         canExitBoot = profile?.canExit == true,
         exitError = core.exitError,
         fileError = core.fileError,
+        fileOnly = profile?.fileOnly == true,
         blockCan = blockCanOf(profile),
         core = core,
     )
@@ -219,6 +234,9 @@ internal fun phaseOf(core: UpdateCore): UpdatePhase {
     val inBoot = session.isBoot
     val linkDown = session.isLinkDown
     return when {
+        // Итог не зависит от связи: устройство перезагружается, сессию закроет кнопка.
+        core.stage == UpdatePhase.Done -> UpdatePhase.Done
+
         reboot == DeviceReboot.ToBoot && !inBoot -> UpdatePhase.Entering
 
         core.finishing -> UpdatePhase.Finishing

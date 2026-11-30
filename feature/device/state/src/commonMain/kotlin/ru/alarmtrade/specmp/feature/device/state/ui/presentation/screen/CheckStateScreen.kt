@@ -117,6 +117,7 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ActiveZones
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.AllCommandsSheet
@@ -126,6 +127,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Comm
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.DangerSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.EngineCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ExtraGroups
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.HoldState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.HorizontalVehicle
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LinkCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LiveCard
@@ -162,6 +164,7 @@ internal data class CheckStateActions(
     val onConfirm: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
     val onExitTurnOff: () -> Unit = {},
     val onExitKeep: () -> Unit = {},
     val onFastBackConfirm: () -> Unit = {},
@@ -192,6 +195,7 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
             onConfirm = viewModel::onConfirm,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitTurnOff = viewModel::onExitTurnOff,
             onExitKeep = {
                 viewModel.onDialogDismiss()
@@ -376,6 +380,8 @@ private fun CompactLayout(parts: Parts, initialTab: Int?) {
     }
     var selected by rememberSaveable { mutableIntStateOf(initialTab ?: 0) }
     val index = selected.coerceIn(0, tabs.lastIndex)
+    val pultHold = remember(index) { HoldState() }
+    val bannerHold = pultHold.takeIf { tabs[index] == Tab.PULT }
     CmpColumn(modifier = Modifier.fillMaxSize()) {
         CmpColumn(
             modifier = Modifier.fillMaxWidth().padding(
@@ -385,8 +391,8 @@ private fun CompactLayout(parts: Parts, initialTab: Int?) {
             ),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
         ) {
-            StatusArea(state, parts.actions)
-            Banners(state, parts.actions)
+            StatusArea(state, parts.actions, bannerHold)
+            Banners(state, parts.actions, bannerHold)
         }
         TabbedPane(
             titles = tabs.map { tabTitle(it, parts) },
@@ -399,6 +405,7 @@ private fun CompactLayout(parts: Parts, initialTab: Int?) {
                 Tab.PULT -> PultCard(
                     state,
                     carWidth = 196.dp,
+                    hold = pultHold,
                     onFire = parts.onFire,
                     onAllCommands = parts.onAllCommands,
                 )
@@ -701,7 +708,7 @@ private fun tabTitle(tab: Tab, parts: Parts): String = when (tab) {
 
 /** В режиме программирования блок не отдаёт охрану и не выполняет часть команд — вместо статуса плашка режима. */
 @Composable
-private fun StatusArea(state: CheckStateState, actions: CheckStateActions) {
+private fun StatusArea(state: CheckStateState, actions: CheckStateActions, pultHold: HoldState? = null) {
     val vehicle = state.vehicle
     when {
         vehicle == null || !vehicle.programMode -> StatusHero(state)
@@ -718,13 +725,15 @@ private fun StatusArea(state: CheckStateState, actions: CheckStateActions) {
             icon = CmpIcons.DeveloperBoard,
             action = stringResource(Strings.string.devicestate_banner_btn_turn_off).takeIf { !state.fastMount },
             actionEnabled = state.commandsIdle,
+            actionCommand = StateCommand.PROGRAM_MODE_OFF,
+            sharedHold = pultHold,
             onAction = { actions.onCommand(StateCommand.PROGRAM_MODE_OFF) },
         )
     }
 }
 
 @Composable
-private fun ColumnScope.Banners(state: CheckStateState, actions: CheckStateActions) {
+private fun ColumnScope.Banners(state: CheckStateState, actions: CheckStateActions, pultHold: HoldState? = null) {
     val vehicle = state.vehicle ?: return
     val stale = state.staleSeconds
     if (stale != null) {
@@ -742,6 +751,8 @@ private fun ColumnScope.Banners(state: CheckStateState, actions: CheckStateActio
             icon = CmpIcons.Build,
             action = stringResource(Strings.string.devicestate_banner_btn_turn_off),
             actionEnabled = state.commandsIdle,
+            actionCommand = StateCommand.SERVICE_MODE_OFF,
+            sharedHold = pultHold,
             onAction = { actions.onCommand(StateCommand.SERVICE_MODE_OFF) },
         )
     }
@@ -842,6 +853,13 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
             testTagPrefix = "devicestate_pin",
+        )
+
+        is CheckStateDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "devicestate_block",
         )
 
         is CheckStateDialog.Exit -> ChoiceDialog(

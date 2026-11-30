@@ -111,6 +111,9 @@
     <!-- Errors / effects -->
     <string name="deviceselect_common_error_connection_failed">Failed to connect to the device</string>
     <string name="deviceselect_common_error_pairing_required">Put the unit into pairing mode and connect again.</string>
+    <string name="deviceselect_common_title_phone_bond_removal_required">Old pairing on the phone</string>
+    <string name="deviceselect_common_error_phone_bond_removal_required">The phone still has an old pairing with the unit. Open Settings → Bluetooth, select the unit and tap “Forget This Device”, then put the unit into pairing mode and connect again.</string>
+    <string name="deviceselect_common_btn_ok">Got it</string>
     <string name="deviceselect_common_error_bond_remove_device">The device is paired with another phone. Reset the pairing on the unit and try again.</string>
     <!-- Поиск для быстрого монтажа: устройство не сигнализация -->
     <string name="deviceselect_common_msg_alarms_only">Only for alarm systems</string>

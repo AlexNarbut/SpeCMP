@@ -39,6 +39,7 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_exit
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_file
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_ok
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_reconnect
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_search
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_support
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_update
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_data
@@ -76,6 +77,7 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_conf
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_confirm_local_file
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_confirm_no_description
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_confirm_older
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_done
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_download
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_entering
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_entering_waiting
@@ -92,6 +94,7 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_update_status_r
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_status_transfer
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_status_verify
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_title_confirm
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_title_done
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_title_download
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_title_entering
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_title_finishing
@@ -160,6 +163,7 @@ internal const val ERROR_RETRY_TAG = "firmware_error_retry"
 internal const val ERROR_SUPPORT_TAG = "firmware_error_support"
 internal const val LOST_RECONNECT_TAG = "firmware_lost_reconnect"
 internal const val LOST_DISCONNECT_TAG = "firmware_lost_disconnect"
+internal const val DONE_SEARCH_TAG = "firmware_done_search"
 
 @Composable
 internal fun Headline(text: String) {
@@ -216,7 +220,7 @@ internal fun SourceBody(state: FirmwareUpdateState, actions: FirmwareUpdateActio
         selectedModule = state.selectedModule,
         currentVersion = state.currentVersion,
         channel = state.channel,
-        fileOnly = fileOnly,
+        fileOnly = fileOnly || state.fileOnly,
         actions = panelActions,
         blockCan = state.blockCan,
         messages = {
@@ -586,6 +590,18 @@ internal fun FinishingBody() {
     Headline(stringResource(Strings.string.firmware_update_title_finishing))
     Message(stringResource(Strings.string.firmware_update_msg_finishing))
     CmpCircularProgressIndicator(modifier = Modifier.size(CmpSize.iconXl))
+}
+
+@Composable
+internal fun DoneBody(onSearch: () -> Unit) {
+    Headline(stringResource(Strings.string.firmware_update_title_done))
+    Message(stringResource(Strings.string.firmware_update_msg_done))
+    CmpButton(
+        text = stringResource(Strings.string.firmware_update_btn_search),
+        onClick = onSearch,
+        fullWidth = true,
+        modifier = Modifier.testTag(DONE_SEARCH_TAG),
+    )
 }
 
 @Composable

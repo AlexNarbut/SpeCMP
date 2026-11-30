@@ -351,7 +351,6 @@ class MainScreenViewModelTest {
         assertEquals(1, appUpdates.checks)
         assertEquals("1.0", state.appVersionName)
         assertTrue(MainHomeAction.ProductInfo in state.visibleActions)
-        assertFalse(MainHomeAction.TechSupportChat in state.visibleActions)
     }
 
     @Test
@@ -385,25 +384,15 @@ class MainScreenViewModelTest {
     }
 
     @Test
-    fun `chat card follows chat availability`() = runTest(dispatcher) {
-        val vm = viewModel()
+    fun `feedback is the last tile and there is no chat tile`() {
+        val all = MainHomeAction.visibleActions(
+            features = MainUserAppFeatures(hasOrdersRequest = true, hasProductSearch = true),
+            commercial = MainUserCommercial(warehouse1CUrl = "https://1c"),
+        )
 
-        repository.chatAvailability.value = Response.Success(true)
-
-        assertTrue(MainHomeAction.TechSupportChat in vm.state.value.visibleActions)
-    }
-
-    @Test
-    fun `chat card is hidden only by an explicit server answer`() = runTest(dispatcher) {
-        repository.chatAvailability.value = Response.Error(IllegalStateException("offline"))
-        val vm = viewModel()
-        assertTrue(MainHomeAction.TechSupportChat in vm.state.value.visibleActions)
-
-        repository.chatAvailability.value = Response.Success(false)
-        assertFalse(MainHomeAction.TechSupportChat in vm.state.value.visibleActions)
-
-        repository.chatAvailability.value = Response.Error(IllegalStateException("offline"))
-        assertFalse(MainHomeAction.TechSupportChat in vm.state.value.visibleActions)
+        assertEquals(MainHomeAction.entries, all)
+        assertEquals(MainHomeAction.Feedback, all.last())
+        assertTrue(all.none { it.name.contains("Chat") })
     }
 
     @Test
@@ -527,7 +516,6 @@ class MainScreenViewModelTest {
         )
         var cachedProfile: MainUserProfile? = null
         var profileRequests = 0
-        val chatAvailability = MutableStateFlow<Response<Boolean>>(Response.Success(false))
 
         override suspend fun currentUserProfile(): Response<MainUserProfile> = profile.also { profileRequests++ }
 
@@ -548,8 +536,6 @@ class MainScreenViewModelTest {
 
         override suspend fun currentUserCommercial(): Response<MainUserCommercial> =
             Response.Success(MainUserCommercial())
-
-        override fun observeChatAvailability(): Flow<Response<Boolean>> = chatAvailability
 
         var avatarResult: Response<String> = Response.Success(NEW_AVATAR)
         var avatarGate: CompletableDeferred<Unit>? = null

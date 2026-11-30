@@ -120,6 +120,20 @@ class FirmwareUpdateGallery {
     @Test
     fun finishing() = render("16_finishing", phase(UpdatePhase.Finishing))
 
+    private val peripheral = base.copy(
+        profile = UpdateProfile.Bluetooth,
+        deviceTitle = "BTM-790 boot",
+        moduleTitles = emptyList(),
+        currentVersion = "1.14",
+        canExitBoot = true,
+    )
+
+    @Test
+    fun sourceFileOnly() = render("05b_source_file_only", peripheral.copy(fileOnly = true))
+
+    @Test
+    fun done() = render("16b_done_peripheral", peripheral.copy(phase = UpdatePhase.Done))
+
     @Test
     fun error() = render("17_error_crc", phase(UpdatePhase.Error(FailureKind.Crc)))
 

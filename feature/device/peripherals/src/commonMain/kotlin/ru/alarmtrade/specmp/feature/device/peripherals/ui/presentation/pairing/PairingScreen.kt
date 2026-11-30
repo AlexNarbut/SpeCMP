@@ -110,6 +110,7 @@ import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.component
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.ui
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.system.deviceTitle
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 
 private val WideFrom = 760.dp
 private val ListMaxWidth = 640.dp
@@ -139,6 +140,8 @@ internal class PairingActions(
     val onDialogDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
     val onPinDismiss: () -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
+    val onBlockDismiss: () -> Unit = {},
 )
 
 /** «Приживление устройств» — BLE и USB; [onOpenSystemDevices] показывается только по Bluetooth. */
@@ -176,6 +179,8 @@ fun PairingEntry(onBack: () -> Unit, onOpenSystemDevices: () -> Unit) {
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
             onPinDismiss = viewModel::onPinDismiss,
+            onBlockDisarm = viewModel::onBlockDisarm,
+            onBlockDismiss = viewModel::onBlockDismiss,
         )
     }
     PairingContent(state = state, actions = actions, snackbar = snackbar)
@@ -629,6 +634,15 @@ private fun SheetFrame(title: String, onDismiss: () -> Unit, content: @Composabl
 
 @Composable
 private fun Dialogs(state: PairingState, actions: PairingActions) {
+    state.block?.let { block ->
+        ProgramModeBlockDialog(
+            state = block.dialog,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onBlockDismiss,
+            testTagPrefix = "peripherals_block",
+        )
+        return
+    }
     state.pin?.let { pin ->
         ServicePinDialog(
             message = stringResource(Strings.string.peripherals_pairing_msg_pin),

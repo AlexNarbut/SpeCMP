@@ -126,7 +126,7 @@ private fun CardContent(
     padding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val tabs = card.tabs()
+    val tabs = card.tabs(withEmptyManuals = actions.onProposeUserManual != null)
     val tab = ui.tab?.takeIf { it in tabs } ?: tabs.firstOrNull()
     val colors = CmpTheme.colors
     // Фильтр и раскладка функций по группам — один раз на карточку и фильтр, не на каждую рекомпозицию.
@@ -210,7 +210,12 @@ private fun TabBody(card: CarCard, tab: CardTab, ui: CardUi, actions: CardAction
 
         CardTab.MAPS -> DocumentsList(documents = card.mountingMaps, onOpen = actions.onOpenDocument)
 
-        CardTab.USER_MANUALS -> UserManualsList(manuals = card.userManuals, onOpen = actions.onOpenUserManual)
+        CardTab.USER_MANUALS -> UserManualsList(
+            card = card,
+            onOpen = actions.onOpenUserManual,
+            onOpenAll = actions.onOpenAllUserManuals,
+            onPropose = actions.onProposeUserManual,
+        )
     }
 }
 

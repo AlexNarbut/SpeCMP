@@ -43,6 +43,7 @@ import ru.alarmtrade.specmp.core.localization.resources.deviceselect_adapter_tit
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_connect
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_ok
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_open_bluetooth
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_open_location
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_open_settings
@@ -50,6 +51,8 @@ import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_bond_remove_device
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_connection_failed
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_pairing_required
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_phone_bond_removal_required
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_title_phone_bond_removal_required
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_title_screen
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_connecting_title
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_denied_subtitle
@@ -80,6 +83,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
+import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarTone
 import ru.alarmtrade.specmp.core.ui.view.dialog.rememberCmpSnackbarHostState
@@ -165,6 +169,36 @@ internal fun DeviceSelectionScreen(
         ),
         snackbarHost = { CmpSnackbarHost(snackbarHostState) },
         showBack = onClose != null,
+    )
+
+    when (state.dialog) {
+        ScanDeviceDialog.PhoneBondRemovalRequired -> PhoneBondRemovalRequiredDialog(viewModel::onDialogDismiss)
+        null -> Unit
+    }
+}
+
+@Composable
+private fun PhoneBondRemovalRequiredDialog(onDismiss: () -> Unit) {
+    CmpDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            CmpText(
+                text = stringResource(Strings.string.deviceselect_common_title_phone_bond_removal_required),
+                style = CmpTextStyle.Headline1,
+            )
+        },
+        text = {
+            CmpText(
+                text = stringResource(Strings.string.deviceselect_common_error_phone_bond_removal_required),
+                style = CmpTextStyle.Paragraph2,
+            )
+        },
+        confirmButton = {
+            CmpButton(
+                text = stringResource(Strings.string.deviceselect_common_btn_ok),
+                onClick = onDismiss,
+            )
+        },
     )
 }
 

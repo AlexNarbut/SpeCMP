@@ -30,6 +30,8 @@ import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
 import ru.alarmtrade.specmp.core.ui.view.button.CmpStepButton
 import ru.alarmtrade.specmp.core.ui.view.chip.CmpChip
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
+import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGalleryContent
 import ru.alarmtrade.specmp.core.ui.view.input.CmpCodeField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSearchField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSegmentedButton
@@ -51,6 +53,19 @@ class KitGalleryTest {
 
     @Test
     fun `render catalog components`() = render("kit-catalog", CATALOG_HEIGHT) { CatalogGallery() }
+
+    @Test
+    fun `render image gallery`() = render("kit-image-gallery", HEIGHT) {
+        CmpImageGalleryContent(
+            images = listOf(
+                CmpGalleryImage("https://x/1.jpg", caption = "Снимаем нижнюю панель слева"),
+                CmpGalleryImage("https://x/2.jpg"),
+            ),
+            initialIndex = 0,
+            onDismiss = {},
+            title = "Замок зажигания",
+        )
+    }
 
     private fun render(name: String, height: Int, content: @Composable () -> Unit) {
         val out = File("build/kit-gallery").apply { mkdirs() }

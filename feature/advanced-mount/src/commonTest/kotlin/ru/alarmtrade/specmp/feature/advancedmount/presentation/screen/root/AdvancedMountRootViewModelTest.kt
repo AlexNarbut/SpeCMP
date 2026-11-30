@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +61,7 @@ class AdvancedMountRootViewModelTest {
     private class FakeMountRepository : AdvancedMountRepository {
         var access: Response<DeviceAccess> = Response.Success(DeviceAccess(hasAccess = true, message = ""))
         var verifyCount = 0
+        var gate: CompletableDeferred<Unit>? = null
         var unread = 0
         override suspend fun verify(
             systemId: Long,
@@ -67,6 +69,7 @@ class AdvancedMountRootViewModelTest {
             firmwareVersion: String,
         ): Response<DeviceAccess> {
             verifyCount++
+            gate?.await()
             return access
         }
         override fun observeUnreadChatCount(): Flow<Response<Int>> = flow {
@@ -136,23 +139,101 @@ class AdvancedMountRootViewModelTest {
     }
 
     @Test
-    fun `verify error then retry`(): TestResult = test {
+    fun `sections are shown before the server answers`(): TestResult = test {
+        val gate = CompletableDeferred<Unit>().also { mountRepository.gate = it }
+        val (vm, _) = viewModel()
+
+        val pending = assertIs<LCEState.Content<MountAccess, MountError>>(vm.state.value.content)
+        assertTrue(MountSection.CLONE in assertIs<MountAccess.Ready>(pending.content).sections)
+        assertTrue(pending.isUpdating)
+        assertEquals(false, vm.state.value.verified)
+
+        gate.complete(Unit)
+        runCurrent()
+        val checked = assertIs<LCEState.Content<MountAccess, MountError>>(vm.state.value.content)
+        assertIs<MountAccess.Ready>(checked.content)
+        assertEquals(false, checked.isUpdating)
+        assertTrue(vm.state.value.verified)
+    }
+
+    @Test
+    fun `verify error keeps sections and retry clears the error`(): TestResult = test {
         mountRepository.access = Response.Error(IllegalStateException("offline"))
         val (vm, _) = viewModel()
-        assertEquals(LCEState.Error(MountError.VerifyFailed), vm.state.value.content)
+        assertIs<MountAccess.Ready>(vm.state.value.content.content)
+        assertEquals(MountError.VerifyFailed, vm.state.value.content.verifyError)
+        assertEquals(false, vm.state.value.verified)
 
+        val gate = CompletableDeferred<Unit>().also { mountRepository.gate = it }
         mountRepository.access = Response.Success(DeviceAccess(true, ""))
         vm.onRetry()
+        runCurrent()
+        assertEquals(null, vm.state.value.content.verifyError)
+        assertIs<MountAccess.Ready>(vm.state.value.content.content)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(null, vm.state.value.content.verifyError)
+        assertTrue(vm.state.value.verified)
+    }
+
+    @Test
+    fun `denied access replaces sections with the server message`(): TestResult = test {
+        val gate = CompletableDeferred<Unit>().also { mountRepository.gate = it }
+        mountRepository.access = Response.Success(DeviceAccess(hasAccess = false, message = "Блок заблокирован"))
+        val (vm, _) = viewModel()
+        assertIs<MountAccess.Ready>(vm.state.value.content.content)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(LCEState.Content(MountAccess.Denied("Блок заблокирован")), vm.state.value.content)
+        assertEquals(false, vm.state.value.verified)
+    }
+
+    @Test
+    fun `retry from denied keeps the refusal until the server answers`(): TestResult = test {
+        mountRepository.access = Response.Success(DeviceAccess(hasAccess = false, message = "Блок заблокирован"))
+        val (vm, _) = viewModel()
+
+        val gate = CompletableDeferred<Unit>().also { mountRepository.gate = it }
+        mountRepository.access = Response.Success(DeviceAccess(true, ""))
+        vm.onRetry()
+        runCurrent()
+        assertIs<MountAccess.Denied>(vm.state.value.content.content)
+
+        gate.complete(Unit)
         runCurrent()
         assertIs<MountAccess.Ready>(vm.state.value.content.content)
     }
 
     @Test
-    fun `denied access shows the server message`(): TestResult = test {
-        mountRepository.access = Response.Success(DeviceAccess(hasAccess = false, message = "Блок заблокирован"))
+    fun `remote mount is subscribed only after a successful verify`(): TestResult = test {
+        mountRepository.access = Response.Error(IllegalStateException("offline"))
         val (vm, _) = viewModel()
+        assertIs<MountAccess.Ready>(vm.state.value.content.content)
+        assertEquals(false, vm.state.value.remoteAvailable)
 
-        assertEquals(LCEState.Content(MountAccess.Denied("Блок заблокирован")), vm.state.value.content)
+        mountRepository.access = Response.Success(DeviceAccess(true, ""))
+        vm.onRetry()
+        runCurrent()
+        assertTrue(vm.state.value.remoteAvailable)
+    }
+
+    @Test
+    fun `reconnect of the same device re-verifies after a verify error`(): TestResult = test {
+        mountRepository.access = Response.Error(IllegalStateException("offline"))
+        val (vm, _) = viewModel()
+        assertEquals(1, mountRepository.verifyCount)
+
+        mountRepository.access = Response.Success(DeviceAccess(true, ""))
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        sessionRepository.link.value = DeviceLinkState.READY
+        runCurrent()
+
+        assertEquals(2, mountRepository.verifyCount)
+        assertEquals(null, vm.state.value.content.verifyError)
+        assertTrue(vm.state.value.verified)
     }
 
     @Test

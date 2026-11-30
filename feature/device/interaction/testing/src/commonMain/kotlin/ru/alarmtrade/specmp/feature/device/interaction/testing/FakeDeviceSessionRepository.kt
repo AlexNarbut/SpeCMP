@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.device.interaction.testing
 
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -53,6 +54,9 @@ class FakeDeviceSessionRepository(
         private set
     val exitTargets = mutableListOf<BootModeTarget>()
 
+    /** Устройство не отвечает на команду выхода из загрузчика. */
+    var exitHangs = false
+
     val pins = mutableListOf<ServicePin>()
 
     override fun linkState(): Flow<Response<DeviceLinkState>> = link.map { Response.Success(it) }
@@ -83,6 +87,7 @@ class FakeDeviceSessionRepository(
 
     override suspend fun exitBootMode(target: BootModeTarget): Response<Unit> {
         exitTargets += target
+        if (exitHangs) awaitCancellation()
         return exitResults[minOf(exitCalls++, exitResults.lastIndex)]
     }
 

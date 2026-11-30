@@ -9,11 +9,12 @@
 
 ## Состав
 
-- `FakeDeviceSessionRepository(device, link)` — связь `link` (`MutableStateFlow`, по умолчанию `READY`) переключает тест, `readDevice` отдаёт `device`; сценарные ответы списками (последний повторяется): `bluetoothVersions`, `bootResults`, `exitResults`; счётчики/записи `bluetoothReads`, `bootCalls`/`bootTargets`, `exitCalls`/`exitTargets`, `reconnectCount`, `pins`; `disconnect()` роняет `link` в `DISCONNECTED`.
+- `FakeDeviceSessionRepository(device, link)` — связь `link` (`MutableStateFlow`, по умолчанию `READY`) переключает тест, `readDevice` отдаёт `device`; сценарные ответы списками (последний повторяется): `bluetoothVersions`, `bootResults`, `exitResults`; счётчики/записи `bluetoothReads`, `bootCalls`/`bootTargets`, `exitCalls`/`exitTargets`, `reconnectCount`, `pins`; `exitHangs` — устройство не отвечает на команду выхода из загрузчика; `disconnect()` роняет `link` в `DISCONNECTED`.
 - `FakeDeviceConnectionRepository(states, hangAfterStates, connectDelayMillis, bleAttempts)` — статусы подключения, `closeCount`/`closed`, `bleConnectCount`, `serialConnectCount`.
 - `FakeProgramModeRepository` — `results` по порядку, `calls`, `exits`.
+- `FakeDisarmRepository` — `results` по порядку (последний повторяется), `calls`.
 - `testAlarmDevice`, `testBluetoothModule` — значения по умолчанию.
-- `TestScope.testDeviceSession(sessionRepository, connectionRepository, dispatcher, transport)` — настоящая `DeviceSession` из `deviceInteractionModule` поверх переданных репозиториев: скоуп (`deviceSessionScopeQualifier`) — дочерний к `backgroundScope`, `start()` уже вызван, `transport` — сразу `attach`.
+- `TestScope.testDeviceSession(sessionRepository, connectionRepository, dispatcher, transport, peripheral)` — настоящая `DeviceSession` из `deviceInteractionModule` поверх переданных репозиториев: скоуп (`deviceSessionScopeQualifier`) — дочерний к `backgroundScope`, `start()` уже вызван, `transport` — сразу `attach` (с признаком `peripheral` — не сигнализация).
 
 ## Rules
 

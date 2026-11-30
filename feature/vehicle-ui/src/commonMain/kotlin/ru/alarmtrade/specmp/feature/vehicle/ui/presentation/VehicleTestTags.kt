@@ -14,6 +14,8 @@ internal object VehicleTestTags {
     const val CAN_COPY = "vehicle_can_copy"
     const val NOTES_TOGGLE = "vehicle_notes_toggle"
     const val PHOTO_FULL = "vehicle_photo_full"
+    const val MANUALS_ALL = "vehicle_manuals_all"
+    const val MANUALS_PROPOSE = "vehicle_manuals_propose"
     const val MISMATCH_CONFIRM = "vehicle_mismatch_confirm"
 
     fun type(type: String) = "vehicle_type_$type"

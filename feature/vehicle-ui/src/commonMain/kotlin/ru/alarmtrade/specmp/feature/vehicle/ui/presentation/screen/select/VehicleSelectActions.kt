@@ -49,6 +49,8 @@ internal class CardActions(
     val onOpenDocument: (String) -> Unit,
     val onOpenFirmwareArchive: ((String) -> Unit)?,
     val onOpenUserManual: ((Int) -> Unit)?,
+    val onOpenAllUserManuals: ((CarSummary) -> Unit)?,
+    val onProposeUserManual: ((CarSummary) -> Unit)?,
     val onDialogDismiss: () -> Unit,
     val onMismatchConfirm: () -> Unit,
 )

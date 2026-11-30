@@ -15,12 +15,14 @@ import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceInformation
 import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceType
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemInformation
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
+import ru.alarmtrade.specialist.domain.errors.alarmDevice.AlarmDeviceNotFoundException
 import ru.alarmtrade.specialist.interactors.files.requests.DownloadFileRequest
 import ru.alarmtrade.specialist.interactors.firmwareFiles.requests.SubsystemFirmwareRequest
 import ru.alarmtrade.specialist.interactors.firmwareFiles.requests.SubsystemFirmwaresRequest
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSubsystem
@@ -128,6 +130,16 @@ class SpecialistFirmwareRepositoryTest {
         assertIs<Response.Error>(repository.systems())
         assertIs<Response.Error>(repository.latest(7, FirmwareChannel.RELEASE, null))
         assertIs<Response.Error>(repository.download("https://example.com/fw.bin"))
+    }
+
+    @Test
+    fun `device missing in the base is the unknown device error for modules`() = runTest {
+        val notFound = AlarmDeviceNotFoundException("BTM790", null)
+        dataSource.information = SpecialistResponse.Error.General(notFound)
+
+        val error = assertIs<Response.Error>(repository.modules("BTM790", ConnectionTransport.BLE)).exception
+
+        assertEquals(notFound, assertIs<FirmwareDeviceUnknownException>(error).cause)
     }
 
     @Test

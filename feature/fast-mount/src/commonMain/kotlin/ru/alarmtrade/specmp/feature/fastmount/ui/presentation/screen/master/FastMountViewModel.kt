@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
@@ -15,8 +16,11 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.isLinkDown
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.title
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.ProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountConfiguration
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
@@ -37,6 +41,7 @@ class FastMountViewModel(
     private val repository: FastMountRepository,
     private val passports: FastMountPassportRepository,
     private val programMode: ProgramModeRepository,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<FastMountState, FastMountEffect>(deviceSession, FastMountState()) {
 
@@ -360,6 +365,18 @@ class FastMountViewModel(
         }
     }
 
+    /** Снято с охраны — шаг повторяется сам: остались другие причины — диалог вернётся уже с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val disarmed = disarm.disarmFrom(currentState.block, dispatchers) { next -> reduce { copy(block = next) } }
+            if (disarmed) onRetryStep()
+        }
+    }
+
+    fun onBlockDismiss() {
+        intent { reduce { if (block?.disarming == true) this else copy(block = null) } }
+    }
+
     private fun next() {
         intent { transition { io { repository.next() } } }
     }
@@ -386,8 +403,15 @@ class FastMountViewModel(
 
     private suspend fun finishCall(response: Response<Unit>?) = subIntent {
         val error = response as? Response.Error
-        reduce { copy(master = master.copy(busy = false, error = error?.let { FastMountError.from(it.exception) })) }
-        if (error != null) logger.w(error.exception) { "Fast mount transition failed" }
+        // Блок не готов к режиму программирования — общий диалог причин поверх ошибки шага («Повторить» остаётся).
+        val blocked = error?.exception?.programModeBlockers?.let(::ProgramModeBlockState)
+        reduce {
+            copy(
+                master = master.copy(busy = false, error = error?.let { FastMountError.from(it.exception) }),
+                block = blocked ?: block,
+            )
+        }
+        if (error != null && blocked == null) logger.w(error.exception) { "Fast mount transition failed" }
     }
 
     /**

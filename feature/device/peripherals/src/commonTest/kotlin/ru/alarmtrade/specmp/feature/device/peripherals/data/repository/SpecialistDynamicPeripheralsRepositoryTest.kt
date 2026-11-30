@@ -11,7 +11,11 @@ import ru.alarmtrade.devices.domain.alarmDevice.connection.DeviceType
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.DynamicPeripheralDevice
 import ru.alarmtrade.devices.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.devices.domain.errors.SetProgramModeException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.DynamicPeripheral
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralException
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralFailure
@@ -79,4 +83,20 @@ class SpecialistDynamicPeripheralsRepositoryTest {
         voltage = 3.0f,
         temperature = temperature,
     )
+
+    @Test
+    fun `a unit state that blocks program mode keeps the blockers in the stream and on a command`() = runTest {
+        val blocked = SpecialistResponse.Error.Bluetooth(
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED, SdkProgramModeBlocker.SERVICE_MODE)),
+        )
+        val expected = setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.SERVICE_MODE)
+        dataSource.dynamic = flowOf(blocked)
+        dataSource.command = blocked
+
+        val stream = assertIs<Response.Error>(repository.slots().toList().single())
+        val command = assertIs<Response.Error>(repository.delete(4))
+
+        assertEquals(expected, stream.exception.programModeBlockers)
+        assertEquals(expected, command.exception.programModeBlockers)
+    }
 }

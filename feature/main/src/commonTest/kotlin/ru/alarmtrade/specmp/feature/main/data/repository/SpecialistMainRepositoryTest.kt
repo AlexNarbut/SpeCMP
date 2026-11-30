@@ -7,9 +7,7 @@ import kotlin.test.assertSame
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
@@ -17,7 +15,6 @@ import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.common.core.serialization.LongWrapper
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
-import ru.alarmtrade.specialist.domain.chat.ChatAvailability
 import ru.alarmtrade.specialist.domain.user.UserAppFeature
 import ru.alarmtrade.specialist.domain.user.UserCommercial
 import ru.alarmtrade.specmp.core.common.ApiError
@@ -225,22 +222,7 @@ class SpecialistMainRepositoryTest {
         assertEquals(Response.Success(MainUserCommercial()), repository.currentUserCommercial())
     }
 
-    @Test
-    fun `chat availability is polled and errors do not stop polling`() = runTest {
-        dataSource.chatAvailabilities += SpecialistResponse.Success(ChatAvailability(statusCode = 0, reason = ""))
-        dataSource.chatAvailabilities += SpecialistResponse.Error.Network(NetworkIsNotAvailableException())
-        dataSource.chatAvailabilities += SpecialistResponse.Success(ChatAvailability(statusCode = 3, reason = "off"))
-
-        val emitted = repository.observeChatAvailability().take(3).toList()
-
-        assertEquals(Response.Success(true), emitted[0])
-        assertEquals(ApiError.NoConnection, assertIs<Response.Error>(emitted[1]).exception.appError)
-        assertEquals(Response.Success(false), emitted[2])
-        assertEquals(CHAT_POLL_MILLIS * 2, currentTime)
-    }
-
     private companion object {
-        const val CHAT_POLL_MILLIS = 10_000L
         const val AVATAR = "https://example.com/avatar.jpg"
         const val NEW_AVATAR = "https://example.com/avatar-new.jpg"
         const val NOW_MILLIS = 1_700_000_000_000L

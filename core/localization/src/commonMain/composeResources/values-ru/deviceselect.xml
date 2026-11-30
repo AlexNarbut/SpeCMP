@@ -111,6 +111,9 @@
     <!-- Ошибки / эффекты -->
     <string name="deviceselect_common_error_connection_failed">Не удалось подключиться к устройству</string>
     <string name="deviceselect_common_error_pairing_required">Переведите блок в режим сопряжения и повторите подключение.</string>
+    <string name="deviceselect_common_title_phone_bond_removal_required">Старое сопряжение на телефоне</string>
+    <string name="deviceselect_common_error_phone_bond_removal_required">На телефоне осталось старое сопряжение с блоком. Откройте Настройки → Bluetooth, выберите блок и нажмите «Забыть это устройство», затем переведите блок в режим сопряжения и подключитесь заново.</string>
+    <string name="deviceselect_common_btn_ok">Понятно</string>
     <string name="deviceselect_common_error_bond_remove_device">Устройство сопряжено с другим телефоном. Сбросьте сопряжение на приборе и повторите.</string>
     <!-- Поиск для быстрого монтажа: устройство не сигнализация -->
     <string name="deviceselect_common_msg_alarms_only">Только для сигнализаций</string>

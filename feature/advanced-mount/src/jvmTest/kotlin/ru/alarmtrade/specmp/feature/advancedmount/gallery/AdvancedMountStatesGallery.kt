@@ -63,7 +63,12 @@ class AdvancedMountStatesGallery {
     @Test
     fun verifyError() = render(
         "02_verify_error",
-        moduleBase.copy(content = LCEState.Error(MountError.Common(ApiError.NoConnection))),
+        moduleBase.copy(
+            content = LCEState.Content(
+                MountAccess.Ready(module.features.toSections(bluetooth = false), unsupported = false),
+                updateError = MountError.Common(ApiError.NoConnection),
+            ),
+        ),
     )
 
     @Test

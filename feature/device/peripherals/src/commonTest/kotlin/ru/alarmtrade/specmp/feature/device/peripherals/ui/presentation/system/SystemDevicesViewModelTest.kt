@@ -25,6 +25,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceFeature
@@ -32,6 +34,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ProgramModeR
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testAlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
@@ -50,6 +53,7 @@ class SystemDevicesViewModelTest {
     private val sessionRepository = FakeDeviceSessionRepository()
     private val repository = FakeSystemPeripheralsRepository()
     private val programMode = FakeProgramModeRepository()
+    private val disarm = FakeDisarmRepository()
     private val time = TestTimeSource()
     private val cooldown = ServicePinCooldown(time)
     private val viewModels = mutableListOf<SystemDevicesViewModel>()
@@ -72,7 +76,7 @@ class SystemDevicesViewModelTest {
     private fun TestScope.viewModel(): SystemDevicesViewModel {
         val session = testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
         val entry = ProgramModeEntry(session, programMode, cooldown)
-        val vm = SystemDevicesViewModel(session, repository, entry, cooldown, testDispatchers(dispatcher))
+        val vm = SystemDevicesViewModel(session, repository, entry, cooldown, disarm, testDispatchers(dispatcher))
             .also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -233,5 +237,82 @@ class SystemDevicesViewModelTest {
         val vm = viewModel()
 
         assertTrue(vm.state.value.canOpenPairing)
+    }
+
+    private fun blocked(vararg blockers: ProgramModeBlocker): Response.Error =
+        Response.Error(ProgramModeBlockedException(blockers.toSet()))
+
+    private fun TestScope.blockedUpdate(vararg blockers: ProgramModeBlocker): SystemDevicesViewModel {
+        programMode.results = listOf(blocked(*blockers), Response.Success(ProgramModeResult.ENTERED))
+        val vm = viewModel()
+        val tag = peripheral()
+        step(PeripheralType.TAG, 0, repository.types.size, tag)
+        vm.onUpdate(tag.key)
+        runCurrent()
+        vm.onFirmwareConfirm()
+        runCurrent()
+        return vm
+    }
+
+    @Test
+    fun `an armed unit blocks firmware mode with a disarm dialog and no pin`() = test {
+        val vm = blockedUpdate(ProgramModeBlocker.ARMED)
+
+        assertTrue(assertIs<FirmwareStep.Blocked>(vm.state.value.firmware).block.canDisarm)
+        assertNull(vm.state.value.pin)
+        assertTrue(repository.calls.isEmpty())
+    }
+
+    @Test
+    fun `disarming from the dialog sends firmware mode`() = test {
+        val vm = blockedUpdate(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertEquals(2, programMode.calls)
+        assertEquals(1, repository.calls.size)
+        assertIs<FirmwareStep.Closing>(vm.state.value.firmware)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+        val vm = blockedUpdate(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertTrue(assertIs<FirmwareStep.Blocked>(vm.state.value.firmware).block.disarmFailed)
+        assertEquals(1, programMode.calls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        val vm = blockedUpdate(ProgramModeBlocker.ENGINE_RUNNING)
+
+        assertFalse(assertIs<FirmwareStep.Blocked>(vm.state.value.firmware).block.canDisarm)
+        vm.onBlockDisarm()
+        vm.onFirmwareDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(vm.state.value.firmware)
+    }
+
+    @Test
+    fun `a block reported by the firmware mode command shows the same dialog`() = test {
+        repository.firmwareReply = blocked(ProgramModeBlocker.IGNITION_ON)
+        val vm = viewModel()
+        val tag = peripheral()
+        step(PeripheralType.TAG, 0, repository.types.size, tag)
+        vm.onUpdate(tag.key)
+        runCurrent()
+        vm.onFirmwareConfirm()
+        runCurrent()
+
+        val step = assertIs<FirmwareStep.Blocked>(vm.state.value.firmware)
+        assertEquals(setOf(ProgramModeBlocker.IGNITION_ON), step.block.blockers)
     }
 }

@@ -37,9 +37,9 @@ class AdvancedMountRootViewModel(
         // Транспорт последнего подключения: на время переподключения (null) показываем прежний.
         deviceSession.transport.collectIntoState { transport -> copy(transport = transport ?: this.transport) }
         // Удалённый монтаж приходит по каналу чата (сессия): подписываемся один раз после первой успешной проверки
-        // блока и держим подписку всю жизнь VM.
+        // блока на сервере и держим подписку всю жизнь VM.
         intent {
-            select { content.content is MountAccess.Ready }.first { it }
+            select { verified }.first { it }
             repository.remoteMountAvailable()
                 .flowOn(dispatchers.io)
                 .collect { available -> reduce { copy(remoteAvailable = available.getValueIfSuccess() ?: false) } }
@@ -53,9 +53,15 @@ class AdvancedMountRootViewModel(
 
     private suspend fun onDeviceReady(device: AlarmDevice) = subIntent {
         val previous = currentState
-        reduce { copy(device = device) }
         val sameDevice = previous.device?.systemId == device.systemId
-        if (!sameDevice || previous.content is LCEState.Error) load(device)
+        reduce {
+            if (sameDevice) {
+                copy(device = device)
+            } else {
+                copy(device = device, content = LCEState.Content(ready(device)), verified = false, dialog = null)
+            }
+        }
+        if (!sameDevice || previous.content.verifyError != null) load(device)
 
         val imei = (withContext(dispatchers.io) { deviceSession.readImei() } as? Response.Success)?.value
             ?.takeIf { it.isNotBlank() }
@@ -66,31 +72,37 @@ class AdvancedMountRootViewModel(
         launchReplacing(VERIFY_KEY) { verify(device) }
     }
 
+    /** Сетка разделов строится из возможностей блока сразу; сервер только закрывает её отказом в доступе. */
     private suspend fun verify(device: AlarmDevice) = subIntent {
-        reduce { copy(content = LCEState.Loading, dialog = null) }
-        val content = when (
-            val access = withContext(dispatchers.io) {
-                repository.verify(device.systemId, device.systemName, device.firmwareVersion)
-            }
-        ) {
-            is Response.Error -> LCEState.Error(MountError.from(access.exception))
+        reduce { withAccess(content.content, isUpdating = true) }
+        val response = withContext(dispatchers.io) {
+            repository.verify(device.systemId, device.systemName, device.firmwareVersion)
+        }
+        reduce {
+            when (response) {
+                is Response.Error -> withAccess(content.content, error = MountError.from(response.exception))
 
-            is Response.Success -> if (access.value.hasAccess) {
-                LCEState.Content(
-                    MountAccess.Ready(
-                        sections = device.features.toSections(
-                            bluetooth = deviceSession.transport.value == ConnectionTransport.BLE,
-                        ),
-                        unsupported = device.features == null,
-                        modelNotInDatabase = device.features == null && !device.modelInDatabase,
-                    ),
-                )
-            } else {
-                LCEState.Content(MountAccess.Denied(access.value.message))
+                is Response.Success -> if (response.value.hasAccess) {
+                    withAccess(ready(device)).copy(verified = true)
+                } else {
+                    withAccess(MountAccess.Denied(response.value.message))
+                }
             }
         }
-        reduce { copy(content = content) }
     }
+
+    private fun ready(device: AlarmDevice) = MountAccess.Ready(
+        sections = device.features.toSections(bluetooth = deviceSession.transport.value == ConnectionTransport.BLE),
+        unsupported = device.features == null,
+        modelNotInDatabase = device.features == null && !device.modelInDatabase,
+    )
+
+    private fun AdvancedMountRootState.withAccess(
+        access: MountAccess?,
+        isUpdating: Boolean = false,
+        error: MountError? = null,
+    ): AdvancedMountRootState =
+        if (access == null) this else copy(content = LCEState.Content(access, isUpdating, error))
 
     fun onRetry() {
         currentState.device?.let(::load)

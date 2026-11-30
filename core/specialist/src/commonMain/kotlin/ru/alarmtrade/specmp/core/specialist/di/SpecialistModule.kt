@@ -84,6 +84,7 @@ val specialistModule = module {
     single { get<SpecialistApp>().localConfigurationInteractor }
     single { get<SpecialistApp>().fastMountInteractor }
     single { get<SpecialistApp>().mountPassportInteractor }
+    single { get<SpecialistApp>().userManualInteractor }
     single { SpecialistInitializer(get(), get(), get(appScopeQualifier)) } bind AppStartup::class
     single<ConfigurationLanguageStore> { SpecialistConfigurationLanguageStore(get()) }
     single<SpecialistDeviceInformationProvider> {

@@ -10,6 +10,7 @@ kotlin {
             implementation(project(":core:specialist"))
 
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.json)
 
             implementation(libs.koin.core)

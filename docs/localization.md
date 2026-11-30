@@ -35,6 +35,7 @@ core/localization/src/commonMain/composeResources/
 | `login`, `authstate`, `main`, `supportchat`, `appsettings` | `feature/login`, `feature/auth-state`, `feature/main`, `feature/support-chat`, `feature/app-settings` |
 | `advancedmount` | `feature/advanced-mount` |
 | `techrequests` | `feature/tech-requests` (заявки на техпомощь) |
+| `communitymaps` | `feature/community-maps` (народные карты) |
 | `productinfo` | `feature/product-info` (информация о товаре) |
 | `mountpassport` | `feature/mount-passport` (паспорт монтажа: список, архив, считывание, предотчёт, документ, паспорт без блока) |
 | `appupdate` | `feature/app-update` (обновление приложения) |

@@ -49,7 +49,9 @@
 - **Настройки** — общая сессия `SettingsSource.Device`: `open(reload = false)`, ассистент её не закрывает во время
   работы, `discardSession(Device)` — в `onCleared` VM. Запись — `setValue` → `save`; неверный PIN приходит как
   `SettingsWrongPinException` (`device:settings`) → `AssistantWriteException(WRONG_PIN)` → `ServicePinDialog` →
-  `setServicePin` → `save`; отмена после попытки — `revert` старого значения. SDK пишет сессию целиком: чужие
+  `setServicePin` → `save`; блок не готов к режиму программирования — `ProgramModeBlockedException` как есть → общий
+  диалог причин (`BlockPrompt`), карточка остаётся в «Повторить», после снятия с охраны
+  (`AssistantSettingsRepository.disarm`) запись повторяется сама; отмена после попытки — `revert` старого значения. SDK пишет сессию целиком: чужие
   несохранённые правки — предупреждением. «Открыть в настройках» — редактор на разделе настройки
   (`focusSettingId`, без прокрутки и подсветки строки), загрузка — редактор с меню «Загрузить из…» (`openLoadMenu`).
 - UI (`presentation`): `MountAssistantEntry(onBack, onNavigate)` — каркас внутри записи графа; раскладки Compact

@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_doc_a11y_open
@@ -28,13 +30,25 @@ import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_fil
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_filtered_none
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_legend
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_warning
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_btn_all
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_btn_propose
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_format_meta
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_label_how_others
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_label_photos
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_msg_empty
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_title_empty
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_no_photos
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_photos
+import ru.alarmtrade.specmp.core.ui.format.rememberCmpDateLabeler
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
+import ru.alarmtrade.specmp.core.ui.time.currentTimeZone
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
@@ -49,13 +63,16 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBus
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarDocument
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeature
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeatureGroup
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.MountPoint
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.UserManualRef
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.BusChip
+import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CarPhoto
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.model.groupLabel
 
 private const val FEATURE_NAME_WEIGHT = 1.2f
@@ -334,18 +351,103 @@ internal fun DocumentsList(documents: List<CarDocument>, onOpen: (String) -> Uni
 }
 
 @Composable
-internal fun UserManualsList(manuals: List<UserManualRef>, onOpen: ((Int) -> Unit)?) {
+internal fun UserManualsList(
+    card: CarCard,
+    onOpen: ((Int) -> Unit)?,
+    onOpenAll: ((CarSummary) -> Unit)?,
+    onPropose: ((CarSummary) -> Unit)?,
+) {
+    if (card.userManuals.isEmpty()) {
+        if (onPropose != null) UserManualsEmpty(onPropose = { onPropose(card.summary) })
+        return
+    }
+    // Сервер отдаёт первые 15 карт и признак «есть ещё»: числа нет, поэтому «Все карты» — без счётчика.
+    val showAll = onOpenAll != null && card.hasUserManuals && card.userManuals.size >= USER_MANUALS_PREVIEW
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-        manuals.forEach { manual ->
+        CmpRow(
+            modifier = Modifier.fillMaxWidth().heightIn(min = CmpSize.touchMin),
+            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CmpText(
+                text = stringResource(Strings.string.vehicle_manuals_label_how_others, card.summary.manualsTitle()),
+                style = CmpTextStyle.Headline2,
+                modifier = Modifier.weight(1f),
+            )
+            if (showAll && onOpenAll != null) {
+                CmpButton(
+                    text = stringResource(Strings.string.vehicle_manuals_btn_all),
+                    onClick = { onOpenAll(card.summary) },
+                    type = CmpButtonType.Tertiary,
+                    size = CmpButtonSize.S,
+                    uppercase = false,
+                    modifier = Modifier.testTag(VehicleTestTags.MANUALS_ALL),
+                )
+            }
+        }
+        card.userManuals.forEach { manual ->
             CmpListItem(
                 title = manual.title,
-                subtitle = manual.description,
-                icon = CmpIcons.Groups,
+                subtitle = manualMeta(manual),
+                titleMaxLines = 2,
+                leading = {
+                    CarPhoto(
+                        url = manual.previewUrl,
+                        radius = CmpRadius.cardSmall,
+                        modifier = Modifier.size(ManualThumbWidth, ManualThumbHeight),
+                    )
+                },
                 onClick = onOpen?.let { open -> { open(manual.id) } },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        if (onPropose != null) {
+            CmpButton(
+                text = stringResource(Strings.string.vehicle_manuals_btn_propose),
+                onClick = { onPropose(card.summary) },
+                type = CmpButtonType.Secondary,
+                icon = CmpIcons.Add,
+                uppercase = false,
+                fullWidth = true,
+                modifier = Modifier.padding(top = CmpSpacing.space4).testTag(VehicleTestTags.MANUALS_PROPOSE),
+            )
+        }
     }
+}
+
+@Composable
+private fun UserManualsEmpty(onPropose: () -> Unit) {
+    CmpStateBox(
+        icon = CmpIcons.Map,
+        title = stringResource(Strings.string.vehicle_manuals_title_empty),
+        text = stringResource(Strings.string.vehicle_manuals_msg_empty),
+        compact = true,
+    ) {
+        CmpButton(
+            text = stringResource(Strings.string.vehicle_manuals_btn_propose),
+            onClick = onPropose,
+            icon = CmpIcons.Add,
+            uppercase = false,
+            modifier = Modifier.testTag(VehicleTestTags.MANUALS_PROPOSE),
+        )
+    }
+}
+
+private fun CarSummary.manualsTitle(): String = listOf(brand, model).filter {
+    it.isNotBlank()
+}.distinct().joinToString(" ")
+
+private const val USER_MANUALS_PREVIEW = 15
+private val ManualThumbWidth = 72.dp
+private val ManualThumbHeight = 54.dp
+
+/** «26 октября · 4 фото» — как в списке народных карт. */
+@Composable
+private fun manualMeta(manual: UserManualRef): String {
+    val date = rememberCmpDateLabeler()(manual.createdAt.toLocalDateTime(currentTimeZone()).date)
+    val photos =
+        pluralStringResource(Strings.plurals.vehicle_manuals_label_photos, manual.photoCount, manual.photoCount)
+    return stringResource(Strings.string.vehicle_manuals_format_meta, date, photos)
 }
 
 private val BusLabelWidth = 110.dp

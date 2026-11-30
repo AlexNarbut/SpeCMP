@@ -2,19 +2,30 @@ package ru.alarmtrade.specmp.feature.device.state.ui.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.localization.resources.Strings
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_msg_hold_hint
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
@@ -23,17 +34,23 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
+import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressScale
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 
 private const val BORDER_ALPHA = 0.3f
 private val SpinnerStroke = 2.dp
 
-/** Плашка экрана: иконка | заголовок и текст | действие справа. [neutral] — тон Info. */
+/**
+ * Плашка экрана: иконка | заголовок и текст | действие справа — удержанием, как команды. [neutral] — тон Info.
+ * [sharedHold] — удержание пульта: прогресс и подсказку рисует силуэт машины, а не кнопка и текст плашки.
+ */
 @Composable
 internal fun CheckStateBanner(
     title: String,
@@ -44,12 +61,16 @@ internal fun CheckStateBanner(
     busy: Boolean = false,
     action: String? = null,
     actionEnabled: Boolean = true,
+    actionCommand: StateCommand? = null,
+    sharedHold: HoldState? = null,
     onAction: () -> Unit = {},
 ) {
     val colors = CmpTheme.colors
     val fill = if (neutral) colors.infoHighlight else colors.warningHighlight
     val accent = if (neutral) colors.infoDefault else colors.warningDefault
     val shape = RoundedCornerShape(CmpRadius.cardSmall)
+    val ownHold = remember { HoldState() }
+    val hint = sharedHold == null && ownHold.hint
     Layout(
         modifier = modifier
             .fillMaxWidth()
@@ -74,21 +95,72 @@ internal fun CheckStateBanner(
             }
             CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
                 CmpText(text = title, style = CmpTextStyle.Headline3)
-                CmpText(text = text, style = CmpTextStyle.Paragraph3, color = colors.foregroundOnDarkSecondaryDefault)
+                CmpText(
+                    text = if (hint) stringResource(Strings.string.devicestate_pult_msg_hold_hint) else text,
+                    style = CmpTextStyle.Paragraph3,
+                    color = colors.foregroundOnDarkSecondaryDefault,
+                )
             }
             if (action != null) {
-                CmpButton(
-                    onClick = onAction,
+                BannerAction(
+                    action = action,
                     enabled = actionEnabled,
-                    type = CmpButtonType.Tertiary,
-                    size = CmpButtonSize.S,
-                ) {
-                    CmpText(text = action, style = CmpTextStyle.Headline3, maxLines = 1, uppercase = true)
-                }
+                    fill = accent.copy(alpha = BORDER_ALPHA),
+                    ownHold = ownHold,
+                    sharedHold = sharedHold,
+                    command = actionCommand,
+                    onFire = onAction,
+                )
             }
         },
         measurePolicy = BannerPolicy,
     )
+}
+
+// Вид — CmpButton, жест — слой поверх: у самой кнопки клик срабатывает по тапу.
+@Composable
+private fun BannerAction(
+    action: String,
+    enabled: Boolean,
+    fill: Color,
+    ownHold: HoldState,
+    sharedHold: HoldState?,
+    command: StateCommand?,
+    onFire: () -> Unit,
+) {
+    val progress = if (sharedHold == null) holdProgress(ownHold, HOLD_MILLIS) else 0f
+    val source = remember { MutableInteractionSource() }
+    CmpBox(modifier = Modifier.cmpPressScale(source)) {
+        CmpButton(
+            onClick = {},
+            modifier = Modifier.clearAndSetSemantics {},
+            enabled = enabled,
+            type = CmpButtonType.Tertiary,
+            size = CmpButtonSize.S,
+        ) {
+            CmpText(text = action, style = CmpTextStyle.Headline3, maxLines = 1, uppercase = true)
+        }
+        CmpBox(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(RoundedCornerShape(CmpRadius.buttons))
+                .drawBehind {
+                    if (progress > 0f) {
+                        drawRect(fill, size = Size(size.width * progress, size.height))
+                    }
+                }
+                .semantics { contentDescription = action }
+                .holdToFire(
+                    enabled = enabled,
+                    millis = HOLD_MILLIS,
+                    label = action,
+                    state = sharedHold ?: ownHold,
+                    owner = command,
+                    interactionSource = source,
+                    onFire = onFire,
+                ),
+        )
+    }
 }
 
 private class BannerGaps(val lead: Dp, val action: Dp)

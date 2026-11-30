@@ -34,8 +34,10 @@ import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.Vehicl
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.VehicleSelectViewModel
 
 /**
- * [onPick] — только в [VehicleSelectMode.PICK], закрыть экран — дело вызывающего; `null` у [onOpenFirmwareArchive] и
- * [onOpenUserManual] — без кнопки и перехода.
+ * [onPick] — только в [VehicleSelectMode.PICK], закрыть экран — дело вызывающего; `null` у [onOpenFirmwareArchive],
+ * [onOpenUserManual], [onOpenAllUserManuals] и [onProposeUserManual] — без кнопки и перехода. [onOpenAllUserManuals] —
+ * «Все карты» во вкладке «Народные карты», когда сервер прислал первые 15 из большего числа; [onProposeUserManual] —
+ * «Предложить свою карту» (вкладка есть и у авто без карт — с пустым состоянием).
  */
 @Composable
 fun VehicleSelectEntry(
@@ -44,6 +46,8 @@ fun VehicleSelectEntry(
     onBack: () -> Unit,
     onOpenFirmwareArchive: ((canCode: String) -> Unit)? = null,
     onOpenUserManual: ((manualId: Int) -> Unit)? = null,
+    onOpenAllUserManuals: ((car: CarSummary) -> Unit)? = null,
+    onProposeUserManual: ((car: CarSummary) -> Unit)? = null,
 ) {
     // Ключ — запрос: каталог для другого режима в том же владельце (справочник и выбор для архива) — своя ViewModel.
     val viewModel = koinViewModel<VehicleSelectViewModel>(
@@ -85,7 +89,14 @@ fun VehicleSelectEntry(
             state = rememberNavigationEventState(NavigationEventInfo.None),
             onBackCompleted = { viewModel.onBack(layout) },
         )
-        val actions = remember(viewModel, layout, onOpenFirmwareArchive, onOpenUserManual) {
+        val actions = remember(
+            viewModel,
+            layout,
+            onOpenFirmwareArchive,
+            onOpenUserManual,
+            onOpenAllUserManuals,
+            onProposeUserManual,
+        ) {
             VehicleSelectActions(
                 onBack = { viewModel.onBack(layout) },
                 onTypePick = viewModel::onTypePick,
@@ -123,6 +134,8 @@ fun VehicleSelectEntry(
                     onOpenDocument = { url -> safeRun { uriHandler.openUri(url) } },
                     onOpenFirmwareArchive = onOpenFirmwareArchive,
                     onOpenUserManual = onOpenUserManual,
+                    onOpenAllUserManuals = onOpenAllUserManuals,
+                    onProposeUserManual = onProposeUserManual,
                     onDialogDismiss = viewModel::onDialogDismiss,
                     onMismatchConfirm = viewModel::onMismatchConfirm,
                 ),

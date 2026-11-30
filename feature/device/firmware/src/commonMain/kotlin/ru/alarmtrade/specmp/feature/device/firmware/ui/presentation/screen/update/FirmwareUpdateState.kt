@@ -32,6 +32,9 @@ sealed interface UpdatePhase {
 
     data object Finishing : UpdatePhase
 
+    /** Прошита не сигнализация: возврата в рабочий режим не ждём, дальше — только поиск устройств. */
+    data object Done : UpdatePhase
+
     data class Error(val failure: FailureKind) : UpdatePhase
 
     data class Lost(val updating: Boolean) : UpdatePhase
@@ -67,6 +70,8 @@ data class FirmwareUpdateState(
     val canExitBoot: Boolean = false,
     val exitError: Boolean = false,
     val fileError: FileError? = null,
+    /** Модулей устройства в базе нет: на выборе источника — только файл. */
+    val fileOnly: Boolean = false,
     val blockCan: BlockCanUi? = null,
     /** Данные процесса и связи; поля экрана выше считаются из них ([toState]). */
     val core: UpdateCore = UpdateCore(),
@@ -81,6 +86,7 @@ data class FirmwareUpdateState(
             UpdatePhase.Apply,
             UpdatePhase.Success,
             UpdatePhase.Finishing,
+            UpdatePhase.Done,
             -> true
 
             UpdatePhase.Loading,
@@ -126,6 +132,7 @@ class FirmwareUpdateActions(
     val onConfirmUpdate: () -> Unit = {},
     val onCancelConfirm: () -> Unit = {},
     val onResultOk: () -> Unit = {},
+    val onSearchClick: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onSupportClick: () -> Unit = {},
     val onReconnect: () -> Unit = {},

@@ -5,6 +5,7 @@ import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralTy
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheral
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheralTypes
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 
 /** Устройство на экране: тип + адрес (номер внутри типа может смениться между опросами). */
 @Immutable
@@ -71,6 +72,9 @@ sealed interface FirmwareStep {
     data class Closing(override val device: DeviceKey) : FirmwareStep
 
     data class Failed(override val device: DeviceKey, val reason: FirmwareFailure) : FirmwareStep
+
+    /** Блок не готов к режиму программирования: общий диалог причин, после снятия с охраны — снова [Waiting]. */
+    data class Blocked(override val device: DeviceKey, val block: ProgramModeBlockState) : FirmwareStep
 }
 
 enum class FirmwareFailure { NO_ANSWER, REFUSED }

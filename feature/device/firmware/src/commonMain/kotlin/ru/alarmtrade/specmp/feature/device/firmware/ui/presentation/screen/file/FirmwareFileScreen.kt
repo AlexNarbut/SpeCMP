@@ -49,6 +49,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.subcomponents.PinDialog
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.Message
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 
 private val BodyMaxWidth = 480.dp
 private val HeroSize = 128.dp
@@ -67,6 +68,7 @@ fun FirmwareFileScreen(onBack: () -> Unit) {
             onDialogDismiss = viewModel::onDialogDismiss,
             onConfirmBoot = viewModel::onConfirmBoot,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
         )
     }
     FirmwareFileContent(state = state, actions = actions)
@@ -108,6 +110,13 @@ internal fun FirmwareFileContent(state: FirmwareFileState, actions: FirmwareFile
             dialog = dialog,
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
+        )
+
+        is CheckDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "firmware_block",
         )
 
         is CheckDialog.Description, null -> Unit

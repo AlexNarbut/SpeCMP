@@ -24,6 +24,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.CanInfo
@@ -32,8 +34,10 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkSt
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountBypass
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountPassport
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
@@ -45,6 +49,7 @@ import ru.alarmtrade.specmp.feature.fastmount.domain.model.QuestionsState
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.UnitAccess
 import ru.alarmtrade.specmp.feature.fastmount.ui.FakeFastMountPassportRepository
 import ru.alarmtrade.specmp.feature.fastmount.ui.FakeFastMountRepository
+import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.model.FastMountError
 import ru.alarmtrade.specmp.feature.fastmount.ui.question
 import ru.alarmtrade.specmp.feature.fastmount.ui.testConfiguration
 import ru.alarmtrade.specmp.feature.fastmount.ui.testDevice
@@ -56,6 +61,7 @@ class FastMountViewModelTest {
     private val sessionRepository = FakeDeviceSessionRepository(testDevice())
     private val repository = FakeFastMountRepository()
     private val programMode = FakeProgramModeRepository()
+    private val disarm = FakeDisarmRepository()
     private val passports = FakeFastMountPassportRepository()
     private val viewModels = mutableListOf<FastMountViewModel>()
     private val stateCollectors = mutableListOf<Job>()
@@ -80,7 +86,8 @@ class FastMountViewModelTest {
         val dispatchers = testDispatchers(dispatcher)
         session =
             testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = transport)
-        val vm = FastMountViewModel(session, repository, passports, programMode, dispatchers).also { viewModels += it }
+        val vm = FastMountViewModel(session, repository, passports, programMode, disarm, dispatchers)
+            .also { viewModels += it }
         // Экран подписан на state — с этого стартует работа VM (onStart).
         stateCollectors += backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         runCurrent()
@@ -252,6 +259,64 @@ class FastMountViewModelTest {
         assertIs<Any>(state(vm).master.startError)
         vm.onBack()
         assertEquals(WizardScreen.SUMMARY, state(vm).screen)
+    }
+
+    private fun TestScope.blockedWrite(vararg blockers: ProgramModeBlocker): FastMountViewModel {
+        repository.onNext = { if (it == FastMountStep.WRITING_SETTINGS) FastMountStep.MOUNT else it }
+        repository.nextResponse = Response.Error(ProgramModeBlockedException(blockers.toSet()))
+        return started(ConnectionTransport.BLE).also { runCurrent() }
+    }
+
+    @Test
+    fun `an armed unit blocks the settings write with a disarm dialog over the step error`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+
+        val block = assertIs<ProgramModeBlockState>(state(vm).block)
+        assertTrue(block.canDisarm)
+        assertEquals(MasterScreen.WRITING, state(vm).master.screen)
+        assertEquals(FastMountError.Unknown, state(vm).master.error)
+        assertEquals(1, repository.nextCalls)
+    }
+
+    @Test
+    fun `disarming from the dialog writes the settings again`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED)
+        repository.nextResponse = Response.Success(Unit)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertEquals(2, repository.nextCalls)
+        assertNull(state(vm).block)
+        assertEquals(MasterScreen.MOUNT, state(vm).master.screen)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED)
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertTrue(assertIs<ProgramModeBlockState>(state(vm).block).disarmFailed)
+        assertEquals(1, repository.nextCalls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes and the step can be retried`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ENGINE_RUNNING)
+
+        assertTrue(!assertIs<ProgramModeBlockState>(state(vm).block).canDisarm)
+        vm.onBlockDisarm()
+        vm.onBlockDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(state(vm).block)
+        assertEquals(FastMountError.Unknown, state(vm).master.error)
+        assertEquals(1, repository.nextCalls)
     }
 
     @Test

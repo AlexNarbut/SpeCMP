@@ -87,6 +87,7 @@ fun AdvancedMountNavGraph(
     dynamicDevices: @Composable (onBack: () -> Unit, onOpenSystemDevices: () -> Unit) -> Unit,
     vehicles: @Composable (onBack: () -> Unit) -> Unit,
     techRequests: @Composable (onBack: () -> Unit) -> Unit,
+    communityMaps: @Composable (onBack: () -> Unit) -> Unit,
     assistant: @Composable (
         onBack: () -> Unit,
         onOpenSection: (MountSection) -> Unit,
@@ -186,6 +187,8 @@ fun AdvancedMountNavGraph(
                     MountSection.VEHICLES -> vehicles { backStack.popSafe() }
 
                     MountSection.TECH_REQUESTS -> techRequests { backStack.popSafe() }
+
+                    MountSection.COMMUNITY_MAPS -> communityMaps { backStack.popSafe() }
 
                     else -> SectionStubScreen(section = key.section, deviceTitle = key.deviceTitle, onBack = {
                         backStack.popSafe()

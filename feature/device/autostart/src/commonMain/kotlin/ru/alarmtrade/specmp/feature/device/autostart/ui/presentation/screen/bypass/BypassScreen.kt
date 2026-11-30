@@ -125,6 +125,7 @@ import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.Autost
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.AutostartStepNext
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 
 private val txt = Strings.string
 
@@ -140,6 +141,7 @@ internal data class BypassActions(
     val onStart: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
     val onExitConfirm: () -> Unit = {},
     val onOpenClone: () -> Unit = {},
     val onOpenSupportChat: () -> Unit = {},
@@ -168,6 +170,7 @@ fun BypassLearningEntry(
             onStart = viewModel::onStartClick,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = {
                 viewModel.onExitConfirm()
                 onBack()
@@ -205,6 +208,7 @@ fun BypassLearningStep(
             onStart = viewModel::onStartClick,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = viewModel::onExitConfirm,
             onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
@@ -265,6 +269,13 @@ internal fun BypassContent(state: BypassState, actions: BypassActions, stepMode:
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
             testTagPrefix = "autostart_pin",
+        )
+
+        is BypassDialog.Blocked -> ProgramModeBlockDialog(
+            state = state.dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "autostart_block",
         )
 
         BypassDialog.Exit -> ExitDialog(onStay = actions.onDialogDismiss, onExit = actions.onExitConfirm)

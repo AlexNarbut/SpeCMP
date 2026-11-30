@@ -20,6 +20,8 @@ import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
 import ru.alarmtrade.specialist.domain.configuration.ConfigurationQuestion
 import ru.alarmtrade.specialist.domain.configuration.ConfigurationQuestionAnswer
 import ru.alarmtrade.specialist.domain.errors.FastMountSessionNotStartedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specialist.domain.fastMount.StateTitle
 import ru.alarmtrade.specialist.domain.fastMount.questions.FastMountQuestionTestState
 import ru.alarmtrade.specialist.domain.fastMount.questions.FastMountQuestionTestStatus
@@ -30,6 +32,8 @@ import ru.alarmtrade.specialist.interactors.fastMount.requests.AddMountFeedbackR
 import ru.alarmtrade.specialist.interactors.fastMount.requests.AnswerCurrentQuestionRequest
 import ru.alarmtrade.specialist.interactors.firmwareFiles.requests.SubsystemFirmwareRequest
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountException
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountFailure
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
@@ -138,6 +142,20 @@ class SpecialistFastMountRepositoryTest {
         assertEquals("Откройте дверь", states[0].current?.task)
         assertNull(states[1].current)
         assertEquals(true, states[1].completed)
+    }
+
+    @Test
+    fun `a unit state that blocks program mode keeps the blockers on a step command`() = runTest {
+        dataSource.command = SpecialistResponse.Error.Bluetooth(
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED, SdkProgramModeBlocker.SERVICE_MODE)),
+        )
+
+        val error = assertIs<Response.Error>(repository.next())
+
+        assertEquals(
+            setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.SERVICE_MODE),
+            error.exception.programModeBlockers,
+        )
     }
 
     @Test

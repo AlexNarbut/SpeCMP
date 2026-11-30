@@ -45,22 +45,29 @@ actual fun rememberImagePicker(dispatchers: AppDispatchers): ImagePicker = remem
         override suspend fun pick(source: ImageSource): ImagePickResult {
             val outcome = withContext(dispatchers.main) {
                 when (source) {
-                    ImageSource.Gallery -> presentPhotoPicker()
+                    ImageSource.Gallery -> presentPhotoPicker(limit = 1)
                     ImageSource.Camera -> if (canTakePhoto) presentCamera() else ImageOutcome.NotPresented
                 }
             }
             return when (outcome) {
                 ImageOutcome.NotPresented -> ImagePickResult.Failed
-
                 ImageOutcome.Cancelled -> ImagePickResult.Cancelled
-
-                is ImageOutcome.Picked -> {
-                    val bytes = withContext(dispatchers.default) {
-                        outcome.image.toJpeg(IMAGE_PREVIEW_MAX_SIDE, IMAGE_PREVIEW_JPEG_QUALITY, crop = null)
-                    }
-                    pickedImage(bytes, outcome.name, dispatchers)
-                }
+                is ImageOutcome.Picked -> outcome.images.firstOrNull()?.let { picked(it) } ?: ImagePickResult.Failed
             }
+        }
+
+        override suspend fun pickMany(maxItems: Int): List<ImagePickResult> =
+            when (val outcome = withContext(dispatchers.main) { presentPhotoPicker(limit = maxItems) }) {
+                ImageOutcome.NotPresented -> listOf(ImagePickResult.Failed)
+                ImageOutcome.Cancelled -> emptyList()
+                is ImageOutcome.Picked -> outcome.images.take(maxItems).map { picked(it) }
+            }
+
+        private suspend fun picked(loaded: LoadedImage): ImagePickResult {
+            val bytes = withContext(dispatchers.default) {
+                loaded.image?.toJpeg(IMAGE_PREVIEW_MAX_SIDE, IMAGE_PREVIEW_JPEG_QUALITY, crop = null)
+            }
+            return pickedImage(bytes, loaded.name, dispatchers)
         }
 
         override suspend fun prepare(image: PickedImage, crop: ImageCropRect?, maxSide: Int): ImagePrepareResult {
@@ -72,34 +79,36 @@ actual fun rememberImagePicker(dispatchers: AppDispatchers): ImagePicker = remem
     }
 }
 
+/** [image] `null` — выбранное в галерее не прочиталось. */
+private class LoadedImage(val image: UIImage?, val name: String?)
+
 private sealed interface ImageOutcome {
-    class Picked(val image: UIImage, val name: String?) : ImageOutcome
+    class Picked(val images: List<LoadedImage>) : ImageOutcome
 
     data object Cancelled : ImageOutcome
 
     data object NotPresented : ImageOutcome
 }
 
-private suspend fun presentPhotoPicker(): ImageOutcome = presentPicker { finish ->
+private suspend fun presentPhotoPicker(limit: Int): ImageOutcome = presentPicker { finish ->
     val configuration = PHPickerConfiguration().apply {
         filter = PHPickerFilter.imagesFilter
-        selectionLimit = 1
+        selectionLimit = limit.coerceAtLeast(1).toLong()
     }
-    val delegate = PhotoPickerDelegate { result ->
-        if (result == null) {
+    val delegate = PhotoPickerDelegate { results ->
+        if (results.isEmpty()) {
             finish(ImageOutcome.Cancelled)
         } else {
-            result.loadImage { image, name ->
-                finish(image?.let { ImageOutcome.Picked(it, name) } ?: ImageOutcome.NotPresented)
-            }
+            results.loadImages(index = 0, loaded = emptyList()) { finish(ImageOutcome.Picked(it)) }
         }
     }
     PHPickerViewController(configuration).apply { this.delegate = delegate } to delegate
 }
 
 private suspend fun presentCamera(): ImageOutcome = presentPicker { finish ->
-    val delegate =
-        CameraDelegate { image -> finish(image?.let { ImageOutcome.Picked(it, null) } ?: ImageOutcome.Cancelled) }
+    val delegate = CameraDelegate { image ->
+        finish(image?.let { ImageOutcome.Picked(listOf(LoadedImage(it, null))) } ?: ImageOutcome.Cancelled)
+    }
     UIImagePickerController().apply {
         sourceType = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
         this.delegate = delegate
@@ -149,12 +158,12 @@ private suspend fun presentPicker(
     }
 }
 
-private class PhotoPickerDelegate(private val onResult: (PHPickerResult?) -> Unit) :
+private class PhotoPickerDelegate(private val onResult: (List<PHPickerResult>) -> Unit) :
     NSObject(),
     PHPickerViewControllerDelegateProtocol {
 
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
-        onResult(didFinishPicking.firstOrNull() as? PHPickerResult)
+        onResult(didFinishPicking.filterIsInstance<PHPickerResult>())
     }
 }
 
@@ -170,6 +179,19 @@ private class CameraDelegate(private val onResult: (UIImage?) -> Unit) :
     override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
         onResult(null)
     }
+}
+
+/** По одному, в порядке выбора; колбэк — на фоновой очереди. */
+private fun List<PHPickerResult>.loadImages(
+    index: Int,
+    loaded: List<LoadedImage>,
+    onLoaded: (List<LoadedImage>) -> Unit,
+) {
+    if (index >= size) {
+        onLoaded(loaded)
+        return
+    }
+    this[index].loadImage { image, name -> loadImages(index + 1, loaded + LoadedImage(image, name), onLoaded) }
 }
 
 /** Колбэк — на фоновой очереди. */

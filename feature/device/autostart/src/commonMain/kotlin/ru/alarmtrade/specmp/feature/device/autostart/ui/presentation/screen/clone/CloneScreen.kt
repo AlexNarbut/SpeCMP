@@ -116,6 +116,7 @@ import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.Autost
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.AutostartStepNext
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 
 internal const val CLONE_START_TAG = "autostart_clone_start"
 internal const val CLONE_STEP_NEXT_TAG = "autostart_clone_step_next"
@@ -129,6 +130,7 @@ internal data class CloneActions(
     val onConfirm: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
     val onExitConfirm: () -> Unit = {},
     val onOpenSupportChat: () -> Unit = {},
     val onOpenTechRequest: (origin: String, text: String) -> Unit = { _, _ -> },
@@ -156,6 +158,7 @@ fun CloneEntry(
             onConfirm = viewModel::onConfirm,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = {
                 viewModel.onExitConfirm()
                 onBack()
@@ -192,6 +195,7 @@ fun CloneStep(
             onConfirm = viewModel::onConfirm,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = viewModel::onExitConfirm,
             onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
@@ -573,6 +577,13 @@ private fun CloneDialogHost(state: CloneState, actions: CloneActions) {
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
             testTagPrefix = "autostart_pin",
+        )
+
+        is CloneDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "autostart_block",
         )
 
         CloneDialog.Exit -> ExitDialog(onStay = actions.onDialogDismiss, onExit = actions.onExitConfirm)

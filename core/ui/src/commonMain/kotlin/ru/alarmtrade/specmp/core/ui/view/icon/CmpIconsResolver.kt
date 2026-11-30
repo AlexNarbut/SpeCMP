@@ -3,6 +3,8 @@ package ru.alarmtrade.specmp.core.ui.view.icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.AssignmentReturn
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.FactCheck
@@ -18,7 +20,9 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.AddLink
+import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.ArrowCircleUp
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AttachFile
@@ -54,6 +58,7 @@ import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -99,6 +104,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Luggage
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
@@ -169,6 +175,9 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -337,12 +346,21 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.QrCodeScanner -> Icons.Filled.QrCodeScanner
     CmpIcons.Keyboard -> Icons.Filled.Keyboard
     CmpIcons.PhotoCamera -> Icons.Filled.PhotoCamera
+    CmpIcons.AddAPhoto -> Icons.Filled.AddAPhoto
     CmpIcons.DownloadDone -> Icons.Filled.DownloadDone
     CmpIcons.Science -> Icons.Filled.Science
     CmpIcons.Layers -> Icons.Filled.Layers
     CmpIcons.Palette -> Icons.Filled.Palette
+    CmpIcons.Map -> Icons.Filled.Map
+    CmpIcons.ZoomOutMap -> Icons.Filled.ZoomOutMap
+    CmpIcons.ZoomIn -> Icons.Filled.ZoomIn
+    CmpIcons.ZoomOut -> Icons.Filled.ZoomOut
     CmpIcons.FileDownloadOff -> Icons.Filled.FileDownloadOff
     CmpIcons.Inbox -> Icons.Filled.Inbox
     CmpIcons.DesktopWindows -> Icons.Filled.DesktopWindows
     CmpIcons.LaptopMac -> Icons.Filled.LaptopMac
+    CmpIcons.EditNote -> Icons.Filled.EditNote
+    CmpIcons.AssignmentReturn -> Icons.AutoMirrored.Filled.AssignmentReturn
+    CmpIcons.AddLocationAlt -> Icons.Filled.AddLocationAlt
+    CmpIcons.Chat -> Icons.AutoMirrored.Filled.Chat
 }
