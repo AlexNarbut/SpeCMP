@@ -13,6 +13,7 @@ internal val NoPhotoActions = RequestPhotoActions(
     onEditorStep = {},
     onCaptionChange = { _, _ -> },
     onMove = { _, _ -> },
+    onMoveTo = { _, _ -> },
     onReplace = {},
     onRetry = {},
     onDelete = {},

@@ -67,6 +67,7 @@ internal fun CommunityMapsBody(
     showVehicle: Boolean,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    selectedMapId: Int? = null,
 ) {
     when (val vehicle = state.vehicle) {
         MapsVehicle.Loading -> CmpBox(modifier = modifier.fillMaxSize())
@@ -93,6 +94,7 @@ internal fun CommunityMapsBody(
             actions = actions,
             showVehicle = showVehicle,
             contentPadding = contentPadding,
+            selectedMapId = selectedMapId,
             modifier = modifier,
         )
     }
@@ -106,6 +108,7 @@ private fun MapsList(
     actions: CommunityMapsActions,
     showVehicle: Boolean,
     contentPadding: PaddingValues,
+    selectedMapId: Int?,
     modifier: Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -156,7 +159,12 @@ private fun MapsList(
                         )
                     }
                     items(maps.content, key = { it.id }) { map ->
-                        MapCard(map = map, onClick = { actions.onOpenMap(map.id) }, modifier = itemModifier)
+                        MapCard(
+                            map = map,
+                            onClick = { actions.onOpenMap(map.id) },
+                            selected = map.id == selectedMapId,
+                            modifier = itemModifier,
+                        )
                     }
                     footer(list, actions.onRetryMore, itemModifier)
                 }

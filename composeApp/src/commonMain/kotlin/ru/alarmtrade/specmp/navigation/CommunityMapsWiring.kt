@@ -11,12 +11,16 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.Commun
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsVehiclePicker
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestEntry
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestRoute
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.VehicleCatalog
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.navigation.VehicleSelectEntry
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.navigation.VehicleSelectMode
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.navigation.VehicleSelectRequest
 
-/** Раздел «Народные карты» (с главного и из расширенного монтажа); карта открывается в корневом стеке. */
+/**
+ * Раздел «Народные карты» (с главного и из расширенного монтажа). На телефоне карта и заявка открываются в корневом
+ * стеке, на широком окне — справа от списка.
+ */
 @Composable
 internal fun CommunityMapsHome(route: CommunityMapsRoute, backStack: NavBackStack<NavKey>, onBack: () -> Unit) {
     CommunityMapsEntry(
@@ -26,17 +30,19 @@ internal fun CommunityMapsHome(route: CommunityMapsRoute, backStack: NavBackStac
         onOpenMap = backStack.communityMapOpener(),
         onCreateRequest = { backStack.navigateSafe(MapRequestRoute()) },
         onOpenRequest = { id -> backStack.navigateSafe(MapRequestRoute(id)) },
+        requestPane = { requestRoute, onClose -> MapRequestHome(requestRoute, inPane = true, onBack = onClose) },
     )
 }
 
 /** Форма или просмотр своей заявки; авто для формы — из всего каталога, как во вкладке «Карты». */
 @Composable
-internal fun MapRequestHome(route: MapRequestRoute, onBack: () -> Unit) {
+internal fun MapRequestHome(route: MapRequestRoute, inPane: Boolean = false, onBack: () -> Unit) {
     MapRequestEntry(
         route = route,
         vehiclePicker = CommunityMapsCatalogPicker,
         imagePicker = rememberImagePicker(koinInject()),
         onBack = onBack,
+        inPane = inPane,
     )
 }
 
@@ -48,3 +54,7 @@ private val CommunityMapsCatalogPicker: CommunityMapsVehiclePicker = { onPick, o
         onBack = onBack,
     )
 }
+
+/** «Предложить свою карту» из карточки авто: новая заявка с этим авто поверх текущего экрана. */
+internal fun NavBackStack<NavKey>.communityMapProposer(): (CarSummary) -> Unit =
+    { car -> navigateSafe(MapRequestRoute.proposeFor(car)) }

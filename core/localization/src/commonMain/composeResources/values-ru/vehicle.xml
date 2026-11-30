@@ -118,6 +118,9 @@
     <string name="vehicle_doc_a11y_open">Открыть</string>
     <string name="vehicle_manuals_label_how_others">Как другие ставили на %1$s</string>
     <string name="vehicle_manuals_btn_all">Все карты</string>
+    <string name="vehicle_manuals_btn_propose">Предложить свою карту</string>
+    <string name="vehicle_manuals_title_empty">Для этого авто ещё нет народных карт</string>
+    <string name="vehicle_manuals_msg_empty">Ставили систему на такую машину? Поделитесь опытом — после проверки карту увидят другие монтажники.</string>
     <plurals name="vehicle_manuals_label_photos">
         <item quantity="one">%1$d фото</item>
         <item quantity="few">%1$d фото</item>

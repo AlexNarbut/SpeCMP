@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.communitymaps_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_common_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_map_a11y_photo
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_map_error_load
@@ -31,7 +30,6 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
-import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
 import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGallery
@@ -47,6 +45,8 @@ import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.CommunityMap
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.components.BackButton
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.components.rememberCloseOnEscape
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMapsTags
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.mapMeta
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.reason
@@ -55,18 +55,19 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.map.subcom
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.map.subcomponents.MapVehicleRow
 
 @Composable
-internal fun CommunityMapScreen(state: CommunityMapState, actions: CommunityMapActions, modifier: Modifier = Modifier) {
+internal fun CommunityMapScreen(
+    state: CommunityMapState,
+    actions: CommunityMapActions,
+    modifier: Modifier = Modifier,
+    inPane: Boolean = false,
+) {
     CmpScaffold(
-        modifier = modifier,
+        modifier = modifier.then(rememberCloseOnEscape(actions.onBack)),
         topBar = {
             CmpTopAppBar(
                 title = stringResource(Strings.string.communitymaps_map_title_screen),
                 navigationIcon = {
-                    CmpIconButton(
-                        onClick = actions.onBack,
-                        icon = CmpIcons.ArrowBack,
-                        contentDescription = stringResource(Strings.string.communitymaps_common_a11y_back),
-                    )
+                    BackButton(inPane = inPane, onClick = actions.onBack)
                 },
             )
         },

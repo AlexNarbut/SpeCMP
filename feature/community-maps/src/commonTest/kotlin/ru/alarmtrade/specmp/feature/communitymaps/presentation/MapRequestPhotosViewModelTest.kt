@@ -369,6 +369,49 @@ class MapRequestPhotosViewModelTest {
     }
 
     @Test
+    fun `drag puts the photo at the drop place and autosaves the order`() = test {
+        val vm = open(mapRequest(7, MapRequestStatus.DRAFT, photos = 4))
+        val first = vm.photos.first().key
+
+        vm.onPhotoMoveTo(first, 2)
+        runCurrent()
+        assertEquals(listOf(702, 703, 701, 704), vm.photos.map { it.id })
+        vm.onPhotoMoveTo(vm.photos.last().key, 0)
+        runCurrent()
+        advanceTimeBy(1_600)
+        runCurrent()
+
+        assertEquals(listOf(704, 702, 703, 701), repository.saved.last().photos.map { it.id })
+    }
+
+    @Test
+    fun `drop on its own place or outside the grid changes nothing`() = test {
+        val vm = open(mapRequest(7, MapRequestStatus.DRAFT, photos = 3))
+        val second = vm.photos[1].key
+
+        listOf(1, -1, 3).forEach { to ->
+            vm.onPhotoMoveTo(second, to)
+            runCurrent()
+        }
+        vm.onPhotoMoveTo("missing", 0)
+        advanceTimeBy(1_600)
+        runCurrent()
+
+        assertEquals(listOf(701, 702, 703), vm.photos.map { it.id })
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun `drag does nothing in a request under review`() = test {
+        val vm = open(mapRequest(7, MapRequestStatus.REVIEW, photos = 3))
+
+        vm.onPhotoMoveTo(vm.photos.first().key, 2)
+        runCurrent()
+
+        assertEquals(listOf(701, 702, 703), vm.photos.map { it.id })
+    }
+
+    @Test
     fun `delete asks for confirmation, removes the file and restores it on failure`() = test {
         repository.deleteResponses += Response.Success(Unit)
         repository.deleteResponses += offline()

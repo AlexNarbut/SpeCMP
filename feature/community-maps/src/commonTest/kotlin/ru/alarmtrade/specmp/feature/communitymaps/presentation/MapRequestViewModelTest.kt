@@ -41,6 +41,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestNotSave
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestStatus
 import ru.alarmtrade.specmp.feature.communitymaps.mapRequest
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMapsError
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestRoute
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.FieldSource
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestEffect
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestMode
@@ -49,6 +50,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.Ma
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.PhotosProblem
 import ru.alarmtrade.specmp.feature.communitymaps.sportage
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapRequestViewModelTest {
@@ -76,7 +78,7 @@ class MapRequestViewModelTest {
         }
     }
 
-    private fun TestScope.viewModel(id: Int? = null): MapRequestViewModel {
+    private fun TestScope.viewModel(id: Int? = null, car: CarSummary? = null): MapRequestViewModel {
         val photos =
             MapRequestPhotoControllerImpl(repository, MapRequestWrites(), backgroundScope, testDispatchers(dispatcher))
         val vm = MapRequestViewModel(
@@ -90,6 +92,7 @@ class MapRequestViewModelTest {
             imagePicker = FakeImagePicker(),
             permissions = FakePermissions(),
             id = id,
+            car = car,
         )
         viewModels += vm
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
@@ -432,5 +435,68 @@ class MapRequestViewModelTest {
         vm.clear()
 
         assertTrue(drafts.background.isEmpty())
+    }
+
+    @Test
+    fun `new request for a car starts with the car like a catalog pick`() = test {
+        val vm = viewModel(car = sportage.copy(years = 2024..2024, canCode = "2a1f"))
+
+        val form = vm.state.value.form
+        assertEquals(listOf("Kia", "Sportage V", "2024", "2A1F"), listOf(form.brand, form.model, form.year, form.code))
+        assertEquals(FieldSource.CATALOG, form.sources[MapRequestField.BRAND])
+        assertEquals(FieldSource.CATALOG, form.sources[MapRequestField.CODE])
+        assertEquals("Иван Петров", form.name)
+        assertEquals(MapRequestSave.NeedsTitle, vm.state.value.save)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun `new request for a car takes the block code over the catalog one`() = test {
+        blockCode.code = Response.Success("1A2F")
+        val vm = viewModel(car = sportage.copy(canCode = "2613"))
+
+        assertEquals("1A2F", vm.state.value.form.code)
+        assertEquals(FieldSource.BLOCK, vm.state.value.form.sources[MapRequestField.CODE])
+        assertEquals("Kia", vm.state.value.form.brand)
+    }
+
+    @Test
+    fun `new request for a car keeps a code typed before the block answered`() = test {
+        val gate = CompletableDeferred<Response<String?>>()
+        blockCode.gate = gate
+        val vm = viewModel(car = sportage.copy(canCode = "2613"))
+        type(vm, MapRequestField.CODE, "0001")
+
+        gate.complete(Response.Success("1A2F"))
+        runCurrent()
+
+        assertEquals("0001", vm.state.value.form.code)
+        assertNull(vm.state.value.form.sources[MapRequestField.CODE])
+    }
+
+    @Test
+    fun `propose route carries the car fields the form needs`() {
+        val car = sportage.copy(years = 2021..2024, canCode = "2613")
+
+        val route = MapRequestRoute.proposeFor(car)
+
+        assertNull(route.id)
+        assertEquals(car.copy(imageUrl = null), route.car?.toSummary())
+    }
+
+    @Test
+    fun `save now writes pending edits without waiting for the debounce`() = test {
+        repository.requestResponses += Response.Success(mapRequest(7, MapRequestStatus.DRAFT))
+        val vm = viewModel(7)
+        type(vm, MapRequestField.DESCRIPTION, "CAN на OBD")
+
+        vm.onSaveNow()
+        runCurrent()
+        assertEquals(listOf("CAN на OBD"), repository.saved.map { it.description })
+
+        vm.onSaveNow()
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(1, repository.saved.size)
     }
 }

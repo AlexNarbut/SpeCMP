@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.communitymaps.presentation
 
+import kotlinx.coroutines.CompletableDeferred
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
 import ru.alarmtrade.specmp.feature.account.domain.repository.AccountRepository
@@ -22,6 +23,7 @@ internal class FakeDraftController(private val repository: MapRequestsRepository
 
 internal class FakeBlockCodeController : MapRequestBlockCodeController {
     var code: Response<String?> = Response.Success(null)
+    var gate: CompletableDeferred<Response<String?>>? = null
     var reads = 0
         private set
     var releases = 0
@@ -29,7 +31,7 @@ internal class FakeBlockCodeController : MapRequestBlockCodeController {
 
     override suspend fun read(): Response<String?> {
         reads++
-        return code
+        return gate?.await() ?: code
     }
 
     override fun release() {

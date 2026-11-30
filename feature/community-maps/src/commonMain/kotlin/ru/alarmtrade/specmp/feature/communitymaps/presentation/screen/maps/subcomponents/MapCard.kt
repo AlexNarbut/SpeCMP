@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.subcomponents
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,9 +38,13 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.mapDate
 
 /** Превью первого фото с числом фото, название, 2 строки описания, дата. */
 @Composable
-internal fun MapCard(map: CommunityMap, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MapCard(map: CommunityMap, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
     val colors = CmpTheme.colors
-    CmpClickableCard(onClick = onClick, modifier = modifier.fillMaxWidth().testTag(CommunityMapsTags.item(map.id))) {
+    CmpClickableCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().testTag(CommunityMapsTags.item(map.id)),
+        border = if (selected) BorderStroke(SelectedBorderWidth, colors.brandPrimaryDefault) else null,
+    ) {
         CmpRow(
             modifier = Modifier.padding(CmpSpacing.space12),
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
@@ -132,3 +137,5 @@ private val BadgeGap = 3.dp
 private const val SKELETON_TITLE = 0.9f
 private const val SKELETON_LINE = 0.7f
 private const val SKELETON_DATE = 0.4f
+
+private val SelectedBorderWidth = 2.dp

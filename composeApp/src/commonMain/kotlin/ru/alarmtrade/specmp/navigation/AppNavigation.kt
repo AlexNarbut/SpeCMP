@@ -268,6 +268,7 @@ private fun AuthedNavGraph() {
                     onBack = { backStack.popSafe() },
                     onOpenUserManual = backStack.communityMapOpener().takeIf { view },
                     onOpenAllUserManuals = backStack.carCommunityMapsOpener().takeIf { view },
+                    onProposeUserManual = backStack.communityMapProposer().takeIf { view },
                 )
             }
             entry<CarCommunityMapsRoute> { key ->
@@ -376,6 +377,7 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                     onBack = onBack,
                     onOpenUserManual = backStack.communityMapOpener(),
                     onOpenAllUserManuals = backStack.carCommunityMapsOpener(),
+                    onProposeUserManual = backStack.communityMapProposer(),
                 )
             },
             // Блок здесь подключён — кнопка «Подключить блок» не показывается.
@@ -423,6 +425,7 @@ private fun DeviceVehicles(
     onBack: () -> Unit,
     onOpenUserManual: (Int) -> Unit,
     onOpenAllUserManuals: (CarSummary) -> Unit,
+    onProposeUserManual: (CarSummary) -> Unit,
 ) {
     var archiveCanCode by rememberSaveable { mutableStateOf<String?>(null) }
     val canCode = archiveCanCode
@@ -439,6 +442,7 @@ private fun DeviceVehicles(
             onOpenFirmwareArchive = { archiveCanCode = it },
             onOpenUserManual = onOpenUserManual,
             onOpenAllUserManuals = onOpenAllUserManuals,
+            onProposeUserManual = onProposeUserManual,
         )
     } else {
         // Архив поверх справочника: «назад» возвращает к карточке автомобиля, а не закрывает раздел.

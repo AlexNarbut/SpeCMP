@@ -38,19 +38,50 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMa
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestActions
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestEffect
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestScreen
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestStart
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.RequestPhotoActions
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.FieldCallbacks
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 
-/** Заявка на народную карту: [id] `null` — новая (создаётся на сервере первым сохранением с названием). */
+/**
+ * Заявка на народную карту: [id] `null` — новая (создаётся на сервере первым сохранением с названием); [car] — авто,
+ * которым новая заявка заполняется сразу, как выбором из каталога («Предложить свою карту» в карточке авто).
+ */
 @Serializable
 @SerialName("community-maps.MapRequestRoute")
-data class MapRequestRoute(val id: Int? = null) : NavKey
+data class MapRequestRoute(val id: Int? = null, val car: MapRequestCar? = null) : NavKey {
+    companion object {
+        fun proposeFor(car: CarSummary): MapRequestRoute = MapRequestRoute(car = MapRequestCar.of(car))
+    }
+}
+
+/** Авто для подстановки в новую заявку — поля [CarSummary], нужные форме (`CarSummary` не сериализуется). */
+@Serializable
+@SerialName("community-maps.MapRequestCar")
+data class MapRequestCar(
+    val id: Int,
+    val brand: String,
+    val model: String,
+    val name: String,
+    val yearFrom: Int,
+    val yearTo: Int,
+    val canCode: String,
+) {
+    internal fun toSummary(): CarSummary =
+        CarSummary(id, brand, model, name, yearFrom..yearTo, canCode, imageUrl = null)
+
+    companion object {
+        fun of(car: CarSummary): MapRequestCar =
+            MapRequestCar(car.id, car.brand, car.model, car.name, car.years.first, car.years.last, car.canCode)
+    }
+}
 
 /**
  * Форма заявки (черновик, доработка) или просмотр (остальные статусы). На время выбора авто из каталога вместо формы —
  * [vehiclePicker] (весь каталог, как во вкладке «Карты»); фото — камера и галерея через [imagePicker] (создаёт
- * корень приложения, `rememberImagePicker`), на desktop — ещё файлы, перетащенные в окно.
+ * корень приложения, `rememberImagePicker`), на desktop — ещё файлы, перетащенные в окно. [inPane] — справа от
+ * списка раздела: «Закрыть» вместо «Назад».
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -59,10 +90,11 @@ fun MapRequestEntry(
     vehiclePicker: CommunityMapsVehiclePicker,
     imagePicker: ImagePicker,
     onBack: () -> Unit,
+    inPane: Boolean = false,
 ) {
     val viewModel = koinViewModel<MapRequestViewModel>(
         key = "MapRequest:${route.id ?: NEW_KEY}",
-        parameters = { parametersOf(route.id, imagePicker) },
+        parameters = { parametersOf(MapRequestStart(route.id, route.car?.toSummary()), imagePicker) },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberCmpSnackbarHostState()
@@ -113,6 +145,7 @@ fun MapRequestEntry(
             onFieldBlur = viewModel::onFieldBlur,
             onPickVehicle = viewModel::onPickVehicle,
             onRetrySave = viewModel::onRetrySave,
+            onSaveNow = viewModel::onSaveNow,
             onSubmit = viewModel::onSubmit,
             onSubmitConfirm = viewModel::onSubmitConfirm,
             onSubmitDismiss = viewModel::onSubmitDismiss,
@@ -130,6 +163,7 @@ fun MapRequestEntry(
                 onEditorStep = viewModel::onEditorStep,
                 onCaptionChange = viewModel::onCaptionChange,
                 onMove = viewModel::onPhotoMove,
+                onMoveTo = viewModel::onPhotoMoveTo,
                 onReplace = viewModel::onPhotoReplace,
                 onRetry = viewModel::onPhotoRetry,
                 onDelete = viewModel::onPhotoDelete,
@@ -147,7 +181,7 @@ fun MapRequestEntry(
             requester = { field -> requesters.getValue(field) },
         )
     }
-    MapRequestScreen(state = state, actions = actions, fields = fields, snackbar = snackbar)
+    MapRequestScreen(state = state, actions = actions, fields = fields, snackbar = snackbar, inPane = inPane)
 }
 
 /** Что не добавилось — одной строкой: сверх лимита, не открылось, слишком большое. */

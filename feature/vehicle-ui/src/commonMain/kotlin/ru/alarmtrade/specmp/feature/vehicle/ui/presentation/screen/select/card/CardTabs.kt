@@ -31,9 +31,12 @@ import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_fil
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_legend
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_features_msg_warning
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_btn_all
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_btn_propose
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_format_meta
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_label_how_others
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_label_photos
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_msg_empty
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_manuals_title_empty
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_no_photos
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_points_label_photos
 import ru.alarmtrade.specmp.core.ui.format.rememberCmpDateLabeler
@@ -348,7 +351,16 @@ internal fun DocumentsList(documents: List<CarDocument>, onOpen: (String) -> Uni
 }
 
 @Composable
-internal fun UserManualsList(card: CarCard, onOpen: ((Int) -> Unit)?, onOpenAll: ((CarSummary) -> Unit)?) {
+internal fun UserManualsList(
+    card: CarCard,
+    onOpen: ((Int) -> Unit)?,
+    onOpenAll: ((CarSummary) -> Unit)?,
+    onPropose: ((CarSummary) -> Unit)?,
+) {
+    if (card.userManuals.isEmpty()) {
+        if (onPropose != null) UserManualsEmpty(onPropose = { onPropose(card.summary) })
+        return
+    }
     // Сервер отдаёт первые 15 карт и признак «есть ещё»: числа нет, поэтому «Все карты» — без счётчика.
     val showAll = onOpenAll != null && card.hasUserManuals && card.userManuals.size >= USER_MANUALS_PREVIEW
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
@@ -389,6 +401,35 @@ internal fun UserManualsList(card: CarCard, onOpen: ((Int) -> Unit)?, onOpenAll:
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        if (onPropose != null) {
+            CmpButton(
+                text = stringResource(Strings.string.vehicle_manuals_btn_propose),
+                onClick = { onPropose(card.summary) },
+                type = CmpButtonType.Secondary,
+                icon = CmpIcons.AddLocationAlt,
+                uppercase = false,
+                fullWidth = true,
+                modifier = Modifier.padding(top = CmpSpacing.space4).testTag(VehicleTestTags.MANUALS_PROPOSE),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UserManualsEmpty(onPropose: () -> Unit) {
+    CmpStateBox(
+        icon = CmpIcons.Map,
+        title = stringResource(Strings.string.vehicle_manuals_title_empty),
+        text = stringResource(Strings.string.vehicle_manuals_msg_empty),
+        compact = true,
+    ) {
+        CmpButton(
+            text = stringResource(Strings.string.vehicle_manuals_btn_propose),
+            onClick = onPropose,
+            icon = CmpIcons.AddLocationAlt,
+            uppercase = false,
+            modifier = Modifier.testTag(VehicleTestTags.MANUALS_PROPOSE),
+        )
     }
 }
 

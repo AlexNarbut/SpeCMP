@@ -88,8 +88,13 @@ internal fun MapRequestState.withCaption(key: String, caption: String): MapReque
 /** Сдвиг на [offset] мест в пределах списка. */
 internal fun MapRequestState.withMoved(key: String, offset: Int): MapRequestState {
     val from = photos.indexOfFirst { it.key == key }
-    val to = from + offset
-    if (from < 0 || to !in photos.indices) return this
+    return if (from < 0) this else withMovedTo(key, from + offset)
+}
+
+/** Фото [key] — на место [to]; остальные сдвигаются, место вне сетки — без изменений. */
+internal fun MapRequestState.withMovedTo(key: String, to: Int): MapRequestState {
+    val from = photos.indexOfFirst { it.key == key }
+    if (from < 0 || to !in photos.indices || from == to) return this
     val next = photos.toMutableList().apply { add(to, removeAt(from)) }
     return copy(photos = next.toImmutableList())
 }

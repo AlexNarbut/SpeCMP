@@ -57,6 +57,7 @@ internal fun MapRequestsBody(
     wide: Boolean,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    selectedId: Int? = null,
 ) {
     val itemModifier = Modifier.widthIn(max = ListMaxWidth).fillMaxWidth()
     val padding = PaddingValues(
@@ -101,14 +102,19 @@ internal fun MapRequestsBody(
                 if (requests.content.isEmpty) {
                     item(key = EMPTY_KEY) { Empty(actions.onCreate, itemModifier) }
                 } else {
-                    groups(requests.content, actions.onOpen, itemModifier)
+                    groups(requests.content, actions.onOpen, selectedId, itemModifier)
                 }
             }
         }
     }
 }
 
-private fun LazyListScope.groups(groups: MapRequestGroups, onOpen: ((Int) -> Unit)?, modifier: Modifier) {
+private fun LazyListScope.groups(
+    groups: MapRequestGroups,
+    onOpen: ((Int) -> Unit)?,
+    selectedId: Int?,
+    modifier: Modifier,
+) {
     val needsAction = groups.needsAction
     if (needsAction.isNotEmpty()) {
         item(key = NEEDS_ACTION_KEY) {
@@ -117,7 +123,7 @@ private fun LazyListScope.groups(groups: MapRequestGroups, onOpen: ((Int) -> Uni
                 modifier,
             )
         }
-        cards(needsAction, onOpen, modifier)
+        cards(needsAction, onOpen, selectedId, modifier)
     }
     if (groups.others.isNotEmpty()) {
         item(key = OTHERS_KEY) {
@@ -132,15 +138,21 @@ private fun LazyListScope.groups(groups: MapRequestGroups, onOpen: ((Int) -> Uni
                 modifier,
             )
         }
-        cards(groups.others, onOpen, modifier)
+        cards(groups.others, onOpen, selectedId, modifier)
     }
 }
 
-private fun LazyListScope.cards(requests: List<MapRequest>, onOpen: ((Int) -> Unit)?, modifier: Modifier) {
+private fun LazyListScope.cards(
+    requests: List<MapRequest>,
+    onOpen: ((Int) -> Unit)?,
+    selectedId: Int?,
+    modifier: Modifier,
+) {
     items(requests, key = { it.id }) { request ->
         MapRequestCard(
             request = request,
             onClick = onOpen?.let { open -> { open(request.id) } },
+            selected = request.id == selectedId,
             modifier = modifier,
         )
     }

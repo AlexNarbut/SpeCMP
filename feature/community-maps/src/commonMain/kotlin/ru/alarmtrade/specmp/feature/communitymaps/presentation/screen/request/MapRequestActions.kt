@@ -11,6 +11,7 @@ internal class MapRequestActions(
     val onFieldBlur: (MapRequestField) -> Unit,
     val onPickVehicle: () -> Unit,
     val onRetrySave: () -> Unit,
+    val onSaveNow: () -> Unit,
     val onSubmit: () -> Unit,
     val onSubmitConfirm: () -> Unit,
     val onSubmitDismiss: () -> Unit,

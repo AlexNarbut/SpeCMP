@@ -77,7 +77,7 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpLinearProgressIndicator
-import ru.alarmtrade.specmp.core.ui.view.sheet.CmpBottomSheet
+import ru.alarmtrade.specmp.core.ui.view.sheet.CmpAdaptiveSheet
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
@@ -161,7 +161,7 @@ internal fun PhotoDropOverlay(room: Int, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SheetFrame(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    CmpBottomSheet(onDismissRequest = onDismiss) {
+    CmpAdaptiveSheet(onDismissRequest = onDismiss) {
         CmpBox(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             CmpColumn(
                 modifier = Modifier

@@ -22,6 +22,7 @@ internal fun CarCommunityMapsScreen(
     snackbar: CmpSnackbarHostState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    selectedMapId: Int? = null,
 ) {
     CmpScaffold(
         modifier = modifier,
@@ -40,6 +41,12 @@ internal fun CarCommunityMapsScreen(
         },
         snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
     ) { padding ->
-        CommunityMapsBody(state = state, actions = actions, showVehicle = false, contentPadding = padding)
+        CommunityMapsBody(
+            state = state,
+            actions = actions,
+            showVehicle = false,
+            contentPadding = padding,
+            selectedMapId = selectedMapId,
+        )
     }
 }

@@ -2,6 +2,7 @@
 <resources>
     <string name="communitymaps_common_btn_retry">Повторить</string>
     <string name="communitymaps_common_a11y_back">Назад</string>
+    <string name="communitymaps_common_a11y_close">Закрыть</string>
     <plurals name="communitymaps_common_label_photos">
         <item quantity="one">%1$d фото</item>
         <item quantity="few">%1$d фото</item>
@@ -28,6 +29,8 @@
     <string name="communitymaps_section_label_tab_maps">Карты</string>
     <string name="communitymaps_section_label_tab_requests">Мои заявки</string>
     <string name="communitymaps_section_a11y_needs_action">Требуют действия: %1$d</string>
+    <string name="communitymaps_section_msg_pick_request">Выберите заявку слева или создайте новую</string>
+    <string name="communitymaps_section_msg_pick_map">Выберите карту слева</string>
     <string name="communitymaps_common_status_draft">Черновик</string>
     <string name="communitymaps_common_status_review">На проверке</string>
     <string name="communitymaps_common_status_revision">Требует доработки</string>

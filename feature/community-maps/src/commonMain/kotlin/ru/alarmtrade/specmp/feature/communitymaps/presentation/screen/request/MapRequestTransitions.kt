@@ -13,8 +13,9 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestFieldEr
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestLimits
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 
-internal fun initialRequestState(id: Int?): MapRequestState = if (id == null) {
-    MapRequestState(mode = LCEState.Content(MapRequestMode.EDIT))
+internal fun initialRequestState(id: Int?, car: CarSummary? = null): MapRequestState = if (id == null) {
+    val empty = MapRequestState(mode = LCEState.Content(MapRequestMode.EDIT))
+    if (car == null) empty else empty.withCar(car)
 } else {
     MapRequestState(mode = LCEState.Loading, requestId = id)
 }
@@ -71,12 +72,19 @@ internal fun MapRequestState.withProfile(name: String, phoneDigits: String): Map
     return copy(form = next)
 }
 
-/** Код с блока — только в пустое поле, которое монтажник ещё не трогал. */
+/**
+ * Код с блока — в поле, которое монтажник ещё не трогал: пустое или с кодом из каталога (код с блока важнее — он и
+ * стоит в блоке, как при выборе авто из каталога после подстановки с блока).
+ */
 internal fun MapRequestState.withBlockCode(code: String): MapRequestState {
     val value = code.sanitized(MapRequestField.CODE)
-    if (value.isEmpty() || form.code.isNotEmpty() || MapRequestField.CODE in edited) return this
+    if (value.isEmpty() || !acceptsBlockCode) return this
     return copy(form = form.withSourced(MapRequestField.CODE, value, FieldSource.BLOCK))
 }
+
+internal val MapRequestState.acceptsBlockCode: Boolean
+    get() = MapRequestField.CODE !in edited &&
+        (form.code.isEmpty() || form.sources[MapRequestField.CODE] == FieldSource.CATALOG)
 
 /**
  * Авто из каталога: марка, модель и код модели (`canCode` — тот же код, что блок хранит в `VEHICLE_CODE`); год —

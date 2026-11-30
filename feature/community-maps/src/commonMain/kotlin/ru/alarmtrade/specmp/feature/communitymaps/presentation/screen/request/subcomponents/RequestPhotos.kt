@@ -18,12 +18,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.files.imageFilesDropSupported
@@ -85,8 +90,10 @@ internal fun RequestPhotoGrid(
 /**
  * Фото формы (плитка 2c): «Подписать фото: N» над сеткой, плитка — фото с номером и подписью текстом (тап — редактор,
  * ⋮ — меню), во время загрузки — «Загрузка…», без файла — карточка «Фото N не загрузилось»; последней — «Добавить
- * фото», пока есть место. [attempted] — была попытка отправить: фото без подписи отмечены ошибкой.
+ * фото», пока есть место. [attempted] — была попытка отправить: фото без подписи отмечены ошибкой. Порядок —
+ * перетаскиванием ([drag]; долгое нажатие на телефоне, мышь на desktop) или из меню ⋮.
  */
+@Suppress("LongParameterList") // сетка формы: фото, место, колонки, попытка отправить, действия, перетаскивание
 @Composable
 internal fun EditablePhotos(
     photos: ImmutableList<FormPhoto>,
@@ -95,16 +102,34 @@ internal fun EditablePhotos(
     attempted: Boolean,
     actions: RequestPhotoActions,
     modifier: Modifier = Modifier,
+    drag: PhotoDragState = rememberPhotoDragState(),
 ) {
+    val order = remember(photos) { photos.map { it.key } }
+    val dragged = drag.key?.let(order::indexOf)?.takeIf { it >= 0 }
+    val target = if (dragged == null) null else drag.target(order)
+    val tileShape = RoundedCornerShape(CmpRadius.cardMedium)
     CmpColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
         val unsigned = photos.count { it.needsCaption }
         if (unsigned > 0) SignBanner(unsigned, attempted, actions.onSign)
-        PhotoRows(count = photos.size + if (room > 0) 1 else 0, columns = columns) { index, cell ->
+        PhotoRows(count = photos.size + if (room > 0) 1 else 0, columns = columns, raised = dragged) { index, cell ->
             val photo = photos.getOrNull(index)
+            val tile = if (photo == null) {
+                cell
+            } else {
+                cell
+                    .dragLook(
+                        lifted = index == dragged,
+                        dimmed = dragged != null && index != dragged,
+                        drag = drag,
+                        shape = tileShape,
+                        liftedColor = CmpTheme.colors.backgroundPagePrimary,
+                    )
+                    .photoDrag(drag, photo.key, order, draggable = photos.size > 1, onDrop = actions.onMoveTo)
+            }
             when {
                 photo == null -> AddPhotoTile(room, actions.onAdd, cell)
-                photo.failed -> FailedPhotoTile(photo, index, actions, cell)
-                else -> EditablePhotoTile(photo, index, attempted, actions, cell)
+                photo.failed -> FailedPhotoTile(photo, index, actions, tile, dropTarget = index == target)
+                else -> EditablePhotoTile(photo, index, attempted, actions, tile, dropTarget = index == target)
             }
         }
         if (imageFilesDropSupported) {
@@ -162,18 +187,22 @@ internal fun PhotosLocked(modifier: Modifier = Modifier) {
     }
 }
 
-/** Сетка [columns] колонок; [cell] — модификатор ячейки (равная ширина, ячейки ряда — одной высоты). */
+/**
+ * Сетка [columns] колонок; [cell] — модификатор ячейки (равная ширина, ячейки ряда — одной высоты); ряд с плиткой
+ * [raised] рисуется поверх остальных — перетаскиваемая плитка не уходит под соседние ряды.
+ */
 @Composable
 private fun PhotoRows(
     count: Int,
     columns: Int,
     modifier: Modifier = Modifier,
+    raised: Int? = null,
     content: @Composable (index: Int, cell: Modifier) -> Unit,
 ) {
     CmpColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
         for (row in List(count) { it }.chunked(columns)) {
             CmpRow(
-                modifier = Modifier.height(IntrinsicSize.Min),
+                modifier = Modifier.height(IntrinsicSize.Min).zIndex(if (raised in row) 1f else 0f),
                 horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
             ) {
                 row.forEach { index -> content(index, Modifier.weight(1f).fillMaxHeight()) }
@@ -219,6 +248,7 @@ private fun EditablePhotoTile(
     attempted: Boolean,
     actions: RequestPhotoActions,
     modifier: Modifier = Modifier,
+    dropTarget: Boolean = false,
 ) {
     val colors = CmpTheme.colors
     val number = index + 1
@@ -228,10 +258,10 @@ private fun EditablePhotoTile(
             .clip(RoundedCornerShape(CmpRadius.cardMedium))
             .clickable { actions.onEdit(photo.key) }
             .testTag(CommunityMapsTags.requestPhoto(index)),
-        border = if (missing) {
-            BorderStroke(ErrorBorderWidth, colors.errorDefault)
-        } else {
-            BorderStroke(CmpBorderWidth.listItem, colors.borderHighlight)
+        border = when {
+            dropTarget -> BorderStroke(ErrorBorderWidth, colors.brandPrimaryDefault)
+            missing -> BorderStroke(ErrorBorderWidth, colors.errorDefault)
+            else -> BorderStroke(CmpBorderWidth.listItem, colors.borderHighlight)
         },
     ) {
         CmpBox(modifier = Modifier.fillMaxWidth().aspectRatio(PHOTO_RATIO)) {
@@ -315,13 +345,18 @@ private fun FailedPhotoTile(
     index: Int,
     actions: RequestPhotoActions,
     modifier: Modifier = Modifier,
+    dropTarget: Boolean = false,
 ) {
     val colors = CmpTheme.colors
     val shape = RoundedCornerShape(CmpRadius.cardMedium)
     CmpColumn(
         modifier = modifier
             .background(colors.errorHighlight, shape)
-            .border(CmpBorderWidth.listItem, colors.errorDefault, shape)
+            .border(
+                if (dropTarget) ErrorBorderWidth else CmpBorderWidth.listItem,
+                if (dropTarget) colors.brandPrimaryDefault else colors.errorDefault,
+                shape,
+            )
             .padding(CmpSpacing.space12)
             .testTag(CommunityMapsTags.requestPhoto(index)),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
@@ -449,7 +484,37 @@ private fun NumberBadge(number: Int) {
     }
 }
 
+/**
+ * Поднятая плитка — за пальцем или курсором, крупнее, с наклоном и тенью, на непрозрачном фоне (карточка в тёмной
+ * теме полупрозрачна); остальные чуть бледнее.
+ */
+private fun Modifier.dragLook(
+    lifted: Boolean,
+    dimmed: Boolean,
+    drag: PhotoDragState,
+    shape: Shape,
+    liftedColor: Color,
+): Modifier = when {
+    lifted -> zIndex(1f).graphicsLayer {
+        translationX = drag.offset.x
+        translationY = drag.offset.y
+        scaleX = LIFT_SCALE
+        scaleY = LIFT_SCALE
+        rotationZ = LIFT_ROTATION
+        shadowElevation = LiftElevation.toPx()
+        this.shape = shape
+    }.background(liftedColor, shape)
+
+    dimmed -> alpha(DIMMED_ALPHA)
+
+    else -> this
+}
+
 internal const val PHOTO_RATIO = 4f / 3f
+private const val LIFT_SCALE = 1.04f
+private const val LIFT_ROTATION = -1.5f
+private const val DIMMED_ALPHA = 0.85f
+private val LiftElevation = 12.dp
 private const val CAPTION_LINES = 2
 private val NumberBadgeSize = 28.dp
 private val CaptionMinHeight = 64.dp

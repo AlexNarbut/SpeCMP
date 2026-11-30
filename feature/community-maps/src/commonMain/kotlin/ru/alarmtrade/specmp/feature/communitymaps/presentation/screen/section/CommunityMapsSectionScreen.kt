@@ -69,9 +69,11 @@ internal fun CommunityMapsSectionScreen(
     snackbar: CmpSnackbarHostState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    listPane: Boolean = false,
+    selected: SectionDetail? = null,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val wide = cmpWindowSize.atLeast(CmpWidthClass.Medium)
+        val wide = listPane || cmpWindowSize.atLeast(CmpWidthClass.Medium)
         val onCreate = requestsActions.onCreate
         val showFab = !wide && tab == CommunityMapsTab.REQUESTS && onCreate != null && requests.hasRequests
         CmpScaffold(
@@ -85,6 +87,7 @@ internal fun CommunityMapsSectionScreen(
                     actions = mapsActions,
                     showVehicle = true,
                     contentPadding = padding,
+                    selectedMapId = selected.mapId,
                 )
 
                 CommunityMapsTab.REQUESTS -> MapRequestsBody(
@@ -92,6 +95,7 @@ internal fun CommunityMapsSectionScreen(
                     actions = requestsActions,
                     wide = wide,
                     contentPadding = padding,
+                    selectedId = selected.requestId,
                 )
             }
         }

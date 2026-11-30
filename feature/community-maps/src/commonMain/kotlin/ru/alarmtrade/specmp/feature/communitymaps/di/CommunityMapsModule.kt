@@ -23,6 +23,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.service.MapRequestDraft
 import ru.alarmtrade.specmp.feature.communitymaps.domain.service.MapRequestPhotoController
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.map.CommunityMapViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CommunityMapsViewModel
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestStart
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.requests.MapRequestsViewModel
 
@@ -63,6 +64,7 @@ val communityMapsModule = module {
     }
     viewModel { MapRequestsViewModel(repository = get(), dispatchers = get()) }
     viewModel { params ->
+        val start = params.get<MapRequestStart>()
         MapRequestViewModel(
             repository = get(),
             drafts = get(),
@@ -73,7 +75,8 @@ val communityMapsModule = module {
             dispatchers = get(),
             imagePicker = params.get(),
             permissions = get(),
-            id = params.getOrNull(),
+            id = start.id,
+            car = start.car,
         )
     }
     viewModel { params -> CommunityMapViewModel(repository = get(), dispatchers = get(), id = params.get()) }

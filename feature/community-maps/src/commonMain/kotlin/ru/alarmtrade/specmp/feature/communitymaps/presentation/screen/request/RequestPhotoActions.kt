@@ -3,7 +3,10 @@ package ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request
 import androidx.compose.runtime.Immutable
 import ru.alarmtrade.specmp.core.files.ImageSource
 
-/** Фото формы: ключ — [FormPhoto.key]; [onEditorStep] — 1 вперёд, −1 назад; [onMove] — сдвиг на ±1 место. */
+/**
+ * Фото формы: ключ — [FormPhoto.key]; [onEditorStep] — 1 вперёд, −1 назад; [onMove] — сдвиг на ±1 место (меню),
+ * [onMoveTo] — на место с номером (перетаскивание).
+ */
 @Immutable
 internal class RequestPhotoActions(
     val onAdd: () -> Unit,
@@ -16,6 +19,7 @@ internal class RequestPhotoActions(
     val onEditorStep: (Int) -> Unit,
     val onCaptionChange: (String, String) -> Unit,
     val onMove: (String, Int) -> Unit,
+    val onMoveTo: (String, Int) -> Unit,
     val onReplace: (String) -> Unit,
     val onRetry: (String) -> Unit,
     val onDelete: (String) -> Unit,

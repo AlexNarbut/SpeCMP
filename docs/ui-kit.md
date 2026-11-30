@@ -171,6 +171,7 @@ commonMain.dependencies {
 | Выбираемая карточка | `surface/CmpSelectableCard.kt` |
 | Surface | `surface/CmpSurface.kt` |
 | Bottom sheet | `sheet/CmpBottomSheet.kt` |
+| Лист, адаптивный к окну: на телефоне — bottom sheet, от Medium (по ширине всего окна, не панели) — по центру, до 560 dp, радиус `sheet` | `sheet/CmpAdaptiveSheet.kt` |
 | Top bar (прозрачный; `CmpTopAppBar(title: String, subtitle, large)` — заголовок Headline2/Headline1) | `navigation/CmpTopAppBar.kt` |
 | Нижняя навигация | `navigation/CmpNavigationBar.kt` |
 | Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи) | `navigation/CmpTab.kt` |

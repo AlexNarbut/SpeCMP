@@ -61,9 +61,18 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.tone
  * комментарий модератора у доработки и отклонённой. [onClick] `null` — карточка не нажимается.
  */
 @Composable
-internal fun MapRequestCard(request: MapRequest, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun MapRequestCard(
+    request: MapRequest,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+) {
     val cardModifier = modifier.fillMaxWidth().testTag(CommunityMapsTags.request(request.id))
-    val border = BorderStroke(CmpBorderWidth.listItem, CmpTheme.colors.borderHighlight)
+    val border = if (selected) {
+        BorderStroke(SelectedBorderWidth, CmpTheme.colors.brandPrimaryDefault)
+    } else {
+        BorderStroke(CmpBorderWidth.listItem, CmpTheme.colors.borderHighlight)
+    }
     if (onClick == null) {
         CmpCard(modifier = cardModifier, border = border) { CardContent(request) }
     } else {
@@ -234,3 +243,5 @@ private const val MAX_THUMBNAILS = 3
 private const val SKELETON_HEAD = 0.4f
 private const val SKELETON_TITLE = 0.85f
 private const val SKELETON_LINE = 0.65f
+
+private val SelectedBorderWidth = 2.dp

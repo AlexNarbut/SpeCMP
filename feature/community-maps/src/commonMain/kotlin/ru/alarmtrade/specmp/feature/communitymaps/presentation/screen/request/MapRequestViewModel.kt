@@ -54,7 +54,8 @@ internal class MapRequestViewModel(
     private val imagePicker: ImagePicker,
     private val permissions: PermissionsProvider,
     id: Int?,
-) : BaseViewModel<MapRequestState, MapRequestEffect>(initialRequestState(id)) {
+    car: CarSummary? = null,
+) : BaseViewModel<MapRequestState, MapRequestEffect>(initialRequestState(id, car)) {
 
     override suspend fun IntentScope.onStart() {
         launchReplacing(UPLOADS) { observeUploads() }
@@ -108,7 +109,10 @@ internal class MapRequestViewModel(
         intent { reduce { copy(picking = false) } }
     }
 
-    fun onRetrySave() {
+    fun onRetrySave() = onSaveNow()
+
+    /** Сохранить сейчас, не дожидаясь дебаунса (Ctrl/Cmd+S); сохранённое не отправляется повторно. */
+    fun onSaveNow() {
         intent {
             cancelLaunched(DEBOUNCE)
             executeWithProceedLock(needSkipAnother = false) { persist() }
@@ -230,6 +234,18 @@ internal class MapRequestViewModel(
         }
     }
 
+    /** Перетаскивание: фото встаёт на место [to], порядок сохранит автосохранение. */
+    fun onPhotoMoveTo(key: String, to: Int) {
+        intent {
+            if (!currentState.canEditPhotos) return@intent
+            val before = currentState.photos
+            reduce { withMovedTo(key, to) }
+            if (currentState.photos == before) return@intent
+            revalidate()
+            scheduleSave()
+        }
+    }
+
     fun onPhotoReplace(key: String) {
         intent { openSource(replaceKey = key) }
     }
@@ -301,7 +317,7 @@ internal class MapRequestViewModel(
 
     private suspend fun prefill() = subIntent {
         launchReplacing(PROFILE) { prefillProfile() }
-        if (currentState.form.code.isEmpty()) launchReplacing(BLOCK_CODE) { prefillBlockCode() }
+        if (currentState.acceptsBlockCode) launchReplacing(BLOCK_CODE) { prefillBlockCode() }
     }
 
     private suspend fun prefillProfile() = subIntent {

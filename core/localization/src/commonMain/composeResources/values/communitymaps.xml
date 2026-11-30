@@ -2,6 +2,7 @@
 <resources>
     <string name="communitymaps_common_btn_retry">Retry</string>
     <string name="communitymaps_common_a11y_back">Back</string>
+    <string name="communitymaps_common_a11y_close">Close</string>
     <string name="communitymaps_common_format_years_range" translatable="false">%1$d–%2$d</string>
     <string name="communitymaps_common_format_meta" translatable="false">%1$s · %2$s</string>
     <plurals name="communitymaps_common_label_photos">
@@ -28,6 +29,8 @@
     <string name="communitymaps_section_label_tab_maps">Maps</string>
     <string name="communitymaps_section_label_tab_requests">My requests</string>
     <string name="communitymaps_section_a11y_needs_action">Need action: %1$d</string>
+    <string name="communitymaps_section_msg_pick_request">Select a request on the left or create a new one</string>
+    <string name="communitymaps_section_msg_pick_map">Select a map on the left</string>
     <string name="communitymaps_common_status_draft">Draft</string>
     <string name="communitymaps_common_status_review">Under review</string>
     <string name="communitymaps_common_status_revision">Needs changes</string>

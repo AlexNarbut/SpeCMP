@@ -140,17 +140,18 @@ class VehicleSelectGallery {
         recent = recent,
     )
 
-    private fun render(name: String, state: VehicleSelectState) = StateGallery.render(out, name) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            VehicleSelectContent(
-                state = state,
-                layout = vehicleLayoutOf(maxWidth),
-                windowWidth = maxWidth,
-                actions = noActions,
-                snackbarHostState = rememberCmpSnackbarHostState(),
-            )
+    private fun render(name: String, state: VehicleSelectState, actions: VehicleSelectActions = noActions) =
+        StateGallery.render(out, name) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                VehicleSelectContent(
+                    state = state,
+                    layout = vehicleLayoutOf(maxWidth),
+                    windowWidth = maxWidth,
+                    actions = actions,
+                    snackbarHostState = rememberCmpSnackbarHostState(),
+                )
+            }
         }
-    }
 
     @Test
     fun `00 type choice`() = render("00-type", state().copy(deviceType = null))
@@ -289,6 +290,22 @@ class VehicleSelectGallery {
     )
 
     @Test
+    fun `25c card manuals with propose`() = render(
+        "25c-card-manuals-propose",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)),
+        proposeActions,
+    )
+
+    @Test
+    fun `25d card manuals empty with propose`() = render(
+        "25d-card-manuals-empty",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)).copy(
+            card = LCEState.Content(card.copy(userManuals = emptyList(), hasUserManuals = false)),
+        ),
+        proposeActions,
+    )
+
+    @Test
     fun `26 card filtered`() = render("26-card-filtered", cardState().copy(groups = setOf(CarFeatureGroup.EXTENDED)))
 
     @Test
@@ -341,7 +358,7 @@ class VehicleSelectGallery {
 
     private companion object {
         val manualDate: Instant = Instant.parse("2026-10-26T10:00:00Z")
-        val noCard = CardActions(
+        fun cardActions(onPropose: ((CarSummary) -> Unit)? = null) = CardActions(
             onTabSelect = {},
             onPointOpen = {},
             onPointClose = {},
@@ -356,10 +373,14 @@ class VehicleSelectGallery {
             onOpenFirmwareArchive = {},
             onOpenUserManual = {},
             onOpenAllUserManuals = {},
+            onProposeUserManual = onPropose,
             onDialogDismiss = {},
             onMismatchConfirm = {},
         )
-        val noActions = VehicleSelectActions(
+        val noActions = actions(cardActions())
+        val proposeActions = actions(cardActions(onPropose = {}))
+
+        fun actions(card: CardActions) = VehicleSelectActions(
             onBack = {},
             onTypePick = {},
             onSearchModeChange = {},
@@ -382,7 +403,7 @@ class VehicleSelectGallery {
             onFilterClear = {},
             onPick = {},
             onPaneWidthChange = { _, _ -> },
-            card = noCard,
+            card = card,
         )
     }
 }

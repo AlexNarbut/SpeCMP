@@ -22,7 +22,6 @@ import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.files.imageFilesDropSupported
 import ru.alarmtrade.specmp.core.files.imageFilesDropTarget
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.communitymaps_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_common_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_a11y_photo
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_btn_cancel
@@ -49,7 +48,6 @@ import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
-import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
@@ -70,6 +68,9 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhoto
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestStatus
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.components.BackButton
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.components.ScreenShortcut
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.components.rememberScreenShortcuts
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMapsTags
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.reason
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.FieldCallbacks
@@ -78,7 +79,11 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.su
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.RequestPhotoSheet
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.RequestView
 
-/** Форма заявки или просмотр: шапка с номером и автосохранением, тело по режиму, «Отправить на проверку» внизу. */
+/**
+ * Форма заявки или просмотр: шапка с номером и автосохранением, тело по режиму, «Отправить на проверку» внизу.
+ * Клавиши: Esc — закрыть, Ctrl/Cmd+Enter — отправить (с подтверждением), Ctrl/Cmd+S — сохранить сейчас.
+ */
+@Suppress("LongParameterList") // разметка экрана: всё приходит из MapRequestEntry
 @Composable
 internal fun MapRequestScreen(
     state: MapRequestState,
@@ -86,6 +91,7 @@ internal fun MapRequestScreen(
     fields: FieldCallbacks,
     snackbar: CmpSnackbarHostState,
     modifier: Modifier = Modifier,
+    inPane: Boolean = false,
 ) {
     val photos = state.request?.photos.orEmpty()
     val uploaded = remember(photos) { photos.filter { it.url != null } }
@@ -103,8 +109,9 @@ internal fun MapRequestScreen(
         uploaded
     }
     val dropping = imageFilesDropSupported && state.canEditPhotos
+    val keys = rememberRequestShortcuts(editing = state.isEditing, actions = actions)
     CmpBox(
-        modifier = modifier.fillMaxSize().then(
+        modifier = modifier.fillMaxSize().then(keys).then(
             if (dropping) {
                 Modifier.imageFilesDropTarget(actions.photos.onDropHover, actions.photos.onDrop)
             } else {
@@ -112,7 +119,7 @@ internal fun MapRequestScreen(
             },
         ),
     ) {
-        RequestScaffold(state, actions, fields, snackbar, openPhoto)
+        RequestScaffold(state, actions, fields, snackbar, openPhoto, inPane)
         if (dropping && state.dropHover) PhotoDropOverlay(state.photosRoom)
     }
     if (state.submit == MapRequestSubmit.CONFIRM) ConfirmDialog(state.isRevision, actions)
@@ -123,16 +130,28 @@ internal fun MapRequestScreen(
 }
 
 @Composable
+private fun rememberRequestShortcuts(editing: Boolean, actions: MapRequestActions): Modifier =
+    rememberScreenShortcuts { shortcut ->
+        when (shortcut) {
+            ScreenShortcut.CLOSE -> actions.onBack()
+            ScreenShortcut.SUBMIT -> if (editing) actions.onSubmit()
+            ScreenShortcut.SAVE -> if (editing) actions.onSaveNow()
+        }
+        shortcut == ScreenShortcut.CLOSE || editing
+    }
+
+@Composable
 private fun RequestScaffold(
     state: MapRequestState,
     actions: MapRequestActions,
     fields: FieldCallbacks,
     snackbar: CmpSnackbarHostState,
     openPhoto: (Int) -> Unit,
+    inPane: Boolean,
 ) {
     val mode = state.mode
     CmpScaffold(
-        topBar = { RequestTopBar(state, actions) },
+        topBar = { RequestTopBar(state, actions, inPane) },
         bottomBar = { if (state.isEditing) SubmitBar(state, actions.onSubmit) },
         snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
     ) { padding ->
@@ -182,7 +201,7 @@ private fun RequestScaffold(
 }
 
 @Composable
-private fun RequestTopBar(state: MapRequestState, actions: MapRequestActions) {
+private fun RequestTopBar(state: MapRequestState, actions: MapRequestActions, inPane: Boolean) {
     val id = state.requestId
     CmpTopAppBar(
         title = {
@@ -199,13 +218,7 @@ private fun RequestTopBar(state: MapRequestState, actions: MapRequestActions) {
                 if (state.isEditing) SaveIndicator(state.save)
             }
         },
-        navigationIcon = {
-            CmpIconButton(
-                onClick = actions.onBack,
-                icon = CmpIcons.ArrowBack,
-                contentDescription = stringResource(Strings.string.communitymaps_common_a11y_back),
-            )
-        },
+        navigationIcon = { BackButton(inPane = inPane, onClick = actions.onBack) },
         actions = {
             if (state.isEditing && state.save is MapRequestSave.Failed) {
                 CmpButton(

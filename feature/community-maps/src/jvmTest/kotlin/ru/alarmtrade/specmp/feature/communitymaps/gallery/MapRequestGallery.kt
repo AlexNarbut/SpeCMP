@@ -37,7 +37,7 @@ class MapRequestGallery {
 
     private val out = File("build/state-gallery/community-maps")
 
-    private val actions = MapRequestActions({}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, NoPhotoActions)
+    private val actions = MapRequestActions({}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, NoPhotoActions)
     private val requesters = MapRequestField.entries.associateWith { BringIntoViewRequester() }
     private val fields = FieldCallbacks(onChange = { _, _ -> }, onBlur = {}, requester = { requesters.getValue(it) })
     private val edit = LCEState.Content<MapRequestMode, CommunityMapsError>(MapRequestMode.EDIT)
