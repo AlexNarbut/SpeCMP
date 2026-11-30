@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.datetime.Instant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.files.imageFilesDropSupported
+import ru.alarmtrade.specmp.core.files.imageFilesDropTarget
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_common_btn_retry
@@ -71,7 +73,9 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestStatus
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMapsTags
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.reason
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.FieldCallbacks
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.PhotoDropOverlay
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.RequestForm
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.RequestPhotoSheet
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.RequestView
 
 /** Форма заявки или просмотр: шапка с номером и автосохранением, тело по режиму, «Отправить на проверку» внизу. */
@@ -83,15 +87,51 @@ internal fun MapRequestScreen(
     snackbar: CmpSnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    val mode = state.mode
     val photos = state.request?.photos.orEmpty()
     val uploaded = remember(photos) { photos.filter { it.url != null } }
     // Галерея листает только загруженные фото: номер плитки — в номер фото галереи.
     val openPhoto: (Int) -> Unit = remember(photos, uploaded, actions) {
         { index -> uploaded.indexOf(photos[index]).takeIf { it >= 0 }?.let(actions.onPhotoOpen) }
     }
+    val gallery = if (state.isEditing) {
+        remember(state.photos) {
+            state.photos.filter { it.ready }.mapNotNull { photo ->
+                photo.id?.let { MapRequestPhoto(it, photo.url, photo.caption.ifBlank { null }) }
+            }
+        }
+    } else {
+        uploaded
+    }
+    val dropping = imageFilesDropSupported && state.canEditPhotos
+    CmpBox(
+        modifier = modifier.fillMaxSize().then(
+            if (dropping) {
+                Modifier.imageFilesDropTarget(actions.photos.onDropHover, actions.photos.onDrop)
+            } else {
+                Modifier
+            },
+        ),
+    ) {
+        RequestScaffold(state, actions, fields, snackbar, openPhoto)
+        if (dropping && state.dropHover) PhotoDropOverlay(state.photosRoom)
+    }
+    if (state.submit == MapRequestSubmit.CONFIRM) ConfirmDialog(state.isRevision, actions)
+    val sheet = state.photoSheet
+    if (sheet != null && state.isEditing) RequestPhotoSheet(sheet, state.photos, state.photosRoom, actions.photos)
+    val viewer = state.viewer
+    if (viewer != null && gallery.isNotEmpty()) PhotoGallery(gallery, viewer, actions)
+}
+
+@Composable
+private fun RequestScaffold(
+    state: MapRequestState,
+    actions: MapRequestActions,
+    fields: FieldCallbacks,
+    snackbar: CmpSnackbarHostState,
+    openPhoto: (Int) -> Unit,
+) {
+    val mode = state.mode
     CmpScaffold(
-        modifier = modifier,
         topBar = { RequestTopBar(state, actions) },
         bottomBar = { if (state.isEditing) SubmitBar(state, actions.onSubmit) },
         snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
@@ -132,16 +172,13 @@ internal fun MapRequestScreen(
                         state = state,
                         callbacks = fields,
                         onPickVehicle = actions.onPickVehicle,
-                        onPhotoOpen = openPhoto,
+                        photoActions = actions.photos,
                         modifier = body,
                     )
                 }
             }
         }
     }
-    if (state.submit == MapRequestSubmit.CONFIRM) ConfirmDialog(state.isRevision, actions)
-    val viewer = state.viewer
-    if (viewer != null && uploaded.isNotEmpty()) PhotoGallery(uploaded, viewer, actions)
 }
 
 @Composable

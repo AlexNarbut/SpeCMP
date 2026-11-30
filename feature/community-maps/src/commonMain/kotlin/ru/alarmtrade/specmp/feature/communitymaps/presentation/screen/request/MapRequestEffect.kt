@@ -13,4 +13,14 @@ internal sealed interface MapRequestEffect {
 
     /** Заявку уже нельзя править (её отправили или модератор сменил статус) — форма стала просмотром. */
     data object NotEditable : MapRequestEffect
+
+    data object PhotoDeleted : MapRequestEffect
+
+    data class PhotoDeleteFailed(val error: CommunityMapsError) : MapRequestEffect
+
+    /**
+     * Добавлены не все выбранные фото: [overLimit] — сверх 8, [unreadable] — не открылись, [tooLarge] — больше 30 МБ
+     * после сжатия.
+     */
+    data class PhotosSkipped(val overLimit: Int, val unreadable: Int, val tooLarge: Int) : MapRequestEffect
 }

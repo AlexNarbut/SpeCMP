@@ -129,4 +129,58 @@
     <string name="communitymaps_request_placeholder_model" translatable="false">Sportage</string>
     <string name="communitymaps_request_placeholder_year" translatable="false">2024</string>
     <string name="communitymaps_request_format_counter" translatable="false">%1$d / %2$d</string>
+    <string name="communitymaps_request_error_photos_uploading">Wait until all photos are uploaded</string>
+    <string name="communitymaps_photo_btn_add">Add photo</string>
+    <string name="communitymaps_photo_label_room">%1$d more</string>
+    <string name="communitymaps_photo_label_add_caption">Add a caption</string>
+    <string name="communitymaps_photo_btn_sign_one">Caption 1 photo</string>
+    <string name="communitymaps_photo_btn_sign_many">Caption photos: %1$d</string>
+    <string name="communitymaps_photo_loading_upload">Uploading…</string>
+    <string name="communitymaps_photo_title_failed">Photo %1$d was not uploaded</string>
+    <string name="communitymaps_photo_msg_failed">Check the connection and retry</string>
+    <string name="communitymaps_photo_status_failed">The photo was not uploaded</string>
+    <string name="communitymaps_photo_btn_delete">Delete</string>
+    <string name="communitymaps_photo_a11y_menu">Photo actions</string>
+    <string name="communitymaps_photo_a11y_edit">Photo %1$d: caption</string>
+    <string name="communitymaps_photo_title_add">Add photo</string>
+    <string name="communitymaps_photo_title_replace">Replace photo</string>
+    <string name="communitymaps_photo_msg_room">You can add %1$d more of %2$d · images only</string>
+    <string name="communitymaps_photo_item_camera">Camera</string>
+    <string name="communitymaps_photo_subtitle_camera">Take a photo now</string>
+    <string name="communitymaps_photo_item_gallery">Gallery</string>
+    <string name="communitymaps_photo_subtitle_gallery">You can pick several</string>
+    <string name="communitymaps_photo_title_camera_denied">No camera access</string>
+    <string name="communitymaps_photo_msg_camera_denied">Allow camera access in settings or pick a photo from the gallery.</string>
+    <string name="communitymaps_photo_btn_settings">Open settings</string>
+    <string name="communitymaps_photo_title_position">Photo %1$d of %2$d</string>
+    <string name="communitymaps_photo_item_open">Open</string>
+    <string name="communitymaps_photo_item_caption">Edit caption</string>
+    <string name="communitymaps_photo_item_replace">Replace</string>
+    <string name="communitymaps_photo_item_move_left">Move left</string>
+    <string name="communitymaps_photo_item_move_right">Move right</string>
+    <string name="communitymaps_photo_item_delete">Delete</string>
+    <string name="communitymaps_photo_btn_fullscreen">Full screen</string>
+    <string name="communitymaps_photo_label_caption">What is in the photo</string>
+    <string name="communitymaps_photo_placeholder_caption">For example: connector under the dashboard, CAN-H is the orange wire</string>
+    <string name="communitymaps_photo_hint_caption">Where it is in the car and what to connect. You can type while the photo uploads.</string>
+    <string name="communitymaps_photo_btn_next">Next</string>
+    <string name="communitymaps_photo_btn_done">Done</string>
+    <string name="communitymaps_photo_a11y_previous">Previous photo</string>
+    <string name="communitymaps_photo_a11y_replace">Replace photo</string>
+    <string name="communitymaps_photo_a11y_delete">Delete photo</string>
+    <string name="communitymaps_photo_title_delete">Delete photo %1$d?</string>
+    <string name="communitymaps_photo_msg_delete">Its caption will be deleted too.</string>
+    <string name="communitymaps_photo_msg_deleted">Photo deleted</string>
+    <string name="communitymaps_photo_error_delete">Could not delete the photo</string>
+    <string name="communitymaps_photo_error_limit">No more than %1$d photos can be added — the extra ones were skipped</string>
+    <string name="communitymaps_photo_hint_drop">You can drag photos from a folder into the window</string>
+    <string name="communitymaps_photo_msg_drop">Release to add photos</string>
+    <plurals name="communitymaps_photo_error_unreadable">
+        <item quantity="one">Could not open %1$d photo</item>
+        <item quantity="other">Could not open %1$d photos</item>
+    </plurals>
+    <plurals name="communitymaps_photo_error_too_large">
+        <item quantity="one">%1$d photo is larger than %2$d MB and was skipped</item>
+        <item quantity="other">%1$d photos are larger than %2$d MB and were skipped</item>
+    </plurals>
 </resources>

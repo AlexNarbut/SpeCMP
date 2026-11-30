@@ -6,10 +6,14 @@ import kotlinx.coroutines.flow.flow
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.specialist.domain.userManuals.request.UserManualRequest
 import ru.alarmtrade.specialist.domain.userManuals.request.UserManualRequestDraft
+import ru.alarmtrade.specialist.domain.userManuals.request.UserManualRequestFile
 import ru.alarmtrade.specialist.interactors.userManual.UserManualInteractor
+import ru.alarmtrade.specialist.interactors.userManual.requests.DeleteUserManualFileRequest
 import ru.alarmtrade.specialist.interactors.userManual.requests.GetUserManualRequest
 import ru.alarmtrade.specialist.interactors.userManual.requests.SaveUserManualRequestDraft
 import ru.alarmtrade.specialist.interactors.userManual.requests.SubmitUserManualRequest
+import ru.alarmtrade.specialist.interactors.userManual.requests.UpdateUserManualRequestFileData
+import ru.alarmtrade.specialist.interactors.userManual.requests.UpdateUserManualRequestFileInfo
 
 internal interface MapRequestsDataSource {
     suspend fun allRequests(): SpecialistResponse<List<UserManualRequest>>
@@ -21,6 +25,12 @@ internal interface MapRequestsDataSource {
     suspend fun saveDraft(draft: UserManualRequestDraft): SpecialistResponse<UserManualRequest>
 
     suspend fun submit(id: Int): SpecialistResponse<UserManualRequest>
+
+    suspend fun saveFileInfo(info: UpdateUserManualRequestFileInfo): SpecialistResponse<UserManualRequestFile>
+
+    suspend fun uploadFile(file: UpdateUserManualRequestFileData): SpecialistResponse<UserManualRequestFile>
+
+    suspend fun deleteFile(id: Int): SpecialistResponse<Int>
 }
 
 internal class SpecialistMapRequestsDataSource(private val interactor: UserManualInteractor) : MapRequestsDataSource {
@@ -38,4 +48,14 @@ internal class SpecialistMapRequestsDataSource(private val interactor: UserManua
 
     override suspend fun submit(id: Int): SpecialistResponse<UserManualRequest> =
         interactor.submitUserManualRequestUseCase.execute(SubmitUserManualRequest(id))
+
+    override suspend fun saveFileInfo(
+        info: UpdateUserManualRequestFileInfo,
+    ): SpecialistResponse<UserManualRequestFile> = interactor.updateUserManualRequestFileInfoUseCase.execute(info)
+
+    override suspend fun uploadFile(file: UpdateUserManualRequestFileData): SpecialistResponse<UserManualRequestFile> =
+        interactor.updateUserManualRequestFileDataUseCase.execute(file)
+
+    override suspend fun deleteFile(id: Int): SpecialistResponse<Int> =
+        interactor.deleteUserManualRequestFileUseCase.execute(DeleteUserManualFileRequest(id))
 }

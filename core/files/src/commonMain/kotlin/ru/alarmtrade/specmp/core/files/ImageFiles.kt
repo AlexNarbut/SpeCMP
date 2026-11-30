@@ -14,6 +14,16 @@ interface ImagePicker {
 
     suspend fun pick(source: ImageSource): ImagePickResult
 
+    /**
+     * Несколько изображений из галереи, не больше [maxItems], в порядке выбора; отмена — пустой список, не
+     * прочитанное — [ImagePickResult.Failed] на своём месте. Без мультивыбора на платформе — одно через [pick].
+     */
+    suspend fun pickMany(maxItems: Int): List<ImagePickResult> =
+        listOf(pick(ImageSource.Gallery)).filterNot { it == ImagePickResult.Cancelled }
+
+    /** Изображения из файлов, перетащенных в окно ([imageFilesDropTarget]); без перетаскивания на платформе — пусто. */
+    suspend fun read(paths: List<String>): List<ImagePickResult> = emptyList()
+
     /** [crop] — `null`: всё изображение; [maxSide] — большая сторона результата (миниатюра — меньше). */
     suspend fun prepare(image: PickedImage, crop: ImageCropRect?, maxSide: Int = IMAGE_MAX_SIDE): ImagePrepareResult
 }

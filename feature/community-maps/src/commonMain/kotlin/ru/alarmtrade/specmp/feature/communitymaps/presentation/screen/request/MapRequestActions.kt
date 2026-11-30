@@ -17,4 +17,5 @@ internal class MapRequestActions(
     val onPhotoOpen: (Int) -> Unit,
     val onViewerChange: (Int) -> Unit,
     val onViewerClose: () -> Unit,
+    val photos: RequestPhotoActions,
 )

@@ -30,6 +30,8 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.testing.FixedClock
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
+import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestPhotoControllerImpl
+import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestWrites
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestErrorCode
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestField
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestFieldError
@@ -45,6 +47,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.Ma
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestSave
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestSubmit
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestViewModel
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.PhotosProblem
 import ru.alarmtrade.specmp.feature.communitymaps.sportage
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,7 +77,20 @@ class MapRequestViewModelTest {
     }
 
     private fun TestScope.viewModel(id: Int? = null): MapRequestViewModel {
-        val vm = MapRequestViewModel(repository, drafts, blockCode, profile, clock, testDispatchers(dispatcher), id)
+        val photos =
+            MapRequestPhotoControllerImpl(repository, MapRequestWrites(), backgroundScope, testDispatchers(dispatcher))
+        val vm = MapRequestViewModel(
+            repository = repository,
+            drafts = drafts,
+            photos = photos,
+            blockCode = blockCode,
+            account = profile,
+            clock = clock,
+            dispatchers = testDispatchers(dispatcher),
+            imagePicker = FakeImagePicker(),
+            permissions = FakePermissions(),
+            id = id,
+        )
         viewModels += vm
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -173,7 +189,7 @@ class MapRequestViewModelTest {
         vm.onSubmit()
         runCurrent()
         assertEquals(MapRequestErrorCode.EMPTY, vm.state.value.errorOf(MapRequestField.NAME))
-        assertEquals(MapRequestEffect.Invalid(count = 2, first = MapRequestField.YEAR), effects.last())
+        assertEquals(MapRequestEffect.Invalid(count = 3, first = MapRequestField.YEAR), effects.last())
         assertEquals(MapRequestSubmit.IDLE, vm.state.value.submit)
     }
 
@@ -200,10 +216,12 @@ class MapRequestViewModelTest {
 
     @Test
     fun `server validation on submit shows field errors, other failures keep the form`() = test {
-        repository.requestResponses += Response.Success(mapRequest(7, MapRequestStatus.REVISION))
+        repository.requestResponses += Response.Success(mapRequest(7, MapRequestStatus.REVISION, photos = 1))
         repository.validation = { emptyList() }
         repository.submitResponses += Response.Error(
-            MapRequestInvalidException(listOf(MapRequestFieldError(MapRequestField.PHOTOS, MapRequestErrorCode.EMPTY))),
+            MapRequestInvalidException(
+                listOf(MapRequestFieldError(MapRequestField.PHOTO, MapRequestErrorCode.NOT_UPLOADED, photoId = 701)),
+            ),
         )
         repository.submitResponses += offline()
         val vm = viewModel(7)
@@ -213,7 +231,7 @@ class MapRequestViewModelTest {
         vm.onSubmitConfirm()
         runCurrent()
         assertEquals(MapRequestEffect.Invalid(count = 1, first = MapRequestField.PHOTOS), effects.last())
-        assertEquals(MapRequestErrorCode.EMPTY, vm.state.value.photosError)
+        assertEquals(PhotosProblem.NOT_UPLOADED, vm.state.value.photosError)
 
         repository.validation = { emptyList() }
         vm.onFieldChange(MapRequestField.TITLE, "Заявка 7")

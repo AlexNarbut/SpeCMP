@@ -35,6 +35,8 @@ object MapRequestLimits {
     const val CODE_LENGTH = 4
     const val NAME_MAX_LENGTH = 100
     const val PHOTOS_MAX_COUNT = 8
+    const val PHOTO_CAPTION_MAX_LENGTH = 500
+    const val PHOTO_MAX_BYTES = 30 * 1024 * 1024
 }
 
 /** Отправка отклонена проверкой полей. */

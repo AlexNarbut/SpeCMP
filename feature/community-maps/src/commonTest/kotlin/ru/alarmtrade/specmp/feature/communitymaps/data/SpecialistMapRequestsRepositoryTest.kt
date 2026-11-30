@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Instant
@@ -36,6 +37,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestLimits
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestNotEditableException
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestNotSavedException
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhoto
+import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhotoFile
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestStatus
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestVehicle
 
@@ -256,6 +258,45 @@ class SpecialistMapRequestsRepositoryTest {
     }
 
     @Test
+    fun photoRecordIsCreatedWithoutIdAndTrimmedCaption() = runTest {
+        source.fileResponse = SpecialistResponse.Success(sdkFile(31, order = 2, url = "", caption = "Разъём"))
+
+        val photo = repository.savePhotoInfo(7, photoFile(fileId = null, caption = "  Разъём "))
+
+        assertEquals(MapRequestPhoto(31, null, "Разъём"), assertIs<Response.Success<MapRequestPhoto>>(photo).value)
+        val info = source.fileInfos.single()
+        assertEquals(listOf<Any?>(null, 7, 2, "Разъём"), listOf(info.id, info.request, info.order, info.description))
+    }
+
+    @Test
+    fun photoFileIsUploadedIntoItsRecordAndFailuresStayErrors() = runTest {
+        source.fileResponse = SpecialistResponse.Success(sdkFile(31, order = 2, url = "https://x/31.jpg"))
+        val bytes = byteArrayOf(1, 2, 3)
+
+        val photo = repository.uploadPhoto(7, 31, photoFile(fileId = 31, caption = "", bytes = bytes))
+
+        assertEquals("https://x/31.jpg", assertIs<Response.Success<MapRequestPhoto>>(photo).value.url)
+        val upload = source.fileUploads.single()
+        assertEquals(
+            listOf<Any?>(31, 7, 2, "IMG_1.jpg", ""),
+            listOf(upload.id, upload.request, upload.order, upload.fileName, upload.description),
+        )
+        assertTrue(upload.data.contentEquals(bytes))
+
+        source.fileResponse = SpecialistResponse.Error.Network(NetworkIsNotAvailableException())
+        val failed = assertIs<Response.Error>(repository.uploadPhoto(7, 31, photoFile(fileId = 31, caption = "")))
+        assertEquals(ApiError.NoConnection, failed.exception.appError)
+    }
+
+    @Test
+    fun photoIsDeletedByItsRecord() = runTest {
+        source.deleteResponse = SpecialistResponse.Success(31)
+
+        assertIs<Response.Success<Unit>>(repository.deletePhoto(31))
+        assertEquals(listOf(31), source.deletedFiles)
+    }
+
+    @Test
     fun limitsMatchSdk() {
         assertEquals(UserManualRequestLimits.TITLE_MAX_LENGTH, MapRequestLimits.TITLE_MAX_LENGTH)
         assertEquals(UserManualRequestLimits.DESCRIPTION_MAX_LENGTH, MapRequestLimits.DESCRIPTION_MAX_LENGTH)
@@ -265,6 +306,7 @@ class SpecialistMapRequestsRepositoryTest {
         assertEquals(UserManualRequestLimits.VEHICLE_CODE_LENGTH, MapRequestLimits.CODE_LENGTH)
         assertEquals(UserManualRequestLimits.USER_NAME_MAX_LENGTH, MapRequestLimits.NAME_MAX_LENGTH)
         assertEquals(UserManualRequestLimits.FILES_MAX_COUNT, MapRequestLimits.PHOTOS_MAX_COUNT)
+        assertEquals(UserManualRequestLimits.FILE_DESCRIPTION_MAX_LENGTH, MapRequestLimits.PHOTO_CAPTION_MAX_LENGTH)
     }
 
     @Test
@@ -318,6 +360,9 @@ class SpecialistMapRequestsRepositoryTest {
         createDate = LocalDateTime(2026, 11, 26, 14, 5),
         files = files.associateBy { it.id },
     )
+
+    private fun photoFile(fileId: Int?, caption: String, bytes: ByteArray = byteArrayOf(1)) =
+        MapRequestPhotoFile(fileId = fileId, order = 2, caption = caption, fileName = "IMG_1.jpg", bytes = bytes)
 
     private fun sdkFile(id: Int, order: Int, url: String = "https://x/$id.jpg", caption: String = "Фото $id") =
         UserManualRequestFile(

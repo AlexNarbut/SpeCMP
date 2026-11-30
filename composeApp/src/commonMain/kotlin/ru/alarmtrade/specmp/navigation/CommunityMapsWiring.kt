@@ -3,6 +3,8 @@ package ru.alarmtrade.specmp.navigation
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import org.koin.compose.koinInject
+import ru.alarmtrade.specmp.core.files.rememberImagePicker
 import ru.alarmtrade.specmp.core.ui.navigation.navigateSafe
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsEntry
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsRoute
@@ -30,7 +32,12 @@ internal fun CommunityMapsHome(route: CommunityMapsRoute, backStack: NavBackStac
 /** Форма или просмотр своей заявки; авто для формы — из всего каталога, как во вкладке «Карты». */
 @Composable
 internal fun MapRequestHome(route: MapRequestRoute, onBack: () -> Unit) {
-    MapRequestEntry(route = route, vehiclePicker = CommunityMapsCatalogPicker, onBack = onBack)
+    MapRequestEntry(
+        route = route,
+        vehiclePicker = CommunityMapsCatalogPicker,
+        imagePicker = rememberImagePicker(koinInject()),
+        onBack = onBack,
+    )
 }
 
 /** Авто вкладки «Карты» и формы заявки — весь каталог, без фильтра по подключённому блоку. */

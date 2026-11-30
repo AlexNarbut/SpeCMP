@@ -14,10 +14,13 @@ import ru.alarmtrade.specmp.feature.communitymaps.data.repository.SettingsCommun
 import ru.alarmtrade.specmp.feature.communitymaps.data.repository.SpecialistCommunityMapsRepository
 import ru.alarmtrade.specmp.feature.communitymaps.data.repository.SpecialistMapRequestsRepository
 import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestDraftControllerImpl
+import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestPhotoControllerImpl
+import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestWrites
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.CommunityMapsRepository
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.CommunityMapsVehicleRepository
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.MapRequestsRepository
 import ru.alarmtrade.specmp.feature.communitymaps.domain.service.MapRequestDraftController
+import ru.alarmtrade.specmp.feature.communitymaps.domain.service.MapRequestPhotoController
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.map.CommunityMapViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.maps.CommunityMapsViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestViewModel
@@ -30,8 +33,22 @@ val communityMapsModule = module {
     singleOf(::SpecialistCommunityMapsRepository) bind CommunityMapsRepository::class
     singleOf(::SpecialistMapRequestsDataSource) bind MapRequestsDataSource::class
     singleOf(::SpecialistMapRequestsRepository) bind MapRequestsRepository::class
+    single { MapRequestWrites() }
     single<MapRequestDraftController> {
-        MapRequestDraftControllerImpl(repository = get(), appScope = get(appScopeQualifier), dispatchers = get())
+        MapRequestDraftControllerImpl(
+            repository = get(),
+            writes = get(),
+            appScope = get(appScopeQualifier),
+            dispatchers = get(),
+        )
+    }
+    single<MapRequestPhotoController> {
+        MapRequestPhotoControllerImpl(
+            repository = get(),
+            writes = get(),
+            appScope = get(appScopeQualifier),
+            dispatchers = get(),
+        )
     }
     single<CommunityMapsVehicleRepository> {
         SettingsCommunityMapsVehicleRepository(get<AppSettingsFactory>().create(COMMUNITY_MAPS_PREFERENCES))
@@ -49,10 +66,13 @@ val communityMapsModule = module {
         MapRequestViewModel(
             repository = get(),
             drafts = get(),
+            photos = get(),
             blockCode = get(),
             account = get(),
             clock = get(),
             dispatchers = get(),
+            imagePicker = params.get(),
+            permissions = get(),
             id = params.getOrNull(),
         )
     }

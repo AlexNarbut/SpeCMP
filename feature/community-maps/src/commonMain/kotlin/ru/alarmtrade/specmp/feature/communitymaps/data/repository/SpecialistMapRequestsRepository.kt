@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import ru.alarmtrade.specialist.domain.userManuals.request.UserManualRequestValidator
+import ru.alarmtrade.specialist.interactors.userManual.requests.UpdateUserManualRequestFileData
+import ru.alarmtrade.specialist.interactors.userManual.requests.UpdateUserManualRequestFileInfo
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.mapIfError
@@ -22,6 +24,8 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestDraft
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestErrorCode
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestField
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestFieldError
+import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhoto
+import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhotoFile
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.MapRequestsRepository
 
 internal class SpecialistMapRequestsRepository(private val dataSource: MapRequestsDataSource) : MapRequestsRepository {
@@ -56,6 +60,28 @@ internal class SpecialistMapRequestsRepository(private val dataSource: MapReques
             errors
         }
     }
+
+    override suspend fun savePhotoInfo(requestId: Int, photo: MapRequestPhotoFile): Response<MapRequestPhoto> =
+        dataSource.saveFileInfo(
+            UpdateUserManualRequestFileInfo(photo.fileId, requestId, photo.order, photo.caption.trim()),
+        ).toResponse().map { it.toDomain() }
+
+    override suspend fun uploadPhoto(
+        requestId: Int,
+        fileId: Int,
+        photo: MapRequestPhotoFile,
+    ): Response<MapRequestPhoto> = dataSource.uploadFile(
+        UpdateUserManualRequestFileData(
+            id = fileId,
+            request = requestId,
+            order = photo.order,
+            fileName = photo.fileName,
+            data = photo.bytes,
+            description = photo.caption.trim(),
+        ),
+    ).toResponse().map { it.toDomain() }
+
+    override suspend fun deletePhoto(fileId: Int): Response<Unit> = dataSource.deleteFile(fileId).toResponse().map {}
 
     private fun <T> Response<T>.failuresToDomain(): Response<T> =
         mapIfError { error -> Response.Error(error.exception.toMapRequestFailure(), error.message) }

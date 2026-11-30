@@ -7,7 +7,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
+            implementation(project(":core:files"))
             implementation(project(":core:localization"))
+            implementation(project(":core:permissions"))
             implementation(project(":core:specialist"))
             implementation(project(":core:ui"))
             implementation(project(":feature:account"))

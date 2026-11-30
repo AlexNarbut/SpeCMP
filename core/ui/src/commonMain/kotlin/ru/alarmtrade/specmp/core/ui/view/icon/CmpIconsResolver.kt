@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.AddLink
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.ArrowCircleUp
@@ -345,6 +346,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.QrCodeScanner -> Icons.Filled.QrCodeScanner
     CmpIcons.Keyboard -> Icons.Filled.Keyboard
     CmpIcons.PhotoCamera -> Icons.Filled.PhotoCamera
+    CmpIcons.AddAPhoto -> Icons.Filled.AddAPhoto
     CmpIcons.DownloadDone -> Icons.Filled.DownloadDone
     CmpIcons.Science -> Icons.Filled.Science
     CmpIcons.Layers -> Icons.Filled.Layers

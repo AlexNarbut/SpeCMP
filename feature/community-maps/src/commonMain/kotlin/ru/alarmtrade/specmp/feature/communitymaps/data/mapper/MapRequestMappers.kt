@@ -43,10 +43,11 @@ internal fun UserManualRequest.toDomain(): MapRequest = MapRequest(
     ),
     contact = MapRequestContact(name = ownerName.ifBlank { null }, phone = ownerPhone.ifBlank { null }),
     createdAt = createDate.toInstant(TimeZone.UTC),
-    photos = files.values.sortedBy { it.order }.map {
-        MapRequestPhoto(id = it.id, url = it.fileUrl.ifBlank { null }, caption = it.description.ifBlank { null })
-    },
+    photos = files.values.sortedBy { it.order }.map { it.toDomain() },
 )
+
+internal fun UserManualRequestFile.toDomain(): MapRequestPhoto =
+    MapRequestPhoto(id = id, url = fileUrl.ifBlank { null }, caption = description.ifBlank { null })
 
 internal fun UserManualRequestStatus.toDomain(): MapRequestStatus = when (this) {
     UserManualRequestStatus.EDITING -> MapRequestStatus.DRAFT

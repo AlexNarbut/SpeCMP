@@ -29,6 +29,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.Ma
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestState
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestSubmit
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.subcomponents.FieldCallbacks
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.toFormPhoto
 
 /** Форма заявки и просмотр: `./gradlew :feature:community-maps:jvmTest --tests '*Gallery*'` → `build/state-gallery`. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -36,7 +37,7 @@ class MapRequestGallery {
 
     private val out = File("build/state-gallery/community-maps")
 
-    private val actions = MapRequestActions({}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val actions = MapRequestActions({}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, NoPhotoActions)
     private val requesters = MapRequestField.entries.associateWith { BringIntoViewRequester() }
     private val fields = FieldCallbacks(onChange = { _, _ -> }, onBlur = {}, requester = { requesters.getValue(it) })
     private val edit = LCEState.Content<MapRequestMode, CommunityMapsError>(MapRequestMode.EDIT)
@@ -58,6 +59,8 @@ class MapRequestGallery {
             MapRequestPhoto(3, "https://x/3.jpg", null),
         ),
     )
+
+    private val formPhotos = request.photos.map { it.toFormPhoto() }.toImmutableList()
 
     private val filledForm = MapRequestForm(
         title = request.title.orEmpty(),
@@ -92,6 +95,7 @@ class MapRequestGallery {
             mode = edit,
             requestId = request.id,
             request = request,
+            photos = formPhotos,
             form = filledForm,
             save = MapRequestSave.Saved(savedAt),
         ),
@@ -126,6 +130,7 @@ class MapRequestGallery {
             mode = edit,
             requestId = request.id,
             request = request,
+            photos = formPhotos,
             form = filledForm.copy(sources = persistentMapOf()),
             save = MapRequestSave.Pending,
             edited = persistentSetOf(MapRequestField.TITLE),
@@ -142,6 +147,7 @@ class MapRequestGallery {
                 status = MapRequestStatus.REVISION,
                 moderatorComment = "Фото 3 размытое, разъём не читается. Переснимите его и добавьте подпись.",
             ),
+            photos = formPhotos,
             form = filledForm.copy(sources = persistentMapOf()),
             save = MapRequestSave.Saved(at = null),
         ),
@@ -186,6 +192,7 @@ class MapRequestGallery {
             mode = edit,
             requestId = request.id,
             request = request,
+            photos = formPhotos,
             form = filledForm,
             save = MapRequestSave.Saved(savedAt),
             submit = MapRequestSubmit.CONFIRM,
@@ -199,6 +206,7 @@ class MapRequestGallery {
             mode = edit,
             requestId = request.id,
             request = request,
+            photos = formPhotos,
             form = filledForm.copy(sources = persistentMapOf()),
             save = MapRequestSave.Saved(savedAt),
             submit = MapRequestSubmit.SENDING,

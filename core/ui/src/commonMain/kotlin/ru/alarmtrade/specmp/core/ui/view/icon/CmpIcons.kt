@@ -178,6 +178,7 @@ enum class CmpIcons {
     QrCodeScanner,
     Keyboard,
     PhotoCamera,
+    AddAPhoto,
     DownloadDone,
     Science,
     Layers,

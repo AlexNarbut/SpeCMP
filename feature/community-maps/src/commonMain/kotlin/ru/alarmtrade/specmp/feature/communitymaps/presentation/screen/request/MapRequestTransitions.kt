@@ -19,24 +19,33 @@ internal fun initialRequestState(id: Int?): MapRequestState = if (id == null) {
     MapRequestState(mode = LCEState.Loading, requestId = id)
 }
 
-/** Заявка с сервера: форма заполняется ею целиком, правка — только в черновике и доработке. */
+/**
+ * Заявка с сервера: форма заполняется ею целиком, правка — только в черновике и доработке; идущие загрузки фото
+ * снова ставятся к своим фото.
+ */
 internal fun MapRequestState.withLoaded(request: MapRequest): MapRequestState {
     val loaded = copy(
         mode = LCEState.Content(if (request.status.editable) MapRequestMode.EDIT else MapRequestMode.VIEW),
         requestId = request.id,
         request = request,
         form = request.toForm(),
+        photos = request.photos.map { it.toFormPhoto() }.toImmutableList(),
         save = MapRequestSave.Saved(at = null),
     )
-    return loaded.copy(savedDraft = loaded.draft)
+    return loaded.copy(savedDraft = loaded.draft).withUploads(uploads)
 }
 
-/** Ответ сохранения [sent]: правки, сделанные за время запроса, остаются несохранёнными. */
+/**
+ * Ответ сохранения [sent]: правки, сделанные за время запроса, остаются несохранёнными. Из файлов сервера в
+ * сохранённое — только отправленные: запись, которую тем временем создала загрузка, форма примет из загрузки.
+ */
 internal fun MapRequestState.withSaved(request: MapRequest, sent: MapRequestDraft, at: Instant): MapRequestState {
+    val sentIds = sent.photos.map { it.id }.toSet()
     val saved = copy(
         requestId = request.id,
         request = request,
-        savedDraft = sent.copy(id = request.id, photos = request.photos),
+        photos = photos.withServerFiles(request.photos).toImmutableList(),
+        savedDraft = sent.copy(id = request.id, photos = request.photos.filter { it.id in sentIds }),
         saving = false,
     )
     return saved.copy(save = if (saved.dirty) MapRequestSave.Pending else MapRequestSave.Saved(at))

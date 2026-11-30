@@ -28,6 +28,7 @@ import ru.alarmtrade.specmp.core.common.file.queryNameAndSize
 private val logger = Logger.withTag("ImagePicker")
 
 private val galleryRequester = ResultRequester<PickVisualMediaRequest, Uri>("Photo picker")
+private val multipleRequester = ResultRequester<PickVisualMediaRequest, List<Uri>>("Photo picker, multiple")
 private val cameraRequester = ResultRequester<Uri, Boolean>("Camera")
 
 @Composable
@@ -35,6 +36,12 @@ actual fun rememberImagePicker(dispatchers: AppDispatchers): ImagePicker {
     val appContext = LocalContext.current.applicationContext
     galleryRequester.Bind(
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), galleryRequester::onResult),
+    )
+    multipleRequester.Bind(
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.PickMultipleVisualMedia(),
+            multipleRequester::onResult,
+        ),
     )
     cameraRequester.Bind(
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), cameraRequester::onResult),
@@ -57,10 +64,25 @@ private class AndroidImagePicker(private val context: Context, private val dispa
         return preparedImage(bytes, image)
     }
 
+    // Мультивыбор системного пикера — от двух фото: на одно — обычный выбор.
+    override suspend fun pickMany(maxItems: Int): List<ImagePickResult> {
+        if (maxItems <= 1) return listOf(pickFromGallery()).filterNot { it == ImagePickResult.Cancelled }
+        val request = PickVisualMediaRequest.Builder()
+            .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            .setMaxItems(maxItems)
+            .build()
+        val pending = multipleRequester.request(request, dispatchers.main) ?: return listOf(ImagePickResult.Failed)
+        return pending.await().orEmpty().take(maxItems).map { readUri(it) }
+    }
+
     private suspend fun pickFromGallery(): ImagePickResult {
         val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         val pending = galleryRequester.request(request, dispatchers.main) ?: return ImagePickResult.Failed
         val uri = pending.await() ?: return ImagePickResult.Cancelled
+        return readUri(uri)
+    }
+
+    private suspend fun readUri(uri: Uri): ImagePickResult {
         val bytes =
             withContext(dispatchers.io) { guarded { previewJpeg { context.contentResolver.openInputStream(uri) } } }
         val name = withContext(dispatchers.io) { guarded { context.contentResolver.queryNameAndSize(uri).name } }

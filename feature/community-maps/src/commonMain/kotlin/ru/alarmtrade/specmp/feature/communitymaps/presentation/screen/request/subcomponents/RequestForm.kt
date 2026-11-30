@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
@@ -44,11 +44,13 @@ import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_ti
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_title_vehicle
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
+import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -62,7 +64,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMa
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.text
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.FieldSource
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestState
-import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.isPhotos
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.RequestPhotoActions
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.valueOf
 
 /** Форма заявки (черновик, доработка): группы «О карте», «Автомобиль», «Фото», «Контакты для модератора». */
@@ -71,7 +73,7 @@ internal fun RequestForm(
     state: MapRequestState,
     callbacks: FieldCallbacks,
     onPickVehicle: () -> Unit,
-    onPhotoOpen: (Int) -> Unit,
+    photoActions: RequestPhotoActions,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -111,7 +113,7 @@ internal fun RequestForm(
                 FieldPair(state.fieldModel(MapRequestField.YEAR), null, twoColumns, callbacks)
                 RequestField(state.fieldModel(MapRequestField.CODE), callbacks)
             }
-            PhotosSection(state, callbacks, twoColumns, onPhotoOpen)
+            PhotosSection(state, callbacks, twoColumns, photoActions)
             FormSection(
                 title = Strings.string.communitymaps_request_title_contacts,
                 subtitle = Strings.string.communitymaps_request_subtitle_contacts,
@@ -132,13 +134,12 @@ private fun PhotosSection(
     state: MapRequestState,
     callbacks: FieldCallbacks,
     twoColumns: Boolean,
-    onPhotoOpen: (Int) -> Unit,
+    actions: RequestPhotoActions,
 ) {
-    val photos = state.request?.photos.orEmpty()
-    val locked = state.requestId == null
+    val locked = state.photosLocked
     val countLabel = stringResource(
         Strings.string.communitymaps_request_format_photos_count,
-        photos.size,
+        state.photos.size,
         MapRequestLimits.PHOTOS_MAX_COUNT,
     )
     FormSection(
@@ -153,21 +154,28 @@ private fun PhotosSection(
         )
         if (locked) {
             PhotosLocked()
-        } else if (photos.isNotEmpty()) {
-            RequestPhotoGrid(
-                photos = photos.toImmutableList(),
+        } else {
+            EditablePhotos(
+                photos = state.photos,
+                room = state.photosRoom,
                 columns = if (twoColumns) WIDE_PHOTO_COLUMNS else PHOTO_COLUMNS,
-                onOpen = onPhotoOpen,
+                attempted = state.attempted,
+                actions = actions,
             )
         }
-        state.photosError?.let { code ->
-            val field = state.errors.firstOrNull { it.code == code && it.field.isPhotos }?.field
-                ?: MapRequestField.PHOTOS
-            CmpText(
-                text = code.text(field),
-                style = CmpTextStyle.Paragraph3,
-                color = CmpTheme.colors.errorDefault,
-            )
+        state.photosError?.let { problem ->
+            CmpRow(
+                horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CmpIcon(
+                    icon = CmpIcons.AlertCircle,
+                    contentDescription = null,
+                    tint = CmpTheme.colors.errorDefault,
+                    modifier = Modifier.size(CmpSize.iconS),
+                )
+                CmpText(text = problem.text(), style = CmpTextStyle.Paragraph3, color = CmpTheme.colors.errorDefault)
+            }
         }
     }
 }

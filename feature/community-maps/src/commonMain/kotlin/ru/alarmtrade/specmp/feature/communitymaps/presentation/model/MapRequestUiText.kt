@@ -13,6 +13,7 @@ import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_er
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_error_photo_file
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_error_photos_empty
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_error_photos_many
+import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_error_photos_uploading
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_error_title
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_error_too_long
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_error_year
@@ -24,6 +25,8 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestErrorCo
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestField
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestLimits
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestStatus
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.PhotosProblem
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.photosProblem
 
 /** Текст ошибки поля формы: «слишком длинно» — с реальным лимитом поля, остальное — по полю. */
 @Composable
@@ -52,21 +55,22 @@ internal fun MapRequestErrorCode.text(field: MapRequestField): String = when {
 
         MapRequestField.PHONE -> stringResource(Strings.string.communitymaps_request_error_phone)
 
-        MapRequestField.PHOTOS, MapRequestField.PHOTO -> photosText(field)
+        MapRequestField.PHOTOS, MapRequestField.PHOTO -> photosProblem(this, field).text()
     }
 }
 
-/** [MapRequestField.PHOTOS] — набор фото (пусто, слишком много), [MapRequestField.PHOTO] — подпись или файл фото. */
 @Composable
-private fun MapRequestErrorCode.photosText(field: MapRequestField): String = when {
-    this == MapRequestErrorCode.TOO_MANY ->
+internal fun PhotosProblem.text(): String = when (this) {
+    PhotosProblem.EMPTY -> stringResource(Strings.string.communitymaps_request_error_photos_empty)
+
+    PhotosProblem.TOO_MANY ->
         stringResource(Strings.string.communitymaps_request_error_photos_many, MapRequestLimits.PHOTOS_MAX_COUNT)
 
-    this == MapRequestErrorCode.NOT_UPLOADED -> stringResource(Strings.string.communitymaps_request_error_photo_file)
+    PhotosProblem.UPLOADING -> stringResource(Strings.string.communitymaps_request_error_photos_uploading)
 
-    field == MapRequestField.PHOTOS -> stringResource(Strings.string.communitymaps_request_error_photos_empty)
+    PhotosProblem.NOT_UPLOADED -> stringResource(Strings.string.communitymaps_request_error_photo_file)
 
-    else -> stringResource(Strings.string.communitymaps_request_error_photo_caption)
+    PhotosProblem.NO_CAPTION -> stringResource(Strings.string.communitymaps_request_error_photo_caption)
 }
 
 private val MapRequestField.maxLength: Int?

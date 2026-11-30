@@ -10,13 +10,16 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestDraft
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestErrorCode
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestField
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestFieldError
+import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhoto
+import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhotoFile
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.MapRequestsRepository
 import ru.alarmtrade.specmp.feature.communitymaps.toRequest
 
 /**
  * Ответы — по очереди; пустая очередь списка — заявок нет; загруженный список попадает в [cached], как в SDK. [gate] задерживает ответ списка, [saveGate] — сохранения.
  * Сохранение без ответа в очереди — успех: заявка из черновика (новая получает [nextId]). [validation] — что вернёт
- * проверка (по умолчанию — только пустое название).
+ * проверка (по умолчанию — только пустое название). Фото: запись файла без ответа в очереди — новая с [nextFileId],
+ * загрузка — файл `https://x/file-<id>.jpg`, [uploadGate] задерживает загрузку; удаление — успех.
  */
 internal class FakeMapRequestsRepository : MapRequestsRepository {
     val responses = ArrayDeque<Response<List<MapRequest>>>()
@@ -70,6 +73,37 @@ internal class FakeMapRequestsRepository : MapRequestsRepository {
 
     override suspend fun validate(draft: MapRequestDraft): Response<List<MapRequestFieldError>> =
         Response.Success(validation(draft))
+
+    val photoInfoResponses = ArrayDeque<Response<MapRequestPhoto>>()
+    val uploadResponses = ArrayDeque<Response<MapRequestPhoto>>()
+    val deleteResponses = ArrayDeque<Response<Unit>>()
+    val photoInfos = mutableListOf<Pair<Int, MapRequestPhotoFile>>()
+    val uploaded = mutableListOf<Pair<Int, MapRequestPhotoFile>>()
+    val deleted = mutableListOf<Int>()
+    var uploadGate: CompletableDeferred<Unit>? = null
+    var nextFileId = 900
+
+    override suspend fun savePhotoInfo(requestId: Int, photo: MapRequestPhotoFile): Response<MapRequestPhoto> {
+        photoInfos += requestId to photo
+        return photoInfoResponses.removeFirstOrNull()
+            ?: Response.Success(MapRequestPhoto(photo.fileId ?: nextFileId++, null, photo.caption.ifBlank { null }))
+    }
+
+    override suspend fun uploadPhoto(
+        requestId: Int,
+        fileId: Int,
+        photo: MapRequestPhotoFile,
+    ): Response<MapRequestPhoto> {
+        uploaded += fileId to photo
+        uploadGate?.await()
+        return uploadResponses.removeFirstOrNull()
+            ?: Response.Success(MapRequestPhoto(fileId, "https://x/file-$fileId.jpg", photo.caption.ifBlank { null }))
+    }
+
+    override suspend fun deletePhoto(fileId: Int): Response<Unit> {
+        deleted += fileId
+        return deleteResponses.removeFirstOrNull() ?: Response.Success(Unit)
+    }
 
     fun emit(requests: List<MapRequest>) {
         cached.update { Response.Success(requests) }

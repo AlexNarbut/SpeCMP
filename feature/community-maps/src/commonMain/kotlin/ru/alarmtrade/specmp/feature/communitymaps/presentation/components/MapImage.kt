@@ -14,19 +14,24 @@ import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.image.CmpAsyncImageWithPlaceholder
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 
-/** Картинка по url; без url, на время загрузки и при ошибке — заглушка с иконкой. Размер и форму задаёт [modifier]. */
+/**
+ * Картинка по url или из локального JPEG [preview] (фото ещё не загружено); без них, на время загрузки и при ошибке —
+ * заглушка с иконкой. Размер и форму задаёт [modifier].
+ */
 @Composable
 internal fun MapImage(
     url: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    preview: ByteArray? = null,
 ) {
-    if (url == null) {
+    val model: Any? = preview ?: url
+    if (model == null) {
         ImagePlaceholder(modifier)
     } else {
         CmpAsyncImageWithPlaceholder(
-            model = url,
+            model = model,
             contentDescription = contentDescription,
             placeholder = { ImagePlaceholder(Modifier.fillMaxSize()) },
             modifier = modifier,

@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.flowOf
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.specialist.domain.userManuals.request.UserManualRequest
 import ru.alarmtrade.specialist.domain.userManuals.request.UserManualRequestDraft
+import ru.alarmtrade.specialist.domain.userManuals.request.UserManualRequestFile
+import ru.alarmtrade.specialist.interactors.userManual.requests.UpdateUserManualRequestFileData
+import ru.alarmtrade.specialist.interactors.userManual.requests.UpdateUserManualRequestFileInfo
 import ru.alarmtrade.specmp.feature.communitymaps.data.datasource.MapRequestsDataSource
 
 internal class FakeMapRequestsDataSource : MapRequestsDataSource {
@@ -31,4 +34,27 @@ internal class FakeMapRequestsDataSource : MapRequestsDataSource {
     }
 
     override suspend fun submit(id: Int): SpecialistResponse<UserManualRequest> = checkNotNull(submitResponse)
+
+    var fileResponse: SpecialistResponse<UserManualRequestFile>? = null
+    var deleteResponse: SpecialistResponse<Int>? = null
+    val fileInfos = mutableListOf<UpdateUserManualRequestFileInfo>()
+    val fileUploads = mutableListOf<UpdateUserManualRequestFileData>()
+    val deletedFiles = mutableListOf<Int>()
+
+    override suspend fun saveFileInfo(
+        info: UpdateUserManualRequestFileInfo,
+    ): SpecialistResponse<UserManualRequestFile> {
+        fileInfos += info
+        return checkNotNull(fileResponse)
+    }
+
+    override suspend fun uploadFile(file: UpdateUserManualRequestFileData): SpecialistResponse<UserManualRequestFile> {
+        fileUploads += file
+        return checkNotNull(fileResponse)
+    }
+
+    override suspend fun deleteFile(id: Int): SpecialistResponse<Int> {
+        deletedFiles += id
+        return checkNotNull(deleteResponse)
+    }
 }
