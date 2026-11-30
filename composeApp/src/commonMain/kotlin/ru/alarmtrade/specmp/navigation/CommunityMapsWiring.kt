@@ -3,9 +3,12 @@ package ru.alarmtrade.specmp.navigation
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import ru.alarmtrade.specmp.core.ui.navigation.navigateSafe
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsEntry
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsRoute
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsVehiclePicker
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestEntry
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestRoute
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.VehicleCatalog
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.navigation.VehicleSelectEntry
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.navigation.VehicleSelectMode
@@ -19,10 +22,18 @@ internal fun CommunityMapsHome(route: CommunityMapsRoute, backStack: NavBackStac
         vehiclePicker = CommunityMapsCatalogPicker,
         onBack = onBack,
         onOpenMap = backStack.communityMapOpener(),
+        onCreateRequest = { backStack.navigateSafe(MapRequestRoute()) },
+        onOpenRequest = { id -> backStack.navigateSafe(MapRequestRoute(id)) },
     )
 }
 
-/** Авто вкладки «Карты» — весь каталог, без фильтра по подключённому блоку. */
+/** Форма или просмотр своей заявки; авто для формы — из всего каталога, как во вкладке «Карты». */
+@Composable
+internal fun MapRequestHome(route: MapRequestRoute, onBack: () -> Unit) {
+    MapRequestEntry(route = route, vehiclePicker = CommunityMapsCatalogPicker, onBack = onBack)
+}
+
+/** Авто вкладки «Карты» и формы заявки — весь каталог, без фильтра по подключённому блоку. */
 private val CommunityMapsCatalogPicker: CommunityMapsVehiclePicker = { onPick, onBack ->
     VehicleSelectEntry(
         request = VehicleSelectRequest(VehicleSelectMode.PICK, VehicleCatalog.ALL, device = null),

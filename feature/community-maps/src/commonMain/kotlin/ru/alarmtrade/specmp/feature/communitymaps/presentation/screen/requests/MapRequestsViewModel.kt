@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.requests
 
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
@@ -9,13 +10,20 @@ import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.MapRequestsRepository
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.model.CommunityMapsError
 
-/** Свои заявки целиком (все страницы), в памяти, пока жив раздел: без сети показываются загруженные ранее. */
+/**
+ * Свои заявки целиком (все страницы), в памяти, пока жив раздел: без сети показываются загруженные ранее. Сохранение
+ * и отправка заявки в форме обновляют заявки SDK — показанный список подхватывает их.
+ */
 internal class MapRequestsViewModel(
     private val repository: MapRequestsRepository,
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<MapRequestsState, MapRequestsEffect>(MapRequestsState()) {
 
     override suspend fun IntentScope.onStart() {
+        repository.requests().flowOn(dispatchers.io).collectIntoState(onError = { this }) { requests ->
+            val shown = this.requests as? LCEState.Content ?: return@collectIntoState this
+            copy(requests = shown.copy(content = groupRequests(requests)))
+        }
         load()
     }
 

@@ -10,6 +10,7 @@ kotlin {
             implementation(project(":core:localization"))
             implementation(project(":core:specialist"))
             implementation(project(":core:ui"))
+            implementation(project(":feature:account"))
             implementation(project(":feature:vehicle"))
 
             implementation(libs.androidx.lifecycle.viewmodel)

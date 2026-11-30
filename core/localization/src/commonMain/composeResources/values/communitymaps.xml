@@ -49,4 +49,84 @@
     <string name="communitymaps_requests_format_date_time" translatable="false">%1$s, %2$s</string>
     <string name="communitymaps_requests_format_vehicle_year" translatable="false">%1$s, %2$d</string>
     <string name="communitymaps_requests_format_more" translatable="false">+%1$d</string>
+    <string name="communitymaps_request_title_new">New request</string>
+    <string name="communitymaps_request_title_number">Request No. %1$s</string>
+    <string name="communitymaps_request_status_needs_title">The draft will be saved once you enter a title</string>
+    <string name="communitymaps_request_status_saving">Saving…</string>
+    <string name="communitymaps_request_status_saved">Saved</string>
+    <string name="communitymaps_request_status_saved_at">Saved · %1$s</string>
+    <string name="communitymaps_request_status_not_saved">Not saved</string>
+    <string name="communitymaps_request_title_revision">The moderator returned the request for rework</string>
+    <string name="communitymaps_request_msg_revision">Fix it and submit again</string>
+    <string name="communitymaps_request_title_moderator_comment">Moderator comment</string>
+    <string name="communitymaps_request_title_about">About the map</string>
+    <string name="communitymaps_request_title_vehicle">Vehicle</string>
+    <string name="communitymaps_request_title_photos">Photos</string>
+    <string name="communitymaps_request_title_contacts">Contacts for the moderator</string>
+    <string name="communitymaps_request_subtitle_contacts">The moderator will call if there are questions. Not published in the map.</string>
+    <string name="communitymaps_request_btn_catalog">Choose from the catalog</string>
+    <string name="communitymaps_request_label_title">Title</string>
+    <string name="communitymaps_request_label_description">Description</string>
+    <string name="communitymaps_request_label_brand">Make</string>
+    <string name="communitymaps_request_label_model">Model</string>
+    <string name="communitymaps_request_label_year">Year</string>
+    <string name="communitymaps_request_label_code">Model code</string>
+    <string name="communitymaps_request_label_name">Name</string>
+    <string name="communitymaps_request_label_phone">Phone</string>
+    <string name="communitymaps_request_label_vehicle">Vehicle</string>
+    <string name="communitymaps_request_label_not_set">Not specified</string>
+    <string name="communitymaps_request_label_source_catalog">from catalog</string>
+    <string name="communitymaps_request_label_source_block">from the unit</string>
+    <string name="communitymaps_request_label_source_profile">from profile</string>
+    <string name="communitymaps_request_placeholder_title">For example: Kia Sportage 2024 — CAN via OBD</string>
+    <string name="communitymaps_request_placeholder_description">Where you connected, what you removed, what to watch out for</string>
+    <string name="communitymaps_request_placeholder_phone">For example, +7 (900) 123-45-67</string>
+    <string name="communitymaps_request_hint_code">Where to find it: alarm settings → “Vehicle”. 4 characters: digits or A–F</string>
+    <string name="communitymaps_request_hint_code_block">Read from the connected unit · 4 characters: digits or A–F</string>
+    <string name="communitymaps_request_hint_photos">Caption each photo: what it shows and where it is in the car. The order is the same as in the map.</string>
+    <string name="communitymaps_request_title_photos_locked">Enter a title first</string>
+    <string name="communitymaps_request_msg_photos_locked">Then the request is saved as a draft and you can add photos</string>
+    <string name="communitymaps_request_format_photos_count">%1$d of %2$d</string>
+    <string name="communitymaps_request_label_no_caption">No caption</string>
+    <string name="communitymaps_request_a11y_photo">Photo %1$d</string>
+    <string name="communitymaps_request_error_title">Enter a title</string>
+    <string name="communitymaps_request_error_description">Describe the installation: where you connected and what you removed</string>
+    <string name="communitymaps_request_error_brand">Enter the make</string>
+    <string name="communitymaps_request_error_model">Enter the model</string>
+    <string name="communitymaps_request_error_year">Year — 4 digits, from %1$d to %2$d</string>
+    <string name="communitymaps_request_error_code">Code — 4 characters: digits or A–F</string>
+    <string name="communitymaps_request_error_name">Enter your name</string>
+    <string name="communitymaps_request_error_phone">Enter the number in international format</string>
+    <string name="communitymaps_request_error_too_long">No more than %1$d characters</string>
+    <string name="communitymaps_request_error_photos_empty">Add at least one photo</string>
+    <string name="communitymaps_request_error_photos_many">No more than %1$d photos</string>
+    <string name="communitymaps_request_error_photo_caption">Caption each photo</string>
+    <string name="communitymaps_request_error_photo_file">Retry the upload or delete the failed photo</string>
+    <string name="communitymaps_request_btn_submit">Submit for review</string>
+    <string name="communitymaps_request_btn_resubmit">Submit again</string>
+    <string name="communitymaps_request_loading_submit">Submitting…</string>
+    <string name="communitymaps_request_title_confirm">Submit for review?</string>
+    <string name="communitymaps_request_title_confirm_again">Submit again?</string>
+    <string name="communitymaps_request_msg_confirm">After submitting, the request can’t be changed until the moderator returns it for rework.</string>
+    <string name="communitymaps_request_btn_confirm">Submit</string>
+    <string name="communitymaps_request_btn_cancel">Cancel</string>
+    <string name="communitymaps_request_msg_submitted">Request No. %1$s submitted for review</string>
+    <plurals name="communitymaps_request_msg_invalid">
+        <item quantity="one">Not everything is filled in — check %1$d marked place</item>
+        <item quantity="other">Not everything is filled in — check %1$d marked places</item>
+    </plurals>
+    <string name="communitymaps_request_error_submit">Couldn’t submit the request</string>
+    <string name="communitymaps_request_msg_not_editable">The request can no longer be changed — it is open for viewing</string>
+    <string name="communitymaps_request_error_load">Couldn’t load the request</string>
+    <string name="communitymaps_request_msg_status_review">The moderator is reviewing the request. It can’t be changed until it is returned for rework.</string>
+    <string name="communitymaps_request_msg_status_published">The map is published — installers see it in this vehicle’s card.</string>
+    <string name="communitymaps_request_msg_status_rejected">The request is rejected for good and can’t be changed.</string>
+    <string name="communitymaps_request_label_untitled_view">Untitled</string>
+    <string name="communitymaps_request_title_photos_count">Photos · %1$d</string>
+    <string name="communitymaps_request_msg_status_unknown">The app doesn’t know this status yet. Update the app to see the details.</string>
+    <string name="communitymaps_request_placeholder_brand" translatable="false">Kia</string>
+    <string name="communitymaps_request_placeholder_model" translatable="false">Sportage</string>
+    <string name="communitymaps_request_placeholder_year" translatable="false">2024</string>
+    <string name="communitymaps_request_placeholder_code" translatable="false">1A2F</string>
+    <string name="communitymaps_request_format_counter" translatable="false">%1$d / %2$d</string>
 </resources>

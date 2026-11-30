@@ -54,6 +54,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.Commun
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapRoute
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsRoute
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsTab
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestRoute
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfigurationPickerEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorRoute
@@ -135,6 +136,7 @@ private val navConfig = SavedStateConfiguration {
             subclass(CarCommunityMapsRoute::class, CarCommunityMapsRoute.serializer())
             subclass(CommunityMapRoute::class, CommunityMapRoute.serializer())
             subclass(CommunityMapsRoute::class, CommunityMapsRoute.serializer())
+            subclass(MapRequestRoute::class, MapRequestRoute.serializer())
             subclass(ConfiguratorRoute::class, ConfiguratorRoute.serializer())
             subclass(AppSettingsRoute::class, AppSettingsRoute.serializer())
             subclass(AppearanceRoute::class, AppearanceRoute.serializer())
@@ -277,6 +279,7 @@ private fun AuthedNavGraph() {
             }
             entry<CommunityMapRoute> { key -> CommunityMapEntry(route = key, onBack = { backStack.popSafe() }) }
             entry<CommunityMapsRoute> { key -> CommunityMapsHome(key, backStack) { backStack.popSafe() } }
+            entry<MapRequestRoute> { key -> MapRequestHome(key) { backStack.popSafe() } }
             entry<AdvancedMountRoute> { _ -> AdvancedMountFlow(backStack) }
             entry<SerialFirmwareRoute> { _ -> SerialFirmwareHome(onExit = { backStack.popSafe() }) }
         },

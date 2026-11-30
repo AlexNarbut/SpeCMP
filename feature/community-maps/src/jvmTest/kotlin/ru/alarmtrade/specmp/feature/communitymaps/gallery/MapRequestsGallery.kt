@@ -11,6 +11,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.CommunityMap
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.CommunityMapPhoto
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.CommunityMapVehicle
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequest
+import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestContact
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhoto
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestStatus
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestVehicle
@@ -133,6 +134,7 @@ class MapRequestsGallery {
                 "кузова за левой стойкой."
         },
         vehicle = vehicle,
+        contact = MapRequestContact("Алексей", "+79001234567"),
         createdAt = Instant.parse(at),
         photos = (1..photos).map { MapRequestPhoto(id * 10 + it, "https://x/$it.jpg", null) },
     )

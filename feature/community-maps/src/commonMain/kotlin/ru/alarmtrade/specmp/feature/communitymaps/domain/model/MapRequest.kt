@@ -13,12 +13,16 @@ data class MapRequest(
     val title: String?,
     val description: String?,
     val vehicle: MapRequestVehicle,
+    val contact: MapRequestContact,
     val createdAt: Instant,
     val photos: List<MapRequestPhoto>,
 )
 
 /** [code] — код модели из настроек сигнализации, строкой как прочитан. */
 data class MapRequestVehicle(val brand: String?, val model: String?, val year: Int?, val code: String?)
+
+/** Контакт для модератора; [phone] — как хранит сервер. */
+data class MapRequestContact(val name: String?, val phone: String?)
 
 data class MapRequestPhoto(val id: Int, val url: String?, val caption: String?)
 
@@ -35,4 +39,8 @@ enum class MapRequestStatus {
     /** Черновик и доработка: монтажнику нужно что-то сделать с заявкой. */
     val needsAction: Boolean
         get() = this == DRAFT || this == REVISION
+
+    /** Править и отправлять можно только черновик и доработку. */
+    val editable: Boolean
+        get() = needsAction
 }

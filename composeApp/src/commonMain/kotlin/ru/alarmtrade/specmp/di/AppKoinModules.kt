@@ -54,6 +54,7 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(supportChatModule)
     add(techRequestsModule)
     add(communityMapsModule)
+    add(communityMapsPortsModule)
     add(productInfoModule)
     add(appUpdateModule)
     add(deviceSelectionModule)

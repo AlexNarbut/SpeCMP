@@ -208,4 +208,29 @@ class MapRequestsViewModelTest {
         assertFalse(vm.content().isUpdating)
         assertEquals(listOf(1), vm.ids())
     }
+
+    @Test
+    fun savedOrSubmittedRequestUpdatesShownList() = test {
+        repository.responses += Response.Success(sample)
+        val vm = viewModel()
+
+        repository.emit(sample + mapRequest(4, MapRequestStatus.DRAFT, day = 5))
+        runCurrent()
+        assertEquals(listOf(4, 2, 3, 1), vm.ids())
+
+        repository.emit(sample.map { if (it.id == 2) it.copy(status = MapRequestStatus.REVIEW) else it })
+        runCurrent()
+        assertEquals(listOf(3), vm.content().content.needsAction.map { it.id })
+    }
+
+    @Test
+    fun updatesBeforeFirstLoadAreIgnored() = test {
+        repository.gate = CompletableDeferred()
+        repository.responses += Response.Success(sample)
+        val vm = viewModel()
+
+        repository.emit(listOf(mapRequest(9, MapRequestStatus.DRAFT)))
+        runCurrent()
+        assertEquals(LCEState.Loading, vm.state.value.requests)
+    }
 }
