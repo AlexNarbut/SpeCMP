@@ -9,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -20,10 +19,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
@@ -46,7 +48,8 @@ private const val DENSE_TABS = 3
 
 /**
  * Табы-сегменты (kit SegmentedTabs): трек — ступень чернил 5% + рамка, выбранный сегмент залит чернилами, высота 48,
- * подпись Headline3 капсом. [scrollable] — сегменты по ширине текста с прокруткой; [inset] — отступ трека по бокам.
+ * подпись Headline3 капсом. [scrollable] — сегменты по ширине текста с прокруткой, а когда помещаются — растянуты
+ * на ширину трека; [inset] — отступ трека по бокам.
  */
 @Composable
 fun CmpTabRow(
@@ -59,34 +62,63 @@ fun CmpTabRow(
 ) {
     val colors = CmpTheme.colors
     val trackShape = RoundedCornerShape(CmpRadius.controls + CmpSpacing.space4)
-    Row(
-        modifier = modifier
-            .padding(horizontal = inset, vertical = CmpSpacing.space8)
-            .background(colors.backgroundSurfaceUltraHighlight, trackShape)
-            .border(CmpBorderWidth.listItem, colors.borderHighlight, trackShape)
-            .padding(CmpSpacing.space4)
-            .then(if (scrollable) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
-    ) {
+    val trackModifier = modifier
+        .padding(horizontal = inset, vertical = CmpSpacing.space8)
+        .background(colors.backgroundSurfaceUltraHighlight, trackShape)
+        .border(CmpBorderWidth.listItem, colors.borderHighlight, trackShape)
+        .padding(CmpSpacing.space4)
+    val segments: @Composable (Modifier?) -> Unit = { fillModifier ->
         tabs.forEachIndexed { index, tab ->
             TabSegment(
                 tab = tab,
                 selected = index == selectedTabIndex,
                 onClick = { onTabSelect(index) },
-                fill = !scrollable,
-                dense = !scrollable && tabs.size >= DENSE_TABS,
+                fill = fillModifier != null,
+                dense = fillModifier != null && tabs.size >= DENSE_TABS,
+                modifier = fillModifier ?: Modifier,
             )
+        }
+    }
+    if (scrollable) {
+        val gap = with(LocalDensity.current) { CmpSpacing.space4.roundToPx() }
+        Layout(
+            content = { segments(null) },
+            modifier = trackModifier.horizontalScroll(rememberScrollState()),
+        ) { measurables, constraints ->
+            val height = constraints.maxHeight
+            val natural = measurables.map { it.maxIntrinsicWidth(height) }
+            val gaps = gap * (measurables.size - 1).coerceAtLeast(0)
+            val extra = (constraints.minWidth - natural.sum() - gaps).coerceAtLeast(0)
+            val placeables = measurables.mapIndexed { index, measurable ->
+                val share = extra / measurables.size + if (index < extra % measurables.size) 1 else 0
+                val width = natural[index] + share
+                measurable.measure(Constraints.fixedWidth(width).copy(maxHeight = constraints.maxHeight))
+            }
+            val width = placeables.sumOf { it.width } + gaps
+            val rowHeight = placeables.maxOfOrNull { it.height } ?: 0
+            layout(width, rowHeight) {
+                var x = 0
+                placeables.forEach { placeable ->
+                    placeable.placeRelative(x, 0)
+                    x += placeable.width + gap
+                }
+            }
+        }
+    } else {
+        Row(modifier = trackModifier, horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
+            segments(Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun RowScope.TabSegment(
+private fun TabSegment(
     tab: CmpTabItem,
     selected: Boolean,
     onClick: () -> Unit,
     fill: Boolean,
     dense: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val colors = CmpTheme.colors
     val shape = RoundedCornerShape(CmpRadius.controls)
@@ -107,8 +139,7 @@ private fun RowScope.TabSegment(
         label = "tab-fg",
     )
     Row(
-        modifier = Modifier
-            .then(if (fill) Modifier.weight(1f) else Modifier)
+        modifier = modifier
             .height(CmpSize.tab)
             .semantics { this.selected = selected }
             .cmpPressable(onClick = onClick, shape = shape, role = Role.Tab)

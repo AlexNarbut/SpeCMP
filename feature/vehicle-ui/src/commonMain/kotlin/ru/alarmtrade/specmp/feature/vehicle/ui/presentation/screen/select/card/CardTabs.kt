@@ -406,7 +406,7 @@ internal fun UserManualsList(
                 text = stringResource(Strings.string.vehicle_manuals_btn_propose),
                 onClick = { onPropose(card.summary) },
                 type = CmpButtonType.Secondary,
-                icon = CmpIcons.AddLocationAlt,
+                icon = CmpIcons.Add,
                 uppercase = false,
                 fullWidth = true,
                 modifier = Modifier.padding(top = CmpSpacing.space4).testTag(VehicleTestTags.MANUALS_PROPOSE),
@@ -426,7 +426,7 @@ private fun UserManualsEmpty(onPropose: () -> Unit) {
         CmpButton(
             text = stringResource(Strings.string.vehicle_manuals_btn_propose),
             onClick = onPropose,
-            icon = CmpIcons.AddLocationAlt,
+            icon = CmpIcons.Add,
             uppercase = false,
             modifier = Modifier.testTag(VehicleTestTags.MANUALS_PROPOSE),
         )
