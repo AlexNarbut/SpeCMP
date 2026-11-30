@@ -6,11 +6,9 @@ import kotlinx.coroutines.flow.flow
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.common.core.serialization.LongWrapper
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
-import ru.alarmtrade.specialist.domain.chat.ChatAvailability
 import ru.alarmtrade.specialist.domain.user.UserAppFeature
 import ru.alarmtrade.specialist.domain.user.UserCommercial
 import ru.alarmtrade.specialist.interactors.appUpdates.AppUpdatesInteractor
-import ru.alarmtrade.specialist.interactors.chat.ChatInteractor
 import ru.alarmtrade.specialist.interactors.user.UserInteractor
 
 internal interface MainDataSource {
@@ -18,13 +16,11 @@ internal interface MainDataSource {
     fun synchronizeSettingsVersion(): Flow<SpecialistResponse<SettingsUpdatingStatus>>
     suspend fun userAppFeatures(): SpecialistResponse<List<UserAppFeature>>
     suspend fun userCommercial(): SpecialistResponse<UserCommercial?>
-    suspend fun chatAvailability(): SpecialistResponse<ChatAvailability>
 }
 
 internal class SpecialistMainDataSource(
     private val appUpdatesInteractor: AppUpdatesInteractor,
     private val userInteractor: UserInteractor,
-    private val chatInteractor: ChatInteractor,
 ) : MainDataSource {
     override suspend fun currentSettingsVersion(): SpecialistResponse<LongWrapper> =
         appUpdatesInteractor.getCurrentSettingsVersionUseCase.execute()
@@ -38,7 +34,4 @@ internal class SpecialistMainDataSource(
 
     override suspend fun userCommercial(): SpecialistResponse<UserCommercial?> =
         userInteractor.getUserCommercialUseCase.execute()
-
-    override suspend fun chatAvailability(): SpecialistResponse<ChatAvailability> =
-        chatInteractor.isAvailableUseCase.execute()
 }

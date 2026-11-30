@@ -1,14 +1,10 @@
 package ru.alarmtrade.specmp.feature.main.data.repository
 
 import co.touchlab.kermit.Logger
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
 import kotlinx.datetime.Clock
 import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
@@ -112,17 +108,6 @@ internal class SpecialistMainRepository(
             .map { it.toMainUserCommercial() }
             .onSuccess { userCache.saveCommercial(it) }
 
-    // SDK не отдаёт Flow по чату — наблюдение эмулируется опросом.
-    override fun observeChatAvailability(): Flow<Response<Boolean>> = flow {
-        while (currentCoroutineContext().isActive) {
-            emit(chatAvailability())
-            delay(CHAT_AVAILABILITY_POLL_INTERVAL)
-        }
-    }
-
-    private suspend fun chatAvailability(): Response<Boolean> =
-        dataSource.chatAvailability().toResponse().map { it.isAvailable() }
-
     private fun SpecialistResponse<SettingsUpdatingStatus>.toDatabaseSyncStatusResponse():
         Response<MainDatabaseSyncStatus> =
         toResponse().map { it.toMainDatabaseSyncStatus() }
@@ -157,8 +142,6 @@ internal class SpecialistMainRepository(
         MainUserCommercial(warehouse1CUrl = this?.warehouse1CUrl)
 
     private companion object {
-        val CHAT_AVAILABILITY_POLL_INTERVAL = 10.seconds
-
         const val NO_SETTINGS_VERSION = "settingsVersion not found"
     }
 }

@@ -13,7 +13,6 @@ import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_mount_pass
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_product_info
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_quick_mount
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_tech_requests
-import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_tech_support_chat
 import ru.alarmtrade.specmp.core.localization.resources.main_main_msg_warehouse_1c
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_advanced_mount
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_cars
@@ -25,13 +24,11 @@ import ru.alarmtrade.specmp.core.localization.resources.main_main_title_mount_pa
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_product_info
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_quick_mount
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_tech_requests
-import ru.alarmtrade.specmp.core.localization.resources.main_main_title_tech_support_chat
 import ru.alarmtrade.specmp.core.localization.resources.main_main_title_warehouse_1c
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserAppFeatures
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserCommercial
 import specmp.feature.main.generated.resources.Res
 import specmp.feature.main.generated.resources.adv_mount
-import specmp.feature.main.generated.resources.chat
 import specmp.feature.main.generated.resources.community_maps
 import specmp.feature.main.generated.resources.fast_mount
 import specmp.feature.main.generated.resources.feedback
@@ -104,13 +101,6 @@ enum class MainHomeAction(
         title = Strings.string.main_main_title_tech_requests,
         description = Strings.string.main_main_msg_tech_requests,
     ),
-    Feedback(
-        target = MainNavigationTarget.Feedback,
-        group = MainHomeActionGroup.Tool,
-        icon = Res.drawable.feedback,
-        title = Strings.string.main_main_title_feedback,
-        description = Strings.string.main_main_msg_feedback,
-    ),
     ProductInfo(
         target = MainNavigationTarget.ProductInfo,
         group = MainHomeActionGroup.Tool,
@@ -125,13 +115,6 @@ enum class MainHomeAction(
         title = Strings.string.main_main_title_mount_passports,
         description = Strings.string.main_main_msg_mount_passports,
     ),
-    TechSupportChat(
-        target = MainNavigationTarget.TechSupportChat,
-        group = MainHomeActionGroup.Tool,
-        icon = Res.drawable.chat,
-        title = Strings.string.main_main_title_tech_support_chat,
-        description = Strings.string.main_main_msg_tech_support_chat,
-    ),
     Warehouse1C(
         target = MainNavigationTarget.Warehouse1C,
         group = MainHomeActionGroup.Tool,
@@ -139,18 +122,23 @@ enum class MainHomeAction(
         title = Strings.string.main_main_title_warehouse_1c,
         description = Strings.string.main_main_msg_warehouse_1c,
     ),
+    Feedback(
+        target = MainNavigationTarget.Feedback,
+        group = MainHomeActionGroup.Tool,
+        icon = Res.drawable.feedback,
+        title = Strings.string.main_main_title_feedback,
+        description = Strings.string.main_main_msg_feedback,
+    ),
     ;
 
     companion object {
         fun visibleActions(
             features: MainUserAppFeatures = MainUserAppFeatures(),
             commercial: MainUserCommercial = MainUserCommercial(),
-            showChat: Boolean = false,
         ): List<MainHomeAction> = entries.filter { action ->
             when (action) {
                 ProductInfo -> features.hasProductSearch
                 Warehouse1C -> features.hasOrdersRequest && !commercial.warehouse1CUrl.isNullOrBlank()
-                TechSupportChat -> showChat
                 else -> true
             }
         }

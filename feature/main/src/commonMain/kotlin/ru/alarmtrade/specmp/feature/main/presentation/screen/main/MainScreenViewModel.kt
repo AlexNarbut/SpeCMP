@@ -8,9 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.lastOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
@@ -60,16 +58,6 @@ class MainScreenViewModel(
 ) {
 
     override suspend fun IntentScope.onStart() {
-        // Поллинг чата живёт, пока экран подписан на state: при возврате перезапускается с None.
-        mainRepository.observeChatAvailability()
-            .map { response -> response.asLCEState(MainError::from) }
-            .flowOn(dispatchers.io)
-            .onStart { emit(LCEState.None) }
-            .collectIntoState { chatAvailability ->
-                // Ошибка опроса (нет сети) не меняет известный ответ сервера.
-                val keepKnown = chatAvailability is LCEState.Error && chatAvailabilityState is LCEState.Content
-                copy(chatAvailabilityState = if (keepKnown) chatAvailabilityState else chatAvailability).withActions()
-            }
         intent { repeatOnSubscription { resetLogoutTransientState() } }
         appUpdateRepository.status().collectIntoState(onError = { this }) { status -> withAppUpdate(status) }
         intent {

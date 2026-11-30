@@ -596,8 +596,6 @@ private fun navigateFromMain(target: MainNavigationTarget, backStack: NavBackSta
             VehicleSelectRoute(VehicleSelectRequest(VehicleSelectMode.VIEW, VehicleCatalog.ALL, device = null)),
         )
 
-        MainNavigationTarget.TechSupportChat -> backStack.navigateSafe(SupportChatRoute)
-
         MainNavigationTarget.TechRequests -> backStack.navigateSafe(TechRequestsRoute())
 
         else -> mainToolRoute(target)?.let { backStack.navigateSafe(it) }

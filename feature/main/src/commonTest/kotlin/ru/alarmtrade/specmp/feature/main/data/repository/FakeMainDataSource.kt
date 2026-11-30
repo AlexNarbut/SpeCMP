@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.flowOf
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.common.core.serialization.LongWrapper
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
-import ru.alarmtrade.specialist.domain.chat.ChatAvailability
 import ru.alarmtrade.specialist.domain.user.UserAppFeature
 import ru.alarmtrade.specialist.domain.user.UserCommercial
 import ru.alarmtrade.specmp.feature.main.data.datasource.MainDataSource
@@ -15,7 +14,6 @@ internal class FakeMainDataSource : MainDataSource {
     var synchronization: Flow<SpecialistResponse<SettingsUpdatingStatus>> = flowOf()
     var appFeatures: SpecialistResponse<List<UserAppFeature>> = SpecialistResponse.Success(emptyList())
     var commercial: SpecialistResponse<UserCommercial?> = SpecialistResponse.Success(null)
-    val chatAvailabilities = ArrayDeque<SpecialistResponse<ChatAvailability>>()
 
     override suspend fun currentSettingsVersion(): SpecialistResponse<LongWrapper> = settingsVersion
 
@@ -24,6 +22,4 @@ internal class FakeMainDataSource : MainDataSource {
     override suspend fun userAppFeatures(): SpecialistResponse<List<UserAppFeature>> = appFeatures
 
     override suspend fun userCommercial(): SpecialistResponse<UserCommercial?> = commercial
-
-    override suspend fun chatAvailability(): SpecialistResponse<ChatAvailability> = chatAvailabilities.removeFirst()
 }
