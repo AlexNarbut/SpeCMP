@@ -83,6 +83,7 @@
     <string name="communitymaps_request_placeholder_phone">For example, +7 (900) 123-45-67</string>
     <string name="communitymaps_request_hint_code">Where to find it: alarm settings → “Vehicle”. 4 characters: digits or A–F</string>
     <string name="communitymaps_request_hint_code_block">Read from the connected unit · 4 characters: digits or A–F</string>
+    <string name="communitymaps_request_hint_code_catalog">From the catalog · 4 characters: digits or A–F</string>
     <string name="communitymaps_request_hint_photos">Caption each photo: what it shows and where it is in the car. The order is the same as in the map.</string>
     <string name="communitymaps_request_title_photos_locked">Enter a title first</string>
     <string name="communitymaps_request_msg_photos_locked">Then the request is saved as a draft and you can add photos</string>
@@ -127,6 +128,5 @@
     <string name="communitymaps_request_placeholder_brand" translatable="false">Kia</string>
     <string name="communitymaps_request_placeholder_model" translatable="false">Sportage</string>
     <string name="communitymaps_request_placeholder_year" translatable="false">2024</string>
-    <string name="communitymaps_request_placeholder_code" translatable="false">1A2F</string>
     <string name="communitymaps_request_format_counter" translatable="false">%1$d / %2$d</string>
 </resources>

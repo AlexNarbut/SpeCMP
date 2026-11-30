@@ -343,6 +343,54 @@ class MapRequestViewModelTest {
     }
 
     @Test
+    fun `catalog pick fills the model code with the catalog label`() = test {
+        val vm = viewModel()
+
+        vm.onVehiclePicked(sportage.copy(canCode = " 2a1f "))
+        runCurrent()
+
+        assertEquals("2A1F", vm.state.value.form.code)
+        assertEquals(FieldSource.CATALOG, vm.state.value.form.sources[MapRequestField.CODE])
+    }
+
+    @Test
+    fun `catalog pick keeps the code read from the block`() = test {
+        blockCode.code = Response.Success("1A2F")
+        val vm = viewModel()
+
+        vm.onVehiclePicked(sportage.copy(canCode = "2613"))
+        runCurrent()
+
+        assertEquals("1A2F", vm.state.value.form.code)
+        assertEquals(FieldSource.BLOCK, vm.state.value.form.sources[MapRequestField.CODE])
+    }
+
+    @Test
+    fun `catalog pick overwrites a typed code`() = test {
+        val vm = viewModel()
+        type(vm, MapRequestField.CODE, "0001")
+
+        vm.onVehiclePicked(sportage.copy(canCode = "2613"))
+        runCurrent()
+
+        assertEquals("2613", vm.state.value.form.code)
+        assertEquals(FieldSource.CATALOG, vm.state.value.form.sources[MapRequestField.CODE])
+    }
+
+    @Test
+    fun `catalog code in a wrong format is ignored`() = test {
+        val vm = viewModel()
+        type(vm, MapRequestField.CODE, "0001")
+
+        listOf("26X3", "261", "26130", "").forEach { canCode ->
+            vm.onVehiclePicked(sportage.copy(canCode = canCode))
+            runCurrent()
+            assertEquals("0001", vm.state.value.form.code, canCode)
+            assertNull(vm.state.value.form.sources[MapRequestField.CODE], canCode)
+        }
+    }
+
+    @Test
     fun `leaving with unsaved edits saves them in background and releases the block`() = test {
         val vm = viewModel()
         type(vm, MapRequestField.TITLE, "Kia")

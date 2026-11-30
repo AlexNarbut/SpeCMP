@@ -80,6 +80,7 @@
     <string name="communitymaps_request_placeholder_phone">Например, +7 (900) 123-45-67</string>
     <string name="communitymaps_request_hint_code">Где взять: настройки сигнализации → «Автомобиль». 4 символа: цифры или A–F</string>
     <string name="communitymaps_request_hint_code_block">Прочитан с подключённого блока · 4 символа: цифры или A–F</string>
+    <string name="communitymaps_request_hint_code_catalog">Из каталога · 4 символа: цифры или A–F</string>
     <string name="communitymaps_request_hint_photos">Подпишите каждое фото: что на нём и где это в машине. Порядок — как в карте.</string>
     <string name="communitymaps_request_title_photos_locked">Сначала укажите название</string>
     <string name="communitymaps_request_msg_photos_locked">После этого заявка сохранится как черновик и можно будет добавлять фото</string>

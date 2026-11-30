@@ -69,7 +69,11 @@ internal fun MapRequestState.withBlockCode(code: String): MapRequestState {
     return copy(form = form.withSourced(MapRequestField.CODE, value, FieldSource.BLOCK))
 }
 
-/** Авто из каталога: марка и модель; год — только если у авто он один (иначе выбрать нечего). */
+/**
+ * Авто из каталога: марка, модель и код модели (`canCode` — тот же код, что блок хранит в `VEHICLE_CODE`); год —
+ * только если у авто он один (иначе выбрать нечего). Код с блока не заменяется: он и стоит в блоке; код не в формате
+ * «4 символа 0-9A-F» не подставляется.
+ */
 internal fun MapRequestState.withCar(car: CarSummary): MapRequestState {
     var next = form
         .withSourced(MapRequestField.BRAND, car.brand, FieldSource.CATALOG)
@@ -77,8 +81,15 @@ internal fun MapRequestState.withCar(car: CarSummary): MapRequestState {
     if (car.years.first == car.years.last) {
         next = next.withSourced(MapRequestField.YEAR, car.years.first.toString(), FieldSource.CATALOG)
     }
+    val code = car.canCode.trim().uppercase()
+    if (code.isCatalogCode() && next.sources[MapRequestField.CODE] != FieldSource.BLOCK) {
+        next = next.withSourced(MapRequestField.CODE, code, FieldSource.CATALOG)
+    }
     return copy(form = next, picking = false)
 }
+
+private fun String.isCatalogCode(): Boolean =
+    length == MapRequestLimits.CODE_LENGTH && all { it in '0'..'9' || it in 'A'..'F' }
 
 private fun MapRequest.toForm(): MapRequestForm = MapRequestForm(
     title = title.orEmpty(),

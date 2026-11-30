@@ -19,6 +19,7 @@ import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_bt
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_format_photos_count
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_hint_code
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_hint_code_block
+import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_hint_code_catalog
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_hint_photos
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_label_brand
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_label_code
@@ -30,7 +31,6 @@ import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_la
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_label_year
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_msg_revision
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_placeholder_brand
-import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_placeholder_code
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_placeholder_description
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_placeholder_model
 import ru.alarmtrade.specmp.core.localization.resources.communitymaps_request_placeholder_phone
@@ -231,10 +231,10 @@ private fun MapRequestState.fieldModel(field: MapRequestField): FieldModel {
         error = errorOf(field)?.text(field),
         hint = when (field) {
             MapRequestField.CODE -> stringResource(
-                if (source == FieldSource.BLOCK) {
-                    Strings.string.communitymaps_request_hint_code_block
-                } else {
-                    Strings.string.communitymaps_request_hint_code
+                when (source) {
+                    FieldSource.BLOCK -> Strings.string.communitymaps_request_hint_code_block
+                    FieldSource.CATALOG -> Strings.string.communitymaps_request_hint_code_catalog
+                    FieldSource.PROFILE, null -> Strings.string.communitymaps_request_hint_code
                 },
             )
 
@@ -271,9 +271,8 @@ private val MapRequestField.placeholder: StringResource?
         MapRequestField.BRAND -> Strings.string.communitymaps_request_placeholder_brand
         MapRequestField.MODEL -> Strings.string.communitymaps_request_placeholder_model
         MapRequestField.YEAR -> Strings.string.communitymaps_request_placeholder_year
-        MapRequestField.CODE -> Strings.string.communitymaps_request_placeholder_code
         MapRequestField.PHONE -> Strings.string.communitymaps_request_placeholder_phone
-        MapRequestField.NAME, MapRequestField.PHOTOS, MapRequestField.PHOTO -> null
+        MapRequestField.CODE, MapRequestField.NAME, MapRequestField.PHOTOS, MapRequestField.PHOTO -> null
     }
 
 private val MapRequestField.kind: FieldKind
