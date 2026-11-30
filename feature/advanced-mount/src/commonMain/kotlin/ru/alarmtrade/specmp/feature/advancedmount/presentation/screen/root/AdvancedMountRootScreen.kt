@@ -439,21 +439,29 @@ private fun HeaderRow(label: String, value: String, trailing: (@Composable () ->
 @Composable
 private fun SectionsArea(state: AdvancedMountRootState, layout: MountLayout, actions: AdvancedMountRootActions) {
     when (val content = state.content) {
-        LCEState.None, LCEState.Loading -> LoadingBlock()
+        LCEState.None, LCEState.Loading, is LCEState.Error -> LoadingBlock()
 
-        is LCEState.Error -> CmpStateBox(
-            icon = CmpIcons.WifiOff,
-            title = when (val error = content.error) {
-                is MountError.Common -> error.error.message()
-                MountError.VerifyFailed -> stringResource(Strings.string.advancedmount_common_error_title)
-            },
-            text = stringResource(Strings.string.advancedmount_common_error_subtitle),
-        ) {
-            RefreshButton(stringResource(Strings.string.advancedmount_common_btn_fix), actions.onRetry)
+        is LCEState.Content -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+            content.updateError?.let { VerifyErrorBanner(it, actions.onRetry) }
+            AccessArea(content.content, state, layout, actions)
         }
-
-        is LCEState.Content -> AccessArea(content.content, state, layout, actions)
     }
+}
+
+@Composable
+private fun VerifyErrorBanner(error: MountError, onRetry: () -> Unit) {
+    CmpBanner(
+        title = when (error) {
+            is MountError.Common -> error.error.message()
+            MountError.VerifyFailed -> stringResource(Strings.string.advancedmount_common_error_title)
+        },
+        text = stringResource(Strings.string.advancedmount_common_error_subtitle),
+        tone = CmpBannerTone.Error,
+        icon = CmpIcons.WifiOff,
+        actionLabel = stringResource(Strings.string.advancedmount_common_btn_fix),
+        onAction = onRetry,
+        modifier = Modifier.testTag(VERIFY_ERROR_TAG),
+    )
 }
 
 @Composable
@@ -605,3 +613,4 @@ private fun ProductInfoButton(tile: Boolean, onClick: () -> Unit) {
 }
 
 private const val PRODUCT_INFO_TAG = "advancedmount_product_info"
+private const val VERIFY_ERROR_TAG = "advancedmount_verify_error"

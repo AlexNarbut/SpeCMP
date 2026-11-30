@@ -14,7 +14,10 @@ data class AdvancedMountRootState(
     val device: AlarmDevice? = null,
     val transport: ConnectionTransport? = null,
     val imei: String? = null,
+    /** `Loading` — до первого прочитанного блока; `updateError` — фоновая проверка блока на сервере не прошла. */
     val content: LCEState<MountAccess, MountError> = LCEState.Loading,
+    /** Сервер хотя бы раз подтвердил доступ к текущему блоку. */
+    val verified: Boolean = false,
     val unreadCount: Int = 0,
     val remoteAvailable: Boolean = false,
     val productInfo: Boolean = false,
@@ -23,6 +26,9 @@ data class AdvancedMountRootState(
     val canLocked: Boolean
         get() = device?.can?.isFactory == true && content.content is MountAccess.Ready
 }
+
+internal val LCEState<MountAccess, MountError>.verifyError: MountError?
+    get() = (this as? LCEState.Content)?.updateError
 
 @Immutable
 sealed interface MountAccess {
