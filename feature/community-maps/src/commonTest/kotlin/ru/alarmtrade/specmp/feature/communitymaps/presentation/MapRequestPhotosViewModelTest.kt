@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -40,7 +41,9 @@ import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequest
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestField
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestLimits
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhoto
+import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestPhotoFile
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestStatus
+import ru.alarmtrade.specmp.feature.communitymaps.domain.service.MapRequestPhotoController
 import ru.alarmtrade.specmp.feature.communitymaps.mapRequest
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestEffect
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.screen.request.MapRequestSubmit
@@ -59,7 +62,7 @@ class MapRequestPhotosViewModelTest {
     private val clock = FixedClock(Instant.parse("2026-11-30T11:05:00Z"))
     private val viewModels = mutableListOf<MapRequestViewModel>()
     private val effects = mutableListOf<MapRequestEffect>()
-    private lateinit var photos: MapRequestPhotoControllerImpl
+    private lateinit var photos: MapRequestPhotoController
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -130,6 +133,33 @@ class MapRequestPhotosViewModelTest {
         assertEquals(listOf(900, 901, 902), repository.uploaded.map { it.first })
         assertEquals(PhotoSheet.Editor(vm.photos[2].key), vm.state.value.photoSheet)
         assertEquals(List(3) { 2048 }, picker.preparedSides)
+    }
+
+    @Test
+    fun `photos are not doubled when the upload stream answers before the adding`() = test {
+        photos = UploadsFirst(photos)
+        picker.picked = List(2) { pickedPhoto() }
+        val vm = open(mapRequest(7, MapRequestStatus.DRAFT))
+
+        addFromGallery(vm)
+        advanceTimeBy(10)
+        runCurrent()
+
+        assertEquals(2, vm.photos.size)
+        assertEquals(2, vm.photos.map { it.key }.distinct().size)
+        assertTrue(vm.photos.all { it.ready && it.upload == null })
+    }
+
+    @Test
+    fun `photos are not doubled when the adding comes before the upload stream`() = test {
+        picker.picked = List(2) { pickedPhoto() }
+        val vm = open(mapRequest(7, MapRequestStatus.DRAFT))
+
+        addFromGallery(vm)
+
+        assertEquals(2, vm.photos.size)
+        assertEquals(2, vm.photos.map { it.key }.distinct().size)
+        assertTrue(vm.photos.all { it.ready && it.upload == null })
     }
 
     @Test
@@ -445,4 +475,10 @@ class MapRequestPhotosViewModelTest {
 
         assertEquals(1, vm.state.value.viewer)
     }
+}
+
+/** Поток загрузок успевает к форме раньше, чем [upload] вернёт ключи: так бывает с настоящим контроллером. */
+private class UploadsFirst(private val delegate: MapRequestPhotoController) : MapRequestPhotoController by delegate {
+    override suspend fun upload(requestId: Int, photos: List<MapRequestPhotoFile>) =
+        delegate.upload(requestId, photos).also { delay(1) }
 }

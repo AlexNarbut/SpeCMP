@@ -17,9 +17,9 @@ internal fun List<FormPhoto>.withServerFiles(server: List<MapRequestPhoto>): Lis
 }
 
 /**
- * Загрузки контроллера: к своему фото — по ключу, затем по записи файла (замена файла); новые — в конец. Завершённая
- * становится фото с файлом, подпись остаётся из формы. Запись файла, созданная загрузкой, сразу попадает в то, что
- * сохранено на сервере: иначе её появление считалось бы правкой.
+ * Загрузки контроллера: к своему фото — по ключу, затем по записи файла (замена файла); новые — в конец с ключом
+ * загрузки (по нему [withAdded] их узнает). Завершённая становится фото с файлом, подпись остаётся из формы. Запись
+ * файла, созданная загрузкой, сразу попадает в то, что сохранено на сервере: иначе её появление считалось бы правкой.
  */
 internal fun MapRequestState.withUploads(uploads: List<MapRequestPhotoUpload>): MapRequestState {
     val items = photos.toMutableList()
@@ -30,7 +30,8 @@ internal fun MapRequestState.withUploads(uploads: List<MapRequestPhotoUpload>): 
         val current = index?.let(items::get)
         val status = upload.status
         val next = if (status is MapRequestPhotoUploadStatus.Done) {
-            (current ?: status.photo.toFormPhoto()).copy(id = status.photo.id, url = status.photo.url, upload = null)
+            (current ?: status.photo.toFormPhoto().copy(key = upload.key))
+                .copy(id = status.photo.id, url = status.photo.url, upload = null)
         } else {
             (current ?: FormPhoto(key = upload.key, id = null, url = null, caption = ""))
                 .copy(id = upload.fileId ?: current?.id, upload = upload)
@@ -38,7 +39,7 @@ internal fun MapRequestState.withUploads(uploads: List<MapRequestPhotoUpload>): 
         if (index == null) items += next else items[index] = next
         saved = saved?.withServerPhoto(status, upload.fileId)
     }
-    return copy(photos = items.toImmutableList(), uploads = uploads.toImmutableList())
+    return copy(photos = items.distinctBy { it.key }.toImmutableList(), uploads = uploads.toImmutableList())
         .copy(savedDraft = saved)
 }
 
@@ -52,12 +53,27 @@ private fun MapRequestDraft.withServerPhoto(status: MapRequestPhotoUploadStatus,
     return copy(photos = if (index < 0) photos + photo else photos.toMutableList().also { it[index] = photo })
 }
 
-/** Новые фото в конец, с превью до первого ответа контроллера; замена — загрузка у того же фото. */
+/**
+ * Новые фото в конец, с превью до первого ответа контроллера; замена — загрузка у того же фото. Поток загрузок мог
+ * поставить их раньше ([withUploads]): такие не добавляются второй раз, у замены убирается её копия в конце.
+ */
 internal fun MapRequestState.withAdded(added: List<MapRequestPhotoUpload>, replaceKey: String?): MapRequestState {
     val next = if (replaceKey == null) {
-        photos + added.map { FormPhoto(key = it.key, id = null, url = null, caption = "", upload = it) }
+        val known = photos.map { it.key }.toSet()
+        photos + added.filter { it.key !in known }.map {
+            FormPhoto(key = it.key, id = null, url = null, caption = "", upload = it)
+        }
     } else {
-        photos.map { photo -> if (photo.key == replaceKey) photo.copy(upload = added.firstOrNull()) else photo }
+        val upload = added.firstOrNull()
+        val replaced = photos.firstOrNull { it.key == replaceKey }
+        val raced = upload?.key?.takeIf { it != replaceKey && replaced?.id == null }
+        photos.filterNot { raced != null && it.key == raced }.map { photo ->
+            when {
+                photo.key != replaceKey -> photo
+                raced != null -> photo.copy(key = raced, upload = upload)
+                else -> photo.copy(upload = upload)
+            }
+        }
     }
     val opened = if (replaceKey == null) added.firstOrNull()?.let { PhotoSheet.Editor(it.key) } else null
     return copy(photos = next.toImmutableList(), photoSheet = opened)
