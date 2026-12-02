@@ -68,7 +68,7 @@ class AssistantPortAdaptersTest {
         override suspend fun latest(moduleId: Long, channel: FirmwareChannel, can: FirmwareCan?) =
             latest[moduleId]?.let { Response.Success(it) } ?: Response.Error(IllegalStateException("none"))
 
-        override suspend fun moduleId(deviceName: String, kind: FirmwareModuleKind) = Response.Success(null)
+        override suspend fun mainModuleId(deviceName: String) = Response.Success(null)
 
         override suspend fun serialModuleId(deviceName: String) = Response.Success(null)
 
@@ -137,6 +137,25 @@ class AssistantPortAdaptersTest {
             ),
             check.modules,
         )
+    }
+
+    @Test
+    fun `microbot is the main module, can module stays other`() = runTest {
+        val repository = FakeFirmwareRepository().apply {
+            modules = listOf(
+                FirmwareModule(5, FirmwareModuleKind.Microbot, "MB2", "MicroBot 2", BootModeTarget.MainProgram),
+                FirmwareModule(6, FirmwareModuleKind.CanModule, "CAN", "CAN STM32", BootModeTarget.MainProgram),
+            )
+            latest[5] = version("3.58")
+            latest[6] = version("12.05")
+        }
+        val session = session()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { session.state.collect {} }
+        val adapter = AppAssistantFirmwareRepository(session, CheckFirmwareUseCase(repository, session))
+
+        val check = (adapter.check() as Response.Success).value
+
+        assertEquals(listOf(FirmwareModuleRole.MAIN, FirmwareModuleRole.OTHER), check.modules.map { it.role })
     }
 
     @Test

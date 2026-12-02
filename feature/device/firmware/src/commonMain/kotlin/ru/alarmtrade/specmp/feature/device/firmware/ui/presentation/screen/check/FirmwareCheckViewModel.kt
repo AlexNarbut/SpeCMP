@@ -7,10 +7,12 @@ import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.InstalledVersionSource
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.canFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.displayTitle
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.installedCanVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.installedVersionSource
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.isUpdateFor
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareCan
@@ -107,6 +109,9 @@ class FirmwareCheckViewModel(
                 }
             }
 
+            InstalledVersionSource.CAN ->
+                device.installedCanVersion?.let { CurrentVersionUi.Known(it) } ?: CurrentVersionUi.Absent
+
             InstalledVersionSource.NONE -> CurrentVersionUi.Absent
         }
 
@@ -121,25 +126,32 @@ class FirmwareCheckViewModel(
             if (this.channel != channel) {
                 this
             } else {
-                withCard(moduleId) { card -> card.copy(status = statusOf(response, card.currentVersion)) }
+                withCard(moduleId) { card -> card.copy(status = statusOf(response, card.currentVersion, can?.code)) }
             }
         }
     }
 
-    private fun statusOf(response: Response<FirmwareVersion>, current: CurrentVersionUi): CardStatusUi =
-        when (response) {
-            is Response.Error -> CardStatusUi.Failed(FirmwareError.from(response.exception))
+    private fun statusOf(
+        response: Response<FirmwareVersion>,
+        current: CurrentVersionUi,
+        canCode: String?,
+    ): CardStatusUi = when (response) {
+        is Response.Error -> if (response.exception is FirmwareNotFoundException) {
+            CardStatusUi.NotFound(canCode)
+        } else {
+            CardStatusUi.Failed(FirmwareError.from(response.exception))
+        }
 
-            is Response.Success -> {
-                val server = response.value
-                val installed = (current as? CurrentVersionUi.Known)?.version
-                if (installed != null && !server.isUpdateFor(installed)) {
-                    CardStatusUi.Actual(installed)
-                } else {
-                    CardStatusUi.UpdateAvailable(server.version, server.description)
-                }
+        is Response.Success -> {
+            val server = response.value
+            val installed = (current as? CurrentVersionUi.Known)?.version
+            if (installed != null && !server.isUpdateFor(installed)) {
+                CardStatusUi.Actual(installed)
+            } else {
+                CardStatusUi.UpdateAvailable(server.version, server.description)
             }
         }
+    }
 
     fun onRetry() {
         val device = currentDevice ?: return

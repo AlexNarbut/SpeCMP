@@ -30,6 +30,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceU
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareUpdateProgress
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.WriteFailureReason
@@ -538,6 +539,39 @@ class FirmwareUpdateViewModelTest {
     }
 
     @Test
+    fun `no firmware on the server is a not found message with the can of the unit, not an error`() = test {
+        sessionRepository.device = bootDevice.copy(can = CanInfo("1.03", "1124", isFactory = false, version = 103))
+        prepareMain()
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        val (vm, _) = viewModel()
+
+        vm.onDownloadClick()
+        runCurrent()
+
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        assertEquals(SourceNotFoundUi("1124", FirmwareChannel.RELEASE), vm.state.value.sourceNotFound)
+        assertNull(vm.state.value.sourceError)
+
+        vm.onChannelSelected(FirmwareChannel.BETA)
+        runCurrent()
+        assertNull(vm.state.value.sourceNotFound)
+    }
+
+    @Test
+    fun `no firmware without a can filter is a not found message without a code`() = test {
+        prepareMain()
+        repository.latest[1L to FirmwareChannel.BETA] = Response.Error(FirmwareNotFoundException())
+        val (vm, _) = viewModel()
+        vm.onChannelSelected(FirmwareChannel.BETA)
+
+        vm.onDownloadClick()
+        runCurrent()
+
+        assertEquals(SourceNotFoundUi(null, FirmwareChannel.BETA), vm.state.value.sourceNotFound)
+        assertNull(vm.state.value.sourceError)
+    }
+
+    @Test
     fun `update runs through the stages and a finished update leaves the block in the bootloader`() = test {
         val vm = startedUpdate()
         assertEquals(UpdatePhase.Prepare, vm.state.value.phase)
@@ -995,14 +1029,35 @@ class FirmwareUpdateViewModelTest {
     }
 
     @Test
-    fun `exit command is offered over bluetooth only`() = test {
+    fun `exit command is offered over bluetooth`() = test {
         prepareMain()
         val (ble, _) = viewModel(ConnectionTransport.BLE)
         assertTrue(ble.state.value.canExitBoot)
     }
 
     @Test
-    fun `usb has no exit command`() = test {
+    fun `microbot over usb exits the bootloader by command and waits for the work mode`() = test {
+        sessionRepository.device = bootDevice.copy(systemName = "MB2")
+        val microbot = alarmModule.copy(id = 5, kind = FirmwareModuleKind.Microbot, systemName = "MB2")
+        repository.modulesResult = Response.Success(listOf(microbot, bluetoothModule))
+        val (vm, _) = viewModel(ConnectionTransport.USB)
+        assertTrue(vm.state.value.canExitBoot)
+
+        vm.onExitBootClick()
+        runCurrent()
+
+        assertEquals(listOf(BootModeTarget.MainProgram), sessionRepository.exitTargets)
+        assertEquals(DeviceReboot.ToMain, session.reboot.value)
+        assertEquals(UpdatePhase.Finishing, vm.state.value.phase)
+
+        linkDrop()
+        runCurrent()
+        linkBack(workDevice.copy(systemName = "MB2"))
+        assertNull(session.reboot.value)
+    }
+
+    @Test
+    fun `usb has no exit command for an alarm`() = test {
         prepareMain()
         val (usb, _) = viewModel(ConnectionTransport.USB)
         assertEquals(false, usb.state.value.canExitBoot)
@@ -1151,5 +1206,28 @@ class FirmwareUpdateViewModelTest {
         val (vm, _) = viewModel()
 
         assertNull(vm.state.value.blockCan)
+    }
+
+    @Test
+    fun `microbot in the bootloader gets its module and downloads under the block can`() = test {
+        sessionRepository.device = bootDevice.copy(
+            systemName = "MB2",
+            can = CanInfo("1.03", "2154", isFactory = false, version = 103),
+        )
+        val microbot = alarmModule.copy(id = 5, kind = FirmwareModuleKind.Microbot, systemName = "MB2")
+        repository.modulesResult = Response.Success(listOf(microbot, bluetoothModule))
+        repository.latest[5L to FirmwareChannel.RELEASE] = Response.Success(version("3.61"))
+        val (vm, effects) = viewModel()
+
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        assertEquals(listOf("Pandora DX 4G (MB2)"), vm.state.value.moduleTitles)
+
+        vm.onArchiveClick()
+        runCurrent()
+        assertEquals(true, (effects.single() as FirmwareUpdateEffect.OpenArchive).args.canFilterAllowed)
+
+        vm.onDownloadClick()
+        runCurrent()
+        assertEquals(listOf<FirmwareCan?>(FirmwareCan("2154", 103, "1.03")), repository.latestCans)
     }
 }

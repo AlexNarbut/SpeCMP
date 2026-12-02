@@ -2,6 +2,8 @@ package ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.upda
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BluetoothManufacturer
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeTarget
@@ -69,6 +71,33 @@ class FirmwareUpdateMachineTest {
         val failed = UpdateCore().withBlock(source, null, ConnectionTransport.BLE)
         assertEquals(UpdatePhase.DataError, failed.stage)
         assertEquals(false, failed.toState().fileOnly)
+    }
+
+    @Test
+    fun `microbot module in the main program loader opens the source step`() {
+        val source = requireNotNull(boot.bootSource())
+        val microbot = FirmwareModule(5, FirmwareModuleKind.Microbot, "MB2", "MicroBot 2", BootModeTarget.MainProgram)
+
+        val core = UpdateCore().withBlock(source, listOf(microbot), ConnectionTransport.USB)
+
+        assertEquals(UpdatePhase.Source, core.stage)
+        assertEquals(5L, core.selectedModuleId)
+        assertEquals(true, core.selectedCanFiltered)
+    }
+
+    @Test
+    fun `microbot over usb can exit the loader by command, other blocks over usb cannot`() {
+        val source = requireNotNull(boot.bootSource())
+        val microbot = FirmwareModule(5, FirmwareModuleKind.Microbot, "MB2", "MicroBot 2", BootModeTarget.MainProgram)
+        val alarm = FirmwareModule(1, FirmwareModuleKind.AlarmMain, "DX-9X", "DX-9X", BootModeTarget.MainProgram)
+
+        fun canExit(modules: List<FirmwareModule>?, transport: ConnectionTransport) =
+            UpdateCore().withBlock(source, modules, transport).toState().canExitBoot
+
+        assertEquals(true, canExit(listOf(microbot), ConnectionTransport.USB))
+        assertEquals(false, canExit(listOf(alarm), ConnectionTransport.USB))
+        assertEquals(false, canExit(null, ConnectionTransport.USB))
+        assertEquals(true, canExit(listOf(alarm), ConnectionTransport.BLE))
     }
 
     @Test

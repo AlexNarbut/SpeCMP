@@ -16,6 +16,7 @@ import ru.alarmtrade.specmp.feature.device.autostart.domain.repository.CloneRepo
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleStatus
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.displayTitle
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.isMainProgram
 import ru.alarmtrade.specmp.feature.device.firmware.domain.usecase.CheckFirmwareUseCase
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
@@ -57,9 +58,9 @@ internal class AppAssistantFirmwareRepository(
 
 private fun FirmwareModuleStatus.toModuleCheck(): FirmwareModuleCheck = FirmwareModuleCheck(
     id = module.id,
-    role = when (module.kind) {
-        FirmwareModuleKind.AlarmMain -> FirmwareModuleRole.MAIN
-        FirmwareModuleKind.BluetoothModule -> FirmwareModuleRole.BLUETOOTH
+    role = when {
+        module.kind.isMainProgram -> FirmwareModuleRole.MAIN
+        module.kind == FirmwareModuleKind.BluetoothModule -> FirmwareModuleRole.BLUETOOTH
         else -> FirmwareModuleRole.OTHER
     },
     title = module.displayTitle,

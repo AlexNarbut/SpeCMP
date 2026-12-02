@@ -524,7 +524,7 @@ class FirmwareArchiveViewModelTest {
         assertEquals(true, vm.state.value.viewOnly)
         assertEquals(true, vm.state.value.canFilter?.noUnit)
         assertEquals(Triple(42L, 1, null), repository.archiveRequests.last())
-        assertEquals(emptyList(), repository.moduleCalls)
+        assertEquals(emptyList(), repository.mainModuleCalls)
 
         vm.onChannelSelect(FirmwareChannel.BETA)
         runCurrent()

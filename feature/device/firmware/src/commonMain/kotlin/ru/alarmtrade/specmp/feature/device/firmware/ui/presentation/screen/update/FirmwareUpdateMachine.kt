@@ -11,6 +11,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.VersionRelation
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.WriteFailureReason
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.displayTitle
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.relationTo
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.supportsCanFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootRequest
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwarePreselect
@@ -54,6 +55,7 @@ data class UpdateCore(
     val localFile: FirmwareFilePickResult.Picked? = null,
     val fileError: FileError? = null,
     val sourceError: FirmwareError? = null,
+    val sourceNotFound: SourceNotFoundUi? = null,
     val exitDialog: Boolean = false,
     val exitError: Boolean = false,
     val acknowledged: Boolean = false,
@@ -65,8 +67,8 @@ data class UpdateCore(
     /** Подключена не сигнализация: в рабочий режим для приложения не вернётся — после прошивки сценарий окончен. */
     val peripheral: Boolean = false,
 ) {
-    val isAlarmMain: Boolean
-        get() = profile?.modules?.firstOrNull { it.id == selectedModuleId }?.kind == FirmwareModuleKind.AlarmMain
+    val selectedCanFiltered: Boolean
+        get() = profile?.modules?.firstOrNull { it.id == selectedModuleId }?.kind?.supportsCanFilter == true
 
     /** Передача по BLE, которую SDK продолжит после переподключения; на 0% продолжать нечего. */
     val resumable: Boolean
@@ -139,7 +141,7 @@ internal fun UpdateCore.withBlock(
             source.title,
             source.current,
             known,
-            canExit = transport == ConnectionTransport.BLE,
+            canExit = transport == ConnectionTransport.BLE || source.isMicrobotOverUsb(known, transport),
             overBle = transport == ConnectionTransport.BLE,
             can = source.can,
             factoryCan = source.factoryCan,
@@ -153,6 +155,12 @@ internal fun UpdateCore.withBlock(
         },
     )
 }
+
+// Микробот выходит из загрузчика командой и по USB; остальные блоки на USB перезагружают по питанию.
+private fun BootSource.isMicrobotOverUsb(modules: List<FirmwareModule>, transport: ConnectionTransport): Boolean =
+    transport == ConnectionTransport.USB &&
+        target == BootModeTarget.MainProgram &&
+        modules.any { it.kind == FirmwareModuleKind.Microbot }
 
 internal fun FirmwareBootRequest?.initialUpdateState(
     session: DeviceSessionState,
@@ -189,6 +197,7 @@ internal fun UpdateCore.toState(): FirmwareUpdateState {
         channel = core.channel,
         confirm = confirmOf(core, current),
         sourceError = core.sourceError,
+        sourceNotFound = core.sourceNotFound,
         exitDialog = core.exitDialog,
         inBoot = core.session.isBoot,
         canExitBoot = profile?.canExit == true,

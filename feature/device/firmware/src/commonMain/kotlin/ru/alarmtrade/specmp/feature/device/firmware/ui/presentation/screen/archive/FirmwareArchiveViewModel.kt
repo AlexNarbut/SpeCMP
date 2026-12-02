@@ -6,7 +6,6 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
-import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.FirmwareRepository
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.FirmwareError
@@ -133,7 +132,7 @@ class FirmwareArchiveViewModel(
     private suspend fun moduleId(): Response<Long?> = subIntent {
         currentSource.moduleId?.let { return@subIntent Response.Success(it) }
         val deviceName = args.deviceName ?: return@subIntent Response.Success(null)
-        val response = withContext(dispatchers.io) { repository.moduleId(deviceName, FirmwareModuleKind.AlarmMain) }
+        val response = withContext(dispatchers.io) { repository.mainModuleId(deviceName) }
         if (response is Response.Success) response.value?.let { id -> reduceSource { copy(moduleId = id) } }
         return@subIntent response
     }

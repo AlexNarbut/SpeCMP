@@ -84,9 +84,11 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_ente
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_finishing
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_lost_idle
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_lost_updating
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_not_found
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_not_found_can
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_power
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_success
-import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_success_boot_ble
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_success_boot_exit
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_msg_success_boot_usb
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_status_apply
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_status_prepare
@@ -133,6 +135,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.updat
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FileError
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateActions
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateState
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SourceNotFoundUi
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdatePhase
 
 private val ProgressSteps = listOf(
@@ -232,6 +235,7 @@ internal fun SourceBody(state: FirmwareUpdateState, actions: FirmwareUpdateActio
                 )
             }
             state.sourceError?.let { SourceErrorBanner(it.text(Strings.string.firmware_update_error_source)) }
+            state.sourceNotFound?.let { SourceNotFoundBanner(it) }
             state.fileError?.let { FileErrorBanner(it) }
         },
         footer = {
@@ -349,6 +353,15 @@ private fun SourceButtons(fileOnly: Boolean, actions: SourcePanelActions, fileTa
 @Composable
 internal fun SourceErrorBanner(text: String) {
     CmpBanner(text = text, tone = CmpBannerTone.Error, icon = CmpIcons.CloudOff)
+}
+
+@Composable
+private fun SourceNotFoundBanner(notFound: SourceNotFoundUi) {
+    val channel = stringResource(notFound.channel.longLabel())
+    val text = notFound.canCode?.let { code ->
+        stringResource(Strings.string.firmware_update_msg_not_found_can, code, channel)
+    } ?: stringResource(Strings.string.firmware_update_msg_not_found, channel)
+    CmpBanner(text = text, tone = CmpBannerTone.Neutral, icon = CmpIcons.Info)
 }
 
 @Composable
@@ -558,7 +571,7 @@ internal fun SuccessBody(inBoot: Boolean, canExitBoot: Boolean, onOk: () -> Unit
         message = stringResource(
             when {
                 !inBoot -> Strings.string.firmware_update_msg_success
-                canExitBoot -> Strings.string.firmware_update_msg_success_boot_ble
+                canExitBoot -> Strings.string.firmware_update_msg_success_boot_exit
                 else -> Strings.string.firmware_update_msg_success_boot_usb
             },
         ),

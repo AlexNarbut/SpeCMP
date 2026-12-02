@@ -16,6 +16,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareUpdateProgress
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareFailure
@@ -177,7 +178,9 @@ class FirmwareUpdateViewModel(
 
     fun onChannelSelected(channel: FirmwareChannel) {
         intent {
-            reduceCore { copy(channel = channel, sourceError = null, exitError = false, fileError = null) }
+            reduceCore {
+                copy(channel = channel, sourceError = null, sourceNotFound = null, exitError = false, fileError = null)
+            }
         }
     }
 
@@ -189,18 +192,19 @@ class FirmwareUpdateViewModel(
         val start = core
         val moduleId = start.selectedModuleId ?: return@subIntent
         if (start.stage != UpdatePhase.Source) return@subIntent
-        reduceCore { copy(stage = UpdatePhase.Download, sourceError = null, fileError = null) }
-        val can = start.profile?.can?.takeIf { start.isAlarmMain }
+        reduceCore { copy(stage = UpdatePhase.Download, sourceError = null, sourceNotFound = null, fileError = null) }
+        val can = start.profile?.can?.takeIf { start.selectedCanFiltered }
         val response = withContext(dispatchers.io) { repository.latest(moduleId, start.channel, can) }
         reduceCore {
             if (stage != UpdatePhase.Download) return@reduceCore this
             when (response) {
                 is Response.Success -> copy(stage = UpdatePhase.Confirm, candidate = response.value, localFile = null)
 
-                is Response.Error -> copy(
-                    stage = UpdatePhase.Source,
-                    sourceError = FirmwareError.from(response.exception),
-                )
+                is Response.Error -> if (response.exception is FirmwareNotFoundException) {
+                    copy(stage = UpdatePhase.Source, sourceNotFound = SourceNotFoundUi(can?.code, start.channel))
+                } else {
+                    copy(stage = UpdatePhase.Source, sourceError = FirmwareError.from(response.exception))
+                }
             }
         }
     }
@@ -225,7 +229,7 @@ class FirmwareUpdateViewModel(
                         deviceCanVersion = profile.can?.version,
                         deviceCanProfile = profile.can?.profileName,
                         deviceCanFactory = profile.factoryCan,
-                        canFilterAllowed = current.isAlarmMain,
+                        canFilterAllowed = current.selectedCanFiltered,
                     ),
                 ),
             )
@@ -244,6 +248,7 @@ class FirmwareUpdateViewModel(
                         candidate = null,
                         localFile = result,
                         sourceError = null,
+                        sourceNotFound = null,
                         fileError = null,
                     )
 
@@ -259,7 +264,13 @@ class FirmwareUpdateViewModel(
     private suspend fun onArchivePicked(version: FirmwareVersion) = subIntent {
         reduceCore {
             if (stage != UpdatePhase.Source) return@reduceCore this
-            copy(stage = UpdatePhase.Confirm, candidate = version, localFile = null, sourceError = null)
+            copy(
+                stage = UpdatePhase.Confirm,
+                candidate = version,
+                localFile = null,
+                sourceError = null,
+                sourceNotFound = null,
+            )
         }
     }
 
@@ -297,6 +308,7 @@ class FirmwareUpdateViewModel(
                         candidate = null,
                         localFile = null,
                         sourceError = null,
+                        sourceNotFound = null,
                         exitError = false,
                     )
                 }
@@ -352,7 +364,13 @@ class FirmwareUpdateViewModel(
             val stage = core.stage
             when {
                 stage is UpdatePhase.Error -> reduceCore {
-                    copy(stage = UpdatePhase.Source, candidate = null, localFile = null, sourceError = null)
+                    copy(
+                        stage = UpdatePhase.Source,
+                        candidate = null,
+                        localFile = null,
+                        sourceError = null,
+                        sourceNotFound = null,
+                    )
                 }
 
                 stage == UpdatePhase.DataError -> {
