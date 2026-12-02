@@ -143,6 +143,7 @@ class PassportDocumentButtonsTest {
         phone({
             PassportRow(
                 item = item,
+                modelName = item.unitModel,
                 query = "",
                 canFinish = false,
                 selected = false,
@@ -168,6 +169,7 @@ class PassportDocumentButtonsTest {
         phone({
             PassportRow(
                 item = summary(status = PassportStatus.DRAFT),
+                modelName = "Pandora DX-91",
                 query = "",
                 canFinish = false,
                 selected = false,
@@ -208,6 +210,7 @@ class PassportDocumentButtonsTest {
     @Composable
     private fun menuRow(status: PassportStatus, wide: Boolean) = PassportRow(
         item = summary(status = status),
+        modelName = "Pandora DX-91",
         query = "",
         canFinish = true,
         selected = false,

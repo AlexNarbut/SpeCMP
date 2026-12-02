@@ -105,6 +105,7 @@ import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.List
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.MineCard
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.SkeletonCards
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.rememberDateTimeText
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.ModelOption
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationInfoDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationOptionRow
@@ -203,20 +204,26 @@ private fun MineToolbar(state: MineState, actions: MineActions) {
             modifier = Modifier.fillMaxWidth().testTag(ConfiguratorTestTags.SEARCH),
         )
         ModelFilterChip(
-            models = (state.models + listOfNotNull(state.modelFilter)).distinct(),
+            models = state.models,
             selected = state.modelFilter,
+            selectedName = state.modelFilterName,
             onSelect = actions.onModelFilter,
         )
     }
 }
 
 @Composable
-internal fun ModelFilterChip(models: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+internal fun ModelFilterChip(
+    models: List<ModelOption>,
+    selected: String?,
+    selectedName: String?,
+    onSelect: (String?) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     val clear = stringResource(Strings.string.configurator_common_a11y_clear)
     CmpBox {
         CmpChip(
-            text = selected ?: stringResource(Strings.string.configurator_mine_value_all_models),
+            text = selectedName ?: selected ?: stringResource(Strings.string.configurator_mine_value_all_models),
             onClick = { expanded = true },
             icon = CmpIcons.Memory,
             selected = selected != null,
@@ -236,11 +243,11 @@ internal fun ModelFilterChip(models: List<String>, selected: String?, onSelect: 
             )
             models.forEach { model ->
                 CmpDropdownMenuItem(
-                    text = model,
-                    selected = model == selected,
+                    text = model.name,
+                    selected = model.systemName == selected,
                     onClick = {
                         expanded = false
-                        onSelect(model)
+                        onSelect(model.systemName)
                     },
                 )
             }
@@ -294,7 +301,7 @@ private fun EmptyState(state: MineState, actions: MineActions) {
     if (state.pickMode) {
         CmpStateBox(
             icon = CmpIcons.Inventory2,
-            title = stringResource(Strings.string.configurator_mine_title_empty_pick, state.modelFilter.orEmpty()),
+            title = stringResource(Strings.string.configurator_mine_title_empty_pick, state.modelFilterName.orEmpty()),
             text = stringResource(Strings.string.configurator_mine_msg_empty_pick),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -376,6 +383,7 @@ private fun MineList(state: MineState, items: List<LocalConfiguration>, actions:
         items(shown, key = { it.id }) { item ->
             MineCard(
                 item = item,
+                modelName = state.modelName(item.deviceName),
                 selected = wide && item.id == state.selectedId,
                 dateText = dateText,
                 onClick = { if (wide && !state.pickMode) actions.onSelect(item.id) else actions.onOpen(item) },
@@ -415,7 +423,7 @@ private fun MineDetail(state: MineState, actions: MineActions) {
             .padding(horizontal = CmpSpacing.screenPaddingHMedium, vertical = CmpSpacing.space24),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
     ) {
-        ModelBadge(item.deviceName)
+        ModelBadge(state.modelName(item.deviceName))
         CmpText(text = item.name, style = CmpTextStyle.Headline1)
         CmpFlowRow(
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),

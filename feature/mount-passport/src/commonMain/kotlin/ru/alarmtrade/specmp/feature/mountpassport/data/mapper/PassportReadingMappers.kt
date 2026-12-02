@@ -44,6 +44,7 @@ internal fun MountPassportReadState.toDomain(): PassportReadState = PassportRead
     phase = phase.toDomain(),
     transport = transport?.toDomain(),
     unitName = unit?.systemName,
+    unitProductName = unit?.productName,
 )
 
 internal fun PassportReadSource.toSdk(): MountPassportReadSource = when (this) {
@@ -111,6 +112,8 @@ internal fun PassportUnit.toSdk(): SdkUnit = SdkUnit(
         }
     },
     origin = if (manual) PassportUnitOrigin.MANUAL else PassportUnitOrigin.READ,
+    subsystemId = subsystemId,
+    productName = productName,
 )
 
 private fun PassportCheckResult.toSdk(): SdkCheckResult = when (this) {
@@ -147,7 +150,7 @@ private fun MountPassportStepStatus.toDomain(): PassportStepStatus = when (this)
 }
 
 private fun MountPassportStepSummary.toDomain(): PassportStepSummary = when (this) {
-    is MountPassportStepSummary.Block -> PassportStepSummary.Block(systemName, systemId, firmwareVersion)
+    is MountPassportStepSummary.Block -> PassportStepSummary.Block(systemName, systemId, firmwareVersion, productName)
     is MountPassportStepSummary.Params -> PassportStepSummary.Params(imei, bluetoothFirmware, bluetoothBootloader)
     is MountPassportStepSummary.Devices -> PassportStepSummary.Devices(count, transport.toDomain())
     is MountPassportStepSummary.Settings -> PassportStepSummary.Settings(sizeBytes)

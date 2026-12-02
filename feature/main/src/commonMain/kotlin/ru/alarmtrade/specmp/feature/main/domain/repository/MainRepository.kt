@@ -15,6 +15,7 @@ interface MainRepository {
     suspend fun currentSettingsVersion(): Response<Long?>
 
     fun synchronizeSettingsVersion(): Flow<Response<MainDatabaseSyncStatus>>
+    suspend fun refreshUserAccount(): Response<Unit>
     suspend fun currentUserAppFeatures(): Response<MainUserAppFeatures>
     suspend fun currentUserCommercial(): Response<MainUserCommercial>
 

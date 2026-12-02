@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.files.BinaryFilePickResult
 import ru.alarmtrade.specmp.core.files.BinaryFileSaveResult
 import ru.alarmtrade.specmp.core.files.BinaryFileType
@@ -53,6 +54,7 @@ class PassportTransferViewModelTest {
     private val repository = FakeMountPassportRepository()
     private val transfer = FakePassportTransferRepository()
     private val documents = FakePassportDocumentRepository(repository)
+    private val reading = FakePassportReadingRepository()
     private val renderer = FakeHtmlPdfRenderer()
     private val filePicker = FakeBinaryFilePicker()
     private val imagePicker = FakeImagePicker()
@@ -87,6 +89,7 @@ class PassportTransferViewModelTest {
             repository = repository,
             transfer = transfer,
             documents = documents,
+            reading = reading,
             localizer = FakePassportDocumentLocalizer(),
             renderer = renderer,
             exporter = exporter,
@@ -552,4 +555,29 @@ class PassportTransferViewModelTest {
         photos = 0,
         exists = exists,
     )
+
+    @Test
+    fun exportedPdfGetsTheFullModelNameAndListLoadsOnce(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("Pandora DX-91", "DX-91 Pro (Pandora DX-91)")))
+        val (vm, _) = viewModel(FakeBinaryFileExporter())
+
+        vm.onExportPdf("p1")
+        vm.onExportPdf("p1")
+
+        assertEquals(
+            listOf<String?>("DX-91 Pro (Pandora DX-91)", "DX-91 Pro (Pandora DX-91)"),
+            documents.unitModelNames,
+        )
+        assertEquals(1, reading.modelCalls)
+    }
+
+    @Test
+    fun exportedPdfWithoutModelListKeepsStoredModel(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        val (vm, _) = viewModel(FakeBinaryFileExporter())
+
+        vm.onExportPdf("p1")
+
+        assertEquals(listOf<String?>(null), documents.unitModelNames)
+    }
 }

@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -18,10 +19,13 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.testing.FakePaneWidthStore
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.configurator.testing.FakeLocalConfigurationsRepository
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.ModelOption
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.FakeModelsRepository
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.FakeSettingsRepository
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.localConfiguration
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.testDevice
@@ -37,6 +41,7 @@ class MineViewModelTest {
     private val link = MutableStateFlow(DeviceLinkState.READY)
     private val configurations = FakeLocalConfigurationsRepository()
     private val settings = FakeSettingsRepository()
+    private val deviceModels = FakeModelsRepository()
     private val niva = localConfiguration(1, "Нива", deviceName = "DX-9X")
     private val camry = localConfiguration(2, "Камри", deviceName = "DX-4GS")
 
@@ -53,6 +58,7 @@ class MineViewModelTest {
         val vm = MineViewModel(
             pickDeviceName = pickDeviceName,
             configurations = configurations,
+            deviceModels = deviceModels,
             settings = settings,
             sessions = settings,
             deviceSession = testDeviceSession(FakeDeviceSessionRepository(testDevice, link), dispatcher = dispatcher),
@@ -73,7 +79,7 @@ class MineViewModelTest {
         val state = vm.state.value
         assertEquals(LCEState.Content(listOf(niva, camry)), state.list)
         assertEquals(listOf(niva, camry), state.filtered)
-        assertEquals(listOf("DX-4GS", "DX-9X"), state.models)
+        assertEquals(listOf("DX-4GS", "DX-9X"), state.models.map { it.systemName })
         assertEquals("DX-9X", state.connectedDeviceName)
         assertFalse(state.pickMode)
     }
@@ -197,4 +203,87 @@ class MineViewModelTest {
     }
 
     private fun List<MineEffect>.exportName(): String = (first() as MineEffect.ExportFile).fileName
+
+    @Test
+    fun `model chip shows full names from the model list and filters by the system name`() = runTest(dispatcher) {
+        val (vm, _) = viewModel()
+        assertEquals(
+            listOf(ModelOption("DX-4GS", "DX-4GS"), ModelOption("DX-9X", "Pro (DX-9X)")),
+            vm.state.value.models,
+        )
+
+        vm.onModelFilter("DX-9X")
+
+        assertEquals("Pro (DX-9X)", vm.state.value.modelFilterName)
+        assertEquals(listOf(niva), vm.state.value.filtered)
+    }
+
+    @Test
+    fun `pick mode shows the unit model by its full name`() = runTest(dispatcher) {
+        val (vm, _) = viewModel(pickDeviceName = "DX-9X")
+
+        assertEquals("Pro (DX-9X)", vm.state.value.modelFilterName)
+        assertEquals(listOf(niva), vm.state.value.filtered)
+    }
+
+    @Test
+    fun `ambiguous system name and old product title are shown as stored`() = runTest(dispatcher) {
+        deviceModels.models = Response.Success(
+            listOf(DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)"), DeviceModel("X-1000BT", "Mini (X-1000BT)")),
+        )
+        val mini = localConfiguration(3, "Мини", deviceName = "X-1000BT")
+        val old = localConfiguration(4, "Старая", deviceName = "Mini")
+        configurations.items = Response.Success(listOf(mini, old))
+        val (vm, _) = viewModel()
+
+        assertEquals(listOf(ModelOption("Mini", "Mini"), ModelOption("X-1000BT", "X-1000BT")), vm.state.value.models)
+        vm.onModelFilter("X-1000BT")
+        assertEquals(listOf(mini), vm.state.value.filtered)
+    }
+
+    @Test
+    fun `model list failure keeps stored values and no error on screen`() = runTest(dispatcher) {
+        deviceModels.models = Response.Error(IllegalStateException("offline"))
+        val (vm, _) = viewModel()
+
+        val state = vm.state.value
+        assertEquals(LCEState.Content(listOf(niva, camry)), state.list)
+        assertEquals(listOf(ModelOption("DX-4GS", "DX-4GS"), ModelOption("DX-9X", "DX-9X")), state.models)
+    }
+
+    @Test
+    fun `list does not wait for the model list, names arrive later`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        deviceModels.modelsGate = gate
+        val (vm, _) = viewModel()
+        assertEquals(listOf(niva, camry), vm.state.value.filtered)
+        assertEquals(listOf("DX-4GS", "DX-9X"), vm.state.value.models.map { it.name })
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("DX-4GS", "Pro (DX-9X)"), vm.state.value.models.map { it.name })
+    }
+
+    @Test
+    fun `model list is loaded once, not on every storage change`() = runTest(dispatcher) {
+        val (vm, _) = viewModel()
+
+        configurations.changes.tryEmit(Response.Success(Unit))
+        vm.onRetry()
+
+        assertEquals(1, deviceModels.modelsCalls)
+        assertEquals("Pro (DX-9X)", vm.state.value.models.last().name)
+    }
+
+    @Test
+    fun `cards show full model names once the list arrives, failure keeps stored values`() = runTest(dispatcher) {
+        val (vm, _) = viewModel()
+        assertEquals("Pro (DX-9X)", vm.state.value.modelName(niva.deviceName))
+        assertEquals("DX-4GS", vm.state.value.modelName(camry.deviceName))
+
+        deviceModels.models = Response.Error(IllegalStateException("offline"))
+        val (failed, _) = viewModel()
+        assertEquals("DX-9X", failed.state.value.modelName(niva.deviceName))
+    }
 }

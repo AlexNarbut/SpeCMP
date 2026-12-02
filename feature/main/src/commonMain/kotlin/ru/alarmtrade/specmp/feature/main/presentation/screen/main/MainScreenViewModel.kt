@@ -80,12 +80,12 @@ class MainScreenViewModel(
     fun onMenuClicked() {
         if (currentState.isInitialLoading) return
 
-        if (!currentState.isMenuOpen) refreshUserData()
+        if (!currentState.isMenuOpen) refreshUserDataOnce()
         intent { reduce { copy(isMenuOpen = !isMenuOpen) } }
     }
 
     fun onUserDataRefreshClicked() {
-        refreshUserData()
+        refreshUserDataOnce()
     }
 
     fun onMenuDismissed() {
@@ -270,7 +270,7 @@ class MainScreenViewModel(
         intent { checkAppUpdate() }
         intent { loadDismissedUpdateBanner() }
         try {
-            loadUserData()
+            refreshUserData()
             logger.d { "Initial home data refresh completed" }
         } finally {
             // Сбой (необработанное исключение логирует база) скелетон тоже убирает.
@@ -292,10 +292,29 @@ class MainScreenViewModel(
         }
     }
 
-    private fun refreshUserData() {
-        if (currentState.isUserDataRefreshing) return
+    private fun refreshUserDataOnce() {
+        intent {
+            if (currentState.isUserDataRefreshing) return@intent
 
-        intent { loadUserData() }
+            refreshUserData()
+        }
+    }
+
+    private suspend fun refreshUserData() = subIntent {
+        reduce {
+            copy(
+                profileState = profileState.refreshing(),
+                appFeaturesState = appFeaturesState.refreshing(),
+                userCommercialState = userCommercialState.refreshing(),
+            ).withActions()
+        }
+        refreshUserAccount()
+        loadUserData()
+    }
+
+    private suspend fun refreshUserAccount() {
+        loadWithTimeout { mainRepository.refreshUserAccount() }
+            .onError { logger.w(it) { "User account is not refreshed, cached data is shown" } }
     }
 
     private suspend fun loadUserData() = coroutineScope {

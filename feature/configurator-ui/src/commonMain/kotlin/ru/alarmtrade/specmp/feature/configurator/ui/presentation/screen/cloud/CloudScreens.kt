@@ -187,8 +187,9 @@ private fun CloudToolbar(
         )
         if (state.models.size > 1 || state.modelFilter != null) {
             ModelFilterChip(
-                models = (state.models + listOfNotNull(state.modelFilter)).distinct(),
+                models = state.models,
                 selected = state.modelFilter,
+                selectedName = state.modelFilterName,
                 onSelect = onModelFilter,
             )
         }
@@ -219,8 +220,9 @@ private fun CloudListContent(
                 CmpStateBox(
                     icon = CmpIcons.Inventory2,
                     title = stringResource(Strings.string.configurator_cloud_title_empty),
-                    text = state.modelFilter?.let { stringResource(Strings.string.configurator_cloud_msg_empty, it) }
-                        ?: stringResource(Strings.string.configurator_cloud_msg_empty_all),
+                    text =
+                        state.modelFilterName?.let { stringResource(Strings.string.configurator_cloud_msg_empty, it) }
+                            ?: stringResource(Strings.string.configurator_cloud_msg_empty_all),
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -237,6 +239,7 @@ private fun CloudListContent(
                     items(items, key = { it.id }) { item ->
                         CloudItemCard(
                             item = item,
+                            modelName = state.modelName(item.deviceName),
                             selected = wide && item.id == state.selectedId,
                             dateText = dateText,
                             onClick = { if (wide) onSelect(item.id) else onOpen(item) },
@@ -377,7 +380,7 @@ private fun CardBody(
                 ),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
         ) {
-            CardHead(card.summary)
+            CardHead(card.summary, state.modelName ?: card.summary.deviceName)
             CardMeta(state, card.summary)
             if (state.canMismatch) CanMismatch(state, actions, fullWidth = pinnedActions)
             if (!pinnedActions) CardActions(state, card, actions, pinned = false)
@@ -389,14 +392,14 @@ private fun CardBody(
 }
 
 @Composable
-private fun CardHead(summary: CloudConfigurationSummary) {
+private fun CardHead(summary: CloudConfigurationSummary, modelName: String) {
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         CmpFlowRow(
             itemVerticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
         ) {
-            ModelBadge(summary.deviceName)
+            ModelBadge(modelName)
             RatingLabel(summary.rating)
             if (summary.onlyForAuthor) OnlyAuthorTag()
         }

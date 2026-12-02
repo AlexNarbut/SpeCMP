@@ -24,8 +24,10 @@ import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.barcode.BarcodeScannerAccess
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.DeviceIdQueryError
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.permissions.PermissionResult
 import ru.alarmtrade.specmp.core.testing.testDispatchers
+import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportUnitLookup
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportError
@@ -118,7 +120,6 @@ class PassportLookupViewModelTest {
         assertEquals(listOf("1234567"), reading.lookups)
         assertEquals(UnitLookupStatus.Found("Pandora DX-91", "1234567"), vm.state.value.lookup)
         assertTrue(vm.state.value.canProceed)
-        assertEquals(0, reading.modelCalls)
 
         vm.onNext()
 
@@ -130,19 +131,69 @@ class PassportLookupViewModelTest {
     }
 
     @Test
-    fun notFoundAsksModelFromList(): TestResult = test {
+    fun notFoundAsksModelFromListByFullNameAndCreatesWithSystemName(): TestResult = test {
         reading.lookup = Response.Success(PassportUnitLookup.NotFound)
         val (vm, _) = viewModel()
 
         vm.find("7654321")
         assertEquals(UnitLookupStatus.NotFound, vm.state.value.lookup)
-        assertEquals<List<String>?>(listOf("Pandora DX-4GS", "Pandora DX-91"), vm.state.value.models.content)
+        assertEquals(
+            listOf("Pandora DX-4GS (DX-4GS)", "Pandora DX-91 (DX-91)"),
+            vm.state.value.models.content?.map { it.name },
+        )
         assertFalse(vm.state.value.canProceed)
 
-        vm.onModelSelect("Pandora DX-4GS")
+        vm.onModelSelect(DeviceModel("DX-4GS", "Pandora DX-4GS (DX-4GS)"))
+        assertEquals("Pandora DX-4GS (DX-4GS)", vm.state.value.model?.name)
         vm.onNext()
 
-        assertEquals("Pandora DX-4GS" to "7654321", reading.creations.single().let { it.first to it.second })
+        assertEquals("DX-4GS" to "7654321", reading.creations.single().let { it.first to it.second })
+    }
+
+    @Test
+    fun productNamesOfOneSystemNameAreBothOfferedAndSendTheSystemName(): TestResult = test {
+        val mini = DeviceModel("X-1000BT", "Mini (X-1000BT)")
+        val old = DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")
+        reading.models = Response.Success(listOf(mini, old))
+        reading.lookup = Response.Success(PassportUnitLookup.NotFound)
+        val (vm, _) = viewModel()
+        vm.find("7654321")
+
+        assertEquals<List<DeviceModel>?>(listOf(mini, old), vm.state.value.models.content)
+        vm.onModelSelect(old)
+        vm.onNext()
+
+        assertEquals("X-1000BT", reading.creations.single().first)
+    }
+
+    @Test
+    fun customModelAfterListChoiceSendsTypedText(): TestResult = test {
+        reading.lookup = Response.Success(PassportUnitLookup.NotFound)
+        val (vm, _) = viewModel()
+        vm.find("7654321")
+
+        vm.onModelSelect(DeviceModel("DX-91", "Pandora DX-91 (DX-91)"))
+        vm.onOtherModel()
+        vm.onCustomModelChange("Pandora DX-91 (DX-91)")
+        vm.onNext()
+
+        assertNull(vm.state.value.model)
+        assertEquals("Pandora DX-91 (DX-91)", reading.creations.single().first)
+    }
+
+    @Test
+    fun modelListFailureLeavesTypedModel(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        reading.lookup = Response.Success(PassportUnitLookup.Offline)
+        val (vm, _) = viewModel()
+        vm.find("1234567")
+        assertIs<LCEState.Error<*>>(vm.state.value.models)
+
+        vm.onOtherModel()
+        vm.onCustomModelChange("DX-90")
+        vm.onNext()
+
+        assertEquals("DX-90", reading.creations.single().first)
     }
 
     @Test
@@ -219,5 +270,131 @@ class PassportLookupViewModelTest {
 
         assertNull(vm.state.value.scanner)
         assertEquals(listOf<PassportLookupEffect>(PassportLookupEffect.FocusId), effects)
+    }
+
+    @Test
+    fun foundUnitIsShownByFullNameAndCreatedWithSystemName(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("X-1000BT b64", "Mini (X-1000BT b64)")))
+        reading.lookup = Response.Success(PassportUnitLookup.Found("X-1000BT b64", "1234567"))
+        val (vm, _) = viewModel()
+
+        vm.find("1234567")
+        assertEquals("Mini (X-1000BT b64)", vm.state.value.foundName)
+        vm.onNext()
+
+        assertEquals("X-1000BT b64", reading.creations.single().first)
+    }
+
+    @Test
+    fun foundAmbiguousOrUnknownModelIsShownAsIs(): TestResult = test {
+        reading.models = Response.Success(
+            listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+        )
+        reading.lookup = Response.Success(PassportUnitLookup.Found("X-1000BT", "1234567"))
+        val (vm, _) = viewModel()
+        vm.find("1234567")
+        assertEquals("X-1000BT", vm.state.value.foundName)
+
+        reading.lookup = Response.Success(PassportUnitLookup.Found("DX-77", "7654321"))
+        vm.find("7654321")
+        assertEquals("DX-77", vm.state.value.foundName)
+    }
+
+    @Test
+    fun foundWithModelListFailureShowsServerModel(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        reading.lookup = Response.Success(PassportUnitLookup.Found("DX-91", "1234567"))
+        val (vm, _) = viewModel()
+
+        vm.find("1234567")
+
+        assertEquals("DX-91", vm.state.value.foundName)
+        assertTrue(vm.state.value.canProceed)
+    }
+
+    @Test
+    fun noFoundUnitHasNoFoundName(): TestResult = test {
+        reading.lookup = Response.Success(PassportUnitLookup.NotFound)
+        val (vm, _) = viewModel()
+
+        vm.find("1234567")
+
+        assertNull(vm.state.value.foundName)
+    }
+
+    @Test
+    fun chosenModelSendsItsSubsystemAndTitle(): TestResult = test {
+        val mini = DeviceModel.of("X-1000BT", "Mini", subsystemId = 101)
+        val old = DeviceModel.of("X-1000BT", "X-1000 BT", subsystemId = 88)
+        reading.models = Response.Success(listOf(mini, old))
+        reading.lookup = Response.Success(PassportUnitLookup.NotFound)
+        val (vm, _) = viewModel()
+        vm.find("7654321")
+
+        vm.onModelSelect(old)
+        vm.onNext()
+
+        assertEquals("X-1000BT", reading.creations.single().first)
+        assertEquals(88L to "X-1000 BT", reading.createdSubsystems.single())
+    }
+
+    @Test
+    fun typedModelSendsNoSubsystemEvenAfterChoosingFromList(): TestResult = test {
+        val mini = DeviceModel.of("X-1000BT", "Mini", subsystemId = 101)
+        reading.models = Response.Success(listOf(mini))
+        reading.lookup = Response.Success(PassportUnitLookup.NotFound)
+        val (vm, _) = viewModel()
+        vm.find("7654321")
+
+        vm.onModelSelect(mini)
+        vm.onOtherModel()
+        vm.onCustomModelChange("Mini (X-1000BT)")
+        vm.onNext()
+
+        assertEquals("Mini (X-1000BT)", reading.creations.single().first)
+        assertEquals(null to null, reading.createdSubsystems.single())
+    }
+
+    @Test
+    fun foundUnitSendsNoSubsystem(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel.of("X-1000BT b64", "Mini", subsystemId = 106)))
+        reading.lookup = Response.Success(PassportUnitLookup.Found("X-1000BT b64", "1234567"))
+        val (vm, _) = viewModel()
+        vm.find("1234567")
+
+        vm.onNext()
+
+        assertEquals("X-1000BT b64", reading.creations.single().first)
+        assertEquals(null to null, reading.createdSubsystems.single())
+    }
+
+    @Test
+    fun modelChosenBeforeServerFoundUnitIsNotSent(): TestResult = test {
+        val mini = DeviceModel.of("X-1000BT", "Mini", subsystemId = 101)
+        reading.models = Response.Success(listOf(mini))
+        reading.lookup = Response.Success(PassportUnitLookup.NotFound)
+        val (vm, _) = viewModel()
+        vm.find("7654321")
+        vm.onModelSelect(mini)
+
+        reading.lookup = Response.Success(PassportUnitLookup.Found("DX-91", "1234567"))
+        vm.find("1234567")
+        vm.onNext()
+
+        assertEquals("DX-91", reading.creations.single().first)
+        assertEquals(null to null, reading.createdSubsystems.single())
+    }
+
+    @Test
+    fun listModelWithoutSubsystemDataSendsNulls(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("DX-4GS", "Pandora DX-4GS (DX-4GS)")))
+        reading.lookup = Response.Success(PassportUnitLookup.NotFound)
+        val (vm, _) = viewModel()
+        vm.find("7654321")
+
+        vm.onModelSelect(DeviceModel("DX-4GS", "Pandora DX-4GS (DX-4GS)"))
+        vm.onNext()
+
+        assertEquals(null to null, reading.createdSubsystems.single())
     }
 }

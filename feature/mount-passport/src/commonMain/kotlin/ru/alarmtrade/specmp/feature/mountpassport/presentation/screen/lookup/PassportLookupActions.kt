@@ -1,13 +1,14 @@
 package ru.alarmtrade.specmp.feature.mountpassport.presentation.screen.lookup
 
 import androidx.compose.runtime.Immutable
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 
 @Immutable
 internal class PassportLookupActions(
     val onBack: () -> Unit,
     val onIdChange: (String) -> Unit,
     val onFind: () -> Unit,
-    val onModelSelect: (String) -> Unit,
+    val onModelSelect: (DeviceModel) -> Unit,
     val onOtherModel: () -> Unit,
     val onCustomModelChange: (String) -> Unit,
     val onModelsRetry: () -> Unit,

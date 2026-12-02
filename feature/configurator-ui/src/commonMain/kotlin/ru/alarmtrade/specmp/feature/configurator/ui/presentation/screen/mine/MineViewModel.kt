@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.mine
 
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
@@ -12,6 +13,7 @@ import ru.alarmtrade.specmp.core.common.reusing
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.configurator.domain.model.LocalConfiguration
+import ru.alarmtrade.specmp.feature.configurator.domain.repository.DeviceModelsRepository
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.LocalConfigurationsRepository
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.toSource
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.LIST_PANE_KEY
@@ -31,6 +33,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.service.DeviceSetting
 internal class MineViewModel(
     pickDeviceName: String?,
     private val configurations: LocalConfigurationsRepository,
+    private val deviceModels: DeviceModelsRepository,
     private val settings: DeviceSettingsRepository,
     private val sessions: DeviceSettingsSessionController,
     deviceSession: DeviceSession,
@@ -56,6 +59,17 @@ internal class MineViewModel(
     override suspend fun IntentScope.onStart() {
         connectedDeviceName.collectIntoState { connected -> copy(connectedDeviceName = connected) }
         observeList()
+        launch { loadCatalog() }
+    }
+
+    private suspend fun loadCatalog() = subIntent {
+        when (val response = withContext(dispatchers.io) { deviceModels.models() }) {
+            is Response.Success -> reduceLists { copy(catalog = response.value) }
+
+            is Response.Error -> logger.w(response.exception) {
+                "Device models not loaded, model names shown as stored"
+            }
+        }
     }
 
     // Список — одним потоком загрузок на всю жизнь VM: первая сразу, затем на каждое изменение хранилища.

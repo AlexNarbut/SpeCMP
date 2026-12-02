@@ -16,6 +16,7 @@ import ru.alarmtrade.specmp.feature.mountpassport.domain.model.MountPassport
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportStatus
 import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.MountPassportRepository
 import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.PassportDocumentRepository
+import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.PassportReadingRepository
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportDocumentLocalizer
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportError
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportPdfBuilder
@@ -33,6 +34,7 @@ internal class PassportReadyViewModel(
     args: PassportReadyArgs,
     private val repository: MountPassportRepository,
     private val documents: PassportDocumentRepository,
+    reading: PassportReadingRepository,
     localizer: PassportDocumentLocalizer,
     renderer: HtmlPdfRenderer,
     private val rasterizer: PdfPageRasterizer,
@@ -43,7 +45,7 @@ internal class PassportReadyViewModel(
 ) {
     private val passportId = args.passportId
     private val preview = args.preview
-    private val pdfBuilder = PassportPdfBuilder(documents, localizer, renderer, dispatchers.io)
+    private val pdfBuilder = PassportPdfBuilder(documents, reading, localizer, renderer, dispatchers.io)
 
     override suspend fun IntentScope.onStart() {
         build(debounce = false)

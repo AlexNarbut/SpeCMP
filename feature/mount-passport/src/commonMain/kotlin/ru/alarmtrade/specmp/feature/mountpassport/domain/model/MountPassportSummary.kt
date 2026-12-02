@@ -18,6 +18,7 @@ data class MountPassportSummary(
     val clientPhone: String?,
     val withoutUnit: Boolean,
     val hasSettings: Boolean,
+    val unitProductName: String? = null,
 )
 
 data class PassportStorageUsage(val passports: Int, val bytes: Long)
