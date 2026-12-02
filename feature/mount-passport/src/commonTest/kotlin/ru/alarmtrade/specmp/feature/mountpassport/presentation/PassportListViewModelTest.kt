@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.AppException
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
@@ -46,6 +47,7 @@ class PassportListViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = FakeMountPassportRepository()
     private val transfer = FakePassportTransferRepository()
+    private val reading = FakePassportReadingRepository()
     private val viewModels = mutableListOf<PassportListViewModel>()
 
     @BeforeTest
@@ -72,7 +74,7 @@ class PassportListViewModelTest {
             dispatcher = dispatcher,
             transport = ConnectionTransport.USB.takeIf { connected },
         )
-        val vm = PassportListViewModel(mode, session, repository, transfer, testDispatchers(dispatcher))
+        val vm = PassportListViewModel(mode, session, repository, transfer, reading, testDispatchers(dispatcher))
             .also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         val effects = mutableListOf<PassportListEffect>()
@@ -386,5 +388,75 @@ class PassportListViewModelTest {
 
         assertFalse(vm.state.value.picking)
         assertTrue(vm.state.value.picked.isEmpty())
+    }
+
+    @Test
+    fun rowsShowFullModelNameByTheModelList(): TestResult = test {
+        reading.models = Response.Success(
+            listOf(
+                DeviceModel("Pandora DX-91", "DX-91 Pro (Pandora DX-91)"),
+                DeviceModel("X-1000BT", "Mini (X-1000BT)"),
+                DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)"),
+            ),
+        )
+        repository.all.value = Response.Success(listOf(summary("p1")))
+        val (vm, _) = viewModel()
+
+        val state = vm.state.value
+        assertEquals("DX-91 Pro (Pandora DX-91)", state.modelName("Pandora DX-91"))
+        assertEquals("X-1000BT", state.modelName("X-1000BT"))
+        assertEquals("Mini", state.modelName("Mini"))
+        assertEquals("Pandora DX", state.modelName("Pandora DX"))
+    }
+
+    @Test
+    fun modelListFailureKeepsStoredModelAndList(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        repository.all.value = Response.Success(listOf(summary("p1")))
+        val (vm, _) = viewModel()
+
+        assertEquals(listOf("p1"), vm.state.value.list.content?.items?.map { it.id })
+        assertEquals("Pandora DX-91", vm.state.value.modelName("Pandora DX-91"))
+    }
+
+    @Test
+    fun modelListIsLoadedOnceForArchiveChangesAndRetry(): TestResult = test {
+        val (vm, _) = viewModel()
+
+        repository.all.value = Response.Success(listOf(summary("p2")))
+        vm.onRetry()
+        runCurrent()
+
+        assertEquals(1, reading.modelCalls)
+    }
+
+    @Test
+    fun rowWithSavedProductNameShowsItOverTheModelList(): TestResult = test {
+        reading.models =
+            Response.Success(
+                listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+            )
+        repository.all.value = Response.Success(listOf(summary("p1")))
+        val (vm, _) = viewModel()
+        val state = vm.state.value
+        val row = summary("p1").copy(unitModel = "X-1000BT")
+
+        assertEquals("Mini (X-1000BT)", state.modelName(row.copy(unitProductName = "Mini")))
+        assertEquals("X-1000 BT (X-1000BT)", state.modelName(row.copy(unitProductName = "X-1000 BT")))
+        assertEquals("X-1000BT", state.modelName(row))
+        assertEquals("X-1000BT", state.modelName(row.copy(unitProductName = "  ")))
+        assertEquals("X-1000BT", state.modelName(row.copy(unitProductName = "X-1000BT")))
+    }
+
+    @Test
+    fun savedProductNameIsShownWithoutTheModelList(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        repository.all.value = Response.Success(listOf(summary("p1")))
+        val (vm, _) = viewModel()
+
+        assertEquals(
+            "DX-91 Pro (Pandora DX-91)",
+            vm.state.value.modelName(summary("p1").copy(unitProductName = "DX-91 Pro")),
+        )
     }
 }

@@ -196,7 +196,13 @@ private fun SectionBody(
     when (section) {
         PassportSection.VEHICLE -> VehicleBody(passport, state, actions.onFieldChange, actions.onPickVehicle)
 
-        PassportSection.EQUIPMENT -> EquipmentBody(passport, state.rereadVisible, state.rereading, actions.onReread)
+        PassportSection.EQUIPMENT -> EquipmentBody(
+            passport = passport,
+            modelName = state.unitModelName ?: passport.unit.systemName,
+            rereadVisible = state.rereadVisible,
+            rereading = state.rereading,
+            onReread = actions.onReread,
+        )
 
         PassportSection.CONFIGURATION -> ConfigurationBody(
             passport = passport,

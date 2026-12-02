@@ -3,7 +3,10 @@ package ru.alarmtrade.specmp.feature.mountpassport.presentation.screen.list
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
+import ru.alarmtrade.specmp.core.common.device.displayNameOf
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.MountPassportSummary
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportStatus
@@ -42,7 +45,12 @@ internal data class PassportListState(
     val picking: Boolean = false,
     val picked: PersistentSet<String> = persistentSetOf(),
     val backupReminder: Boolean = false,
+    val unitModels: ImmutableList<DeviceModel> = persistentListOf(),
 ) {
+    fun modelName(unitModel: String): String = unitModels.displayNameOf(unitModel)
+
+    fun modelName(item: MountPassportSummary): String = unitModels.displayNameOf(item.unitModel, item.unitProductName)
+
     val isArchive: Boolean get() = mode is PassportListMode.Archive
 
     /** Паспорта списка, которые можно экспортировать: только оформленные. */

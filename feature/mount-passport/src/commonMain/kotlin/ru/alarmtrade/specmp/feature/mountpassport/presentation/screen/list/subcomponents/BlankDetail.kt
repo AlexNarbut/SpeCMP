@@ -39,6 +39,7 @@ private val BlankCardMaxWidth = 460.dp
 @Composable
 internal fun BlankDetail(
     item: MountPassportSummary,
+    modelName: String,
     canFinish: Boolean,
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
@@ -79,7 +80,7 @@ internal fun BlankDetail(
                         CmpText(
                             text = stringResource(
                                 Strings.string.mountpassport_list_hint_connect_unit,
-                                item.unitModel,
+                                modelName,
                                 item.systemId,
                             ),
                             style = CmpTextStyle.Paragraph3,

@@ -4,6 +4,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.MountPassport
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportInstaller
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportReadCommand
@@ -24,10 +25,13 @@ internal class FakePassportReadingRepository : PassportReadingRepository {
 
     var lookup: Response<PassportUnitLookup> = Response.Success(PassportUnitLookup.NotFound)
     val lookups = mutableListOf<String>()
-    var models: Response<List<String>> = Response.Success(listOf("Pandora DX-4GS", "Pandora DX-91"))
+    var models: Response<List<DeviceModel>> = Response.Success(
+        listOf(DeviceModel("DX-4GS", "Pandora DX-4GS (DX-4GS)"), DeviceModel("DX-91", "Pandora DX-91 (DX-91)")),
+    )
     var modelCalls = 0
     var created: Response<MountPassport> = Response.Success(testPassport(manual = true))
     val creations = mutableListOf<Triple<String, String, PassportInstaller>>()
+    val createdSubsystems = mutableListOf<Pair<Long?, String?>>()
 
     override fun read(source: PassportReadSource, installer: PassportInstaller): Flow<Response<PassportReadState>> {
         reads += source to installer
@@ -50,7 +54,7 @@ internal class FakePassportReadingRepository : PassportReadingRepository {
         return lookup
     }
 
-    override suspend fun unitModels(): Response<List<String>> {
+    override suspend fun unitModels(): Response<List<DeviceModel>> {
         modelCalls++
         return models
     }
@@ -59,8 +63,11 @@ internal class FakePassportReadingRepository : PassportReadingRepository {
         systemName: String,
         systemId: String,
         installer: PassportInstaller,
+        subsystemId: Long?,
+        productName: String?,
     ): Response<MountPassport> {
         creations += Triple(systemName, systemId, installer)
+        createdSubsystems += subsystemId to productName
         return created
     }
 }

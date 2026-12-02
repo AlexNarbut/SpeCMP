@@ -89,4 +89,13 @@ class SpecialistPassportDocumentRepositoryTest {
     }
 
     private fun String.toScreamingSnake(): String = replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").uppercase()
+
+    @Test
+    fun unitModelNameGoesToSdkOnlyWhenGiven() = runTest {
+        repository.buildHtml("p1", PassportDocumentStrings(emptyMap()), format)
+        assertEquals(null, requireNotNull(source.htmlRequest).unitModelName)
+
+        repository.buildHtml("p1", PassportDocumentStrings(emptyMap()), format, unitModelName = "Mini (X-1000BT)")
+        assertEquals("Mini (X-1000BT)", requireNotNull(source.htmlRequest).unitModelName)
+    }
 }

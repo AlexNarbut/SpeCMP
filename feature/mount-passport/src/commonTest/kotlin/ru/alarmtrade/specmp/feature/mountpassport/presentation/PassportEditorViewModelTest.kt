@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Instant
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.files.ImageSource
 import ru.alarmtrade.specmp.core.permissions.PermissionResult
 import ru.alarmtrade.specmp.core.testing.testDispatchers
@@ -634,5 +635,79 @@ class PassportEditorViewModelTest {
 
         assertEquals(listOf("ph2"), repository.deletedPhotos)
         assertTrue(vm.state.value.unavailablePhotos.isEmpty())
+    }
+
+    @Test
+    fun unitModelIsShownByFullName(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("Pandora DX-91", "DX-91 Pro (Pandora DX-91)")))
+        val (vm, _) = viewModel()
+
+        assertEquals("DX-91 Pro (Pandora DX-91)", vm.state.value.unitModelName)
+        assertEquals("Pandora DX-91", vm.state.value.passport.content?.unit?.systemName)
+    }
+
+    @Test
+    fun ambiguousOrOldUnitModelIsShownAsStored(): TestResult = test {
+        reading.models = Response.Success(
+            listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+        )
+        passportWith { copy(unit = unit.copy(systemName = "X-1000BT")) }
+        val (ambiguous, _) = viewModel()
+        assertEquals("X-1000BT", ambiguous.state.value.unitModelName)
+
+        passportWith { copy(unit = unit.copy(systemName = "Mini", manual = true)) }
+        val (old, _) = viewModel()
+        assertEquals("Mini", old.state.value.unitModelName)
+    }
+
+    @Test
+    fun modelListFailureShowsStoredModelWithoutError(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        val (vm, _) = viewModel()
+
+        assertEquals("Pandora DX-91", vm.state.value.unitModelName)
+        assertIs<LCEState.Content<*, *>>(vm.state.value.passport)
+    }
+
+    @Test
+    fun modelListIsLoadedOnce(): TestResult = test {
+        val (vm, _) = viewModel()
+
+        vm.onRetry()
+        runCurrent()
+
+        assertEquals(1, reading.modelCalls)
+    }
+
+    @Test
+    fun savedProductNameIsShownOverTheModelList(): TestResult = test {
+        reading.models =
+            Response.Success(
+                listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+            )
+        passportWith { copy(unit = unit.copy(systemName = "X-1000BT", subsystemId = 101, productName = "Mini")) }
+        val (read, _) = viewModel()
+        assertEquals("Mini (X-1000BT)", read.state.value.unitModelName)
+
+        passportWith { copy(unit = unit.copy(systemName = "X-1000BT", manual = true, productName = "X-1000 BT")) }
+        val (manual, _) = viewModel()
+        assertEquals("X-1000 BT (X-1000BT)", manual.state.value.unitModelName)
+    }
+
+    @Test
+    fun savedProductNameEqualToSystemNameIsShownOnce(): TestResult = test {
+        passportWith { copy(unit = unit.copy(systemName = "DXL-3900", productName = "DXL-3900")) }
+        val (vm, _) = viewModel()
+
+        assertEquals("DXL-3900", vm.state.value.unitModelName)
+    }
+
+    @Test
+    fun savedProductNameIsShownWhenModelListFails(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        passportWith { copy(unit = unit.copy(productName = "DX-91 Pro")) }
+        val (vm, _) = viewModel()
+
+        assertEquals("DX-91 Pro (Pandora DX-91)", vm.state.value.unitModelName)
     }
 }

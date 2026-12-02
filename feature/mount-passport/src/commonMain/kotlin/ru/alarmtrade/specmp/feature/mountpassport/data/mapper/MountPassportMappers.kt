@@ -101,6 +101,7 @@ internal fun MountPassportListItem.toDomain(): MountPassportSummary = MountPassp
     clientPhone = clientPhone,
     withoutUnit = withoutUnit,
     hasSettings = hasSettings,
+    unitProductName = unitProductName,
 )
 
 internal fun MountPassportStorageUsage.toDomain(): PassportStorageUsage = PassportStorageUsage(passports, bytes)
@@ -160,6 +161,8 @@ private fun SdkUnit.toDomain(): PassportUnit = PassportUnit(
         null -> null
     },
     manual = origin == PassportUnitOrigin.MANUAL,
+    subsystemId = subsystemId,
+    productName = productName,
 )
 
 private fun SdkWorks.toDomain(): PassportWorks = PassportWorks(

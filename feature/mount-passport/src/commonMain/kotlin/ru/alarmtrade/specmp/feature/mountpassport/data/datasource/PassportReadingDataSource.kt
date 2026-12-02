@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.common.core.usecase.EmptyRequest
+import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemWithDefaultSettings
 import ru.alarmtrade.specialist.domain.mountPassport.MountPassport as SdkMountPassport
 import ru.alarmtrade.specialist.domain.mountPassport.MountPassportFiles
 import ru.alarmtrade.specialist.domain.mountPassport.MountPassportReadState
@@ -31,7 +32,7 @@ internal interface PassportReadingDataSource {
     suspend fun find(request: FindMountPassportUnitRequest): SpecialistResponse<MountPassportUnitLookup>
 
     /** `null` — интерактор недоступен на платформе. */
-    suspend fun unitModels(): SpecialistResponse<List<String>>?
+    suspend fun unitModels(): SpecialistResponse<List<SubsystemWithDefaultSettings>>?
 
     suspend fun createWithoutUnit(request: CreateMountPassportWithoutUnitRequest): SpecialistResponse<SdkMountPassport>
 }
@@ -56,8 +57,8 @@ internal class SpecialistPassportReadingDataSource(
     override suspend fun find(request: FindMountPassportUnitRequest): SpecialistResponse<MountPassportUnitLookup> =
         interactor.findMountPassportUnitUseCase.execute(request)
 
-    override suspend fun unitModels(): SpecialistResponse<List<String>>? =
-        deviceInformation.resolveOrNull()?.getSubsystemNamesUseCase?.execute(EmptyRequest())
+    override suspend fun unitModels(): SpecialistResponse<List<SubsystemWithDefaultSettings>>? =
+        deviceInformation.resolveOrNull()?.getSubsystemsWithDefaultSettingsUseCase?.execute(EmptyRequest())
 
     override suspend fun createWithoutUnit(
         request: CreateMountPassportWithoutUnitRequest,

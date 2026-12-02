@@ -15,6 +15,7 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.onSuccess
 import ru.alarmtrade.specmp.core.common.safeFlowRun
+import ru.alarmtrade.specmp.core.common.safeResponseRun
 import ru.alarmtrade.specmp.core.common.safeRun
 import ru.alarmtrade.specmp.core.network.monitor.NetworkMonitor
 import ru.alarmtrade.specmp.core.specialist.sdk.toResponse
@@ -37,14 +38,14 @@ internal class SpecialistMainRepository(
 
     private val logger = Logger.withTag(this::class.simpleName.orEmpty())
 
-    override suspend fun currentUserProfile(): Response<MainUserProfile> {
+    override suspend fun currentUserProfile(): Response<MainUserProfile> = safeResponseRun {
         val profile = accountRepository.currentProfile()
             .map { MainUserProfile(name = it.name, email = it.email, avatarUrl = it.avatarUrl) }
-        if (profile !is Response.Success) return profile
+        if (profile !is Response.Success) return@safeResponseRun profile
         val cachedAvatar = userCache.profile()?.avatarUrl
         val avatarUrl = cachedAvatar?.takeIf { it.withoutAvatarRevision() == profile.value.avatarUrl }
             ?: profile.value.avatarUrl
-        return Response.Success(profile.value.copy(avatarUrl = avatarUrl)).onSuccess { userCache.saveProfile(it) }
+        Response.Success(profile.value.copy(avatarUrl = avatarUrl)).onSuccess { userCache.saveProfile(it) }
     }
 
     override suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String> {
@@ -98,15 +99,20 @@ internal class SpecialistMainRepository(
         )
     }
 
-    override suspend fun currentUserAppFeatures(): Response<MainUserAppFeatures> =
+    override suspend fun refreshUserAccount(): Response<Unit> =
+        safeResponseRun { dataSource.refreshUser().toResponse().map { } }
+
+    override suspend fun currentUserAppFeatures(): Response<MainUserAppFeatures> = safeResponseRun {
         dataSource.userAppFeatures().toResponse()
             .map { it.toMainUserAppFeatures() }
             .onSuccess { userCache.saveAppFeatures(it) }
+    }
 
-    override suspend fun currentUserCommercial(): Response<MainUserCommercial> =
+    override suspend fun currentUserCommercial(): Response<MainUserCommercial> = safeResponseRun {
         dataSource.userCommercial().toResponse()
             .map { it.toMainUserCommercial() }
             .onSuccess { userCache.saveCommercial(it) }
+    }
 
     private fun SpecialistResponse<SettingsUpdatingStatus>.toDatabaseSyncStatusResponse():
         Response<MainDatabaseSyncStatus> =

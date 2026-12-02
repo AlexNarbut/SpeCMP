@@ -11,6 +11,7 @@ interface PassportDocumentRepository {
         id: String,
         strings: PassportDocumentStrings,
         format: PassportDocumentFormat,
+        unitModelName: String? = null,
     ): Response<String>
 
     /** Документ сформирован — статус `ISSUED`. */

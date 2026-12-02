@@ -1,7 +1,9 @@
 package ru.alarmtrade.specmp.feature.main.data.repository
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,12 +13,18 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDateTime
 import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.common.core.serialization.LongWrapper
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
+import ru.alarmtrade.specialist.domain.user.User
+import ru.alarmtrade.specialist.domain.user.UserAccountRoleInformation
 import ru.alarmtrade.specialist.domain.user.UserAppFeature
 import ru.alarmtrade.specialist.domain.user.UserCommercial
+import ru.alarmtrade.specialist.domain.user.UserCompetencyLevel
+import ru.alarmtrade.specialist.domain.user.UserContactInformation
+import ru.alarmtrade.specialist.domain.user.UserRole
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
@@ -208,6 +216,28 @@ class SpecialistMainRepositoryTest {
     }
 
     @Test
+    fun `account refresh asks the sdk once and succeeds`() = runTest {
+        dataSource.refreshedUser = SpecialistResponse.Success(sdkUser())
+
+        assertEquals(Response.Success(Unit), repository.refreshUserAccount())
+        assertEquals(1, dataSource.refreshes)
+    }
+
+    @Test
+    fun `account refresh failure is returned as an error`() = runTest {
+        dataSource.refreshedUser = SpecialistResponse.Error.Network(NetworkIsNotAvailableException())
+
+        assertIs<Response.Error>(repository.refreshUserAccount())
+    }
+
+    @Test
+    fun `account refresh that throws ends with an error instead of crashing`() = runTest {
+        dataSource.refreshCrash = IllegalStateException("socket closed")
+
+        assertIs<Response.Error>(repository.refreshUserAccount())
+    }
+
+    @Test
     fun `user features and commercial data map to domain`() = runTest {
         dataSource.appFeatures = SpecialistResponse.Success(listOf(UserAppFeature.PRODUCT_SEARCH))
         dataSource.commercial = SpecialistResponse.Success(UserCommercial(warehouse1CUrl = "https://1c"))
@@ -221,6 +251,99 @@ class SpecialistMainRepositoryTest {
         dataSource.commercial = SpecialistResponse.Success(null)
         assertEquals(Response.Success(MainUserCommercial()), repository.currentUserCommercial())
     }
+
+    @Test
+    fun `profile read that throws in the account repository ends with an error`() = runTest {
+        val failure = IllegalStateException("mapper")
+        accountRepository.profileCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserProfile()).exception)
+    }
+
+    @Test
+    fun `profile read that throws on the cached avatar lookup ends with an error`() = runTest {
+        val failure = IllegalStateException("settings corrupted")
+        userCache.readCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserProfile()).exception)
+    }
+
+    @Test
+    fun `profile read that throws on the cache write after a loaded profile ends with an error`() = runTest {
+        val failure = IllegalStateException("disk full")
+        userCache.saveCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserProfile()).exception)
+    }
+
+    @Test
+    fun `features read that throws in the data source ends with an error`() = runTest {
+        val failure = IllegalStateException("socket closed")
+        dataSource.appFeaturesCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserAppFeatures()).exception)
+    }
+
+    @Test
+    fun `features read that throws on the cache write after mapping ends with an error`() = runTest {
+        dataSource.appFeatures = SpecialistResponse.Success(listOf(UserAppFeature.PRODUCT_SEARCH))
+        userCache.saveCrash = IllegalStateException("disk full")
+
+        assertIs<Response.Error>(repository.currentUserAppFeatures())
+        assertEquals(null, userCache.features)
+    }
+
+    @Test
+    fun `commercial read that throws in the data source ends with an error`() = runTest {
+        val failure = IllegalStateException("socket closed")
+        dataSource.commercialCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserCommercial()).exception)
+    }
+
+    @Test
+    fun `commercial read that throws on the cache write after mapping ends with an error`() = runTest {
+        dataSource.commercial = SpecialistResponse.Success(UserCommercial(warehouse1CUrl = "https://1c"))
+        userCache.saveCrash = IllegalStateException("disk full")
+
+        assertIs<Response.Error>(repository.currentUserCommercial())
+        assertEquals(null, userCache.commercial)
+    }
+
+    @Test
+    fun `user data reads recover once the failure is gone`() = runTest {
+        dataSource.appFeaturesCrash = IllegalStateException("socket closed")
+        dataSource.commercialCrash = IllegalStateException("socket closed")
+        assertIs<Response.Error>(repository.currentUserAppFeatures())
+        assertIs<Response.Error>(repository.currentUserCommercial())
+
+        dataSource.appFeaturesCrash = null
+        dataSource.commercialCrash = null
+
+        assertEquals(Response.Success(MainUserAppFeatures()), repository.currentUserAppFeatures())
+        assertEquals(Response.Success(MainUserCommercial()), repository.currentUserCommercial())
+    }
+
+    @Test
+    fun `cancellation of user data reads is not turned into an error`() = runTest {
+        accountRepository.profileCrash = CancellationException("left the screen")
+        dataSource.appFeaturesCrash = CancellationException("left the screen")
+        dataSource.commercialCrash = CancellationException("left the screen")
+
+        assertFailsWith<CancellationException> { repository.currentUserProfile() }
+        assertFailsWith<CancellationException> { repository.currentUserAppFeatures() }
+        assertFailsWith<CancellationException> { repository.currentUserCommercial() }
+    }
+
+    private fun sdkUser() = User(
+        id = 1,
+        login = "ivan",
+        userContactInformation = UserContactInformation("Иван", "", "", "", ""),
+        userAccountRoleInformation = UserAccountRoleInformation(UserRole.INSTALLER, true, UserCompetencyLevel.JUNIOR),
+        registrationDate = LocalDateTime(2026, 1, 1, 0, 0),
+        lastLoginDate = LocalDateTime(2026, 1, 1, 0, 0),
+        commercial = null,
+    )
 
     private companion object {
         const val AVATAR = "https://example.com/avatar.jpg"

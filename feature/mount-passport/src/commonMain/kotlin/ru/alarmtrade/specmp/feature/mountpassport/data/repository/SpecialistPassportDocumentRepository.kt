@@ -22,8 +22,15 @@ internal class SpecialistPassportDocumentRepository(private val dataSource: Pass
         id: String,
         strings: PassportDocumentStrings,
         format: PassportDocumentFormat,
+        unitModelName: String?,
     ): Response<String> = dataSource.buildHtml(
-        BuildMountPassportHtmlRequest(id, strings.toSdk(), format.toSdk(), MountPassportDocumentPhotos.EMBEDDED),
+        BuildMountPassportHtmlRequest(
+            id = id,
+            strings = strings.toSdk(),
+            format = format.toSdk(),
+            photos = MountPassportDocumentPhotos.EMBEDDED,
+            unitModelName = unitModelName,
+        ),
     ).toResponse().map { it.html }
 
     override suspend fun markIssued(id: String): Response<MountPassport> =

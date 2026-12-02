@@ -13,6 +13,7 @@ val configuratorUiModule = module {
         MineViewModel(
             pickDeviceName = pickDeviceName,
             configurations = get(),
+            deviceModels = get(),
             settings = get(),
             sessions = get(),
             deviceSession = get(),
@@ -28,6 +29,7 @@ val configuratorUiModule = module {
             carId = carId,
             deviceName = deviceName,
             cloud = get(),
+            deviceModels = get(),
             paneWidths = get(),
             dispatchers = get(),
         )
@@ -39,6 +41,7 @@ val configuratorUiModule = module {
             cloud = get(),
             settings = get(),
             configurations = get(),
+            deviceModels = get(),
             deviceSession = get(),
             dispatchers = get(),
         )

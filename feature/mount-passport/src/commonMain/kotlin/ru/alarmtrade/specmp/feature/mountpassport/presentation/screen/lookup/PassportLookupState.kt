@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import ru.alarmtrade.specmp.core.barcode.BarcodeScannerAccess
 import ru.alarmtrade.specmp.core.common.device.DeviceIdQueryError
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
+import ru.alarmtrade.specmp.core.common.device.displayNameOf
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
+import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportError
 
 /** Поиск блока по ID: не нашли, нет сети или ошибка — модель вводится вручную. */
@@ -33,8 +36,8 @@ internal data class PassportLookupState(
     val idError: DeviceIdQueryError? = null,
     val lookup: UnitLookupStatus = UnitLookupStatus.Idle,
     val searchedId: String? = null,
-    val models: LCEState<ImmutableList<String>, PassportError> = LCEState.None,
-    val model: String? = null,
+    val models: LCEState<ImmutableList<DeviceModel>, PassportError> = LCEState.None,
+    val model: DeviceModel? = null,
     val customModel: Boolean = false,
     val customText: String = "",
     val creating: Boolean = false,
@@ -49,8 +52,11 @@ internal data class PassportLookupState(
     val chosenModel: String?
         get() = when (val found = lookup) {
             is UnitLookupStatus.Found -> found.systemName
-            else -> (if (customModel) customText else model)?.trim()?.takeIf { manual && it.isNotEmpty() }
+            else -> (if (customModel) customText else model?.systemName)?.trim()?.takeIf { manual && it.isNotEmpty() }
         }
 
     val canProceed: Boolean get() = !creating && searchedId != null && chosenModel != null
+
+    val foundName: String?
+        get() = (lookup as? UnitLookupStatus.Found)?.systemName?.let { models.content.orEmpty().displayNameOf(it) }
 }

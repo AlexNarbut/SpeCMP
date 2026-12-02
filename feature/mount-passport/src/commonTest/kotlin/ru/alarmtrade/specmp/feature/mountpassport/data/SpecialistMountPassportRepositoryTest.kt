@@ -269,4 +269,59 @@ class SpecialistMountPassportRepositoryTest {
             assertIs<Response.Success<String>>(repository.settingsFile("p1")).value,
         )
     }
+
+    @Test
+    fun storedSubsystemOfUnitIsMapped() = runTest {
+        source.passport = SpecialistResponse.Success(
+            sdkPassport().let { it.copy(unit = it.unit.copy(subsystemId = 135, productName = "DX-91 Pro")) },
+        )
+
+        val unit = assertIs<Response.Success<MountPassport>>(repository.get("p1")).value.unit
+
+        assertEquals(135L, unit.subsystemId)
+        assertEquals("DX-91 Pro", unit.productName)
+    }
+
+    @Test
+    fun passportWithoutStoredSubsystemHasNulls() = runTest {
+        val unit = assertIs<Response.Success<MountPassport>>(repository.get("p1")).value.unit
+
+        assertNull(unit.subsystemId)
+        assertNull(unit.productName)
+    }
+
+    @Test
+    fun listItemCarriesStoredProductName() = runTest {
+        source.all.emit(
+            SpecialistResponse.Success(
+                listOf(sdkItem().copy(unitSubsystemId = 101, unitProductName = "Mini"), sdkItem(id = "p2")),
+            ),
+        )
+
+        val items = assertIs<Response.Success<List<MountPassportSummary>>>(repository.observeAll().first()).value
+
+        assertEquals(listOf("Mini", null), items.map { it.unitProductName })
+    }
+
+    @Test
+    fun blankFromFastMountSendsUnitSubsystemAsIs() = runTest {
+        val unit = PassportUnit(
+            systemName = "DX-9X",
+            systemId = "77",
+            firmwareVersion = null,
+            can = null,
+            imei = null,
+            bluetoothModule = null,
+            transport = null,
+            manual = false,
+            subsystemId = 5,
+            productName = "Pro",
+        )
+
+        repository.createBlank(PassportFastMountResult(unit = unit))
+
+        val sent = requireNotNull(source.created).source.unit
+        assertEquals(5L, sent.subsystemId)
+        assertEquals("Pro", sent.productName)
+    }
 }

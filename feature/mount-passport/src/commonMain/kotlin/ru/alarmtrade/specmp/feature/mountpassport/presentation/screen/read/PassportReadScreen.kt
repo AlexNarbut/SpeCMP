@@ -128,7 +128,7 @@ private fun Head(state: PassportReadingState) {
             ),
             style = CmpTextStyle.Title2,
         )
-        val unit = state.read.unitName
+        val unit = state.unitTitle
         val subtitle = when {
             state.done -> stringResource(Strings.string.mountpassport_read_msg_done)
 

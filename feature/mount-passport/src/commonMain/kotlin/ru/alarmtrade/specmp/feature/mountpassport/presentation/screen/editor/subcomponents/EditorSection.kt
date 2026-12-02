@@ -197,7 +197,7 @@ private fun PassportSection.summary(passport: MountPassport, state: PassportEdit
         ).joinToString(SEPARATOR).takeIf { it.isNotEmpty() }
 
         PassportSection.EQUIPMENT -> listOfNotNull(
-            passport.unit.systemName,
+            state.unitModelName,
             "ID ${passport.unit.systemId}",
             passport.unit.firmwareVersion,
         ).joinToString(SEPARATOR)
