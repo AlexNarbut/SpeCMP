@@ -12,6 +12,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.updat
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateActions
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateContent
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateState
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SourceNotFoundUi
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdatePhase
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdateProfile
 
@@ -65,6 +66,21 @@ class FirmwareUpdateGallery {
             currentVersion = "1.14",
             sourceError = FirmwareError.Common(ApiError.Timeout),
         ),
+    )
+
+    @Test
+    fun sourceNotFoundCan() = render(
+        "05c_source_not_found_can",
+        base.copy(
+            blockCan = BlockCanUi("1124", "1.03"),
+            sourceNotFound = SourceNotFoundUi("1124", FirmwareChannel.RELEASE),
+        ),
+    )
+
+    @Test
+    fun sourceNotFound() = render(
+        "05d_source_not_found",
+        base.copy(channel = FirmwareChannel.BETA, sourceNotFound = SourceNotFoundUi(null, FirmwareChannel.BETA)),
     )
 
     @Test

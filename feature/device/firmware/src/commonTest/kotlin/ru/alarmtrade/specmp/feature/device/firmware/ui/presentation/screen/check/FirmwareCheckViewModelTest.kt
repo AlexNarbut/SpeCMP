@@ -33,6 +33,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootRequest
@@ -189,6 +190,53 @@ class FirmwareCheckViewModelTest {
         assertEquals(CurrentVersionUi.Absent, vm.card(2).currentVersion)
         // Текущая версия BLE-модуля неизвестна — обновление предлагается (лучше предложить, чем скрыть).
         assertEquals(CardStatusUi.Failed(FirmwareError.LoadFailed), vm.card(2).status)
+    }
+
+    @Test
+    fun `no firmware on the server is not found with the can code of the unit`() = test {
+        sessionRepository.device = device.copy(can = CanInfo("1.03", "1124", isFactory = false, version = 103))
+        repository.modulesResult = Response.Success(listOf(alarmModule))
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        val vm = viewModel()
+
+        assertEquals(CardStatusUi.NotFound(canCode = "1124"), vm.card(1).status)
+    }
+
+    @Test
+    fun `no firmware without a can filter is not found without a code`() = test {
+        repository.modulesResult = Response.Success(listOf(alarmModule, bluetoothModule))
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        repository.latest[2L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        val vm = viewModel()
+
+        assertEquals(CardStatusUi.NotFound(canCode = null), vm.card(1).status)
+        assertEquals(CardStatusUi.NotFound(canCode = null), vm.card(2).status)
+    }
+
+    @Test
+    fun `update mode is offered when the server has no firmware or does not answer`() = test {
+        repository.modulesResult = Response.Success(listOf(alarmModule, bluetoothModule))
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        repository.latest[2L to FirmwareChannel.RELEASE] = Response.Error(IllegalStateException("503"))
+        val vm = viewModel()
+        assertIs<CardStatusUi.NotFound>(vm.card(1).status)
+        assertIs<CardStatusUi.Failed>(vm.card(2).status)
+
+        vm.onUpdateClick(1)
+        runCurrent()
+        assertEquals(CheckDialog.ConfirmBoot(1), vm.state.value.dialog)
+        vm.onConfirmBoot()
+        runCurrent()
+        assertEquals(FirmwareBootRequest(1, FirmwareChannel.RELEASE), requester.take())
+
+        vm.onUpdateClick(2)
+        runCurrent()
+        assertEquals(CheckDialog.ConfirmBoot(2), vm.state.value.dialog)
+        vm.onConfirmBoot()
+        runCurrent()
+        assertEquals(FirmwareBootRequest(2, FirmwareChannel.RELEASE), requester.take())
+        val targets = sessionRepository.bootTargets.distinct()
+        assertEquals(listOf(BootModeTarget.MainProgram, BootModeTarget.BluetoothModule), targets)
     }
 
     @Test
@@ -495,6 +543,22 @@ class FirmwareCheckViewModelTest {
         val cans = repository.latestCalls.map { it.first }.zip(repository.latestCans).toMap()
         assertEquals(FirmwareCan("2154", 103, "1.03"), cans[1L])
         assertNull(cans[2L])
+    }
+
+    @Test
+    fun `microbot and can module are looked up under the block can, can module shows the can version`() = test {
+        sessionRepository.device = device.copy(can = CanInfo("1.03", "2154", isFactory = false, version = 103))
+        val microbot = alarmModule.copy(id = 5, kind = FirmwareModuleKind.Microbot, systemName = "MB2")
+        val canModule = alarmModule.copy(id = 6, kind = FirmwareModuleKind.CanModule, systemName = "CAN")
+        repository.modulesResult = Response.Success(listOf(microbot, canModule))
+        repository.latest[5L to FirmwareChannel.RELEASE] = Response.Success(version("3.61"))
+        repository.latest[6L to FirmwareChannel.RELEASE] = Response.Success(version("1.03"))
+        val vm = viewModel()
+
+        assertEquals(CurrentVersionUi.Known("3.57"), vm.card(5).currentVersion)
+        assertEquals(CurrentVersionUi.Known("1.03"), vm.card(6).currentVersion)
+        assertEquals(CardStatusUi.Actual("1.03"), vm.card(6).status)
+        assertEquals(List<FirmwareCan?>(2) { FirmwareCan("2154", 103, "1.03") }, repository.latestCans)
     }
 
     @Test

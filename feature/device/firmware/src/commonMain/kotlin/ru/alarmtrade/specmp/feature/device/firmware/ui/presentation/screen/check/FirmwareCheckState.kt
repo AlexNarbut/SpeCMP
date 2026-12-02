@@ -49,6 +49,9 @@ sealed interface CardStatusUi {
 
     data class Actual(val version: String) : CardStatusUi
 
+    /** На сервере прошивок модуля нет; [canCode] — искали под CAN-код блока. */
+    data class NotFound(val canCode: String?) : CardStatusUi
+
     data class Failed(val error: FirmwareError) : CardStatusUi
 
     data object NotSupported : CardStatusUi

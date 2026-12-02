@@ -41,7 +41,10 @@
     <string name="firmware_check_btn_update">Обновить</string>
     <string name="firmware_check_label_actual">Актуальная</string>
     <string name="firmware_check_btn_reinstall">Переустановить</string>
-    <string name="firmware_check_error_server">Не удалось получить версию с сервера. Проверьте интернет и повторите.</string>
+    <string name="firmware_check_error_no_server">Нет связи с сервером</string>
+    <string name="firmware_check_label_not_found">Прошивок нет</string>
+    <string name="firmware_check_label_not_found_can">Нет прошивки для CAN %1$s</string>
+    <string name="firmware_check_btn_enter_boot">В режим обновления</string>
     <string name="firmware_check_label_unsupported">Не поддерживается</string>
     <string name="firmware_check_msg_unsupported_hint">Обновление этого модуля в приложении пока недоступно</string>
     <string name="firmware_check_msg_boot_failed">Не удалось перейти в режим обновления. Проверьте связь с блоком и повторите.</string>
@@ -65,6 +68,8 @@
     <string name="firmware_update_error_file">Не удалось открыть выбранный файл. Выберите другой.</string>
     <string name="firmware_update_error_file_too_large">Файл слишком большой для прошивки (до 16 МБ). Выберите другой.</string>
     <string name="firmware_update_error_source">Не удалось получить прошивку с сервера. Проверьте интернет и повторите.</string>
+    <string name="firmware_update_msg_not_found">Нет прошивки для этого блока в канале «%1$s»</string>
+    <string name="firmware_update_msg_not_found_can">Нет прошивки для этого блока (CAN %1$s) в канале «%2$s»</string>
     <string name="firmware_update_error_data">Ошибка. Не найдена информация о подсистемах устройства</string>
     <string name="firmware_update_title_entering">Блок перезагружается в режим обновления</string>
     <string name="firmware_update_msg_entering">Связь пропадёт на несколько секунд и вернётся сама. Ничего нажимать не нужно.</string>
@@ -138,7 +143,7 @@
     <string name="firmware_archive_msg_rollback">Выбранная версия %1$s старее установленной %2$s. Новые функции и исправления в ней могут отсутствовать.</string>
     <string name="firmware_update_btn_exit_boot">Выйти из обновления</string>
     <string name="firmware_update_error_exit">Не удалось перезагрузить блок. Проверьте связь и повторите.</string>
-    <string name="firmware_update_msg_success_boot_ble">Блок остаётся в режиме обновления. Нажмите «Выйти из обновления», чтобы он перезагрузился в рабочий режим, или выберите другую прошивку.</string>
+    <string name="firmware_update_msg_success_boot_exit">Блок остаётся в режиме обновления. Нажмите «Выйти из обновления», чтобы он перезагрузился в рабочий режим, или выберите другую прошивку.</string>
     <string name="firmware_update_msg_success_boot_usb">Блок остаётся в режиме обновления. Перезагрузите его по питанию, чтобы вернуться в рабочий режим, или выберите другую прошивку.</string>
     <string name="firmware_check_label_channel">Канал: %1$s</string>
     <string name="firmware_archive_hint_can">4 цифры</string>

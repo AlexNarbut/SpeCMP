@@ -70,6 +70,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSubsystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSystem
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.supportsCanFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.SystemsOrder
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.titleRes
@@ -114,7 +115,7 @@ fun archiveRequestOf(system: FirmwareSystem, subsystem: FirmwareSubsystem): Firm
         },
         deviceName = system.name,
         noUnit = true,
-        canFilterAllowed = subsystem.kind == FirmwareModuleKind.AlarmMain,
+        canFilterAllowed = subsystem.kind.supportsCanFilter,
         moduleName = subsystem.systemName,
     )
 

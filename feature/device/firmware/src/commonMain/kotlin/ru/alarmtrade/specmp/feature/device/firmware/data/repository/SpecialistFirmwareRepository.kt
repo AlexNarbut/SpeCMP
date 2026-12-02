@@ -1,6 +1,7 @@
 package ru.alarmtrade.specmp.feature.device.firmware.data.repository
 
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemInformation
+import ru.alarmtrade.specialist.domain.errors.NoAnySubsystemFirmwareFoundException
 import ru.alarmtrade.specialist.domain.errors.alarmDevice.AlarmDeviceNotFoundException
 import ru.alarmtrade.specialist.interactors.deviceInformation.requests.GetDeviceInformationRequest
 import ru.alarmtrade.specialist.interactors.deviceInformation.requests.GetDeviceListInformationRequest
@@ -21,10 +22,11 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
-import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersionPage
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.isMainProgram
 import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.FirmwareRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 
@@ -50,10 +52,11 @@ internal class SpecialistFirmwareRepository(private val dataSource: FirmwareData
         )
         .toResponseOrUnavailable()
         .map { it.toDomain() }
+        .mapIfError { it.asFirmwareNotFound() }
 
-    override suspend fun moduleId(deviceName: String, kind: FirmwareModuleKind): Response<Long?> =
+    override suspend fun mainModuleId(deviceName: String): Response<Long?> =
         dataSource.deviceInformation(GetDeviceInformationRequest(deviceName)).toResponseOrUnavailable()
-            .map { information -> information.subsystems.firstOrNull { it.type.toKind() == kind }?.id }
+            .map { information -> information.subsystems.firstOrNull { it.type.toKind().isMainProgram }?.id }
 
     override suspend fun serialModuleId(deviceName: String): Response<Long?> =
         dataSource.deviceInformation(GetDeviceInformationRequest(deviceName)).toResponseOrUnavailable()
@@ -92,6 +95,15 @@ internal class SpecialistFirmwareRepository(private val dataSource: FirmwareData
 
 private fun Response.Error.asUnknownDevice(): Response.Error =
     if (exception is AlarmDeviceNotFoundException) Response.Error(FirmwareDeviceUnknownException(exception)) else this
+
+private fun Response.Error.asFirmwareNotFound(): Response.Error =
+    if (exception is NoAnySubsystemFirmwareFoundException) {
+        Response.Error(
+            FirmwareNotFoundException(exception),
+        )
+    } else {
+        this
+    }
 
 /** Все системы одной страницей: база на телефоне, страницы — фильтр в памяти. */
 private const val ALL_SYSTEMS = 10_000

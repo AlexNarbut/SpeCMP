@@ -64,6 +64,7 @@ data class FirmwareUpdateState(
     val channel: FirmwareChannel = FirmwareChannel.RELEASE,
     val confirm: ConfirmUi? = null,
     val sourceError: FirmwareError? = null,
+    val sourceNotFound: SourceNotFoundUi? = null,
     val exitDialog: Boolean = false,
     /** Блок сейчас в загрузчике (на экране успеха это значит «после прошивки блок остался в загрузчике»). */
     val inBoot: Boolean = false,
@@ -110,6 +111,10 @@ data class ConfirmCanUi(val blockCode: String?, val newCode: String, val newProf
 }
 
 enum class FileError { TooLarge, Failed }
+
+/** «Скачать»: на сервере нет прошивки в [channel]; [canCode] — искали под CAN-код блока. */
+@Immutable
+data class SourceNotFoundUi(val canCode: String?, val channel: FirmwareChannel)
 
 /** [localFile] — [newVersion] тогда имя файла, описания нет; версию и совместимость проверит только блок. */
 @Immutable

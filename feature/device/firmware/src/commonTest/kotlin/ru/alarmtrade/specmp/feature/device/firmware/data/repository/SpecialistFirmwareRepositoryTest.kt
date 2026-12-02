@@ -15,6 +15,7 @@ import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceInformation
 import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceType
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemInformation
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
+import ru.alarmtrade.specialist.domain.errors.NoAnySubsystemFirmwareFoundException
 import ru.alarmtrade.specialist.domain.errors.alarmDevice.AlarmDeviceNotFoundException
 import ru.alarmtrade.specialist.interactors.files.requests.DownloadFileRequest
 import ru.alarmtrade.specialist.interactors.firmwareFiles.requests.SubsystemFirmwareRequest
@@ -25,6 +26,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSubsystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
@@ -50,11 +52,15 @@ class SpecialistFirmwareRepositoryTest {
     }
 
     @Test
-    fun `module id is the subsystem of the kind or null`() = runTest {
-        dataSource.information = SpecialistResponse.Success(device(MAIN, BLUETOOTH))
+    fun `main module is the first alarm or microbot subsystem, none is null`() = runTest {
+        dataSource.information = SpecialistResponse.Success(device(BLUETOOTH, MAIN))
+        assertEquals(Response.Success(7L), repository.mainModuleId("DX-9X"))
 
-        assertEquals(Response.Success(8L), repository.moduleId("DX-9X", FirmwareModuleKind.BluetoothModule))
-        assertEquals(Response.Success(null), repository.moduleId("DX-9X", FirmwareModuleKind.CanModule))
+        dataSource.information = SpecialistResponse.Success(device(BLUETOOTH, CAN, MICROBOT))
+        assertEquals(Response.Success(10L), repository.mainModuleId("MicroBot2"))
+
+        dataSource.information = SpecialistResponse.Success(device(BLUETOOTH, KEY_FOB))
+        assertEquals(Response.Success(null), repository.mainModuleId("grc-key"))
     }
 
     @Test
@@ -143,6 +149,21 @@ class SpecialistFirmwareRepositoryTest {
     }
 
     @Test
+    fun `no firmware on the server is the not found error for the latest version, other errors stay`() = runTest {
+        val notFound = NoAnySubsystemFirmwareFoundException()
+        dataSource.latest = SpecialistResponse.Error.General(notFound)
+
+        val response = repository.latest(7, FirmwareChannel.RELEASE, FirmwareCan("1124"))
+
+        val error = assertIs<Response.Error>(response).exception
+        assertEquals(notFound, assertIs<FirmwareNotFoundException>(error).cause)
+
+        val failure = IllegalStateException("503")
+        dataSource.latest = SpecialistResponse.Error.General(failure)
+        assertEquals(failure, assertIs<Response.Error>(repository.latest(7, FirmwareChannel.RELEASE, null)).exception)
+    }
+
+    @Test
     fun `serial module is the only subsystem whatever its type`() = runTest {
         dataSource.information = SpecialistResponse.Success(device(KEY_FOB))
 
@@ -190,5 +211,7 @@ class SpecialistFirmwareRepositoryTest {
         val MAIN = SubsystemInformation("DX4G", "Pandora", 7, SubsystemType.ALARM_MAIN)
         val BLUETOOTH = SubsystemInformation("BT", "Bluetooth", 8, SubsystemType.BLUETOOTH_MODULE)
         val KEY_FOB = SubsystemInformation("grc-key", "Брелок", 9, SubsystemType.UNKNOWN)
+        val MICROBOT = SubsystemInformation("MicroBot2", "MicroBot 2", 10, SubsystemType.MICROBOT_MAIN)
+        val CAN = SubsystemInformation("CAN", "CAN STM32", 11, SubsystemType.CAN_STM32H563IIK)
     }
 }
