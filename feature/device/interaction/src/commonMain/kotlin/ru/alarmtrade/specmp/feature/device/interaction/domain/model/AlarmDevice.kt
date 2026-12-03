@@ -11,6 +11,8 @@ data class AlarmDevice(
     val can: CanInfo?,
     /** `false` — возможности не прочитаны: базы нет или она устарела — нужна синхронизация. */
     val modelInDatabase: Boolean = true,
+    /** Основной модуль — Микробот (в модели нет основного модуля сигнализации); не прочитано — `false`. */
+    val isMicrobot: Boolean = false,
 )
 
 fun deviceTitle(systemName: String, systemId: Long): String = "$systemName  $systemId"

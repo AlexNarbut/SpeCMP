@@ -316,7 +316,7 @@ class ScanDeviceViewModel(
         val usb = (usbResponse as? Response.Success)?.value.orEmpty()
         val serial = (serialResponse as? Response.Success)?.value.orEmpty().connectableAdapters()
         val bleItems = ble.map { device ->
-            device.toUiItem(restricted = alarmsOnly && device.kind != DeviceKind.ALARM)
+            device.toUiItem(restricted = alarmsOnly && device.kind !in MainUnitKinds)
         }
         val items = bleItems + usb.map(ScannedDevice::toUiItem) + serial.map { it.toUiItem() }
         if (items.isNotEmpty()) return LCEState.Content(items)
@@ -339,5 +339,6 @@ class ScanDeviceViewModel(
         // Поиск внутри connect (до 8 с) + сопряжение с подтверждением (до ~30 с) + соединение (20 с).
         const val CONNECT_FLOW_TIMEOUT_MILLIS = 60_000L
         const val EMPTY_HINT_DELAY_MILLIS = 10_000L
+        val MainUnitKinds = setOf(DeviceKind.ALARM, DeviceKind.MICROBOT)
     }
 }

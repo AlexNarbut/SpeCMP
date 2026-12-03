@@ -14,7 +14,10 @@ import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountChecklist
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountTaskStatus
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.model.FastMountError
 
-/** @property fixed блок, зафиксированный на первом подключении; монтаж идёт только с ним. */
+/**
+ * @property fixed блок, зафиксированный на первом подключении; монтаж идёт только с ним.
+ * @property microbot основной модуль блока — Микробот (по проверке блока): свой маршрут шагов SDK.
+ */
 @Immutable
 data class FastMountState(
     val fixed: FixedDevice? = null,
@@ -22,6 +25,7 @@ data class FastMountState(
     val wrongDevice: String? = null,
     val screen: WizardScreen = WizardScreen.CHECK,
     val check: UnitCheck = UnitCheck.Checking,
+    val microbot: Boolean = false,
     val car: MountCar? = null,
     val summary: SummaryLoad = SummaryLoad.Loading,
     val configuration: FastMountConfiguration? = null,
@@ -78,7 +82,7 @@ sealed interface UnitVerdict {
     }
 }
 
-enum class UnsupportedReason { NOT_ALARM, MICROBOT, NOT_IN_DATABASE }
+enum class UnsupportedReason { NOT_ALARM, NOT_IN_DATABASE }
 
 @Immutable
 sealed interface SummaryLoad {

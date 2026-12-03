@@ -59,6 +59,24 @@ class MountSectionTest {
     }
 
     @Test
+    fun `microbot hides state check and system devices even over bluetooth`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = true)
+        assertEquals(MountSection.entries - MountSection.CHECK_STATE - MountSection.SYSTEM_DEVICES, sections)
+        assertEquals(
+            DeviceFeature.entries.toSet().toSections(bluetooth = false),
+            DeviceFeature.entries.toSet().toSections(bluetooth = false, microbot = true),
+        )
+        assertEquals(UnsupportedSections, (null as Set<DeviceFeature>?).toSections(bluetooth = true, microbot = true))
+    }
+
+    @Test
+    fun `non microbot keeps state check and system devices over bluetooth`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = false)
+        assertEquals(true, MountSection.CHECK_STATE in sections)
+        assertEquals(true, MountSection.SYSTEM_DEVICES in sections)
+    }
+
+    @Test
     fun `signal log is shown only over bluetooth, for any unit features`() {
         assertEquals(true, MountSection.SIGNAL_LOG in emptySet<DeviceFeature>().toSections(bluetooth = true))
         assertEquals(true, MountSection.SIGNAL_LOG in DeviceFeature.entries.toSet().toSections(bluetooth = true))

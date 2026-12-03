@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -108,11 +109,11 @@ internal class DeviceSessionImpl(
             .map { it.getValueIfSuccess() ?: DeviceLinkState.DISCONNECTED }
             .distinctUntilChanged()
             .map { SessionEvent.Link(it) },
-        modeRefreshes.map { SessionEvent.RefreshMode },
+        // Отсев до transformLatest: иначе запрос без готовой связи отменял бы цикл переподключения BLE.
+        modeRefreshes.filter { lastLink.value == DeviceLinkState.READY }.map { SessionEvent.RefreshMode },
     )
         .transformLatest { event ->
             if (event == SessionEvent.RefreshMode) {
-                if (lastLink.value != DeviceLinkState.READY) return@transformLatest
                 // Тихо: экран остаётся на месте. BLE/USB: блок не ответил — прежнее состояние (связь не трогаем);
                 // COM: молчание — обрыв (кабель к блоку, питание), дальше ждём ответа.
                 logStage { "refreshMode start" }

@@ -53,6 +53,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTr
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceConnectionRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
@@ -322,6 +323,8 @@ class FirmwareUpdateViewModelTest {
 
         assertEquals(UpdatePhase.Done, vm.state.value.phase)
         assertTrue(vm.state.value.locked)
+        // Устройство уже выходит из загрузчика — его не перечитываем.
+        assertEquals(0, sessionRepository.deviceReads)
         // Команда перезагрузки ушла, а ожидания возврата нет.
         assertEquals(listOf(BootModeTarget.BluetoothModule), sessionRepository.exitTargets)
         assertNull(session.reboot.value)
@@ -699,6 +702,100 @@ class FirmwareUpdateViewModelTest {
 
         assertEquals(UpdatePhase.Error(FailureKind.Unknown), vm.state.value.phase)
         assertTrue(!vm.state.value.locked)
+    }
+
+    @Test
+    fun `finished update rereads the block in the bootloader and shows the new version`() = test {
+        val vm = startedUpdate()
+        updateRepository.emit(FirmwareUpdateProgress.Sending(100))
+        updateRepository.emit(FirmwareUpdateProgress.Applying)
+        runCurrent()
+        val reads = sessionRepository.deviceReads
+        sessionRepository.device = bootDevice.copy(firmwareVersion = "VER3.61")
+
+        updateRepository.emit(FirmwareUpdateProgress.Finished)
+        runCurrent()
+
+        assertEquals(UpdatePhase.Success, vm.state.value.phase)
+        assertEquals(reads + 1, sessionRepository.deviceReads)
+        assertEquals("3.61", vm.state.value.currentVersion)
+        assertEquals("VER3.61", (session.state.value as DeviceSessionState.FirmwareBoot).device.firmwareVersion)
+
+        vm.onResultOk()
+        runCurrent()
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        assertEquals("3.61", vm.state.value.currentVersion)
+    }
+
+    @Test
+    fun `crc failure rereads the block`() = test {
+        assertRereadAfter(FirmwareFailure.Write(WriteFailureReason.Crc), FailureKind.Crc)
+    }
+
+    @Test
+    fun `applying error rereads the block`() = test {
+        assertRereadAfter(FirmwareFailure.Write(WriteFailureReason.ApplyingError), FailureKind.ApplyingError)
+    }
+
+    @Test
+    fun `write timeout rereads the block`() = test {
+        assertRereadAfter(FirmwareFailure.Write(WriteFailureReason.Timeout), FailureKind.Timeout)
+    }
+
+    private suspend fun TestScope.assertRereadAfter(failure: FirmwareFailure, kind: FailureKind) {
+        val vm = startedUpdate()
+        updateRepository.emit(FirmwareUpdateProgress.Sending(60))
+        runCurrent()
+        val reads = sessionRepository.deviceReads
+        sessionRepository.device = bootDevice.copy(firmwareVersion = "VER3.59")
+
+        updateRepository.fail(failure)
+        runCurrent()
+
+        assertEquals(UpdatePhase.Error(kind), vm.state.value.phase)
+        assertEquals(reads + 1, sessionRepository.deviceReads)
+        assertEquals("3.59", vm.state.value.currentVersion)
+    }
+
+    @Test
+    fun `block that does not answer the reread keeps the result and the old version`() = test {
+        val vm = startedUpdate()
+        updateRepository.emit(FirmwareUpdateProgress.Sending(100))
+        runCurrent()
+        val reads = sessionRepository.deviceReads
+        sessionRepository.deviceReadError = IllegalStateException("rebooting")
+
+        updateRepository.emit(FirmwareUpdateProgress.Finished)
+        runCurrent()
+        advanceTimeBy(2_000)
+        runCurrent()
+
+        assertEquals(UpdatePhase.Success, vm.state.value.phase)
+        assertEquals(reads + 3, sessionRepository.deviceReads)
+        assertEquals("3.57", vm.state.value.currentVersion)
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+
+        vm.onResultOk()
+        runCurrent()
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+    }
+
+    @Test
+    fun `failure while the link is down is not reread until the block returns`() = test {
+        val vm = startedUpdate()
+        updateRepository.emit(FirmwareUpdateProgress.Sending(60))
+        runCurrent()
+        linkDrop()
+        runCurrent()
+        val reads = sessionRepository.deviceReads
+
+        updateRepository.fail(FirmwareFailure.Write(WriteFailureReason.LostPacket))
+        runCurrent()
+        assertEquals(reads, sessionRepository.deviceReads)
+
+        sessionRepository.device = bootDevice.copy(firmwareVersion = "VER3.59")
+        linkBack(sessionRepository.device)
+        assertEquals("3.59", vm.state.value.currentVersion)
     }
 
     @Test

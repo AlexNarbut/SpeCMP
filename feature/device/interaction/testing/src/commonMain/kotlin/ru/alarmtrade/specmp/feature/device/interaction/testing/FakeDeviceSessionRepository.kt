@@ -64,7 +64,16 @@ class FakeDeviceSessionRepository(
     override suspend fun readBluetoothModule(): Response<BluetoothModule> =
         bluetoothVersions[minOf(bluetoothReads++, bluetoothVersions.lastIndex)]
 
-    override suspend fun readDevice(): Response<AlarmDevice> = Response.Success(device)
+    var deviceReads = 0
+        private set
+
+    /** Не `null` — блок не отвечает на чтение (например, перезагружается). */
+    var deviceReadError: Throwable? = null
+
+    override suspend fun readDevice(): Response<AlarmDevice> {
+        deviceReads++
+        return deviceReadError?.let { Response.Error(it) } ?: Response.Success(device)
+    }
 
     override suspend fun syncDeviceDatabase(): Response<Unit> = Response.Success(Unit)
 

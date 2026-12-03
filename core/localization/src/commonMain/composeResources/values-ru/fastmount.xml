@@ -63,7 +63,6 @@
     <string name="fastmount_check_value_factory">%1$s · заводская</string>
     <string name="fastmount_check_title_unsupported">Блок не поддерживает быстрый монтаж</string>
     <string name="fastmount_check_msg_unsupported_alarms">Быстрый монтаж доступен только для сигнализаций. Выберите другой блок или настройте этот вручную в расширенном монтаже.</string>
-    <string name="fastmount_check_msg_unsupported_microbot">Быстрый монтаж для микробота появится позже. Пока используйте расширенный монтаж.</string>
     <string name="fastmount_check_msg_unsupported_database">Модели блока нет в базе быстрого монтажа. Выберите другой блок или настройте этот вручную в расширенном монтаже.</string>
     <string name="fastmount_summary_title_screen">Сводка</string>
     <string name="fastmount_summary_title_lead">Всё готово к монтажу</string>

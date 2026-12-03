@@ -92,6 +92,15 @@ class AssistantDeviceRepositoryImplTest {
     }
 
     @Test
+    fun `microbot device gives microbot facts`() = runTest {
+        assertEquals(false, repository().ready()?.microbot)
+
+        sessionRepository.device = device.copy(isMicrobot = true)
+
+        assertEquals(true, repository().ready()?.microbot)
+    }
+
+    @Test
     fun `without a network monitor the network counts as available`() = runTest {
         assertEquals(true, repository(monitor = null).ready()?.online)
     }

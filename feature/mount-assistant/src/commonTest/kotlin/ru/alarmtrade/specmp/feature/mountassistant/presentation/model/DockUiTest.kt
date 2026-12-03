@@ -129,4 +129,11 @@ class DockUiTest {
         assertEquals(AssistantAction.MOUNT_PASSPORT, assertIs<DockTile.Hero>(tiles.first()).step.action)
         assertTrue(tiles.none { it is DockTile.Passport })
     }
+
+    @Test
+    fun `microbot quick actions have no state check`() {
+        val quick = quickActions(facts(microbot = true), MountProgress()).map { it.action }
+        assertEquals(listOf(AssistantAction.SETTINGS_LOAD, AssistantAction.SETTINGS_ALL), quick)
+        assertEquals(AssistantAction.Quick, quickActions(facts(), MountProgress()).map { it.action })
+    }
 }

@@ -12,9 +12,11 @@ import ru.alarmtrade.bluetoothControl.domain.bluetooth.alarmDevice.BluetoothOper
 import ru.alarmtrade.devices.interactors.alarmDeviceInteractor.requests.SetPcBasePinRequest
 import ru.alarmtrade.specialist.domain.alarmDevice.information.AlarmDeviceOperationMode
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemFeature
+import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
 import ru.alarmtrade.specialist.domain.bluetooth.ConnectionState
 import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.specialist.domain.errors.alarmDevice.AlarmDeviceNotFoundException
+import ru.alarmtrade.specialist.interactors.deviceInformation.requests.GetDeviceInformationRequest
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.map
@@ -89,6 +91,12 @@ internal class SpecialistDeviceSessionRepository(private val dataSource: DeviceS
         val sdkFeatures = featuresResponse.getValueIfSuccess()
         val modelMissing = (featuresResponse as? Response.Error)?.exception is AlarmDeviceNotFoundException
         val can = information.canInformation
+        val subsystems = dataSource.modelInformation(GetDeviceInformationRequest(information.systemName))
+            .toResponseOrUnavailable()
+            .getValueIfSuccess()
+            ?.subsystems
+            ?.map { it.type }
+            .orEmpty()
         return Response.Success(
             AlarmDevice(
                 systemId = information.systemId,
@@ -107,6 +115,7 @@ internal class SpecialistDeviceSessionRepository(private val dataSource: DeviceS
                     null
                 },
                 modelInDatabase = !modelMissing,
+                isMicrobot = SubsystemType.ALARM_MAIN !in subsystems && SubsystemType.MICROBOT_MAIN in subsystems,
             ),
         )
     }

@@ -71,6 +71,25 @@ class FastMountPlanTest {
     }
 
     @Test
+    fun microbotIgnoresBypassAndSlaveOnBothTransports() {
+        val expected =
+            listOf(
+                PlannedStep(FastMountStep.WRITING_SETTINGS),
+                PlannedStep(FastMountStep.MOUNT),
+                PlannedStep(FastMountStep.FEEDBACK),
+            )
+        listOf(ConnectionTransport.BLE, ConnectionTransport.USB).forEach { transport ->
+            val plan = fastMountPlan(configuration(keyBypass = true, slave = true), transport, microbot = true)
+            assertEquals(expected, plan?.steps, "transport=$transport")
+        }
+    }
+
+    @Test
+    fun microbotOverSerialIsNotSupported() {
+        assertNull(fastMountPlan(configuration(keyBypass = true, slave = true), ConnectionTransport.SERIAL, true))
+    }
+
+    @Test
     fun serialIsNotSupported() {
         assertNull(fastMountPlan(configuration(keyBypass = false, slave = false), ConnectionTransport.SERIAL))
     }

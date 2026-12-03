@@ -813,6 +813,46 @@ class DeviceSessionImplTest {
     }
 
     @Test
+    fun `refresh mode in the ble bootloader publishes the version read from the block`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+                readResults = listOf(Response.Success(bootDevice))
+            }
+            val session = testSession(repository)
+            session.attach(ConnectionTransport.BLE)
+            backgroundScope.launch { session.state.collect {} }
+            runCurrent()
+            val flashed = bootDevice.copy(firmwareVersion = "VER3.61")
+            repository.readResults = listOf(Response.Success(flashed))
+            val reads = repository.readCount
+
+            session.refreshMode()
+            runCurrent()
+
+            assertEquals(DeviceSessionState.FirmwareBoot(flashed), session.state.value)
+            assertEquals(reads + 1, repository.readCount)
+        }
+
+    @Test
+    fun `refresh mode during a ble link loss keeps reconnecting`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertEquals(1, repository.reconnectCount)
+
+        session.refreshMode()
+        runCurrent()
+        advanceTimeBy(2_001)
+
+        assertEquals(3, repository.reconnectCount)
+        assertEquals(DeviceSessionState.Disconnected, session.state.value)
+    }
+
+    @Test
     fun `state is reset after the last subscriber leaves`() = runTest(UnconfinedTestDispatcher()) {
         val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
         val session = testSession(repository)

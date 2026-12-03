@@ -19,8 +19,13 @@ data class RailRow(val key: RailKey, val status: RailStatus, val number: Int?)
 @Immutable
 data class RailModel(val rows: List<RailRow>, val currentNumber: Int, val total: Int, val done: Boolean)
 
-fun railPath(plan: FastMountPlan?, usb: Boolean): List<RailKey> {
+/**
+ * Без плана (конфигурация не выбрана) — все возможные шаги; у Микробота ([microbot]) шаги от конфигурации не
+ * зависят.
+ */
+fun railPath(plan: FastMountPlan?, usb: Boolean, microbot: Boolean = false): List<RailKey> {
     if (plan == null) {
+        if (microbot) return listOf(RailKey.PREP, RailKey.WRITE, RailKey.MOUNT, RailKey.REVIEW)
         return buildList {
             add(RailKey.PREP)
             add(RailKey.WRITE)

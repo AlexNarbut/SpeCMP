@@ -15,7 +15,10 @@ interface FastMountRepository {
 
     suspend fun verify(systemId: Long, systemName: String, firmwareVersion: String): Response<UnitAccess>
 
-    /** `null` — модуля нет в базе; [canCode] и [canVersion] — последняя версия под CAN-код блока. */
+    /**
+     * Основной модуль — сигнализации, у Микробота — Микробота; `null` — модуля нет в базе; [canCode] и [canVersion] —
+     * последняя версия под CAN-код блока.
+     */
     suspend fun latestFirmware(systemName: String, canCode: String? = null, canVersion: Int? = null): Response<String?>
 
     suspend fun configuration(id: Int): Response<FastMountConfiguration>

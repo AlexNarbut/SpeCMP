@@ -79,18 +79,19 @@ class FastMountViewModel(
         reduce { copy(check = check) }
     }
 
-    private suspend fun runCheck(device: AlarmDevice): UnitCheck {
+    private suspend fun runCheck(device: AlarmDevice): UnitCheck = subIntent {
         // Без модели в базе класс не определить (DeviceSession уже пробовал синхронизировать базу).
-        if (!device.modelInDatabase) return UnitCheck.Unsupported(UnsupportedReason.NOT_IN_DATABASE)
+        if (!device.modelInDatabase) return@subIntent UnitCheck.Unsupported(UnsupportedReason.NOT_IN_DATABASE)
         val deviceClass = when (val response = io { repository.deviceClass(device.systemName) }) {
             is Response.Success -> response.value
-            is Response.Error -> return UnitCheck.Failed(FastMountError.from(response.exception))
+            is Response.Error -> return@subIntent UnitCheck.Failed(FastMountError.from(response.exception))
         }
-        when (deviceClass) {
-            MountDeviceClass.ALARM -> Unit
-            MountDeviceClass.MICROBOT -> return UnitCheck.Unsupported(UnsupportedReason.MICROBOT)
-            MountDeviceClass.OTHER -> return UnitCheck.Unsupported(UnsupportedReason.NOT_ALARM)
-        }
+        if (deviceClass == MountDeviceClass.OTHER) return@subIntent UnitCheck.Unsupported(UnsupportedReason.NOT_ALARM)
+        reduce { copy(microbot = deviceClass == MountDeviceClass.MICROBOT) }
+        accessVerdict(device)
+    }
+
+    private suspend fun accessVerdict(device: AlarmDevice): UnitCheck {
         val access = when (
             val response = io { repository.verify(device.systemId, device.systemName, device.firmwareVersion) }
         ) {
@@ -159,7 +160,11 @@ class FastMountViewModel(
     }
 
     private suspend fun applyConfiguration(configuration: FastMountConfiguration) = subIntent {
-        val plan = fastMountPlan(configuration, currentState.fixed?.transport ?: ConnectionTransport.BLE)
+        val plan = fastMountPlan(
+            configuration,
+            currentState.fixed?.transport ?: ConnectionTransport.BLE,
+            microbot = currentState.microbot,
+        )
         val map = configuration.mountingMap
         reduce {
             copy(

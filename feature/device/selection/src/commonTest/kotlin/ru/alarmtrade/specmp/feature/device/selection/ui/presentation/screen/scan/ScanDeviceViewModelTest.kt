@@ -69,6 +69,7 @@ class ScanDeviceViewModelTest {
         connection: FakeDeviceConnectionRepository = FakeDeviceConnectionRepository(),
         permissions: FakePermissionsProvider = FakePermissionsProvider(),
         serialEnabled: Boolean = false,
+        alarmsOnly: Boolean = false,
     ) = ScanDeviceViewModel(
         scan,
         connection,
@@ -78,6 +79,7 @@ class ScanDeviceViewModelTest {
         dispatchers(),
         scan.transports,
         serialEnabled,
+        alarmsOnly,
     )
 
     private val comPort = ScannedDevice.Serial(
@@ -143,6 +145,36 @@ class ScanDeviceViewModelTest {
         val devices = viewModel.state.value.devices
         assertTrue(devices is LCEState.Content)
         assertEquals(1, devices.content.size)
+    }
+
+    @Test
+    fun `picking for fast mount restricts everything but alarms and microbots`() = runTest(testDispatcher) {
+        val kinds = listOf(DeviceKind.ALARM, DeviceKind.MICROBOT, DeviceKind.TAG, DeviceKind.OTHER)
+        val found = kinds.mapIndexed { index, kind ->
+            ScannedDevice.Ble(
+                id = "AA:0$index",
+                name = kind.name,
+                kind = kind,
+                mode = ScannedDeviceMode.BASE,
+                rssi = -50,
+                hasDeviceBond = false,
+                hasPhoneBond = false,
+            )
+        }
+        val viewModel = viewModel(scan = FakeDeviceScanRepository(ble = found), alarmsOnly = true)
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        val items = (viewModel.state.value.devices as LCEState.Content).content.filterIsInstance<DeviceUiItem.Ble>()
+        assertEquals(
+            mapOf(
+                DeviceKind.ALARM to false,
+                DeviceKind.MICROBOT to false,
+                DeviceKind.TAG to true,
+                DeviceKind.OTHER to true,
+            ),
+            items.associate { it.kind to it.restricted },
+        )
     }
 
     @Test

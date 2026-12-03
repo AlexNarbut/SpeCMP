@@ -85,7 +85,7 @@ class FirmwareFileViewModel(
         }
     }
 
-    /** Без PIN — SDK сам пробует сохранённый или `1111`. */
+    /** Без PIN — SDK сам пробует сохранённый или заводской (`1111`, у Микробота `2222`). */
     fun onConfirmBoot() {
         if (currentState.dialog !is CheckDialog.ConfirmBoot) return
         startBoot(pin = null)
