@@ -30,7 +30,7 @@
   (`composeApp/navigation/FastMountWiring.kt`: `DeviceInteractionHost` + `FastMountEntry(onExit, onChooseAnother,
   onOpenAdvancedMount, slots)`).
 - **Слоты** (`FastMountSlots`, подставляет `composeApp`; прямых зависимостей на другие фичи нет): обновление прошивки
-  (`FirmwareCheckScreen`), автомобиль (`VehicleSelectEntry`, `WITH_CONFIGURATIONS`, модель блока), конфигурация
+  (`FirmwareCheckScreen`), автомобиль (`VehicleSelectEntry`, `WITH_CONFIGURATIONS`, модель и CAN-код блока), конфигурация
   (`ConfigurationPickerEntry` с `purpose = FAST_MOUNT` — «Выбрать», старт со списка конфигураций автомобиля, CAN блока
   блокирует выбор), обход и Clone (`BypassLearningStep` / `CloneStep` автозапуска), проверка системы
   (`CheckStateEntry` с чек-листом мастера, строгий порядок), открытие файла (`MountFileOpener` поверх

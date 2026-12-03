@@ -32,20 +32,31 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.VehicleDeviceFilter
 import ru.alarmtrade.specmp.feature.vehicle.domain.repository.VehicleCatalogRepository
 
 /**
- * [VehicleCatalog.ALL] — `carsInteractor` (фильтр по подсистемам и группам функций),
- * [VehicleCatalog.WITH_CONFIGURATIONS] — `configurationInteractor` (фильтр по модели блока, без групп).
+ * [VehicleCatalog.ALL] — `carsInteractor` (фильтр по подсистемам, группам функций и CAN-коду блока),
+ * [VehicleCatalog.WITH_CONFIGURATIONS] — `configurationInteractor` (фильтр по модели и CAN-коду блока, без групп).
  */
 internal class SpecialistVehicleCatalogRepository(private val dataSource: VehicleCatalogDataSource) :
     VehicleCatalogRepository {
 
     override suspend fun brands(query: CatalogQuery): Response<List<CarBrand>> = when (query.catalog) {
         VehicleCatalog.ALL -> subsystems(query.device).mapIfSuccess { types ->
-            dataSource.brands(CarBrandsRequest(subsystemTypes = types, featureGroupFilter = query.groups.toSdkFilter()))
+            dataSource.brands(
+                CarBrandsRequest(
+                    subsystemTypes = types,
+                    featureGroupFilter = query.groups.toSdkFilter(),
+                    canCode = query.filterCanCode(),
+                ),
+            )
                 .toResponseOrUnavailable()
         }
 
         VehicleCatalog.WITH_CONFIGURATIONS ->
-            dataSource.configurationBrands(ConfigurationBrandsRequest(alarmDeviceName = query.device.deviceName()))
+            dataSource.configurationBrands(
+                ConfigurationBrandsRequest(
+                    alarmDeviceName = query.device.deviceName(),
+                    canCode = query.filterCanCode(),
+                ),
+            )
                 .toResponseOrUnavailable()
     }.map { brands ->
         // Ключ сортировки — один раз на марку, а не на каждое сравнение (сотни марок).
@@ -54,21 +65,29 @@ internal class SpecialistVehicleCatalogRepository(private val dataSource: Vehicl
 
     override suspend fun models(query: CatalogQuery, brandId: Int): Response<List<CarModel>> = when (query.catalog) {
         VehicleCatalog.ALL -> subsystems(query.device).mapIfSuccess { types ->
-            dataSource.models(CarModelsRequest(brandId, types, query.groups.toSdkFilter())).toResponseOrUnavailable()
+            dataSource.models(
+                CarModelsRequest(brandId, types, query.groups.toSdkFilter(), query.filterCanCode()),
+            ).toResponseOrUnavailable()
         }
 
         VehicleCatalog.WITH_CONFIGURATIONS ->
-            dataSource.configurationModels(ConfigurationModelsRequest(brandId, query.device.deviceName()))
+            dataSource.configurationModels(
+                ConfigurationModelsRequest(brandId, query.device.deviceName(), query.filterCanCode()),
+            )
                 .toResponseOrUnavailable()
     }.map { models -> models.map { it.toDomain() } }
 
     override suspend fun trims(query: CatalogQuery, modelId: Int): Response<List<CarTrim>> = when (query.catalog) {
         VehicleCatalog.ALL -> subsystems(query.device).mapIfSuccess { types ->
-            dataSource.trims(CarsRequest(modelId, types, query.groups.toSdkFilter())).toResponseOrUnavailable()
+            dataSource.trims(
+                CarsRequest(modelId, types, query.groups.toSdkFilter(), query.filterCanCode()),
+            ).toResponseOrUnavailable()
         }
 
         VehicleCatalog.WITH_CONFIGURATIONS ->
-            dataSource.configurationTrims(ConfigurationCarsRequest(modelId, query.device.deviceName()))
+            dataSource.configurationTrims(
+                ConfigurationCarsRequest(modelId, query.device.deviceName(), query.filterCanCode()),
+            )
                 .toResponseOrUnavailable()
     }.map { trims -> trims.map { it.toDomain() } }
 
@@ -114,3 +133,5 @@ internal class SpecialistVehicleCatalogRepository(private val dataSource: Vehicl
 
 /** Модель блока для каталога конфигураций; пустая строка — конфигурации для всех моделей. */
 private fun VehicleDeviceFilter?.deviceName(): String = (this as? VehicleDeviceFilter.Device)?.deviceName.orEmpty()
+
+private fun CatalogQuery.filterCanCode(): String? = canCode?.takeIf { it.isNotBlank() }

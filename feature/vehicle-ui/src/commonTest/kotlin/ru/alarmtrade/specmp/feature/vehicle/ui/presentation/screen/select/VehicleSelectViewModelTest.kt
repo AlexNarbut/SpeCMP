@@ -419,6 +419,30 @@ class VehicleSelectViewModelTest {
         assertTrue(repository.brandQueries.last().groups.isEmpty())
         assertEquals(VehicleCatalog.WITH_CONFIGURATIONS, repository.brandQueries.last().catalog)
     }
+
+    @Test
+    fun `configurations catalog filters by the unit CAN code`() = test {
+        viewModel(catalog = VehicleCatalog.WITH_CONFIGURATIONS, firmwareCanCode = "0370")
+        advanceUntilIdle()
+
+        assertEquals("0370", repository.brandQueries.last().canCode)
+    }
+
+    @Test
+    fun `full catalog also filters by the unit CAN code`() = test {
+        viewModel(catalog = VehicleCatalog.ALL, firmwareCanCode = "0370")
+        advanceUntilIdle()
+
+        assertEquals("0370", repository.brandQueries.last().canCode)
+    }
+
+    @Test
+    fun `configurations catalog without a unit CAN code is not filtered`() = test {
+        viewModel(catalog = VehicleCatalog.WITH_CONFIGURATIONS)
+        advanceUntilIdle()
+
+        assertEquals(null, repository.brandQueries.last().canCode)
+    }
 }
 
 private class FakeCatalog : VehicleCatalogRepository {
