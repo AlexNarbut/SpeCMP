@@ -412,7 +412,12 @@ internal class VehicleSelectViewModel(
     private fun catalogQuery(): CatalogQuery {
         val s = currentState
         val device = request.device ?: s.deviceType?.let { VehicleDeviceFilter.Type(it) }
-        return CatalogQuery(request.catalog, device, if (s.mode.configurationsOnly) emptySet() else s.groups)
+        return CatalogQuery(
+            catalog = request.catalog,
+            device = device,
+            groups = if (s.mode.configurationsOnly) emptySet() else s.groups,
+            canCode = request.firmwareCanCode,
+        )
     }
 
     private suspend fun loadBrands() = load(
