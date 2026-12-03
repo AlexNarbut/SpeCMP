@@ -196,7 +196,7 @@ class FirmwareCheckViewModel(
         }
     }
 
-    /** Без PIN — SDK сам пробует сохранённый или `1111`. */
+    /** Без PIN — SDK сам пробует сохранённый или заводской (`1111`, у Микробота `2222`). */
     fun onConfirmBoot() {
         val dialog = currentState.dialog as? CheckDialog.ConfirmBoot ?: return
         startBoot(dialog.moduleId, pin = null)

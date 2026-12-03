@@ -70,8 +70,33 @@ class SpecialistFastMountRepositoryTest {
     }
 
     @Test
-    fun `unit without main subsystem has no firmware and information error stops the request`() = runTest {
+    fun `latest firmware of a microbot is asked for its microbot subsystem`() = runTest {
         dataSource.information = SpecialistResponse.Success(device(MICROBOT))
+        dataSource.firmware = SpecialistResponse.Success(firmware("2.10"))
+
+        assertEquals(Response.Success("2.10"), repository.latestFirmware("DX-9X", null, null))
+        assertEquals(
+            listOf<Any>(
+                "information DX-9X",
+                SubsystemFirmwareRequest(9, SubsystemFirmwareType.RELEASE, canCode = null, canCodeVersion = null),
+            ),
+            dataSource.calls,
+        )
+    }
+
+    @Test
+    fun `alarm main subsystem wins over a microbot one`() = runTest {
+        dataSource.information = SpecialistResponse.Success(device(MICROBOT, MAIN))
+        dataSource.firmware = SpecialistResponse.Success(firmware("3.61"))
+
+        repository.latestFirmware("DX-9X", null, null)
+
+        assertEquals(7, (dataSource.calls.last() as SubsystemFirmwareRequest).subsystemId)
+    }
+
+    @Test
+    fun `unit without main subsystem has no firmware and information error stops the request`() = runTest {
+        dataSource.information = SpecialistResponse.Success(device(OTHER))
         assertEquals(Response.Success(null), repository.latestFirmware("DX-9X", null, null))
 
         val failure = IllegalStateException("db")
@@ -199,6 +224,7 @@ class SpecialistFastMountRepositoryTest {
     private companion object {
         val MAIN = SubsystemInformation("DX4G", "Pandora", 7, SubsystemType.ALARM_MAIN)
         val MICROBOT = SubsystemInformation("MB", "Microbot", 9, SubsystemType.MICROBOT_MAIN)
+        val OTHER = SubsystemInformation("W", "Watch", 11, SubsystemType.WATCH_MAIN)
         val ANSWERS = listOf(ConfigurationQuestionAnswer("Да", 1), ConfigurationQuestionAnswer("Нет", 2))
     }
 }

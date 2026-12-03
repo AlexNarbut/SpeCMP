@@ -31,6 +31,7 @@ private fun hidden(action: AssistantAction, facts: DeviceFacts, progress: MountP
 
 private fun DeviceFacts.supports(action: AssistantAction): Boolean {
     if (action.bluetooth && transport != AssistantTransport.BLE) return false
+    if (action.notForMicrobot && microbot) return false
     if (!inDatabase || action.capabilities.isEmpty()) return true
     return action.capabilities.any(::has)
 }
@@ -89,7 +90,7 @@ private val CloneOpen = setOf(CloneState.REQUIRED, CloneState.FAILED)
 
 private fun stateStep(facts: DeviceFacts, progress: MountProgress): NextStep? =
     NextStep(AssistantAction.STATE, NextStepReason.STATE_UNCHECKED)
-        .takeIf { facts.transport == AssistantTransport.BLE && progress.state == null }
+        .takeIf { facts.supports(AssistantAction.STATE) && progress.state == null }
 
 /** Последнее звено маршрута — паспорт монтажа, пока сегодня он не оформлен. */
 private fun passportStep(progress: MountProgress): NextStep? =

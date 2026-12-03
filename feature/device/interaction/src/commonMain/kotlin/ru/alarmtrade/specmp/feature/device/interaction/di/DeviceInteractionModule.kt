@@ -36,7 +36,7 @@ val deviceInteractionModule = module {
         SpecialistDeviceConnectionDataSource(bluetooth = { get() }, usb = { get() }, serial = { get() })
     }
     single<DeviceSessionDataSource> {
-        SpecialistDeviceSessionDataSource(alarmDevice = { get() }, appUpdates = { get() })
+        SpecialistDeviceSessionDataSource(alarmDevice = { get() }, appUpdates = { get() }, models = { get() })
     }
     single<ProgramModeDataSource> { SpecialistProgramModeDataSource(alarmDevice = { get() }) }
     singleOf(::SpecialistDeviceConnectionRepository) bind DeviceConnectionRepository::class

@@ -92,7 +92,10 @@ class AdvancedMountRootViewModel(
     }
 
     private fun ready(device: AlarmDevice) = MountAccess.Ready(
-        sections = device.features.toSections(bluetooth = deviceSession.transport.value == ConnectionTransport.BLE),
+        sections = device.features.toSections(
+            bluetooth = deviceSession.transport.value == ConnectionTransport.BLE,
+            microbot = device.isMicrobot,
+        ),
         unsupported = device.features == null,
         modelNotInDatabase = device.features == null && !device.modelInDatabase,
     )

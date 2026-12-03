@@ -83,7 +83,11 @@ class FirmwareUpdateViewModel(
             is DeviceSessionState.FirmwareBoot, is DeviceSessionState.BluetoothBoot -> {
                 onBootReturned()
                 // Под тем же замком, что и «Повторить»: чтение профиля не идёт дважды параллельно.
-                if (core.profile == null) executeWithProceedLock { loadProfile(session) }
+                if (core.profile == null) {
+                    executeWithProceedLock { loadProfile(session) }
+                } else {
+                    session.bootSource()?.let { source -> reduceCore { withBlockInfo(source) } }
+                }
             }
 
             DeviceSessionState.Disconnected, DeviceSessionState.Connecting -> onLinkDown()
@@ -437,6 +441,7 @@ class FirmwareUpdateViewModel(
         // SDK шлёт событие на каждый пакет передачи: маппинг и отсев повторов — в фоне (io), на Main приходит
         // только смена стадии или процента; переходы состояния (onProgress) — в коллекторе, на Main.
         reduceCore { copy(running = true) }
+        var reread = false
         try {
             progress
                 .distinctUntilChanged()
@@ -446,11 +451,27 @@ class FirmwareUpdateViewModel(
                         is Response.Success -> onProgress(step.value)
                         is Response.Error -> onFailed(step.exception.toFirmwareFailure())
                     }
+                    if (!reread && step.isFinal()) {
+                        reread = true
+                        rereadDevice()
+                    }
                 }
         } finally {
             deviceSession.endFirmwareTransfer()
+            // До reduce: в отменённом процессе приостановка может не вернуться.
+            if (!reread) rereadDevice()
             reduceCore { copy(running = false) }
         }
+    }
+
+    private fun Response<FirmwareUpdateProgress>.isFinal(): Boolean =
+        this is Response.Error || (this as? Response.Success)?.value == FirmwareUpdateProgress.Finished
+
+    // После прошивки (и после сбоя) блок остаётся в загрузчике с другой версией, а сессия перечитывает его только на
+    // переподключении. Устройство, которое уже выходит из загрузчика ([UpdatePhase.Done]), не опрашиваем.
+    private fun rereadDevice() {
+        if (core.stage == UpdatePhase.Done) return
+        deviceSession.refreshMode()
     }
 
     private suspend fun onProgress(progress: FirmwareUpdateProgress) = subIntent {

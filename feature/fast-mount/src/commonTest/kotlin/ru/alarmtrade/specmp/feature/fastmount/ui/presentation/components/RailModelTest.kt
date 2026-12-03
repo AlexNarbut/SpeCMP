@@ -21,6 +21,28 @@ class RailModelTest {
     }
 
     @Test
+    fun `microbot path before the plan is only write, mount and review`() {
+        listOf(false, true).forEach { usb ->
+            assertEquals(
+                listOf(RailKey.PREP, RailKey.WRITE, RailKey.MOUNT, RailKey.REVIEW),
+                railPath(plan = null, usb = usb, microbot = true),
+            )
+        }
+    }
+
+    @Test
+    fun `microbot reboot after mount points to the review`() {
+        val microbotPath = railPath(plan = null, usb = false, microbot = true)
+        val model = railModel(microbotPath, RailPosition(RailKey.MOUNT, rebootFrom = RailKey.MOUNT), cloneNeeded = null)
+        val rows = model.rows.associateBy { it.key }
+        assertEquals(RailStatus.DONE, rows.getValue(RailKey.MOUNT).status)
+        assertEquals(RailStatus.NEXT, rows.getValue(RailKey.REVIEW).status)
+        assertEquals(4, rows.getValue(RailKey.REVIEW).number)
+        assertEquals(4, model.currentNumber)
+        assertEquals(4, model.total)
+    }
+
+    @Test
     fun `clone is optional until the bypass requires it`() {
         val model = railModel(path, RailPosition(RailKey.MOUNT), cloneNeeded = null)
         val rows = model.rows.associateBy { it.key }

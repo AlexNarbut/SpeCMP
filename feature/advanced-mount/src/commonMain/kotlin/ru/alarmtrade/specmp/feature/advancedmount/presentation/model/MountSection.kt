@@ -39,9 +39,9 @@ internal val UnsupportedSections =
 
 /**
  * `null` — возможности не прочитаны: только [UnsupportedSections]; «Проверка состояния», «Устройства системы» и
- * «Лог состояния» — только по Bluetooth.
+ * «Лог состояния» — только по Bluetooth; у Микробота ([microbot]) «Проверки состояния» и «Устройств системы» нет.
  */
-internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean): List<MountSection> {
+internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean, microbot: Boolean = false): List<MountSection> {
     if (this == null) return UnsupportedSections
     return MountSection.entries.filter { section ->
         when (section) {
@@ -61,7 +61,9 @@ internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean): List<MountSecti
 
             MountSection.VOICE_FIRMWARE -> DeviceFeature.VOICE_FIRMWARE in this
 
-            MountSection.CHECK_STATE, MountSection.SYSTEM_DEVICES, MountSection.SIGNAL_LOG -> bluetooth
+            MountSection.CHECK_STATE, MountSection.SYSTEM_DEVICES -> bluetooth && !microbot
+
+            MountSection.SIGNAL_LOG -> bluetooth
 
             MountSection.ASSISTANT,
             MountSection.MOUNT_PASSPORT,

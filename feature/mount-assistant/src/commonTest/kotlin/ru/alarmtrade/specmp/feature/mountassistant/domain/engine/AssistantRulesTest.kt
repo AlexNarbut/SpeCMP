@@ -54,6 +54,47 @@ class AssistantRulesTest {
     }
 
     @Test
+    fun `microbot hides state checks and system devices even over bluetooth`() {
+        val shown = visible(facts(microbot = true))
+        assertEquals(
+            AssistantAction.entries.toSet() - AssistantAction.FIRMWARE_UPDATE - AssistantAction.STATE -
+                AssistantAction.STATE_FULL - AssistantAction.SYSTEM_DEVICES,
+            shown,
+        )
+        val topics = topics(facts(microbot = true), empty)
+        assertFalse(topics.any { it.topic == AssistantTopic.STATE })
+        assertFalse(topics.any { AssistantAction.SYSTEM_DEVICES in it.actions })
+    }
+
+    @Test
+    fun `only state checks and system devices are not for microbot`() {
+        assertEquals(
+            setOf(AssistantAction.STATE, AssistantAction.STATE_FULL, AssistantAction.SYSTEM_DEVICES),
+            AssistantAction.entries.filter { it.notForMicrobot }.toSet(),
+        )
+    }
+
+    @Test
+    fun `microbot route skips the state check and goes to the passport`() {
+        val autostartDone = MountProgress(
+            firmware = firmwareCheck(false),
+            autostart = autostart(learned = true, clone = CloneState.DONE),
+        )
+        assertEquals(
+            NextStep(AssistantAction.STATE, NextStepReason.STATE_UNCHECKED),
+            nextStep(facts(), autostartDone),
+        )
+        assertEquals(
+            NextStep(AssistantAction.MOUNT_PASSPORT, NextStepReason.PASSPORT_NOT_ISSUED),
+            nextStep(facts(microbot = true), autostartDone),
+        )
+        assertEquals(
+            NextStep(AssistantAction.SETTINGS_FIND, NextStepReason.ROUTE_DONE),
+            nextStep(facts(microbot = true), autostartDone.copy(passport = TodayPassport("p1", "1", issued = true))),
+        )
+    }
+
+    @Test
     fun `unknown model shows firmware, vehicles and support only`() {
         val shown = visible(facts(capabilities = null), MountProgress(firmware = firmwareCheck(true)))
         assertEquals(AssistantAction.ForUnknownModel, shown)

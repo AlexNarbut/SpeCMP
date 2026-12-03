@@ -199,7 +199,7 @@ class CloneViewModel(
         when (failure) {
             CloneProcedureFailure.WRONG_PIN -> {
                 currentState.deviceId?.let(pinCooldown::start)
-                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111) — просто запрос PIN.
+                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111/2222) — запрос PIN.
                 reduce {
                     withPinDialog(ServicePinDialogState(wrong = pinTries > 0, wrongCount = pinTries + 1))
                         .copy(phase = ClonePhase.Start())

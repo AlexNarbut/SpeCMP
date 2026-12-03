@@ -8,9 +8,11 @@ import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.devices.domain.alarmDevice.information.AlarmDeviceInformation
 import ru.alarmtrade.devices.domain.alarmDevice.information.ModemInformation
 import ru.alarmtrade.devices.interactors.alarmDeviceInteractor.requests.SetPcBasePinRequest
+import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceInformation
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemFeature
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
 import ru.alarmtrade.specialist.domain.bluetooth.ConnectionState
+import ru.alarmtrade.specialist.interactors.deviceInformation.requests.GetDeviceInformationRequest
 import ru.alarmtrade.specmp.feature.device.interaction.data.datasource.DeviceSessionDataSource
 
 internal class FakeDeviceSessionDataSource : DeviceSessionDataSource {
@@ -19,6 +21,7 @@ internal class FakeDeviceSessionDataSource : DeviceSessionDataSource {
     var operationMode: SpecialistResponse<BluetoothOperationMode>? = null
     var information: SpecialistResponse<AlarmDeviceInformation>? = null
     var features: SpecialistResponse<List<SubsystemFeature>>? = SpecialistResponse.Success(emptyList())
+    var model: SpecialistResponse<DeviceInformation>? = null
     var synchronization: Flow<SpecialistResponse<SettingsUpdatingStatus>>? = emptyFlow()
     var modem: SpecialistResponse<ModemInformation>? = null
     var unitResult: SpecialistResponse<Unit>? = SpecialistResponse.Success(Unit)
@@ -37,6 +40,13 @@ internal class FakeDeviceSessionDataSource : DeviceSessionDataSource {
     override suspend fun deviceInformation(): SpecialistResponse<AlarmDeviceInformation>? = information
 
     override suspend fun appFeatures(): SpecialistResponse<List<SubsystemFeature>>? = features
+
+    override suspend fun modelInformation(
+        request: GetDeviceInformationRequest,
+    ): SpecialistResponse<DeviceInformation>? {
+        calls += "modelInformation:${request.name}"
+        return model
+    }
 
     override fun synchronizeSettingsVersion(): Flow<SpecialistResponse<SettingsUpdatingStatus>>? = synchronization
 

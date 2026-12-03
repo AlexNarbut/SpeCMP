@@ -64,7 +64,7 @@ class BypassLearningViewModel(
         }
     }
 
-    /** Вход в режим программирования без PIN: SDK пробует сохранённый или 1111. */
+    /** Вход в режим программирования без PIN: SDK пробует сохранённый или заводской (1111, у Микробота 2222). */
     fun onStartClick() {
         if (currentState.phase is BypassPhase.Running) return
         start(pin = null)
@@ -137,7 +137,7 @@ class BypassLearningViewModel(
 
                 ProgramModeEntryResult.PinLocked -> showPin(dialog, wrong = false)
 
-                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111) — просто запрос PIN.
+                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111/2222) — запрос PIN.
                 ProgramModeEntryResult.WrongPin -> showPin(dialog, wrong = pin != null)
 
                 is ProgramModeEntryResult.Blocked -> showBlocked(result.blockers)

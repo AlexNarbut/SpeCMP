@@ -387,7 +387,7 @@ class FirmwareCheckViewModelTest {
         val dialog = vm.state.value.dialog
         assertIs<CheckDialog.Pin>(dialog)
         assertEquals(2L, dialog.moduleId)
-        // Молчаливая попытка (сохранённый PIN или 1111) — пользователь PIN ещё не вводил.
+        // Молчаливая попытка (сохранённый PIN или заводской: 1111, у Микробота 2222) — пользователь PIN ещё не вводил.
         assertEquals(false, dialog.wrong)
         assertEquals(0, dialog.wrongCount)
         assertEquals(15.seconds, dialog.lockedFor)

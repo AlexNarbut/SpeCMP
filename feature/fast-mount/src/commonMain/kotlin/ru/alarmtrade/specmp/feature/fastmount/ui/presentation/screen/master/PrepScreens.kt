@@ -33,7 +33,6 @@ import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_outd
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_ready
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_unsupported_alarms
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_unsupported_database
-import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_unsupported_microbot
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_title_card
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_title_factory
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_title_no_access
@@ -370,7 +369,8 @@ private fun SummaryBody(state: FastMountState, configuration: FastMountConfigura
             }
         }
         state.plan?.let { PlanCard(it) }
-        if (state.usb) {
+        // У Микробота проверки системы нет ни по одному транспорту — подсказка про Bluetooth не к месту.
+        if (state.usb && !state.microbot) {
             CmpBanner(
                 tone = CmpBannerTone.Info,
                 icon = CmpIcons.Usb,
@@ -551,7 +551,6 @@ private val PlanMarkerRing = 2.dp
 
 private fun UnsupportedReason.message() = when (this) {
     UnsupportedReason.NOT_ALARM -> Strings.string.fastmount_check_msg_unsupported_alarms
-    UnsupportedReason.MICROBOT -> Strings.string.fastmount_check_msg_unsupported_microbot
     UnsupportedReason.NOT_IN_DATABASE -> Strings.string.fastmount_check_msg_unsupported_database
 }
 

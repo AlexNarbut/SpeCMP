@@ -150,9 +150,29 @@ class FastMountViewModelTest {
     }
 
     @Test
-    fun `microbot is not supported`() = test {
+    fun `microbot passes the unit check`() = test {
         repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
-        assertEquals(UnitCheck.Unsupported(UnsupportedReason.MICROBOT), state(viewModel()).check)
+        val vm = viewModel()
+        assertEquals(UnitCheck.Done(UnitVerdict.Ready), state(vm).check)
+        assertTrue(state(vm).microbot)
+        vm.onCheckNext()
+        assertEquals(WizardScreen.VEHICLE, state(vm).screen)
+    }
+
+    @Test
+    fun `alarm unit is not a microbot`() = test {
+        assertTrue(!state(viewModel()).microbot)
+    }
+
+    @Test
+    fun `microbot plan has no bypass, slave and system check whatever the configuration says`() = test {
+        repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
+        repository.configuration = Response.Success(testConfiguration(keyBypass = true, slave = true))
+        val vm = started(ConnectionTransport.BLE)
+        assertEquals(
+            listOf(FastMountStep.WRITING_SETTINGS, FastMountStep.MOUNT, FastMountStep.FEEDBACK),
+            state(vm).plan?.steps?.map { it.step },
+        )
     }
 
     @Test
@@ -378,6 +398,20 @@ class FastMountViewModelTest {
     }
 
     @Test
+    fun `back from mount leaves program mode of a microbot with the same exit command on ble`() = test {
+        repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
+        repository.onNext = { if (it == FastMountStep.WRITING_SETTINGS) FastMountStep.MOUNT else it }
+        val vm = started(ConnectionTransport.BLE)
+        runCurrent()
+
+        vm.onBack()
+        vm.onDialogConfirm()
+        runCurrent()
+
+        assertEquals(1, programMode.exits)
+    }
+
+    @Test
     fun `back to mount from bypass restarts the bypass step`() = test {
         repository.onNext = { if (it == FastMountStep.WRITING_SETTINGS) FastMountStep.KEY_BYPASS else it }
         repository.onPrevious = { FastMountStep.MOUNT }
@@ -421,6 +455,46 @@ class FastMountViewModelTest {
         runCurrent()
         assertEquals(MasterScreen.BYPASS, state(vm).master.screen)
         assertNull(session.reboot.value)
+    }
+
+    @Test
+    fun `microbot ble reboot after mount goes on to feedback and finishes without checks`() = test {
+        repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
+        repository.onNext = { step ->
+            when (step) {
+                FastMountStep.WRITING_SETTINGS -> FastMountStep.MOUNT
+                FastMountStep.MOUNT -> FastMountStep.REBOOTING
+                FastMountStep.FEEDBACK -> FastMountStep.FINISH
+                else -> step
+            }
+        }
+        val vm = started(ConnectionTransport.BLE)
+        runCurrent()
+        vm.onMountDone()
+        vm.onDialogConfirm()
+        runCurrent()
+        assertEquals(MasterScreen.REBOOTING, state(vm).master.screen)
+        assertEquals(RebootWait(FastMountStep.MOUNT), state(vm).master.reboot)
+
+        repository.step.value = FastMountStep.FEEDBACK
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertEquals(MasterScreen.REBOOTING, state(vm).master.screen)
+
+        sessionRepository.link.value = DeviceLinkState.READY
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(MasterScreen.FEEDBACK, state(vm).master.screen)
+        assertNull(session.reboot.value)
+
+        vm.onRatingChange(5)
+        vm.onFeedbackChange("Микробот")
+        vm.onFeedbackSend()
+        runCurrent()
+        assertEquals(MasterScreen.DONE, state(vm).master.screen)
+        assertEquals(0, repository.questionSubscriptions)
+        assertEquals(emptyList(), state(vm).master.checklist.tasks)
+        assertEquals(emptyList(), state(vm).master.result?.systemCheck)
     }
 
     @Test

@@ -29,7 +29,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.title
 // Без VM и корутин: VM меняет [UpdateCore], поля экрана пересчитываются в том же `reduce` ([toState]).
 
 @Immutable
-class BootBlock(
+data class BootBlock(
     val kind: UpdateProfile,
     val target: BootModeTarget,
     val deviceName: String,
@@ -154,6 +154,13 @@ internal fun UpdateCore.withBlock(
             stage
         },
     )
+}
+
+/** Блок перечитан (после прошивки): версия и CAN — из нового ответа, модули и выбор остаются. */
+internal fun UpdateCore.withBlockInfo(source: BootSource): UpdateCore {
+    val block = profile ?: return this
+    if (block.kind != source.kind || block.target != source.target) return this
+    return copy(profile = block.copy(currentVersion = source.current, can = source.can, factoryCan = source.factoryCan))
 }
 
 // Микробот выходит из загрузчика командой и по USB; остальные блоки на USB перезагружают по питанию.

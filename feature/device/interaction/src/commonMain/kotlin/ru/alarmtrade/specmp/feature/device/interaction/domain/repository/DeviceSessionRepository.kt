@@ -29,8 +29,9 @@ interface DeviceSessionRepository {
     suspend fun disconnect(): Response<Unit>
 
     /**
-     * BLE: SDK сам пробует сохранённый PIN или `1111`; неверный — [BootModeResult.WrongPin], не ошибка. Мешает
-     * состояние блока — `Response.Error(ProgramModeBlockedException)`, команда и PIN не отправлялись.
+     * BLE: SDK сам пробует сохранённый PIN или заводской (`1111`, у Микробота `2222`); неверный —
+     * [BootModeResult.WrongPin], не ошибка. Мешает состояние блока — `Response.Error(ProgramModeBlockedException)`,
+     * команда и PIN не отправлялись.
      */
     suspend fun setBootMode(target: BootModeTarget): Response<BootModeResult>
 

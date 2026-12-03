@@ -7,7 +7,8 @@ enum class ActionKind { IN_FEED, HANDOFF }
 
 /**
  * [capabilities] — нужна хотя бы одна; [network] — нужна сеть; [updatedCan] — закрыто заводским CAN (если CAN есть);
- * [bluetooth] — только по Bluetooth; [standalone] — своя плитка пульта, в списке темы его нет.
+ * [bluetooth] — только по Bluetooth; [notForMicrobot] — у Микробота нет; [standalone] — своя плитка пульта, в списке
+ * темы его нет.
  */
 enum class AssistantAction(
     val topic: AssistantTopic,
@@ -16,6 +17,7 @@ enum class AssistantAction(
     val network: Boolean = false,
     val updatedCan: Boolean = false,
     val bluetooth: Boolean = false,
+    val notForMicrobot: Boolean = false,
     val standalone: Boolean = false,
 ) {
     FIRMWARE_UPDATE(
@@ -50,10 +52,10 @@ enum class AssistantAction(
     SETTINGS_LOAD(AssistantTopic.SETTINGS, ActionKind.IN_FEED, setOf(AssistantCapability.SETTINGS), updatedCan = true),
     SETTINGS_ALL(AssistantTopic.SETTINGS, ActionKind.HANDOFF, setOf(AssistantCapability.SETTINGS), updatedCan = true),
     CONFIGURATOR(AssistantTopic.SETTINGS, ActionKind.HANDOFF, setOf(AssistantCapability.SETTINGS)),
-    STATE(AssistantTopic.STATE, ActionKind.IN_FEED, bluetooth = true),
-    STATE_FULL(AssistantTopic.STATE, ActionKind.HANDOFF, bluetooth = true),
+    STATE(AssistantTopic.STATE, ActionKind.IN_FEED, bluetooth = true, notForMicrobot = true),
+    STATE_FULL(AssistantTopic.STATE, ActionKind.HANDOFF, bluetooth = true, notForMicrobot = true),
     MOUNT_PASSPORT(AssistantTopic.STATE, ActionKind.HANDOFF, standalone = true),
-    SYSTEM_DEVICES(AssistantTopic.DEVICES, ActionKind.HANDOFF, bluetooth = true),
+    SYSTEM_DEVICES(AssistantTopic.DEVICES, ActionKind.HANDOFF, bluetooth = true, notForMicrobot = true),
     PAIRING(
         AssistantTopic.DEVICES,
         ActionKind.HANDOFF,

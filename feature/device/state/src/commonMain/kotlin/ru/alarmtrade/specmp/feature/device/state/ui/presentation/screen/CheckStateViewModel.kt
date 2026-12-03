@@ -297,7 +297,7 @@ class CheckStateViewModel(
 
                 ProgramModeEntryResult.PinLocked -> showPin(dialog, wrong = false)
 
-                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111) — просто запрос PIN.
+                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111/2222) — запрос PIN.
                 ProgramModeEntryResult.WrongPin -> showPin(dialog, wrong = pin != null)
 
                 is ProgramModeEntryResult.Blocked -> showBlocked(result.blockers)

@@ -32,6 +32,7 @@ internal fun AlarmDevice.toFacts(
     can = can?.let { CanFacts(it.isFactory, it.code.ifBlank { null }, it.firmwareVersion.ifBlank { null }) },
     online = online,
     productSearch = productSearch,
+    microbot = isMicrobot,
 )
 
 private fun ConnectionTransport.toAssistant(): AssistantTransport = when (this) {

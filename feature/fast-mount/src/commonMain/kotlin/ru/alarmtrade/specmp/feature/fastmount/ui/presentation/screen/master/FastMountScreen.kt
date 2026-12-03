@@ -323,7 +323,7 @@ internal fun FastMountContent(
     val rebooting = state.screen == WizardScreen.MASTER && state.master.screen == MasterScreen.REBOOTING
     val rebootSeconds = rebootSecondsOverride ?: rememberRebootSeconds(rebooting)
     val position = state.railPosition()
-    val model = railModel(railPath(state.plan, state.usb), position, state.master.cloneNeeded)
+    val model = railModel(railPath(state.plan, state.usb, state.microbot), position, state.master.cloneNeeded)
     val slot = state.slotScreen()
     if (slot == null && state.wrongDevice == null) {
         NavigationBackHandler(

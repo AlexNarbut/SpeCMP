@@ -63,7 +63,6 @@
     <string name="fastmount_check_value_factory">%1$s · factory</string>
     <string name="fastmount_check_title_unsupported">The unit does not support quick mount</string>
     <string name="fastmount_check_msg_unsupported_alarms">Quick mount is available for alarms only. Choose another unit or set this one up manually in advanced mount.</string>
-    <string name="fastmount_check_msg_unsupported_microbot">Quick mount for Microbot will come later. Use advanced mount for now.</string>
     <string name="fastmount_check_msg_unsupported_database">The unit model is not in the quick mount database. Choose another unit or set this one up manually in advanced mount.</string>
     <string name="fastmount_summary_title_screen">Summary</string>
     <string name="fastmount_summary_title_lead">Ready to install</string>

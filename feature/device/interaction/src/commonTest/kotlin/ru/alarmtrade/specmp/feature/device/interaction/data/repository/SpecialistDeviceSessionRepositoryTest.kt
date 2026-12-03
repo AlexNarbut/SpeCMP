@@ -22,7 +22,11 @@ import ru.alarmtrade.devices.domain.alarmDevice.information.ModemInformation
 import ru.alarmtrade.devices.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.devices.domain.errors.ProgramModeBlockedException
 import ru.alarmtrade.devices.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
+import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceInformation
+import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceType
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemFeature
+import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemInformation
+import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
 import ru.alarmtrade.specialist.domain.bluetooth.ConnectionState
 import ru.alarmtrade.specialist.domain.errors.alarmDevice.AlarmDeviceNotFoundException
@@ -128,6 +132,32 @@ class SpecialistDeviceSessionRepositoryTest {
     }
 
     @Test
+    fun `microbot main module without an alarm main module marks the device as microbot`() = runTest {
+        dataSource.information = SpecialistResponse.Success(information(AlarmDeviceOperationMode.MAIN))
+
+        dataSource.model = model(SubsystemType.MICROBOT_MAIN, SubsystemType.BLUETOOTH_MODULE)
+        assertTrue(assertIs<Response.Success<AlarmDevice>>(repository.readDevice()).value.isMicrobot)
+        assertEquals(listOf("modelInformation:DX-9X"), dataSource.calls)
+
+        dataSource.model = model(SubsystemType.ALARM_MAIN, SubsystemType.MICROBOT_MAIN)
+        assertEquals(false, assertIs<Response.Success<AlarmDevice>>(repository.readDevice()).value.isMicrobot)
+
+        dataSource.model = model(SubsystemType.ALARM_MAIN)
+        assertEquals(false, assertIs<Response.Success<AlarmDevice>>(repository.readDevice()).value.isMicrobot)
+    }
+
+    @Test
+    fun `unread model keeps the device a non microbot`() = runTest {
+        dataSource.information = SpecialistResponse.Success(information(AlarmDeviceOperationMode.MAIN))
+
+        dataSource.model = SpecialistResponse.Error.General(AlarmDeviceNotFoundException("DX-9X", null))
+        assertEquals(false, assertIs<Response.Success<AlarmDevice>>(repository.readDevice()).value.isMicrobot)
+
+        dataSource.model = null
+        assertEquals(false, assertIs<Response.Success<AlarmDevice>>(repository.readDevice()).value.isMicrobot)
+    }
+
+    @Test
     fun `device information error and unavailable interactor are errors`() = runTest {
         val failure = IllegalStateException("timeout")
         dataSource.information = SpecialistResponse.Error.General(failure)
@@ -219,5 +249,15 @@ class SpecialistDeviceSessionRepositoryTest {
         operationMode = mode,
         isMldFirmwareSupported = false,
         canInformation = CanInformation.Undef,
+    )
+
+    private fun model(vararg types: SubsystemType) = SpecialistResponse.Success(
+        DeviceInformation(
+            1,
+            "DX-9X",
+            DeviceType.ALARM,
+            types.mapIndexed { index, type -> SubsystemInformation(type.name, type.name, index.toLong(), type) },
+            null,
+        ),
     )
 }
