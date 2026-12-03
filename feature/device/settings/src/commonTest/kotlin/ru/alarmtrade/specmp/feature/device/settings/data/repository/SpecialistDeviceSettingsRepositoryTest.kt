@@ -152,6 +152,38 @@ class SpecialistDeviceSettingsRepositoryTest {
         val request = dataSource.copyRequests.single()
         assertEquals(SettingsPath.File(snapshot.path, "DX-9X"), request.to)
         assertTrue(request.saveChanges)
+        assertEquals(null, request.sizeReference)
+    }
+
+    @Test
+    fun `snapshot passes the size reference path`() = runTest {
+        dataSource.item = SpecialistResponse.Success(submenu())
+
+        repository.snapshot(
+            SettingsSource.Defaults("DX-9X"),
+            deviceName = "DX-9X",
+            sizeReference = SettingsSource.Device,
+        )
+
+        val request = dataSource.copyRequests.single()
+        assertEquals(SettingsPath.DefaultSettings("DX-9X"), request.from)
+        assertEquals(SettingsPath.CurrentSessionDevice, request.sizeReference)
+    }
+
+    @Test
+    fun `snapshot of a different size than the reference is a settings mismatch`() = runTest {
+        val sizeError = WrongSettingsSizeException(10, 12)
+        dataSource.item = SpecialistResponse.Error.General(sizeError)
+
+        val error = assertIs<Response.Error>(
+            repository.snapshot(
+                SettingsSource.Defaults("DX-9X"),
+                deviceName = "DX-9X",
+                sizeReference = SettingsSource.Device,
+            ),
+        )
+
+        assertSame(sizeError, assertIs<SettingsMismatchException>(error.exception).cause)
     }
 
     @Test

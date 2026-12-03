@@ -283,6 +283,22 @@ class DeviceSettingsViewModelTest {
     }
 
     @Test
+    fun `configuration of another size is rejected before comparing`() = test {
+        repository.snapshotResult = Response.Error(SettingsMismatchException(IllegalStateException("size")))
+        val vm = viewModel()
+
+        vm.onLoadSourcePick(LoadSourceKind.DEFAULTS)
+        settle()
+
+        assertEquals(SettingsDialog.LoadError(LoadErrorKind.MISMATCH), vm.state.value.dialog)
+        assertNull(vm.state.value.diff)
+        assertEquals(listOf<SettingsSource?>(SettingsSource.Device), repository.snapshotReferences)
+        assertTrue(repository.openedFiles.isEmpty())
+        assertTrue(repository.discarded.isEmpty())
+        assertTrue(vm.state.value.changedIds.isEmpty())
+    }
+
+    @Test
     fun `focus opens the section of the setting and the load menu once the menu is read`() = test {
         val vm = viewModel(options = SettingsEditorOptions(focusSettingId = delay.id, openLoadMenu = true))
         val effects = mutableListOf<DeviceSettingsEffect>()
@@ -1112,7 +1128,10 @@ private class FakeSettingsRepository(private val initial: SettingsSection) :
     }
 
     override suspend fun open(source: SettingsSource, reload: Boolean): Response<SettingsSection> {
-        if (source is SettingsSource.File) return Response.Success(snapshotTree)
+        if (source is SettingsSource.File) {
+            openedFiles += source
+            return Response.Success(snapshotTree)
+        }
         openReloads += reload
         val result = openResult ?: Response.Success(current)
         // Как в SDK: чтение — работа без точек приостановки, отмена его не прерывает.
@@ -1128,6 +1147,8 @@ private class FakeSettingsRepository(private val initial: SettingsSection) :
     var copyGate: CompletableDeferred<Unit>? = null
     var snapshotResult: Response<SettingsSource.File>? = null
     val snapshotSources = mutableListOf<SettingsSource>()
+    val snapshotReferences = mutableListOf<SettingsSource?>()
+    val openedFiles = mutableListOf<SettingsSource.File>()
     val discarded = mutableListOf<SettingsSource.File>()
 
     val closed = mutableListOf<SettingsSource>()
@@ -1188,8 +1209,13 @@ private class FakeSettingsRepository(private val initial: SettingsSection) :
         return Response.Success(current)
     }
 
-    override suspend fun snapshot(from: SettingsSource, deviceName: String): Response<SettingsSource.File> {
+    override suspend fun snapshot(
+        from: SettingsSource,
+        deviceName: String,
+        sizeReference: SettingsSource?,
+    ): Response<SettingsSource.File> {
         snapshotSources += from
+        snapshotReferences += sizeReference
         snapshotResult?.let { return it }
         return Response.Success(SettingsSource.File("snapshot.dxs", deviceName))
     }

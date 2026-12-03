@@ -543,7 +543,7 @@ internal class DeviceSettingsViewModel(
         val current = currentRoot() ?: return@subIntent
         val title = from.displayTitle
         discardPreview()
-        val snapshot = withContext(dispatchers.io) { repository.snapshot(from, deviceName) }
+        val snapshot = withContext(dispatchers.io) { repository.snapshot(from, deviceName, sizeReference = source) }
         if (closeAfter && from != source) {
             withContext(dispatchers.io) {
                 repository.close(from).onError { logger.w(it) { "Failed to close the source session" } }
@@ -558,7 +558,14 @@ internal class DeviceSettingsViewModel(
             }
             (next as? Response.Error)?.let { logger.w(it.exception) { "Configuration read failed: ${it.message}" } }
             (snapshot as? Response.Success)?.let { sessions.discardSnapshot(it.value) }
-            reduce { withPreviewFailed(from, closeAfter) }
+            val mismatch = (snapshot as? Response.Error)?.exception is SettingsMismatchException
+            reduce {
+                if (mismatch) {
+                    copy(diff = null, dialog = SettingsDialog.LoadError(LoadErrorKind.MISMATCH))
+                } else {
+                    withPreviewFailed(from, closeAfter)
+                }
+            }
             return@subIntent
         }
         val diff = withContext(dispatchers.default) { current.diffTo(next.value) }

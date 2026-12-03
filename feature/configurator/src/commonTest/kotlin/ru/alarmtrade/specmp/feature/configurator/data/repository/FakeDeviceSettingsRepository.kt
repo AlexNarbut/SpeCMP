@@ -36,8 +36,11 @@ internal class FakeDeviceSettingsRepository : DeviceSettingsRepository {
 
     override suspend fun save(source: SettingsSource): Response<Unit> = error("not used")
 
-    override suspend fun snapshot(from: SettingsSource, deviceName: String): Response<SettingsSource.File> =
-        error("not used")
+    override suspend fun snapshot(
+        from: SettingsSource,
+        deviceName: String,
+        sizeReference: SettingsSource?,
+    ): Response<SettingsSource.File> = error("not used")
 
     override suspend fun search(source: SettingsSource, query: String): Response<List<SettingNameMatch>> =
         error("not used")
