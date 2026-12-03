@@ -113,7 +113,11 @@ internal class FakeSettingsRepository :
         saveChanges: Boolean,
     ): Response<SettingsSection> = Response.Error(UnsupportedOperationException())
 
-    override suspend fun snapshot(from: SettingsSource, deviceName: String): Response<SettingsSource.File> = snapshot
+    override suspend fun snapshot(
+        from: SettingsSource,
+        deviceName: String,
+        sizeReference: SettingsSource?,
+    ): Response<SettingsSource.File> = snapshot
 
     override fun discardSession(source: SettingsSource) = Unit
 

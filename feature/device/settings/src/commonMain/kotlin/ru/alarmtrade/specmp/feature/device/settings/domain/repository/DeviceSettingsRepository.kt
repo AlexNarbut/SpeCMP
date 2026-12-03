@@ -24,8 +24,15 @@ interface DeviceSettingsRepository {
     /** Другой набор настроек — [SettingsMismatchException]; скопированное SDK не отмечает в [unsavedIds]. */
     suspend fun copy(from: SettingsSource, to: SettingsSource, saveChanges: Boolean): Response<SettingsSection>
 
-    /** Прочитан моделью [deviceName] — так их увидит блок этой модели; сессия [from] не закрывается. */
-    suspend fun snapshot(from: SettingsSource, deviceName: String): Response<SettingsSource.File>
+    /**
+     * Прочитан моделью [deviceName] — так их увидит блок этой модели; сессия [from] не закрывается.
+     * Длина байт не как у [sizeReference] — [SettingsMismatchException], снимок не пишется.
+     */
+    suspend fun snapshot(
+        from: SettingsSource,
+        deviceName: String,
+        sizeReference: SettingsSource? = null,
+    ): Response<SettingsSource.File>
 
     /** Нечёткий поиск по названию в открытой сессии [source]; по релевантности, разделы не ищутся. */
     suspend fun search(source: SettingsSource, query: String): Response<List<SettingNameMatch>>

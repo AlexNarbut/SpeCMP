@@ -70,7 +70,27 @@ internal class SpecialistDeviceSettingsRepository(private val dataSource: Device
         from: SettingsSource,
         to: SettingsSource,
         saveChanges: Boolean,
-    ): Response<SettingsSection> = dataSource.copy(CopySettingsRequest(from.toPath(), to.toPath(), saveChanges))
+    ): Response<SettingsSection> = copy(CopySettingsRequest(from.toPath(), to.toPath(), saveChanges))
+
+    // Файла снимка ещё нет: SDK не открывает приёмник и пишет в него байты источника как есть; при чтении меню
+    // строится по модели из пути — так, как настройки увидит блок этой модели.
+    override suspend fun snapshot(
+        from: SettingsSource,
+        deviceName: String,
+        sizeReference: SettingsSource?,
+    ): Response<SettingsSource.File> {
+        val path = "${settingsScratchDirectory()}/snapshot-${Random.nextLong().toULong().toString(16)}.dxs"
+        val snapshot = SettingsSource.File(path, deviceName)
+        val request = CopySettingsRequest(
+            from = from.toPath(),
+            to = snapshot.toPath(),
+            saveChanges = true,
+            sizeReference = sizeReference?.toPath(),
+        )
+        return copy(request).map { snapshot }
+    }
+
+    private suspend fun copy(request: CopySettingsRequest): Response<SettingsSection> = dataSource.copy(request)
         .toResponseOrUnavailable()
         .map { it.toRootSection() }
         .mapIfError { error ->
@@ -82,14 +102,6 @@ internal class SpecialistDeviceSettingsRepository(private val dataSource: Device
                 error
             }
         }
-
-    // Файла снимка ещё нет: SDK не открывает приёмник и пишет в него байты источника как есть; при чтении меню
-    // строится по модели из пути — так, как настройки увидит блок этой модели.
-    override suspend fun snapshot(from: SettingsSource, deviceName: String): Response<SettingsSource.File> {
-        val path = "${settingsScratchDirectory()}/snapshot-${Random.nextLong().toULong().toString(16)}.dxs"
-        val snapshot = SettingsSource.File(path, deviceName)
-        return copy(from, snapshot, saveChanges = true).map { snapshot }
-    }
 
     override suspend fun search(source: SettingsSource, query: String): Response<List<SettingNameMatch>> =
         dataSource.search(FindSettingsRequest(source.toPath(), query))
