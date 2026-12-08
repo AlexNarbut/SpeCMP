@@ -61,6 +61,16 @@ class RoutingSpeechEngineTest {
     }
 
     @Test
+    fun `phrase with a vowel cluster goes to the system voice whole`() = runTest {
+        val engine = engine()
+
+        speakInBackground(engine, "Включите кайф")
+
+        assertEquals(emptyList(), player.played)
+        assertEquals(listOf("Включите кайф"), system.started)
+    }
+
+    @Test
     fun `failed model falls back to the system voice and its availability`() = runTest {
         val engine = engine(load = { error("no model") })
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { engine.availability.collect {} }
@@ -109,7 +119,7 @@ class RoutingSpeechEngineTest {
     private fun assets() = PiperAssets(config = CONFIG, lexicon = LEXICON, model = SilentModel)
 
     private object SilentModel : PiperModel {
-        override fun synthesize(ids: LongArray, scales: FloatArray): FloatArray = FloatArray(ids.size)
+        override fun synthesize(phonemes: IntArray): FloatArray = FloatArray(phonemes.size)
     }
 
     private class RecordingPlayer : PcmPlayer {
@@ -129,11 +139,11 @@ class RoutingSpeechEngineTest {
 
     private companion object {
         const val PCM_RATE = 22050
-        const val LEXICON = "включите\tfkɭʲu\"tʃʲˈitʲi\nзажигание\tzʌʒyɡˈɑnʲijɪ\nи\tɪ"
+        const val LEXICON = "включите\tfkɭʲu\"tʃʲˈitʲi\nзажигание\tzʌʒyɡˈɑnʲijɪ\nи\tɪ\nкайф\tkaɪf"
         val CONFIG = """
             {"audio": {"sample_rate": $PCM_RATE},
              "inference": {"noise_scale": 0.5, "length_scale": 1.0, "noise_w": 0.333},
-             "phoneme_id_map": {"_": [0], "^": [1], "$": [2], " ": [3], "a": [14]},
+             "phoneme_id_map": {"_": [0], "^": [1], "$": [2], " ": [3], "a": [14], "aɪ": [161]},
              "vowel_clusters": [["a", "ɪ"]]}
         """.trimIndent()
     }

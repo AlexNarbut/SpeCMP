@@ -35685,6 +35685,16 @@ $
 	unk__1861
 
 	unk__1909B
- r
+ r
 
-onnx.inferonnxruntime.quant
+model_typevitsr
+commentpiperr
+languageRussianr
+voicerur
+version1r
+
+has_espeak1r
+has_g2pw0r
+
+n_speakers1r
+sample_rate22050

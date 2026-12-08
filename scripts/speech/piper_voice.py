@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Голос Piper ru_RU-dmitri-medium для core/speech: скачать исходник и сжать модель в int8.
+"""Голос Piper ru_RU-dmitri-medium для core/speech: скачать исходник, сжать модель в int8 и подготовить к sherpa-onnx.
 
 Запуск — вручную на машине разработчика (в сборке и CI не нужен; результат лежит в git), интерпретатором окружения
 с закреплёнными пакетами (см. core/speech/AGENTS.md):
@@ -8,12 +8,15 @@
     <venv>/bin/python scripts/speech/piper_voice.py [--work <каталог для fp32>]
 
 Скачивает fp32-модель, её .onnx.json и MODEL_CARD из rhasspy/piper-voices по закреплённой ревизии, сверяет SHA-256,
-квантует веса (quantize_dynamic, QUInt8) и кладёт результат в OUT под исходным именем модели. Новая ревизия —
-поменять REVISION и SHA-256 в SOURCES (поле lfs.oid у .onnx в api/models/rhasspy/piper-voices/tree/<rev>/...).
+квантует веса (quantize_dynamic, QUInt8), дописывает метаданные sherpa-onnx (как официальный
+scripts/piper/add_meta_data.py sherpa-onnx) и кладёт результат в OUT под исходным именем модели, рядом — tokens.txt
+(таблица «символ ID» из .onnx.json без многосимвольных гласных кластеров: sherpa падает на них, а наш G2P их не выдаёт).
+Новая ревизия — поменять REVISION и SHA-256 в SOURCES (поле lfs.oid у .onnx в api/models/rhasspy/piper-voices/tree/<rev>/...).
 """
 
 import argparse
 import hashlib
+import json
 import logging
 import shutil
 import sys
@@ -32,8 +35,12 @@ SOURCES = {
     "MODEL_CARD": "4da875aca6642bd96f0327705e874cbbcc44bc1790ee1d08b3fc0eb266523e5d",
 }
 ONNXRUNTIME_VERSION = "1.32.0"
-# Квантование детерминировано: с теми же исходником и версиями пакетов — тот же файл, что в git.
-MODEL_SHA256 = "ba8bc8fe0dec77ff9f5675ec8437a3c3d2d35180c376e02e1afd3f334620ba2f"
+ONNX_VERSION = "1.23.2"
+# Квантование и запись метаданных детерминированы: с теми же исходником и версиями пакетов — тот же файл, что в git.
+MODEL_SHA256 = "ef662a66fe8be4d7b0168d41a3458b97974138bd8d8e58b107cd8e315d390b75"
+TOKENS = "tokens.txt"
+# Название языка для метаданных sherpa — как у iso639.Lang("ru").name в официальном скрипте.
+LANGUAGE = "Russian"
 
 
 def sha256(path: Path) -> str:
@@ -60,16 +67,55 @@ def fetch(name: str, expected: str, work: Path) -> Path:
     return target
 
 
+def sherpa_metadata(config: dict) -> dict:
+    return {
+        "model_type": "vits",
+        "comment": "piper",
+        "language": LANGUAGE,
+        "voice": config["espeak"]["voice"],
+        "version": 1,
+        "has_espeak": 1,
+        "has_g2pw": 0,
+        "n_speakers": config["num_speakers"],
+        "sample_rate": config["audio"]["sample_rate"],
+    }
+
+
+def add_metadata(model: Path, metadata: dict):
+    import onnx
+
+    proto = onnx.load(model)
+    while len(proto.metadata_props):
+        proto.metadata_props.pop()
+    for key, value in metadata.items():
+        entry = proto.metadata_props.add()
+        entry.key = key
+        entry.value = str(value)
+    onnx.save(proto, model)
+
+
+def write_tokens(config: dict, target: Path):
+    lines = []
+    for symbol, ids in config["phoneme_id_map"].items():
+        if symbol == "\n" or len(symbol) != 1:
+            continue
+        lines.append(f"{symbol} {ids[0]}\n")
+    target.write_text("".join(lines), encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", type=Path, help="каталог для исходников (по умолчанию — временный)")
     args = parser.parse_args()
 
+    import onnx
     import onnxruntime
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
     if onnxruntime.__version__ != ONNXRUNTIME_VERSION:
         sys.exit(f"Нужен onnxruntime {ONNXRUNTIME_VERSION} (результат зависит от версии), установлен {onnxruntime.__version__}")
+    if onnx.__version__ != ONNX_VERSION:
+        sys.exit(f"Нужен onnx {ONNX_VERSION} (результат зависит от версии), установлен {onnx.__version__}")
 
     work = args.work or Path(tempfile.mkdtemp(prefix="piper-voice-"))
     work.mkdir(parents=True, exist_ok=True)
@@ -81,6 +127,9 @@ def main():
     logging.getLogger().setLevel(logging.ERROR)
     quantized = work / f"{VOICE}.int8.onnx"
     quantize_dynamic(fetched[f"{VOICE}.onnx"], quantized, weight_type=QuantType.QUInt8)
+    config = json.loads(fetched[f"{VOICE}.onnx.json"].read_text(encoding="utf-8"))
+    add_metadata(quantized, sherpa_metadata(config))
+    write_tokens(config, OUT / TOKENS)
     model = OUT / f"{VOICE}.onnx"
     shutil.copyfile(quantized, model)
     actual = sha256(model)

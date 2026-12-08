@@ -14,7 +14,8 @@ kotlin {
         }
     }
 
-    // Нейросетевой голос (onnxruntime Java API) — общий код Android и desktop: у обоих артефактов один API.
+    // Нейросетевой голос — общий код Android и desktop (ресурсы голоса); вызовы sherpa-onnx — по платформам: у AAR
+    // Kotlin API, у JVM-артефакта Java API (один пакет, разные классы).
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
@@ -36,14 +37,15 @@ kotlin {
             implementation(libs.koin.core)
         }
 
-        getByName("jvmAndAndroidMain").dependencies {
-            compileOnly(libs.onnxruntime.jvm)
-        }
         androidMain.dependencies {
-            implementation(libs.onnxruntime.android)
+            implementation(libs.sherpa.onnx.android)
         }
         jvmMain.dependencies {
-            implementation(libs.onnxruntime.jvm)
+            implementation(libs.sherpa.onnx.jvm)
+            // Все ОС в каждом desktop-пакете: нужную библиотеку sherpa выбирает при загрузке (os.name/os.arch).
+            implementation(libs.sherpa.onnx.jvm.native.osx.aarch64)
+            implementation(libs.sherpa.onnx.jvm.native.osx.x64)
+            implementation(libs.sherpa.onnx.jvm.native.win.x64)
         }
 
         commonTest.dependencies {

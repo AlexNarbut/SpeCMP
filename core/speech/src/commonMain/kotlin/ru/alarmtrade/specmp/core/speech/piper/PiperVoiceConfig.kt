@@ -13,7 +13,9 @@ import kotlinx.serialization.json.long
 /** `.onnx.json` голоса Piper: частота, параметры вывода и таблица «фонема → ID». */
 internal class PiperVoiceConfig(
     val sampleRate: Int,
-    val scales: FloatArray,
+    val noiseScale: Float,
+    val lengthScale: Float,
+    val noiseW: Float,
     val phonemeIds: Map<String, LongArray>,
     val vowelClusters: Set<String>,
 ) {
@@ -23,11 +25,9 @@ internal class PiperVoiceConfig(
             val inference = root.getValue("inference").jsonObject
             return PiperVoiceConfig(
                 sampleRate = root.getValue("audio").jsonObject.getValue("sample_rate").jsonPrimitive.int,
-                scales = floatArrayOf(
-                    inference.float("noise_scale"),
-                    inference.float("length_scale"),
-                    inference.float("noise_w"),
-                ),
+                noiseScale = inference.float("noise_scale"),
+                lengthScale = inference.float("length_scale"),
+                noiseW = inference.float("noise_w"),
                 phonemeIds = root.getValue("phoneme_id_map").jsonObject.mapValues { (_, ids) ->
                     ids.jsonArray.map { it.jsonPrimitive.long }.toLongArray()
                 },

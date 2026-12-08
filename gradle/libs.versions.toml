@@ -1,7 +1,8 @@
 [versions]
 jna = "5.14.0"
-# 1.23.x — последняя, где JVM-артефакт содержит osx-x64 (Intel Mac); Android и JVM — одной версией.
-onnxruntime = "1.23.2"
+# Рантайм нейросетевого голоса (core/speech): не в Maven Central — в mavenLocal скриптом scripts/speech/publish_sherpa.sh
+# (версия там же). Android — AAR со статически слинкованным onnxruntime, desktop — Java API и нативные jar по ОС.
+sherpa-onnx = "2.0.3"
 
 # Версия приложения — единственное место для всех платформ: Android (versionName/versionCode), desktop (packageVersion,
 # version.properties), iOS (сборка Xcode пишет её в Info.plist — iosApp/scripts/set-app-version.sh).
@@ -61,8 +62,11 @@ alarmtrade-common = "2.0.136"
 alarmtrade-permissions = "2.0.136"
 
 [libraries]
-onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
-onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
+sherpa-onnx-android = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-android", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm-native-osx-aarch64 = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm-native-osx-aarch64", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm-native-osx-x64 = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm-native-osx-x64", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm-native-win-x64 = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm-native-win-x64", version.ref = "sherpa-onnx" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }

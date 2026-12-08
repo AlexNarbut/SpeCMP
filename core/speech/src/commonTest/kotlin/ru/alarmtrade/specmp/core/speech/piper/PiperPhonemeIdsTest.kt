@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.core.speech.piper
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class PiperPhonemeIdsTest {
 
@@ -25,8 +26,21 @@ class PiperPhonemeIdsTest {
     }
 
     @Test
+    fun `codepoints are phonemes without framing and unknown phonemes are skipped`() {
+        assertEquals(
+            listOf('k'.code, 'a'.code, ' '.code, 'ɪ'.code),
+            PiperPhonemeIds(config).codepoints("ka ɪʒ")?.toList(),
+        )
+    }
+
+    @Test
+    fun `phonemes with a vowel cluster have no codepoints`() {
+        assertNull(PiperPhonemeIds(config).codepoints("kaɪ"))
+    }
+
+    @Test
     fun `config carries inference scales and sample rate`() {
-        assertEquals(listOf(0.5f, 1.0f, 0.333f), config.scales.toList())
+        assertEquals(listOf(0.5f, 1.0f, 0.333f), listOf(config.noiseScale, config.lengthScale, config.noiseW))
         assertEquals(22050, config.sampleRate)
     }
 }

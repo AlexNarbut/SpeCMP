@@ -14,9 +14,9 @@ import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.safeRun
 
-/** Модель Piper в памяти: ID фонем одного предложения → PCM (float, моно, [PiperVoiceConfig.sampleRate]). */
+/** Модель Piper в памяти: фонемы предложения ([PiperPhonemeIds.codepoints]) → PCM (float, моно, 22 050 Гц). */
 internal interface PiperModel {
-    fun synthesize(ids: LongArray, scales: FloatArray): FloatArray
+    fun synthesize(phonemes: IntArray): FloatArray
 }
 
 internal class PiperAssets(val config: String, val lexicon: String, val model: PiperModel)
@@ -72,7 +72,12 @@ internal class PiperSpeech(
     suspend fun speak(text: String): Boolean {
         val loaded = voice.await() ?: return false
         val sentences = when (val phonemized = loaded.g2p.phonemize(text)) {
-            is Phonemized.Sentences -> phonemized.sentences
+            is Phonemized.Sentences -> phonemized.sentences.map { sentence ->
+                loaded.ids.codepoints(sentence) ?: run {
+                    logger.i { "Unknown token (vowel cluster) in '$sentence', phrase goes to the system voice" }
+                    return false
+                }
+            }
 
             is Phonemized.Unknown -> {
                 logger.i { "Unknown token '${phonemized.token}', phrase goes to the system voice" }
@@ -92,12 +97,12 @@ internal class PiperSpeech(
     private inner class LoadedVoice(assets: PiperAssets) {
         val config = PiperVoiceConfig.parse(assets.config)
         val g2p = RussianG2p.parse(assets.lexicon)
-        private val ids = PiperPhonemeIds(config)
+        val ids = PiperPhonemeIds(config)
         private val model = assets.model
 
-        fun synthesize(sentence: String): ShortArray {
+        fun synthesize(phonemes: IntArray): ShortArray {
             val started = TimeSource.Monotonic.markNow()
-            val pcm = model.synthesize(ids.of(sentence), config.scales).toPcm16()
+            val pcm = model.synthesize(phonemes).toPcm16()
             logger.d {
                 "Synthesized ${pcm.size * MILLIS_PER_SECOND / config.sampleRate} ms of speech " +
                     "in ${started.elapsedNow().inWholeMilliseconds} ms"
