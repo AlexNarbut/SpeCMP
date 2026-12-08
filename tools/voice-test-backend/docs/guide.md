@@ -6,8 +6,8 @@
 ## 1. Что это и чего от него не ждать
 
 Локальный голосовой сервис по контракту «Ассистент 2.0 — контракт с бэкендом» v0.1. Копия контракта —
-[`voice-api-contract.html`](voice-api-contract.html), где сервис от него отходит —
-[`voice-test-backend-deviations.md`](voice-test-backend-deviations.md). С сервисом приложение можно проверить на живом
+[`api-contract.html`](api-contract.html), где сервис от него отходит —
+[`contract-deviations.md`](contract-deviations.md). С сервисом приложение можно проверить на живом
 распознавании речи, пока настоящего бэкенда Specialist нет.
 
 Это **эталонная реализация контракта для локальной проверки**, а не продакшен:
@@ -171,7 +171,7 @@ scripts/setup.sh
 ## 6. API
 
 Реализованы методы 1–4 контракта; Interpret — только очистка. Все отличия от контракта и места, где контракт молчит,
-с предложениями правок — в [`voice-test-backend-deviations.md`](voice-test-backend-deviations.md). Главное для
+с предложениями правок — в [`contract-deviations.md`](contract-deviations.md). Главное для
 клиента: `action: null` вместо `"NONE"`, в `partial` уже есть пунктуация, `stable_chars` может уменьшаться,
 `end_reason: "idle_timeout"`, `busy` считается по ключу авторизации или IP, Info всегда отвечает 200.
 
