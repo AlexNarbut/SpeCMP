@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Голосовой ассистент (концепции HUD)</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}html{background:#c9ccce}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A;width:max-content;min-width:100%}a{color:#1F57E6}a:hover{color:#1746C2}</style>
+<script src="../../res/nav.js"></script>
+<script src="../../_ds_bundle.js"></script>
+</helmet>
+<div style="padding:48px 64px 24px;display:flex;flex-direction:column;gap:16px;max-width:1400px">
+  <h1 style="margin:0;font-size:var(--t-title1-size);line-height:var(--t-title1-line)">Голосовой ассистент · концепции HUD</h1>
+  <p style="margin:0;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;max-width:900px;text-wrap:pretty">Новый ассистент рядом с «Пультом». Вопрос голосом → транскрипция вживую → распознавание → ответ голосом и карточкой. Опасные команды всегда требуют подтверждения. Если команда не найдена, показываем похожие варианты и полный список функций. Первый телефон в каждом ряду — авто-демо переключения голос ⇄ текст (клавиатура → ввод → ответ → микрофон → речь → подтверждение). Второй — живой: микрофон запускает сценарии по кругу, клавиатура переключает на текст.</p>
+  <div style="display:flex;gap:8px">
+    <button onClick="{{ setLight }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ lightBg }};color:{{ lightFg }}">Светлая</button>
+    <button onClick="{{ setDark }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ darkBg }};color:{{ darkFg }}">Тёмная</button>
+  </div>
+</div>
+<section data-screen-label="Turn 1" style="padding:24px 64px 96px;display:flex;flex-direction:column;gap:96px">
+  <div id="1a" style="display:flex;flex-direction:column;gap:32px">
+    <div style="display:flex;align-items:center;gap:16px">
+      <span style="font:700 16px var(--font-mono);background:#0A1A3A;color:#fff;padding:6px 12px;border-radius:6px">1a</span>
+      <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">«Ядро» — кольцо-реактор в центре</h2>
+    </div>
+    <p style="margin:0;max-width:900px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">Состояние читается по ядру: цвет, скорость вращения и пульсация. В ожидании ядро крупное, под ним — функции. С ответом ядро сжимается в шапку и уступает место карточке. Управление — внизу: клавиатура · микрофон 88 dp · все функции. Планшет и Desktop — две колонки: ядро с микрофоном слева, ответ или функции справа.</p>
+    <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap;width:max-content">
+      <sc-for list="{{ phones }}" as="p" hint-placeholder-count="9">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font:700 16px var(--font-sans)">{{ p.label }}</span>
+          <x-import component-from-global-scope="VoiceFrame" from="./VoiceAssistant.jsx" variant="a" state="{{ p.state }}" live="{{ p.live }}" autoplay="{{ p.autoplay }}" mode="{{ p.mode }}" typed="{{ p.typed }}" win="phone" dark="{{ dark }}" hint-size="436px,939px"></x-import>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap;width:max-content">
+      <sc-for list="{{ wides }}" as="w" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font:700 16px var(--font-sans)">{{ w.label }}</span>
+          <x-import component-from-global-scope="VoiceFrame" from="./VoiceAssistant.jsx" variant="a" state="{{ w.state }}" win="{{ w.win }}" live="{{ w.live }}" autoplay="{{ w.autoplay }}" mode="{{ w.mode }}" dark="{{ dark }}" hint-size="824px,1304px"></x-import>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div id="1b" style="display:flex;flex-direction:column;gap:32px">
+    <div style="display:flex;align-items:center;gap:16px">
+      <span style="font:700 16px var(--font-mono);background:#0A1A3A;color:#fff;padding:6px 12px;border-radius:6px">1b</span>
+      <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">«Визор» — журнал реплик и голосовая полоса</h2>
+    </div>
+    <p style="margin:0;max-width:900px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">Экран как визор шлема: телеметрия блока сверху, реплики и ответы журналом, панели со скобками по углам. Вся нижняя полоса 96 dp — одна большая кнопка «говорить», в неё же выводится волна и статус. Функции пронумерованы — можно сказать «третья». На широком окне список функций стоит справа постоянно.</p>
+    <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap;width:max-content">
+      <sc-for list="{{ phones }}" as="p" hint-placeholder-count="9">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font:700 16px var(--font-sans)">{{ p.label }}</span>
+          <x-import component-from-global-scope="VoiceFrame" from="./VoiceAssistant.jsx" variant="b" state="{{ p.state }}" live="{{ p.live }}" autoplay="{{ p.autoplay }}" mode="{{ p.mode }}" typed="{{ p.typed }}" win="phone" dark="{{ dark }}" hint-size="436px,939px"></x-import>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap;width:max-content">
+      <sc-for list="{{ wides }}" as="w" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font:700 16px var(--font-sans)">{{ w.label }}</span>
+          <x-import component-from-global-scope="VoiceFrame" from="./VoiceAssistant.jsx" variant="b" state="{{ w.state }}" win="{{ w.win }}" live="{{ w.live }}" autoplay="{{ w.autoplay }}" mode="{{ w.mode }}" dark="{{ dark }}" hint-size="824px,1304px"></x-import>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;dark&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  state = { dark: this.props.dark ?? true };
+  renderVals() {
+    const d = this.state.dark;
+    const norm = (l) => l.map((x) => ({ autoplay: false, mode: "voice", typed: "", ...x }));
+    return {
+      dark: d,
+      setLight: () => this.setState({ dark: false }),
+      setDark: () => this.setState({ dark: true }),
+      lightBg: d ? "transparent" : "#0A1A3A", lightFg: d ? "#0A1A3A" : "#fff",
+      darkBg: d ? "#0A1A3A" : "transparent", darkFg: d ? "#fff" : "#0A1A3A",
+      phones: norm([
+        { label: "▶ Авто-демо · голос ⇄ текст", state: "idle", live: false, autoplay: true },
+        { label: "Живой · микрофон и клавиатура", state: "idle", live: true },
+        { label: "1 · Ожидание", state: "idle", live: false },
+        { label: "1т · Текстовый режим", state: "idle", live: false, mode: "text" },
+        { label: "1т · Набор сообщения с клавиатурой", state: "idle", live: false, mode: "text", typed: "Где включается турботаймер на дизел" },
+        { label: "2 · Запись — транскрипция и чистка", state: "listen", live: false },
+        { label: "3 · Очищенный текст → распознаю", state: "think", live: false },
+        { label: "4 · Ответ голосом + карточка", state: "answer", live: false },
+        { label: "5 · Команда → подтверждение", state: "confirm", live: false },
+        { label: "6 · Не понял → функции", state: "fallback", live: false },
+        { label: "7 · Нет сети", state: "offline", live: false },
+        { label: "8 · Нет микрофона", state: "nomic", live: false },
+      ]),
+      wides: norm([
+        { label: "▶ Desktop · авто-демо голос ⇄ текст", state: "idle", win: "desktop", live: false, autoplay: true },
+        { label: "Планшет-ландшафт 1280×800 · живой", state: "idle", win: "tabletL", live: true },
+        { label: "Desktop 1280×800 · не понял", state: "fallback", win: "desktop", live: false },
+        { label: "Планшет-портрет 800×1280 · ответ", state: "answer", win: "tabletP", live: false },
+      ]),
+    };
+  }
+}
+</script>
+</body>
+</html>

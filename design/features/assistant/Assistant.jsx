@@ -193,21 +193,19 @@ function Row({ v, icon, title, sub, tone = "neutral", value, primary, blocked, r
   const hl = (t) => { const st = stemsOf(q || ""); const low = t.toLowerCase(); const hit = st.map((x) => [low.indexOf(x), x.length]).filter(([i]) => i >= 0).sort((x, y) => x[0] - y[0])[0]; if (!hit) return t; const [i, n] = hit; return <>{t.slice(0, i)}<mark style={{ background: "var(--primary-container)", color: "var(--on-primary-container)", borderRadius: 3 }}>{t.slice(i, i + n)}</mark>{t.slice(i + n)}</>; };
   return (
     <button type="button" className="a2-f" onClick={onClick} {...L.h}
-      style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 64, padding: "10px 12px", borderRadius: 16, boxSizing: "border-box", textAlign: "left", cursor: "pointer", fontFamily: "var(--font-sans)",
-        background: filled ? "var(--primary)" : blocked ? "var(--surface-container)" : "var(--asst-card)", color: filled ? "var(--on-primary)" : "var(--on-surface)", border: filled ? "1px solid transparent" : blocked ? "1.5px dashed var(--outline)" : "1px solid var(--outline-variant)" }}>
+      style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: "6px 12px", borderRadius: 0, boxSizing: "border-box", textAlign: "left", cursor: "pointer", fontFamily: "var(--font-sans)",
+        background: filled ? "var(--primary)" : blocked ? "var(--surface-container)" : "var(--asst-card)", color: filled ? "var(--on-primary)" : "var(--on-surface)", border: "none" }}>
       <span style={{ position: "absolute", inset: 0, background: filled ? "var(--on-primary)" : "var(--on-surface)", opacity: L.o, pointerEvents: "none" }} />
-      <span style={{ position: "relative", width: 40, height: 40, borderRadius: 12, flex: "0 0 auto", display: "grid", placeItems: "center", background: filled ? "color-mix(in srgb, var(--on-primary) 18%, transparent)" : blocked ? "var(--surface-container-highest)" : setting ? "var(--surface-container-high)" : "var(--primary-container)", color: filled ? "var(--on-primary)" : blocked ? "var(--on-surface-variant)" : setting ? "var(--primary)" : "var(--on-primary-container)" }}>
-        <CmpIcon icon={setting ? "tune" : icon} size={22} />
-      </span>
-      <span style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-        <CmpText variant="titleMedium" color="currentColor">{hl(title)}</CmpText>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--body-medium-size)", lineHeight: "var(--body-medium-line)", color: filled ? "currentColor" : blocked || tone === "warn" || tone === "lock" ? "var(--tertiary)" : "var(--on-surface-variant)" }}>
+      {!setting && <span style={{ position: "relative", flex: "0 0 auto", display: "grid", color: filled ? "currentColor" : blocked ? "var(--on-surface-variant)" : "var(--primary)" }}><CmpIcon icon={icon} size={20} /></span>}
+      <span style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 0 }}>
+        <CmpText variant="titleMedium" color="currentColor" style={{ overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{hl(title)}</CmpText>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: "var(--body-small-size, var(--body-medium-size))", lineHeight: "var(--body-small-line, var(--body-medium-line))", color: filled ? "currentColor" : blocked || tone === "warn" || tone === "lock" ? "var(--tertiary)" : "var(--on-surface-variant)" }}>
           {v === "topic" && !blocked && <span style={{ width: 8, height: 8, borderRadius: 999, flex: "0 0 auto", background: TONE[tone] }} />}
-          {blocked ? reason : sub}
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{blocked ? reason : setting && typeof sub === "string" ? sub.split("›").slice(-1)[0].trim() : sub}</span>
         </span>
       </span>
-      {value != null && <span style={{ position: "relative" }}><K.Pill>{value}</K.Pill></span>}
-      {value == null && corner && <span style={{ position: "relative", display: "grid" }}><CmpIcon icon={corner} size={22} color={filled ? "currentColor" : "var(--on-surface-variant)"} /></span>}
+      {value != null && <span style={{ position: "relative", flex: "0 0 auto", transform: "scale(.9)", transformOrigin: "right center" }}><K.Pill>{value}</K.Pill></span>}
+      {value == null && corner && <span style={{ position: "relative", display: "grid", flex: "0 0 auto" }}><CmpIcon icon={corner} size={20} color={filled ? "currentColor" : "var(--on-surface-variant)"} /></span>}
     </button>
   );
 }
@@ -729,7 +727,7 @@ function AssistantScreen({ profile = "ble", canFactory = false, online = true, e
             <K.DeviceHeader p={p} dev={dev} canF={canF} online={online} collapsed={!lowHdr} onToggle={() => setLowHdr(!lowHdr)} onCan={() => act("can_update")} />
             <LevelHead head={L.head} onBack={goHome} pad="0 8px 0 16px" />
           </div>
-          <div key={L.key} className={dir} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "4px 12px 16px" }}>{L.tiles.map((t) => <Row key={t.id} {...t} />)}</div>
+          <div key={L.key} className={dir} style={{ padding: "4px 12px 16px" }}><div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--outline-variant)", border: "1px solid var(--outline-variant)", borderRadius: 16, overflow: "hidden" }}>{L.tiles.map((t) => <Row key={t.id} {...t} />)}</div></div>
         </aside>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
           <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
@@ -742,7 +740,7 @@ function AssistantScreen({ profile = "ble", canFactory = false, online = true, e
                   <div style={{ flex: 1, minWidth: 0 }}><CmpText variant="titleMedium">{R.head.title}</CmpText></div>
                   <CmpIconButton icon="close" contentDescription="Закрыть результаты" onClick={() => setQ("")} />
                 </div>
-                {R.tiles.map((t) => <Row key={t.id} {...t} q={q.trim()} />)}
+                <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--outline-variant)", border: "1px solid var(--outline-variant)", borderRadius: 16, overflow: "hidden" }}>{R.tiles.map((t) => <Row key={t.id} {...t} q={q.trim()} />)}</div>
               </div>
             )}
           </div>
@@ -778,8 +776,8 @@ function AssistantScreen({ profile = "ble", canFactory = false, online = true, e
                   </div>
                   {[...new Set(R.tiles.map((t) => t.grp))].map((g) => (
                     <div key={g} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <CmpText variant="labelLarge" color="var(--on-surface-variant)">{g}</CmpText>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 6 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--on-surface-variant)" }}>{g === "Настройки" && <CmpIcon icon="tune" size={18} />}<CmpText variant="labelLarge" color="var(--on-surface-variant)">{g}</CmpText></div>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 1, background: "var(--outline-variant)", border: "1px solid var(--outline-variant)", borderRadius: 16, overflow: "hidden" }}>
                         {R.tiles.filter((t) => t.grp === g).map((t) => <Row key={t.id} {...t} q={q.trim()} />)}
                       </div>
                     </div>
