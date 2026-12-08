@@ -23,7 +23,7 @@ import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceRequest
 /**
  * Прогон записей через [TestBackendAssistantVoiceRepository] против запущенного локального бэкенда. По умолчанию пропускается:
  * `SPECMP_VOICE_E2E_URL=http://localhost:8085 ./gradlew :composeApp:jvmTest --tests '*DevVoiceBackendE2ETest*' -i`
- * (записи — `SPECMP_VOICE_E2E_SAMPLES`, по умолчанию `~/StudioProjects/specmp-voice-local/samples`).
+ * (записи — `SPECMP_VOICE_E2E_SAMPLES`, по умолчанию `tools/voice-test-backend/samples` репозитория).
  */
 class DevVoiceBackendE2ETest {
 
@@ -33,7 +33,7 @@ class DevVoiceBackendE2ETest {
         val samples = File(
             System.getenv(
                 SAMPLES_ENV,
-            ) ?: "${System.getProperty("user.home")}/StudioProjects/specmp-voice-local/samples",
+            ) ?: "../tools/voice-test-backend/samples",
         ).listFiles { file -> file.extension == "wav" }.orEmpty().sortedBy { it.name }
         assertTrue(samples.isNotEmpty(), "no samples")
         val client = devVoiceHttpClient(OkHttp)
