@@ -33,6 +33,7 @@
 - `build-logic/` — included build с convention-плагинами (`specmp.kmp.android`, `specmp.kmp.android-jvm`, `specmp.kmp.library`, `specmp.kmp.compose`, `specmp.detekt`), см. `docs/build.md`.
 - `quality/` — инструменты проверок кода: `quality/detekt-rules` (свои правила detekt, набор `specmp`), `quality/konsist` (архитектурные тесты Konsist), `quality/script-tests` (тесты скриптов-гейтов), см. `docs/code-quality.md`.
 - `scripts/agent-hooks/` — хуки агентов: `kotlin-quality.sh` (Spotless по правленому `.kt`/`.kts`), `protect-main.sh` (защита `main`/`master`); регистрация — `.ai/hooks/*` → `.ai/generate.sh`, см. `docs/code-quality.md` → «Хуки агентов».
+- `tools/voice-test-backend/` — локальный тестовый бэкенд голоса на Python (контракт «Ассистент 2.0», методы 1–4) для проверки приложения без настоящего бэкенда; вне Gradle, свои тесты `pytest`, см. `docs/voice-test-backend.md`.
 - `docs/` — тематические правила и справка по архитектуре, UI, навигации и сборке.
 
 ## Read Before Editing
@@ -48,6 +49,7 @@
 - Аудит производительности (скилл `perf-audit`, чек-лист R/V/C, отчёты Compose-компилятора): `.ai/skills/perf-audit/checklist.md`
 - Бенчмарк производительности до/после задачи (скилл `perf-bench`, `bench.sh`, сценарии, вердикт): `docs/test/perf-bench.md`
 - Бриф для ручного QA (скилл `qa-brief`, карта разделов приложения): `.ai/skills/qa-brief/sections.md`
+- Тестовый бэкенд голоса (`tools/voice-test-backend`, установка, запуск, подключение приложения, контракт): `docs/voice-test-backend.md`, `tools/voice-test-backend/AGENTS.md`
 
 ## Build / Platform
 

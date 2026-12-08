@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ассистент 2.0 — контракт с бэкендом</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5d6673; --line: #dfe3e8;
+    --accent: #0b6bcb; --accent-bg: #e8f1fb; --ok: #1a7f4b; --ok-bg: #e6f4ec;
+    --warn: #9a5b00; --warn-bg: #fdf3df; --bad: #b3261e; --bad-bg: #fcebe9; --code: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171b; --card: #1c2026; --text: #e6e9ed; --muted: #9aa4b1; --line: #2e343c;
+      --accent: #6cb0f5; --accent-bg: #18283a; --ok: #6fcf97; --ok-bg: #16291f;
+      --warn: #f0b95a; --warn-bg: #2e2413; --bad: #f28b82; --bad-bg: #321a18; --code: #242a31;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 44px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p { margin: 8px 0; }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; margin: 20px 0; }
+  nav ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  nav a { color: var(--accent); text-decoration: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+  .note, .warn, .ok, .bad { border-radius: 8px; padding: 10px 14px; margin: 12px 0; border-left: 4px solid; }
+  .note { background: var(--accent-bg); border-color: var(--accent); }
+  .warn { background: var(--warn-bg); border-color: var(--warn); }
+  .ok { background: var(--ok-bg); border-color: var(--ok); }
+  .bad { background: var(--bad-bg); border-color: var(--bad); }
+  .tablewrap { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code); font-weight: 600; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 12px 0; }
+  pre code { background: none; padding: 0; }
+  ul, ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 4px 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 14px 0; }
+  .lane { flex: 1 1 280px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .lane h4 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .step { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; margin: 6px 0; background: var(--bg); font-size: 15px; }
+  .step b { color: var(--accent); }
+  .arrow { text-align: center; color: var(--muted); font-size: 13px; margin: 2px 0; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+  .t-ok { background: var(--ok-bg); color: var(--ok); }
+  .t-warn { background: var(--warn-bg); color: var(--warn); }
+  .t-bad { background: var(--bad-bg); color: var(--bad); }
+  .t-new { background: var(--accent-bg); color: var(--accent); }
+  footer { color: var(--muted); font-size: 14px; margin-top: 40px; }
+  @media (max-width: 640px) { nav ol { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Ассистент 2.0 — контракт с бэкендом</h1>
+<p class="sub">Методы голосового API · версия 0.1 от 5 декабря 2026 · статус: <b>проект, на согласовании</b></p>
+
+<div class="note">
+  <b>Идея.</b> Шесть методов в три очереди. Первые три — только «звук → текст», чтобы прогнать распознавание как
+  можно раньше. Следующие два добавляют понимание: очищенный текст и команду для ассистента. Последний собирает
+  обратную связь. Каждый следующий метод расширяет предыдущий и ничего в нём не ломает.
+</div>
+
+<div class="warn">
+  Голосовые методы — <b>часть бэкенда Specialist</b>, с которым работает SDK: тот же сервер и та же авторизация.
+  Пути методов, имена полей и числовые пределы — предложение команды приложения; способ авторизации и стиль адресов
+  взяты из описания существующего API. Если в бэкенде принято иначе — правим здесь, до начала работ. Требования к
+  качеству, моделям и приёмке — в <a href="assistant-2-backend-tz.html">ТЗ на серверную часть</a>; по форматам
+  сообщений главный документ — этот.
+</div>
+
+<nav>
+  <ol>
+    <li><a href="#map">Карта методов</a></li>
+    <li><a href="#common">Общие правила</a></li>
+    <li><a href="#m1">Info — возможности сервера</a></li>
+    <li><a href="#m2">Transcribe — файл в текст</a></li>
+    <li><a href="#m3">ws/transcribe — поток в текст</a></li>
+    <li><a href="#m4">Interpret — текст в команду</a></li>
+    <li><a href="#m5">ws/assistant — поток в команду</a></li>
+    <li><a href="#m6">Feedback — что произошло дальше</a></li>
+    <li><a href="#result">Объект результата</a></li>
+    <li><a href="#errors">Ошибки</a></li>
+    <li><a href="#limits">Пределы</a></li>
+    <li><a href="#compat">Совместимость и версии</a></li>
+    <li><a href="#open">Что согласовать</a></li>
+  </ol>
+</nav>
+
+<h2 id="map">1. Карта методов</h2>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Метод</th><th>Что делает</th><th>Зачем</th><th>Очередь</th></tr>
+  <tr><td>1</td><td><code>GET /api/Voice/Info</code></td><td>Возможности, пределы, версии моделей</td><td>Клиент узнаёт, что сервер умеет; проверка работоспособности</td><td><span class="tag t-ok">первая</span></td></tr>
+  <tr><td>2</td><td><code>POST /api/Voice/Transcribe</code></td><td>Файл записи → текст</td><td>Прогон тестовых записей, отладка, сравнение моделей. Приложение в работе его не использует</td><td><span class="tag t-ok">первая</span></td></tr>
+  <tr><td>3</td><td><code>WS /api/voice/ws/transcribe</code></td><td>Поток звука → текст по мере речи → финальный текст</td><td>Первая версия в приложении: кнопка микрофона, текст в поле поиска</td><td><span class="tag t-ok">первая</span></td></tr>
+  <tr><td>4</td><td><code>POST /api/Voice/Interpret</code></td><td>Текст → очищенный текст + команда</td><td>Проверка понимания без звука; набранный руками запрос в ассистенте</td><td><span class="tag t-warn">вторая</span></td></tr>
+  <tr><td>5</td><td><code>WS /api/voice/ws/assistant</code></td><td>Поток звука → текст → очищенный текст + команда</td><td>Полный голосовой ассистент: метод 3 и метод 4 в одной сессии</td><td><span class="tag t-warn">вторая</span></td></tr>
+  <tr><td>6</td><td><code>POST /api/Voice/Feedback</code></td><td>Клиент сообщает, чем закончилась фраза</td><td>Показатели качества в работе, пополнение проверочного набора</td><td><span class="tag t-new">третья</span></td></tr>
+</table></div>
+
+<div class="flow">
+  <div class="lane"><h4>Первая очередь</h4>
+    <div class="step"><b>1</b> Info</div>
+    <div class="step"><b>2</b> Transcribe: файл → текст</div>
+    <div class="step"><b>3</b> ws/transcribe: поток → текст</div>
+  </div>
+  <div class="lane"><h4>Вторая очередь</h4>
+    <div class="step"><b>4</b> Interpret: текст → команда</div>
+    <div class="step"><b>5</b> ws/assistant: поток → команда</div>
+  </div>
+  <div class="lane"><h4>Третья очередь</h4>
+    <div class="step"><b>6</b> Feedback</div>
+  </div>
+</div>
+
+<h2 id="common">2. Общие правила</h2>
+<ul>
+  <li><b>Сервер:</b> тот же, что у API Specialist — <code>https://specialist.alarmtrade.ru</code>, для потоков <code>wss://</code>.</li>
+  <li><b>Авторизация:</b> как у остальных методов API — заголовок <code>Spec-api-key</code>. Для WebSocket — тем же способом, каким авторизуется чат <code>/api/chat/ws</code>; ключ передаётся при установке соединения, не в сообщении <code>start</code>.</li>
+  <li><b>Формат:</b> JSON в UTF-8, имена полей — <code>snake_case</code>. Время — миллисекунды, целые числа.</li>
+  <li><b>Языки:</b> <code>"ru"</code> и <code>"en"</code>.</li>
+  <li><b>Идентификатор фразы</b> <code>session_id</code> — UUID, создаёт клиент. Одна фраза — один идентификатор во всех методах: по нему связываются поток, результат и обратная связь.</li>
+  <li><b>Идентификатор разговора</b> <code>conversation_id</code> — UUID, необязательный. Клиент создаёт его при открытии экрана ассистента и шлёт с каждой фразой, пока экран открыт. Сервер разговор <b>не хранит</b>: в первой очереди поле только пишется в журнал, чтобы связать фразы одного разговора. Контекст во второй очереди передаёт сам клиент — поле <code>context</code> метода 4.</li>
+  <li><b>Сведения о блоке</b> <code>device</code> — необязательные: <code>device_id</code> (серийный номер блока), <code>model</code>, <code>firmware</code>, <code>connection</code> (<code>ble</code> | <code>usb</code>).</li>
+  <li><b>Записи голоса сервер сохраняет</b> вместе с текстом и результатом — для сверки качества распознавания. Срок хранения — 3 месяца, потом запись удаляется. Не сохраняются: фразы метода 3 с <code>store: false</code> в <code>start</code> и вызовы метода 4 с <code>expect: "pin"</code> — это диктовка кода режима программирования. Подробности — ТЗ, раздел 11.</li>
+  <li><b>Неизвестные поля</b> игнорируют обе стороны. Новые поля добавляются без смены версии.</li>
+  <li><b>Необязательное поле</b> может отсутствовать или быть <code>null</code> — это одно и то же.</li>
+  <li><b>Звук:</b> моно, 16 кГц, 16 бит со знаком, порядок байтов little-endian (<code>pcm_s16le</code>). Сжатый <code>opus</code> добавляется позже; что поддерживается, сообщает метод Info.</li>
+</ul>
+
+<h2 id="m1">3. Метод 1. <code>GET /api/Voice/Info</code> <span class="tag t-ok">первая очередь</span></h2>
+<p>Без параметров. Клиент вызывает при открытии экрана ассистента и по ответу решает, показывать ли кнопку
+микрофона и какие возможности включены.</p>
+<pre><code>// 200 OK
+{
+  "protocol": 1,
+  "status": "ok",                 // "ok" | "degraded" | "unavailable"
+  "languages": ["ru", "en"],
+  "audio": { "codecs": ["pcm_s16le"], "sample_rates": [16000], "frame_ms": [20, 40] },
+  "features": {
+    "transcribe_file": true,
+    "transcribe_stream": true,
+    "semantic_end": false,        // конец фразы по смыслу
+    "interpret": false,           // методы 4 и 5
+    "feedback": false
+  },
+  "limits": {
+    "max_utterance_ms": 60000,
+    "silence_end_ms": 5000,
+    "no_speech_ms": 5000,
+    "max_file_bytes": 4000000,
+    "sessions_per_user": 1
+  },
+  "versions": { "asr": "gigaam-v4-rnnt", "llm": null, "prompt": null, "actions": null }
+}</code></pre>
+<p><code>status</code>: <code>ok</code> — всё работает; <code>degraded</code> — часть возможностей выключена, какие —
+видно по <code>features</code>; <code>unavailable</code> — голосовой ввод не работает. Если не отвечает сам метод —
+<code>503</code> с ошибкой <code>unavailable</code>. В обоих случаях приложение показывает кнопку микрофона выключенной
+(см. <a href="#errors">Ошибки</a>).</p>
+
+<h2 id="m2">4. Метод 2. <code>POST /api/Voice/Transcribe</code> <span class="tag t-ok">первая очередь</span></h2>
+<p>Самый простой способ проверить распознавание: отправить готовую запись, получить текст. Нужен для прогона
+тестового набора и сравнения моделей. Работает на той же модели и с теми же настройками, что и поток.</p>
+<h3>Запрос</h3>
+<p><code>multipart/form-data</code>:</p>
+<div class="tablewrap"><table>
+  <tr><th>Поле</th><th>Обязательно</th><th>Значение</th></tr>
+  <tr><td><code>file</code></td><td>да</td><td>Запись: <code>audio/wav</code> (моно или стерео, любая частота от 16 кГц — сервер приводит сам). До 60 с и 4 МБ.</td></tr>
+  <tr><td><code>lang</code></td><td>да</td><td><code>ru</code> или <code>en</code></td></tr>
+  <tr><td><code>session_id</code></td><td>нет</td><td>UUID; если не задан — создаёт сервер</td></tr>
+  <tr><td><code>conversation_id</code></td><td>нет</td><td>UUID разговора</td></tr>
+  <tr><td><code>with_partials</code></td><td>нет</td><td><code>true</code> — вернуть ещё и промежуточные тексты, как их увидел бы клиент потока</td></tr>
+</table></div>
+<h3>Ответ</h3>
+<pre><code>// 200 OK
+{
+  "session_id": "3f1c2a9e-…",
+  "text": "Покажи время работы турботаймера.",
+  "lang": "ru",                       // язык, на котором фактически говорили
+  "audio_ms": 2840,
+  "speech_ms": 2100,                  // сколько из них речь
+  "partials": [                       // только при with_partials=true
+    { "at_ms": 640,  "text": "покажи" },
+    { "at_ms": 1280, "text": "покажи время работы" }
+  ],
+  "timings_ms": { "asr": 310, "total": 345 },
+  "versions": { "asr": "gigaam-v4-rnnt" }
+}</code></pre>
+<p>В записи нет речи — <code>200</code> с <code>"text": ""</code>, это не ошибка.</p>
+
+<h2 id="m3">5. Метод 3. <code>WS /api/voice/ws/transcribe</code> <span class="tag t-ok">первая очередь</span></h2>
+<p>Поток звука с микрофона → текст по мере речи → финальный текст. Одна фраза — одна сессия; в одном соединении
+можно провести несколько фраз подряд.</p>
+
+<h3>Клиент → сервер</h3>
+<div class="tablewrap"><table>
+  <tr><th>Сообщение</th><th>Поля</th><th>Смысл</th></tr>
+  <tr><td><code>start</code></td><td><code>protocol</code>, <code>session_id</code>, <code>conversation_id</code>?, <code>lang</code>, <code>audio{codec, sample_rate, channels, frame_ms}</code>, <code>trigger</code>, <code>resume_from_seq</code>?, <code>store</code>?</td><td>Начало фразы. <code>store</code> — сохранять ли звук и текст фразы на сервере, по умолчанию <code>true</code>. Клиент шлёт <code>false</code>, когда фраза — диктовка кода режима программирования (вторая очередь)</td></tr>
+  <tr><td>двоичный кадр</td><td>4 байта — номер кадра (<code>uint32</code>, big-endian, с 1) + звук</td><td>20 или 40 мс звука</td></tr>
+  <tr><td><code>stop</code></td><td>—</td><td>Пользователь нажал кнопку повторно: закончить на том, что получено</td></tr>
+  <tr><td><code>cancel</code></td><td>—</td><td>Отмена: результат не нужен</td></tr>
+  <tr><td><code>ping</code></td><td>—</td><td>Проверка связи, раз в 3–5 с, когда звук не идёт</td></tr>
+</table></div>
+
+<h3>Сервер → клиент</h3>
+<div class="tablewrap"><table>
+  <tr><th>Сообщение</th><th>Поля</th><th>Смысл</th></tr>
+  <tr><td><code>ready</code></td><td><code>session_id</code>, <code>protocol</code>, <code>last_seq</code></td><td>Сессия принята, можно слать звук. <code>last_seq</code> — номер последнего полученного кадра (0 для новой)</td></tr>
+  <tr><td><code>speech</code></td><td><code>state</code>: <code>"started"</code> | <code>"stopped"</code></td><td>Сервер услышал начало или паузу речи. Необязательное: клиенту — для индикатора «слышу вас»</td></tr>
+  <tr><td><code>partial</code></td><td><code>rev</code>, <code>text</code>, <code>stable_chars</code>?</td><td>Текст на текущий момент. Каждый следующий заменяет предыдущий целиком. <code>rev</code> растёт</td></tr>
+  <tr><td><code>final</code></td><td><code>text</code>, <code>lang</code>, <code>end_reason</code>, <code>audio_ms</code>, <code>timings_ms</code></td><td>Фраза закончена, звук больше не принимается</td></tr>
+  <tr><td><code>error</code></td><td><code>code</code>, <code>message</code></td><td>Сессия завершена с ошибкой</td></tr>
+  <tr><td><code>pong</code></td><td>—</td><td>Ответ на <code>ping</code></td></tr>
+</table></div>
+<p><code>end_reason</code>: <code>client_stop</code> — клиент прислал <code>stop</code>; <code>silence</code> — 5 с тишины;
+<code>no_speech</code> — речи не было вовсе (текст пустой); <code>max_duration</code> — фраза длиннее предела;
+<code>server_shutdown</code> — сервис останавливается, текст — то, что распознано к этому моменту;
+<code>semantic</code> — закончена по смыслу (появится во второй очереди).</p>
+
+<h3>Пример сессии</h3>
+<pre><code>→ {"type":"start","protocol":1,"session_id":"3f1c2a9e-…","conversation_id":"c41d…","lang":"ru",
+   "audio":{"codec":"pcm_s16le","sample_rate":16000,"channels":1,"frame_ms":20},
+   "trigger":"button"}
+← {"type":"ready","session_id":"3f1c2a9e-…","protocol":1,"last_seq":0}
+→ [кадр 1] [кадр 2] [кадр 3] …
+← {"type":"speech","state":"started"}
+← {"type":"partial","rev":1,"text":"покажи","stable_chars":0}
+← {"type":"partial","rev":2,"text":"покажи время работы","stable_chars":7}
+← {"type":"partial","rev":3,"text":"покажи время работы турботаймера","stable_chars":20}
+→ {"type":"stop"}
+← {"type":"final","text":"Покажи время работы турботаймера.","lang":"ru",
+   "end_reason":"client_stop","audio_ms":2840,"timings_ms":{"asr_finalize":120}}</code></pre>
+
+<h3>Правила</h3>
+<ul>
+  <li>Клиент начинает слать звук, не дожидаясь <code>ready</code>; сервер принимает кадры, пришедшие сразу после <code>start</code>.</li>
+  <li>После <code>final</code> и после <code>cancel</code> сервер кадры этой сессии отбрасывает. Клиент, получив <code>final</code>, прекращает запись.</li>
+  <li>После <code>cancel</code> сервер ничего по сессии не присылает.</li>
+  <li>Кадр с уже полученным номером сервер отбрасывает; пропуск в номерах не ошибка — распознаётся то, что пришло.</li>
+  <li><b>Переподключение.</b> Сервер хранит сессию 15 с после разрыва. Клиент шлёт <code>start</code> с тем же <code>session_id</code> и <code>resume_from_seq</code>, сервер отвечает <code>ready</code> с <code>last_seq</code>, клиент досылает кадры после него.</li>
+  <li><b>Повтор после конца.</b> <code>start</code> с <code>session_id</code> уже законченной фразы — сервер повторяет её <code>final</code> и не распознаёт заново (хранит 60 с).</li>
+  <li>Нет ни кадров, ни <code>ping</code> дольше 10 с — сервер завершает сессию тем, что есть, и закрывает соединение.</li>
+</ul>
+
+<h2 id="m4">6. Метод 4. <code>POST /api/Voice/Interpret</code> <span class="tag t-warn">вторая очередь</span></h2>
+<p>Текст → очищенный текст и команда. Звука нет, поэтому понимание можно проверять и настраивать отдельно от
+распознавания: прогонять проверочный набор фраз, сравнивать языковые модели и инструкции. Приложение использует
+метод и для запроса, набранного руками.</p>
+<h3>Запрос</h3>
+<pre><code>{
+  "session_id": "3f1c2a9e-…",
+  "conversation_id": "c41d…",       // необязательно
+  "text": "э-э ну покажи время прогрева, нет, время работы турботаймера",
+  "text_variants": ["… время работы турбо таймера"],   // необязательно: другие версии распознавания
+  "lang": "ru",
+  "expect": "command",              // "command" | "confirm" | "pin"
+  "actions": ["SETTINGS_FIND", "SETTINGS_SET", "FIRMWARE_UPDATE", "STATE"],
+  "device": { "device_id": "…", "model": "DXL-4970", "firmware": "2.41", "connection": "ble" },  // необязательно
+  "context": [                      // необязательно: что было в разговоре до этой фразы
+    { "said": "Покажи время прогрева.", "action": "SETTINGS_FIND",
+      "shown": "Время прогрева двигателя — 5 минут" }
+  ]
+}</code></pre>
+<h3>Контекст разговора</h3>
+<p>Сервер разговоры не хранит. Чтобы понять фразу, которая опирается на предыдущую («поставь 10 минут» после
+«покажи время прогрева»), клиент прикладывает последние записи своей ленты ассистента — от старых к новым.</p>
+<div class="tablewrap"><table>
+  <tr><th>Поле записи</th><th>Смысл</th></tr>
+  <tr><td><code>said</code></td><td>Что сказал пользователь (очищенный текст)</td></tr>
+  <tr><td><code>action</code></td><td>Какое действие было выполнено; <code>null</code>, если никакое</td></tr>
+  <tr><td><code>shown</code></td><td>Что приложение показало в ответ, одной строкой, пригодной для чтения вслух. Необязательно</td></tr>
+</table></div>
+<ul>
+  <li>Клиент шлёт не больше трёх последних записей; сервер лишние отбрасывает, начиная со старых.</li>
+  <li>Контекст — подсказка для понимания, а не команда: действие сервер по-прежнему выбирает только из <code>actions</code>.</li>
+  <li>В режимах <code>confirm</code> и <code>pin</code> контекст не используется.</li>
+  <li>Код режима программирования, номера телефонов и данные клиента установщика в контекст не попадают.</li>
+  <li>Без поля <code>context</code> фраза разбирается сама по себе, как раньше.</li>
+</ul>
+<div class="tablewrap"><table>
+  <tr><th><code>expect</code></th><th>Когда</th><th>Как разбирается</th><th>Возможные <code>action</code></th></tr>
+  <tr><td><code>command</code></td><td>Обычная фраза</td><td>Языковая модель, выбор из <code>actions</code></td><td>одно из <code>actions</code> или <code>NONE</code></td></tr>
+  <tr><td><code>confirm</code></td><td>Приложение задало вопрос «Записать?»</td><td>Правила, без модели. <code>actions</code> не нужен</td><td><code>CONFIRM_YES</code>, <code>CONFIRM_NO</code>, <code>NONE</code></td></tr>
+  <tr><td><code>pin</code></td><td>Приложение запросило код режима программирования</td><td>Правила, без модели. <code>actions</code> не нужен</td><td><code>PIN_ENTER</code>, <code>CONFIRM_NO</code> (отказ), <code>NONE</code></td></tr>
+</table></div>
+<h3>Ответ</h3>
+<p><code>200 OK</code> с <a href="#result">объектом результата</a>.</p>
+
+<h2 id="m5">7. Метод 5. <code>WS /api/voice/ws/assistant</code> <span class="tag t-warn">вторая очередь</span></h2>
+<p>Метод 3 и метод 4 в одной сессии. Всё, что описано для <code>ws/transcribe</code>, действует без изменений;
+добавляется следующее.</p>
+<div class="tablewrap"><table>
+  <tr><th>Где</th><th>Что добавляется</th></tr>
+  <tr><td><code>start</code></td><td>Поля метода 4: <code>expect</code>, <code>actions</code>, <code>device</code>?, <code>context</code>?</td></tr>
+  <tr><td>после <code>final</code></td><td>Сообщение <code>result</code> — <a href="#result">объект результата</a> с <code>"type":"result"</code></td></tr>
+  <tr><td><code>end_reason</code></td><td>Значение <code>semantic</code>: фраза закончена по смыслу, не дожидаясь 5 с тишины</td></tr>
+</table></div>
+<pre><code>→ {"type":"start","protocol":1,"session_id":"7b20…","lang":"ru","audio":{…},"trigger":"button",
+   "expect":"command","actions":["SETTINGS_FIND","SETTINGS_SET","FIRMWARE_UPDATE","STATE"],
+   "device":{"model":"DXL-4970","connection":"ble"}}
+← {"type":"ready","session_id":"7b20…","protocol":1,"last_seq":0}
+→ [кадры…]
+← {"type":"partial","rev":1,"text":"поставь время прогрева"}
+← {"type":"partial","rev":2,"text":"поставь время прогрева десять минут"}
+← {"type":"final","text":"Поставь время прогрева 10 минут.","lang":"ru","end_reason":"semantic", …}
+← {"type":"result","session_id":"7b20…",
+   "raw_text":"Поставь время прогрева 10 минут.",
+   "cleaned_text":"Поставь время прогрева 10 минут.",
+   "lang":"ru","action":"SETTINGS_SET","confidence":0.94,"alternatives":[],
+   "setting_query":"время прогрева","setting_query_variants":["время прогрева двигателя"],
+   "setting_value":"10 минут","pin":null,
+   "processed_by":"model","timings_ms":{"llm":640,"total":700}}</code></pre>
+<ul>
+  <li>Порядок всегда <code>final</code> → <code>result</code>. Клиент показывает текст по <code>final</code> и выполняет команду только по <code>result</code>.</li>
+  <li>Пустой <code>final</code> (речи не было) — <code>result</code> с <code>action: "NONE"</code>.</li>
+  <li>Языковая модель недоступна или не уложилась во время — <code>result</code> всё равно приходит: <code>cleaned_text</code> равен <code>raw_text</code>, <code>action: "NONE"</code>, <code>processed_by: "fallback"</code>. Это не <code>error</code>.</li>
+  <li>Повторный <code>start</code> с <code>session_id</code> законченной фразы — сервер повторяет те же <code>final</code> и <code>result</code>. Клиент выполняет команду по <code>session_id</code> один раз.</li>
+  <li>Метод 3 остаётся: он нужен, когда команда не требуется, только текст.</li>
+</ul>
+
+<h2 id="m6">8. Метод 6. <code>POST /api/Voice/Feedback</code> <span class="tag t-new">третья очередь</span></h2>
+<p>Клиент сообщает, чем закончилась фраза. По этим данным считаются показатели в работе (как часто команда понята
+верно) и пополняется проверочный набор. Отправка не блокирует пользователя; потеря сообщения допустима.</p>
+<pre><code>{
+  "session_id": "7b20…",
+  "outcome": "executed",            // см. таблицу
+  "final_action": "SETTINGS_SET",   // что в итоге выполнено; может отличаться от предложенного
+  "client_ms": { "end_to_result": 1480 }   // задержка, измеренная на устройстве
+}
+// 204 No Content</code></pre>
+<div class="tablewrap"><table>
+  <tr><th><code>outcome</code></th><th>Смысл</th></tr>
+  <tr><td><code>executed</code></td><td>Команда выполнена как предложена</td></tr>
+  <tr><td><code>corrected</code></td><td>Пользователь выбрал другой вариант или другую настройку</td></tr>
+  <tr><td><code>rejected</code></td><td>Пользователь отменил или ответил «нет»</td></tr>
+  <tr><td><code>retried</code></td><td>Пользователь сразу повторил фразу</td></tr>
+  <tr><td><code>unavailable</code></td><td>Команда понята, но сейчас недоступна (нет связи с блоком и т. п.)</td></tr>
+</table></div>
+<p>Значения настроек, код режима программирования и данные клиента установщика в обратной связи не передаются.</p>
+
+<h2 id="result">9. Объект результата</h2>
+<p>Один и тот же в ответе метода 4 и в сообщении <code>result</code> метода 5.</p>
+<div class="tablewrap"><table>
+  <tr><th>Поле</th><th>Тип</th><th>Смысл</th></tr>
+  <tr><td><code>session_id</code></td><td>строка</td><td>Идентификатор фразы</td></tr>
+  <tr><td><code>raw_text</code></td><td>строка</td><td>Текст до очистки (в методе 5 — равен <code>final.text</code>)</td></tr>
+  <tr><td><code>cleaned_text</code></td><td>строка</td><td>Без слов-паразитов, повторов и самоисправлений; пригоден для чтения вслух</td></tr>
+  <tr><td><code>lang</code></td><td>строка</td><td>Язык фразы</td></tr>
+  <tr><td><code>action</code></td><td>строка</td><td>Идентификатор действия или <code>"NONE"</code></td></tr>
+  <tr><td><code>confidence</code></td><td>число 0–1</td><td>Уверенность в <code>action</code>. Считает сервер, не модель о себе. Для разбора правилами — 1 или 0</td></tr>
+  <tr><td><code>alternatives</code></td><td>массив</td><td>До двух других вероятных действий: <code>[{"action": "…", "confidence": 0.31}]</code></td></tr>
+  <tr><td><code>setting_query</code></td><td>строка?</td><td>Название настройки словами пользователя — для <code>SETTINGS_FIND</code> и <code>SETTINGS_SET</code></td></tr>
+  <tr><td><code>setting_query_variants</code></td><td>массив строк</td><td>Ещё один-два варианта того же названия; может быть пустым</td></tr>
+  <tr><td><code>setting_value</code></td><td>строка?</td><td>Значение как сказано, числа цифрами: <code>"10 минут"</code>, <code>"включить"</code> — для <code>SETTINGS_SET</code></td></tr>
+  <tr><td><code>pin</code></td><td>строка?</td><td>Только цифры в порядке диктовки — для <code>PIN_ENTER</code>. Количество не проверяется</td></tr>
+  <tr><td><code>processed_by</code></td><td>строка</td><td><code>"model"</code> — языковая модель; <code>"rules"</code> — правила; <code>"fallback"</code> — модель недоступна</td></tr>
+  <tr><td><code>timings_ms</code></td><td>объект</td><td>Время этапов на сервере</td></tr>
+</table></div>
+<p>Идентификаторы действий и их смысл — справочник в <a href="assistant-2-backend-tz.html#llm">ТЗ, раздел 7</a>.
+Сервер никогда не возвращает действие, которого не было в <code>actions</code> запроса (кроме <code>NONE</code>,
+<code>CONFIRM_YES</code>, <code>CONFIRM_NO</code>, <code>PIN_ENTER</code> в соответствующих режимах <code>expect</code>).</p>
+
+<h3>Примеры</h3>
+<pre><code>// expect: "confirm", сказано «да, записывай»
+{ "raw_text":"Да, записывай.", "cleaned_text":"Да, записывай.", "action":"CONFIRM_YES",
+  "confidence":1, "alternatives":[], "processed_by":"rules", … }
+
+// expect: "confirm", сказано «подожди, а что там было»
+{ "raw_text":"Подожди, а что там было?", "action":"NONE", "confidence":0, "processed_by":"rules", … }
+
+// expect: "pin", сказано «двенадцать тридцать четыре»
+{ "raw_text":"12 34.", "cleaned_text":"12 34.", "action":"PIN_ENTER", "pin":"1234",
+  "confidence":1, "processed_by":"rules", … }
+
+// expect: "command", неочевидный выбор
+{ "raw_text":"Что там с прошивкой?", "cleaned_text":"Что с прошивкой?", "action":"FIRMWARE_CHECK",
+  "confidence":0.58, "alternatives":[{"action":"FIRMWARE_UPDATE","confidence":0.33}],
+  "processed_by":"model", … }</code></pre>
+
+<h2 id="errors">10. Ошибки</h2>
+<p>В методах HTTP — код ответа и тело; в потоках — сообщение <code>error</code> с теми же <code>code</code> и
+<code>message</code>, после него сервер закрывает сессию.</p>
+<pre><code>{ "code": "overloaded", "message": "Нет свободных ресурсов", "request_id": "a81f…" }</code></pre>
+<div class="tablewrap"><table>
+  <tr><th><code>code</code></th><th>HTTP</th><th>Когда</th><th>Что делает клиент</th></tr>
+  <tr><td><code>unauthorized</code></td><td>401</td><td>Ключ не принят</td><td>Обновляет авторизацию и повторяет</td></tr>
+  <tr><td><code>bad_request</code></td><td>400</td><td>Нет обязательного поля, неверный формат, неподдерживаемая версия протокола или формат звука</td><td>Не повторяет; ошибка в журнал</td></tr>
+  <tr><td><code>too_large</code></td><td>413</td><td>Файл или фраза больше предела</td><td>Сообщает пользователю</td></tr>
+  <tr><td><code>busy</code></td><td>409</td><td>У пользователя уже идёт сессия</td><td>Завершает прежнюю, повторяет</td></tr>
+  <tr><td><code>overloaded</code></td><td>429</td><td>Нет свободных ресурсов. Отказ сразу, без долгой очереди</td><td>«Сервер занят…», кнопка недоступна на <code>retry_after_ms</code></td></tr>
+  <tr><td><code>asr_failed</code></td><td>500</td><td>Сбой распознавания</td><td>Предлагает повторить фразу</td></tr>
+  <tr><td><code>unavailable</code></td><td>503</td><td>Сервис выключен или модель не загружена</td><td>Кнопка выключена с подписью, перепроверка Info с растущей паузой</td></tr>
+  <tr><td><code>internal</code></td><td>500</td><td>Прочее</td><td>Предлагает повторить</td></tr>
+</table></div>
+<h3>Сервер перегружен или недоступен <span class="tag t-ok">первая очередь</span></h3>
+<p>Обе ситуации закладываются сразу, в первой очереди: кнопка микрофона не должна «молчать» или зависать.</p>
+<div class="tablewrap"><table>
+  <tr><th>Ситуация</th><th>Что отвечает сервер</th><th>Что делает приложение</th></tr>
+  <tr>
+    <td><b>Перегружен</b> — сервис работает, но свободных ресурсов нет</td>
+    <td><code>overloaded</code> с полем <code>retry_after_ms</code>. Отказ <b>сразу</b>, до приёма звука: сервер не ставит фразу в очередь на десятки секунд</td>
+    <td>Сообщение «Сервер занят, попробуйте через несколько секунд». Кнопка микрофона недоступна на время <code>retry_after_ms</code>, затем включается сама. Сама фраза не повторяется автоматически</td>
+  </tr>
+  <tr>
+    <td><b>Недоступен</b> — сервис выключен, обновляется, модель не загружена</td>
+    <td><code>unavailable</code> с <code>retry_after_ms</code>, если срок известен. Метод Info отвечает <code>503</code> или <code>"status": "unavailable"</code></td>
+    <td>Кнопка микрофона показана выключенной с подписью «Голосовой ввод временно недоступен». Ручной ассистент работает как обычно. Приложение перепроверяет Info с растущей паузой (5 с → 15 с → 60 с) и при возврате включает кнопку</td>
+  </tr>
+  <tr>
+    <td><b>Работает частично</b> — распознавание есть, понимание команд недоступно (вторая очередь)</td>
+    <td>Info: <code>"status": "degraded"</code>, <code>features.interpret: false</code>. В сессии — <code>result</code> с <code>processed_by: "fallback"</code></td>
+    <td>Голос работает как в первой версии: текст подставляется в поле поиска</td>
+  </tr>
+  <tr>
+    <td><b>Сервер не отвечает</b> — нет сети, обрыв, таймаут</td>
+    <td>Ответа нет</td>
+    <td>Таймауты на стороне приложения: установка соединения — 5 с, ожидание <code>ready</code> — 3 с, ожидание <code>final</code> после <code>stop</code> — 5 с, ожидание <code>result</code> после <code>final</code> — 5 с. Истёк — «Нет связи с сервером», запись останавливается. Если <code>final</code> уже получен, текст остаётся на экране</td>
+  </tr>
+</table></div>
+<pre><code>// ответ HTTP 429 или сообщение error в потоке
+{ "code": "overloaded", "message": "Сервер занят", "retry_after_ms": 3000, "request_id": "a81f…" }
+
+// ответ HTTP 503 или сообщение error в потоке
+{ "code": "unavailable", "message": "Голосовой сервис обновляется", "retry_after_ms": 60000, "request_id": "b02c…" }</code></pre>
+<ul>
+  <li><b>Когда сервер отказывает в потоке.</b> Если отказ известен до установки соединения — HTTP <code>429</code> или <code>503</code> в ответ на запрос соединения, с тем же телом. Если соединение уже установлено — сообщение <code>error</code> в ответ на <code>start</code> вместо <code>ready</code>, после него сервер закрывает соединение.</li>
+  <li><b>Перегрузка посреди фразы</b> недопустима: сервер, принявший <code>start</code> и ответивший <code>ready</code>, доводит фразу до <code>final</code>. Отказывать можно только новым фразам.</li>
+  <li><b>Остановка сервиса</b> (обновление, перезапуск): новые фразы получают <code>unavailable</code>, идущие — завершаются как обычно или получают <code>final</code> с <code>end_reason: "server_shutdown"</code> и текстом, распознанным к этому моменту.</li>
+  <li><code>retry_after_ms</code> — необязательное. Нет поля — приложение берёт 3 с для <code>overloaded</code> и растущую паузу для <code>unavailable</code>.</li>
+  <li><b>Сообщения пользователю</b> приложение берёт из своих строк на языке приложения; <code>message</code> сервера — только для журнала.</li>
+  <li>Отказы по перегрузке и недоступности сервер считает отдельными показателями (см. ТЗ, раздел 10).</li>
+</ul>
+
+<p>Не ошибки: пустой текст при отсутствии речи; <code>action: "NONE"</code>; недоступная языковая модель
+(<code>processed_by: "fallback"</code>).</p>
+
+<h2 id="limits">11. Пределы</h2>
+<p>Стартовые значения, все — в настройках сервера; действующие значения отдаёт метод Info.</p>
+<div class="tablewrap"><table>
+  <tr><th>Предел</th><th>Значение</th></tr>
+  <tr><td>Длина фразы</td><td>60 с</td></tr>
+  <tr><td>Тишина до конца фразы</td><td>5 с</td></tr>
+  <tr><td>Ожидание первой речи</td><td>5 с</td></tr>
+  <tr><td>Размер файла в методе 2</td><td>4 МБ</td></tr>
+  <tr><td>Длина текста в методе 4</td><td>2 000 символов</td></tr>
+  <tr><td>Действий в <code>actions</code></td><td>до 64</td></tr>
+  <tr><td>Записей в <code>context</code></td><td>до 3, каждая строка до 300 символов</td></tr>
+  <tr><td>Одновременных сессий на пользователя</td><td>1</td></tr>
+  <tr><td>Молчание соединения до разрыва</td><td>10 с</td></tr>
+  <tr><td>Хранение сессии после разрыва</td><td>15 с</td></tr>
+  <tr><td>Хранение результата для повтора</td><td>60 с</td></tr>
+</table></div>
+
+<h2 id="compat">12. Совместимость и версии</h2>
+<ul>
+  <li><code>protocol</code> — целое число. Растёт только при несовместимом изменении. Добавление полей, сообщений, действий и значений <code>end_reason</code> версию не меняет.</li>
+  <li>Клиент шлёт свою версию в <code>start</code>; сервер поддерживает текущую и предыдущую. Неподдерживаемая — <code>bad_request</code>.</li>
+  <li>Клиент игнорирует неизвестные сообщения и неизвестные значения <code>end_reason</code> (считает их обычным концом фразы).</li>
+  <li>Методы первой очереди после появления второй не меняются: приложение первой версии продолжает работать.</li>
+  <li>Версии моделей, инструкции и справочника действий сервер пишет в журнал каждой сессии и отдаёт в Info.</li>
+</ul>
+
+<h2 id="open">13. Что согласовать с разработчиком</h2>
+<ol>
+  <li>Пути и стиль имён: <code>/api/Voice/…</code> для HTTP, <code>/api/voice/ws/…</code> для потоков — подходит ли существующему API?</li>
+  <li>Формат ошибок: есть ли в API принятый формат тела ошибки — тогда берём его.</li>
+  <li>Тестового стенда пока нет — когда он может появиться? Он нужен для прогона записей.</li>
+  <li>Двоичные кадры с 4-байтовым номером: нет ли препятствий на прокси и балансировщике?</li>
+  <li>Метод 2 принимает только WAV. Нужны ли другие форматы для удобства прогонов?</li>
+  <li>Пределы раздела 11 — реалистичны ли для планируемого железа?</li>
+</ol>
+
+<footer>
+  Связанные документы: <a href="assistant-2-backend-tz.html">ТЗ на серверную часть</a> ·
+  <a href="assistant-2-implementation.html">план реализации</a> ·
+  <a href="assistant-2-phrases.html">фразы для записи</a>.
+</footer>
+
+</main>
+</body>
+</html>
