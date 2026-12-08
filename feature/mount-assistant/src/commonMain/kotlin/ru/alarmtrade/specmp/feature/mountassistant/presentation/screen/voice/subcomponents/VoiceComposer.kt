@@ -25,6 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -117,9 +124,12 @@ internal fun VoiceComposer(
                     modifier = Modifier.weight(1f)
                         .heightIn(min = fieldMin)
                         .focusRequester(focusRequester)
+                        .onPreviewKeyEvent { event -> event.sendsOnEnter(draft, actions.onSend) }
                         .testTag(VOICE_FIELD_TAG),
                     placeholder = stringResource(Strings.string.mountassistant_voice_placeholder_text),
                     maxLines = COMPOSER_LINES,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { if (draft.isNotBlank()) actions.onSend() }),
                     valueStyle = CmpTextStyle.Paragraph1,
                     containerColor = colors.backgroundSurfaceUltraHighlight,
                 )
@@ -227,4 +237,12 @@ internal fun VoiceInlineField(draft: String, actions: VoiceAssistantActions, mod
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { actions.onSend() }),
     )
+}
+
+// Enter — отправить, Shift+Enter — перенос строки (его вставляет само поле).
+private fun KeyEvent.sendsOnEnter(draft: String, onSend: () -> Unit): Boolean {
+    if (key != Key.Enter && key != Key.NumPadEnter) return false
+    if (isShiftPressed) return false
+    if (type == KeyEventType.KeyDown && draft.isNotBlank()) onSend()
+    return true
 }
