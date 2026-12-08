@@ -34,6 +34,9 @@ sealed interface VoiceEvent {
     /** Уровень звука с микрофона, 0..1: 0 — шум комнаты, 1 — громкая речь (нормирует адаптер). */
     data class Level(val value: Float) : VoiceEvent
 
+    /** Запись закончилась (кнопкой или паузой на сервере), текст ещё дорабатывается; дальше придёт [Final]. */
+    data object Processing : VoiceEvent
+
     /** [text] — распознано дословно, [cleaned] — очищенный текст для поиска (без очистки — тот же [text]). */
     data class Final(val text: String, val endReason: VoiceEndReason, val cleaned: String = text) : VoiceEvent
 }

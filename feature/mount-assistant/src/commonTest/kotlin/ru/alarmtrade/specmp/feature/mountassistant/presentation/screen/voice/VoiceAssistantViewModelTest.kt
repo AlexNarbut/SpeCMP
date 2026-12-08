@@ -480,6 +480,106 @@ class VoiceAssistantViewModelTest {
     }
 
     @Test
+    fun `server pause moves to processing while the text is cleaned`() = test {
+        val (vm, effects) = viewModel()
+        listening(vm)
+        voice.emit(VoiceEvent.Partial("ну это покажи время", stableChars = 10))
+        runCurrent()
+
+        voice.emit(VoiceEvent.Processing)
+        runCurrent()
+
+        assertEquals(VoicePhase.Processing, vm.now.phase)
+        assertEquals(VoiceTag.PROCESSING, vm.now.scene().tag)
+        assertEquals(VoiceMicKind.BUSY, vm.now.scene().mic)
+        assertEquals(VoiceCoreMode.BUSY, vm.now.scene().coreMode)
+        assertEquals("ну это покажи время", vm.now.transcript.full)
+        assertEquals(0f, vm.now.level)
+        assertEquals(0, voice.stops)
+        assertTrue(effects.isEmpty())
+        assertEquals(listOf(VoiceFeedbackCue.RECORDING_STARTED), feedback.cues)
+        vm.onMicClick()
+        vm.onHoldEnd()
+        assertEquals(0, voice.stops)
+        advanceTimeBy(3.seconds)
+        val elapsed = vm.now.elapsedSeconds
+
+        voice.emit(VoiceEvent.Final("ну это покажи время", VoiceEndReason.SILENCE, "Покажи время"))
+        runCurrent()
+
+        assertEquals(VoicePhase.Done("Покажи время", spoken = true, verbatim = "ну это покажи время"), vm.now.phase)
+        assertEquals(listOf<VoiceAssistantEffect>(VoiceAssistantEffect.Search("Покажи время")), effects)
+        assertEquals(0, elapsed)
+    }
+
+    @Test
+    fun `processing after the done button keeps one end cue`() = test {
+        val (vm, _) = viewModel()
+        listening(vm)
+        loudEnough()
+
+        vm.onMicClick()
+        voice.emit(VoiceEvent.Processing)
+        runCurrent()
+
+        assertEquals(VoicePhase.Processing, vm.now.phase)
+        assertEquals(1, voice.stops)
+        assertEquals(listOf(VoiceFeedbackCue.RECORDING_STARTED, VoiceFeedbackCue.RECORDING_ENDED), feedback.cues)
+
+        voice.emit(VoiceEvent.Final("Покажи время", VoiceEndReason.CLIENT_STOP))
+        runCurrent()
+
+        assertEquals(VoicePhase.Done("Покажи время", spoken = true), vm.now.phase)
+        assertEquals(
+            listOf(
+                VoiceFeedbackCue.RECORDING_STARTED,
+                VoiceFeedbackCue.RECORDING_ENDED,
+                VoiceFeedbackCue.UNDERSTOOD,
+            ),
+            feedback.cues,
+        )
+    }
+
+    @Test
+    fun `failed cleanup goes straight to done with the raw text`() = test {
+        val (vm, effects) = viewModel()
+        listening(vm)
+        voice.emit(VoiceEvent.Processing)
+        runCurrent()
+
+        voice.emit(VoiceEvent.Final("ну покажи время", VoiceEndReason.SILENCE))
+        runCurrent()
+
+        assertEquals(VoicePhase.Done("ну покажи время", spoken = true), vm.now.phase)
+        assertEquals(listOf<VoiceAssistantEffect>(VoiceAssistantEffect.Search("ну покажи время")), effects)
+    }
+
+    @Test
+    fun `cancel during server processing drops the phrase`() = test {
+        val (vm, effects) = viewModel()
+        listening(vm)
+        voice.emit(VoiceEvent.Partial("покажи", stableChars = 0))
+        voice.emit(VoiceEvent.Processing)
+        runCurrent()
+
+        vm.onCancelClick()
+
+        assertEquals(VoicePhase.Idle(IdleNotice.CANCELLED), vm.now.phase)
+        assertEquals(1, voice.cancelled)
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `processing outside of a phrase is ignored`() = test {
+        val (vm, _) = viewModel()
+        listening(vm)
+        voice.emit(VoiceEvent.Final("Покажи время", VoiceEndReason.SILENCE))
+        runCurrent()
+
+        assertEquals(VoicePhase.Done("Покажи время", spoken = true), vm.now.processingStarted().phase)
+    }
+
+    @Test
     fun `duration limit keeps the text and offers send or add more`() = test {
         val (vm, effects) = viewModel()
         listening(vm)

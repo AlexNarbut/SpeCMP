@@ -53,6 +53,10 @@ class DevVoiceBackendE2ETest {
             microphone.finished.await()
             repository.stop()
             val events = phrase.await()
+            report(
+                "events: " + events.mapNotNull { (it as? Response.Success)?.value?.let { e -> e::class.simpleName } }
+                    .filter { it != "Level" }.distinctAdjacent().joinToString(" → "),
+            )
             events.forEach { response ->
                 when (val event = (response as? Response.Success)?.value) {
                     is VoiceEvent.Partial -> report("partial: ${event.text} (stable ${event.stableChars})")
@@ -69,6 +73,11 @@ class DevVoiceBackendE2ETest {
             assertIs<VoiceEvent.Final>(assertIs<Response.Success<VoiceEvent>>(events.last()).value)
         }
         client.close()
+    }
+
+    private fun List<String?>.distinctAdjacent(): List<String?> = filterIndexed { i, name ->
+        i == 0 ||
+            this[i - 1] != name
     }
 
     @Suppress("ForbiddenPrintln")

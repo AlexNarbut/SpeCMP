@@ -36,6 +36,7 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_pus
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_error_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server_url
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_sound
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_vibration
@@ -196,6 +197,12 @@ private fun ColumnScope.VoiceServerSection(kind: VoiceServerKind, url: String, a
             onValueChange = actions.onVoiceServerUrlChange,
             modifier = Modifier.fillMaxWidth().testTag("appsettings_voice_server_url"),
             label = stringResource(Strings.string.appsettings_main_label_voice_server_url),
+            supportingText = {
+                CmpText(
+                    text = stringResource(Strings.string.appsettings_main_hint_voice_server_url),
+                    style = CmpTextStyle.Additional1,
+                )
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )

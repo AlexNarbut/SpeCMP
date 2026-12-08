@@ -150,6 +150,36 @@ class VoiceLayoutRenderTest {
         }
     }
 
+    private val cleaned = base.copy(
+        phase = VoicePhase.Done(
+            text = "Поставь время автозапуска 20 минут",
+            spoken = true,
+            verbatim = "Ну это поставь время автозапуска 10. Нет, 20 минут",
+        ),
+    )
+
+    @Test
+    fun `filler cleanup strikes the removed words then shows the cleaned text`() {
+        outDir.mkdirs()
+        listOf("phone" to (412 to 915), "desktop" to (1280 to 800)).forEach { (window, size) ->
+            listOf(false, true).forEach { dark ->
+                val scene = scene(size.first, size.second, dark) { Screen(cleaned, still = false) }
+                try {
+                    (0L..CLEANUP_MS.last() step CLEANUP_STEP_MS).forEach { ms ->
+                        val image = scene.render(ms * MS_NANOS)
+                        if (ms !in CLEANUP_MS) return@forEach
+                        val file = File(outDir, "cleanup-$window-${ms}ms${if (dark) "-dark" else ""}.png")
+                        file.writeBytes(checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).bytes)
+                    }
+                } finally {
+                    scene.close()
+                }
+            }
+        }
+        val still = render(412, 915, dark = true) { Screen(cleaned, still = true) }
+        File(outDir, "cleanup-phone-still-dark.png").writeBytes(still)
+    }
+
     private val keyboardScenes = mapOf(
         "kbdOpen" to scenes.getValue("kbdOpen"),
         "kbdTyping" to base.copy(
@@ -251,5 +281,7 @@ class VoiceLayoutRenderTest {
         const val FRAME_NANOS = 100_000_000L
         const val MS_NANOS = 1_000_000L
         val TRANSITION_MS = listOf(0L, 100L, 200L, 300L, 450L, 600L)
+        const val CLEANUP_STEP_MS = 50L
+        val CLEANUP_MS = listOf(0L, 200L, 450L, 1000L, 1350L, 2000L)
     }
 }

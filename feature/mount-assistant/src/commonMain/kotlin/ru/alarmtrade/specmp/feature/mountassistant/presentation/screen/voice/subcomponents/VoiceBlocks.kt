@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_a11y_edit
@@ -45,6 +46,7 @@ import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_ite
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_item_example_firmware
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_item_example_sensor
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_item_example_turbo
+import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_cleaned
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_examples
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_recording
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_request
@@ -68,6 +70,7 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.core.ui.view.text.cmpTextLinesHeight
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.voice.VoiceTranscript
+import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.voice.voiceCleanupOf
 
 internal const val VOICE_VERBATIM_TAG = "mountassistant_voice_verbatim"
 
@@ -226,8 +229,8 @@ internal fun VoiceLiveText(
 }
 
 /**
- * Запрос, который ушёл в поиск: сказанный — с меткой микрофона; [verbatim] — дословно сказанное под ним, если очистка
- * изменила текст; [onEdit] — исправить текст.
+ * Запрос, который ушёл в поиск: сказанный — с меткой микрофона; [verbatim] — дословно сказанное, если очистка изменила
+ * текст: выброшенное зачёркивается и уступает место очищенному (`VoiceCleanupText`); [onEdit] — исправить текст.
  */
 @Composable
 internal fun VoiceHeard(
@@ -235,9 +238,12 @@ internal fun VoiceHeard(
     spoken: Boolean,
     centered: Boolean = false,
     verbatim: String? = null,
+    still: Boolean = false,
     onEdit: (() -> Unit)? = null,
 ) {
     val colors = CmpTheme.colors
+    val cleanup = remember(verbatim, text) { verbatim?.let { voiceCleanupOf(it, text) } }
+    val removed = cleanup?.removedCount ?: 0
     CmpColumn(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
@@ -255,7 +261,11 @@ internal fun VoiceHeard(
                     tint = colors.foregroundOnDarkSecondaryDefault,
                 )
                 CmpText(
-                    text = stringResource(Strings.string.mountassistant_voice_label_request),
+                    text = if (removed > 0) {
+                        pluralStringResource(Strings.plurals.mountassistant_voice_label_cleaned, removed, removed)
+                    } else {
+                        stringResource(Strings.string.mountassistant_voice_label_request)
+                    },
                     style = CmpTextStyle.Mono2,
                     color = colors.foregroundOnDarkSecondaryDefault,
                     uppercase = true,
@@ -263,12 +273,16 @@ internal fun VoiceHeard(
             }
         }
         CmpRow(horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-            CmpText(
-                text = quoted(text),
-                style = CmpTextStyle.Headline1,
-                modifier = Modifier.weight(1f),
-                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-            )
+            if (verbatim != null && cleanup != null) {
+                CmpBox(modifier = Modifier.weight(1f)) { VoiceCleanupText(text, verbatim, cleanup, still) }
+            } else {
+                CmpText(
+                    text = quoted(text),
+                    style = CmpTextStyle.Headline1,
+                    modifier = Modifier.weight(1f),
+                    textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                )
+            }
             if (onEdit != null) {
                 CmpIconButton(
                     onClick = onEdit,
@@ -277,7 +291,6 @@ internal fun VoiceHeard(
                 )
             }
         }
-        if (verbatim != null) VoiceVerbatim(verbatim)
     }
 }
 

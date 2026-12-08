@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Только debug: открытый HTTP к локальному тестовому бэкенду голоса (adb reverse tcp:8085 tcp:8085). -->
+<!-- Только debug: открытый HTTP к локальному тестовому бэкенду голоса (adb reverse или адрес Mac по Wi-Fi). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application android:networkSecurityConfig="@xml/network_security_config" />

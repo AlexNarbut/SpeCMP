@@ -22,8 +22,9 @@
     <string name="appsettings_main_label_assistant_sound">Assistant sound</string>
     <string name="appsettings_main_label_assistant_vibration">Assistant vibration</string>
     <string name="appsettings_main_label_voice_server">Voice server</string>
-    <string name="appsettings_main_hint_voice_server">Debug builds only. Phone to Mac: adb reverse tcp:8085 tcp:8085</string>
+    <string name="appsettings_main_hint_voice_server">Debug builds only. Phone to Mac: adb reverse tcp:8085 tcp:8085 or the Mac LAN address over Wi‑Fi</string>
     <string name="appsettings_main_value_voice_server_sdk">Stub (SDK)</string>
     <string name="appsettings_main_value_voice_server_test">Test backend</string>
     <string name="appsettings_main_label_voice_server_url">Test backend URL</string>
+    <string name="appsettings_main_hint_voice_server_url">Over Wi‑Fi: http://&lt;Mac IP&gt;:8085 (the backend run.sh prints it). Emulator or adb reverse: http://localhost:8085</string>
 </resources>

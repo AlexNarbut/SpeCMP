@@ -350,4 +350,10 @@
         <item quantity="many">Попробуйте через %1$d секунд.</item>
         <item quantity="other">Попробуйте через %1$d секунды.</item>
     </plurals>
+    <plurals name="mountassistant_voice_label_cleaned">
+        <item quantity="one">Распознано · очищено −%1$d слово</item>
+        <item quantity="few">Распознано · очищено −%1$d слова</item>
+        <item quantity="many">Распознано · очищено −%1$d слов</item>
+        <item quantity="other">Распознано · очищено −%1$d слова</item>
+    </plurals>
 </resources>

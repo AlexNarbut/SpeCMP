@@ -19,7 +19,7 @@ interface AssistantVoiceRepository {
 
     /**
      * Одна фраза: подписка начинает запись, отмена подписки — отмена без результата. Поток завершается после
-     * `VoiceEvent.Final` либо ошибкой `AssistantVoiceException`.
+     * `VoiceEvent.Final` либо ошибкой `AssistantVoiceException`; перед `Final` может прийти `VoiceEvent.Processing`.
      */
     fun recognize(request: VoiceRequest): Flow<Response<VoiceEvent>>
 

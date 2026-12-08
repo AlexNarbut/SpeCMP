@@ -19,7 +19,7 @@ import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantVo
 /**
  * Временный прямой клиент локального тестового бэкенда (контракт «Ассистента 2.0», методы 1, 3 и 4) — только
  * отладочная сборка Android и desktop, пока протокол отлаживается; затем переезжает в модуль SDK `specialist-voice`.
- * После `final` с текстом — очистка (`Interpret`); не ответила — в поиск идёт сырой текст.
+ * После `final` с текстом — `Processing` и очистка (`Interpret`); не ответила — в поиск идёт сырой текст.
  */
 @OptIn(ExperimentalUuidApi::class)
 internal class TestBackendAssistantVoiceRepository(
@@ -47,8 +47,10 @@ internal class TestBackendAssistantVoiceRepository(
         val url = baseUrl()
         val sessionId = newSessionId()
         val final = phrase.run(devVoiceWsUrl(url), sessionId, request, stop) { send(Response.Success(it)) }
-        val cleaned = final.text.takeIf { it.isNotBlank() }
-            ?.let { http.interpret(url, sessionId, request.conversationId, it, request.language) }
+        val cleaned = final.text.takeIf { it.isNotBlank() }?.let { text ->
+            send(Response.Success(VoiceEvent.Processing))
+            http.interpret(url, sessionId, request.conversationId, text, request.language)
+        }
         send(Response.Success(VoiceEvent.Final(final.text, final.endReason, cleaned ?: final.text)))
     }.catch { emit(Response.Error(it)) }
 

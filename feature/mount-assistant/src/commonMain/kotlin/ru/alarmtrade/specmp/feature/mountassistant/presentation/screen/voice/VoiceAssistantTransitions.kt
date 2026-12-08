@@ -40,6 +40,14 @@ internal fun VoiceAssistantState.speechStarted(): VoiceAssistantState =
 internal fun VoiceAssistantState.speechReported(): VoiceAssistantState =
     copy(guard = guard.copy(speech = true)).speechStarted()
 
+/** Запись закончилась, текст ещё дорабатывается: микрофон уже не слушает. */
+internal fun VoiceAssistantState.processingStarted(): VoiceAssistantState =
+    if (phase is VoicePhase.Listening || phase is VoicePhase.Connecting || starting) {
+        copy(starting = false, phase = VoicePhase.Processing, level = 0f)
+    } else {
+        this
+    }
+
 internal fun VoiceAssistantState.withPartial(event: VoiceEvent.Partial): VoiceAssistantState {
     if (!recording) return this
     val stable = event.stableChars.coerceIn(0, event.text.length)

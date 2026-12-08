@@ -113,7 +113,13 @@ internal fun ColumnScope.VoiceBody(
         VoicePhase.Processing -> ProcessingBody(state)
 
         is VoicePhase.Done -> {
-            VoiceHeard(text = phase.text, spoken = phase.spoken, verbatim = phase.verbatim, onEdit = actions.onEdit)
+            VoiceHeard(
+                text = phase.text,
+                spoken = phase.spoken,
+                verbatim = phase.verbatim,
+                still = context.still,
+                onEdit = actions.onEdit,
+            )
             context.results?.let { results ->
                 VoicePanel(color = context.color, padding = ResultsPadding) { results() }
             }

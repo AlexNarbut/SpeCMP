@@ -240,6 +240,8 @@ class VoiceAssistantViewModel(
 
             is VoiceEvent.Level -> reduce { withLevel(event.value) }
 
+            VoiceEvent.Processing -> reduce { processingStarted() }
+
             is VoiceEvent.Final -> onFinal(event)
         }
     }
@@ -336,7 +338,7 @@ class VoiceAssistantViewModel(
     }
 
     private suspend fun stopAndWait() = subIntent {
-        reduce { copy(phase = VoicePhase.Processing, level = 0f) }
+        reduce { processingStarted() }
         val stopped = voice.stop()
         if (stopped is Response.Error && currentState.recording) {
             cancelSession()

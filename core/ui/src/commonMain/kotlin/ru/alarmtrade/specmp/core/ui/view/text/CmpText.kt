@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,6 +105,7 @@ fun CmpText(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     autoSize: Boolean = false,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val textStyle = style.toTextStyle()
     Text(
@@ -114,6 +116,7 @@ fun CmpText(
         textAlign = textAlign,
         overflow = overflow,
         maxLines = maxLines,
+        onTextLayout = onTextLayout,
         style = textStyle,
     )
 }

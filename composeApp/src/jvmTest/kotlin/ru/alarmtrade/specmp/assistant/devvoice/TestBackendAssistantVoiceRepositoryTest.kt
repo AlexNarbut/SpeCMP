@@ -120,6 +120,7 @@ class TestBackendAssistantVoiceRepositoryTest {
                 VoiceEvent.Speech(active = true),
                 VoiceEvent.Partial("ну покажи", 3),
                 VoiceEvent.Speech(active = false),
+                VoiceEvent.Processing,
                 VoiceEvent.Final("ну покажи время", VoiceEndReason.SILENCE, cleaned = "Покажи время"),
             ),
             items.events,
@@ -144,8 +145,11 @@ class TestBackendAssistantVoiceRepositoryTest {
         job.join()
 
         assertEquals(
-            VoiceEvent.Final("ну покажи", VoiceEndReason.CLIENT_STOP, cleaned = "ну покажи"),
-            items.events.last(),
+            listOf(
+                VoiceEvent.Processing,
+                VoiceEvent.Final("ну покажи", VoiceEndReason.CLIENT_STOP, cleaned = "ну покажи"),
+            ),
+            items.events.takeLast(2),
         )
     }
 
@@ -169,6 +173,7 @@ class TestBackendAssistantVoiceRepositoryTest {
         job.join()
 
         assertEquals(VoiceEvent.Final("", VoiceEndReason.NO_SPEECH, cleaned = ""), items.events.last())
+        assertFalse(VoiceEvent.Processing in items.events)
         assertTrue(requests.isEmpty())
     }
 
