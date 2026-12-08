@@ -1132,6 +1132,130 @@ class DeviceSessionImplTest {
         assertEquals(1, maxInFlight.value)
     }
 
+    @Test
+    fun `usb boot mode command is not repeated`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository()
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+
+        assertEquals(Response.Success(BootModeResult.Entered), session.setBootMode(BootModeTarget.MainProgram))
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals(1, repository.bootModeCount)
+    }
+
+    @Test
+    fun `usb reboot without link events is found by the mode poll`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        repository.readResults = listOf(Response.Success(bootDevice))
+        advanceTimeBy(2_501)
+        runCurrent()
+
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+        assertNull(session.reboot.value)
+        val reads = repository.readCount
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(reads, repository.readCount)
+    }
+
+    @Test
+    fun `usb poll errors keep the state and the link until the block answers`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            readResults = listOf(Response.Success(bootDevice))
+        }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        session.expectReboot(DeviceReboot.ToMain)
+        repository.readResults = listOf(silent)
+        advanceTimeBy(7_501)
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+        assertEquals(0, repository.disconnectCount)
+        assertEquals(DeviceReboot.ToMain, session.reboot.value)
+
+        repository.readResults = listOf(Response.Success(testDevice))
+        advanceTimeBy(2_500)
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(DeviceReboot.ToMain, session.reboot.value)
+        session.acknowledgeReboot()
+        assertNull(session.reboot.value)
+    }
+
+    @Test
+    fun `usb poll stops on the reboot timeout, cancel and close`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        advanceTimeBy(60_001)
+        runCurrent()
+        assertNull(session.reboot.value)
+        val afterTimeout = repository.readCount
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(afterTimeout, repository.readCount)
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        session.cancelReboot()
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(afterTimeout, repository.readCount)
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        session.closeAndAwait()
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(afterTimeout, repository.readCount)
+    }
+
+    @Test
+    fun `usb poll does not interrupt mode detection on the ready link`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply { readHangs = true }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        advanceTimeBy(7_501)
+        runCurrent()
+
+        assertEquals(1, repository.readCount)
+        assertEquals(DeviceSessionState.Connecting, session.state.value)
+    }
+
+    @Test
+    fun `reboot is not polled over ble`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        val reads = repository.readCount
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals(reads, repository.readCount)
+    }
+
     private companion object {
         const val PARALLEL_CALLS = 32
     }
