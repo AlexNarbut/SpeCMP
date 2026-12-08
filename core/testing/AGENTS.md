@@ -12,7 +12,7 @@
 - `testDispatchers(dispatcher)` — `AppDispatchers` с одним диспетчером на `io`/`default`/`main`.
 - `FixedClock(instant)` — `kotlinx.datetime.Clock`, `instant` — `var`.
 - `FakeAppForegroundProvider` — `foregroundReturns` как `MutableSharedFlow<Unit>`, тест вызывает `emit(Unit)`.
-- `FakeSpeaker` (`core/speech`) — записывает `phrases` (текст + `SpeechMode`), `spoken`, счётчики `stops`/`voiceInstalls`, `availability` — `MutableStateFlow`; `FakeHandsFreeSettings(enabled)`.
+- `FakeSpeaker` (`core/speech`) — записывает `phrases` (текст + `SpeechMode`), `spoken`, счётчики `stops`/`voiceInstalls`, `availability` — `MutableStateFlow`; `FakeHandsFreeSettings(enabled)`; `FakeVoiceFeedback(canVibrate)` — `played`/`cues`, `playTime`, `onPlay`; `FakeVoiceFeedbackSettings(sound, vibration)`.
 - `InMemorySettings` — `com.russhwolf.settings.Settings` в памяти (репозитории на `Settings`: outbox чата, «недавние»).
 
 ## Rules

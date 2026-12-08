@@ -138,6 +138,7 @@ pmd-cli = { module = "net.sourceforge.pmd:pmd-cli", version.ref = "pmd" }
 pmd-kotlin = { module = "net.sourceforge.pmd:pmd-kotlin", version.ref = "pmd" }
 
 alarmtrade-specialist = { module = "ru.alarmtrade.common:specialist", version.ref = "alarmtrade-common-specialist" }
+alarmtrade-specialist-voice = { module = "ru.alarmtrade.common:specialist-voice", version.ref = "alarmtrade-common-specialist" }
 alarmtrade-usb-common = { module = "ru.alarmtrade.common:usb-common", version.ref = "alarmtrade-common" }
 alarmtrade-devices = { module = "ru.alarmtrade.common:alarmtrade-devices", version.ref = "alarmtrade-common" }
 alarmtrade-usb = { module = "ru.alarmtrade.common:alarmtrade-usb", version.ref = "alarmtrade-common" }

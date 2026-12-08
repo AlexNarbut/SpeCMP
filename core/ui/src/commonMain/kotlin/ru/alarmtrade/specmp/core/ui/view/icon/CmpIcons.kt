@@ -189,4 +189,11 @@ enum class CmpIcons {
     DesktopWindows,
     LaptopMac,
     Palette,
+    MicOff,
+    HearingDisabled,
+    Timer,
+    TimerOff,
+    SignalWifiBad,
+    PhoneInTalk,
+    KeyboardHide,
 }

@@ -6,12 +6,13 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import ru.alarmtrade.specmp.core.speech.SpeechAudioFocus
 
-internal class AudioTrackPcmPlayer(private val attributes: AudioAttributes, private val audioFocus: SpeechAudioFocus) :
+/** [audioFocus] `null` — короткий сигнал: фокус не берётся, другое аудио не приглушается. */
+internal class AudioTrackPcmPlayer(private val attributes: AudioAttributes, private val audioFocus: SpeechAudioFocus?) :
     PcmPlayer {
 
     override suspend fun play(samples: ShortArray, sampleRate: Int) {
         if (samples.isEmpty()) return
-        audioFocus.request()
+        audioFocus?.request()
         val format = AudioFormat.Builder()
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
             .setSampleRate(sampleRate)
@@ -35,5 +36,7 @@ internal class AudioTrackPcmPlayer(private val attributes: AudioAttributes, priv
         }
     }
 
-    override fun release() = audioFocus.abandon()
+    override fun release() {
+        audioFocus?.abandon()
+    }
 }

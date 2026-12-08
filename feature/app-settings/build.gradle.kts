@@ -8,6 +8,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:common"))
             implementation(project(":core:localization"))
+            implementation(project(":core:speech"))
             implementation(project(":core:ui"))
             implementation(project(":feature:push"))
 

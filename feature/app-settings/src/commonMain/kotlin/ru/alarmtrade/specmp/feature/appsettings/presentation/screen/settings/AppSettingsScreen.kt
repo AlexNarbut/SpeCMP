@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +33,9 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_ok
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_push_rules
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_error_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_conf_language
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_sound
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_vibration
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_push
@@ -53,6 +57,7 @@ import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.input.CmpRadioButton
+import ru.alarmtrade.specmp.core.ui.view.input.CmpSwitch
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpAdaptiveBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -147,6 +152,42 @@ private fun ColumnScope.SettingsItems(state: AppSettingsState, actions: AppSetti
         type = CmpButtonType.Secondary,
         fullWidth = true,
     )
+    CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
+    AssistantSection(state, actions)
+}
+
+@Composable
+private fun ColumnScope.AssistantSection(state: AppSettingsState, actions: AppSettingsActions) {
+    SectionTitle(stringResource(Strings.string.appsettings_main_label_assistant))
+    SwitchRow(
+        name = stringResource(Strings.string.appsettings_main_label_assistant_sound),
+        checked = state.assistantSound,
+        onToggle = actions.onAssistantSoundToggle,
+        modifier = Modifier.testTag("appsettings_assistant_sound"),
+    )
+    if (state.canVibrate) {
+        SwitchRow(
+            name = stringResource(Strings.string.appsettings_main_label_assistant_vibration),
+            checked = state.assistantVibration,
+            onToggle = actions.onAssistantVibrationToggle,
+            modifier = Modifier.testTag("appsettings_assistant_vibration"),
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(name: String, checked: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    CmpRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = CmpSize.buttonL)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+    ) {
+        CmpText(text = name, style = CmpTextStyle.Paragraph1, modifier = Modifier.weight(1f))
+        CmpSwitch(checked = checked, onCheckedChange = null)
+    }
 }
 
 @Composable

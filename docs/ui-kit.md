@@ -365,6 +365,7 @@ fun CmpTextField(style: CmpTextFieldStyle = CmpTextFieldStyle.Outlined) {
 | Фон страницы по теме | `Modifier.cmpPageBackground()` | фон текущей темы (`CmpThemeProvider`): свечение (`cmpBackdrop(Home)`), заливка или градиент; для своих рамок вроде предпросмотра «Оформления» — сам экран фон получает от `CmpScaffold` |
 | Блюр под топбаром | встроен в `CmpScaffold` | топбар прозрачный; когда контент уезжает под него (контент рисуется под топбаром через `contentPadding` списка), за 80dp прокрутки нарастает лёгкий прогрессивный блюр с тинтом страницы |
 | Стекло | `Modifier.cmpGlassSurface(state, shape)` | блюр `CmpBlur.glass` + градиент 0 → 5% чернил + градиентная рамка 1dp; источник — `rememberCmpBlurState()` + `Modifier.cmpBlurSource(state)` |
+| «Уменьшить движение» | `cmpReduceMotion()` | системная настройка (Android — масштаб анимаций 0, iOS — Reduce Motion, desktop — всегда `false`): бесконечные анимации (вращение, пульс, уровень звука) рисуются статично, состояние передают подпись, иконка и тип обводки |
 | Полоса блюра у края | `Modifier.cmpEdgeBlur(state, CmpBlurEdge.Top \| Bottom) { alpha }` | для своих панелей вне `CmpScaffold`; `alpha` читается без рекомпозиции |
 
 ## Система тем

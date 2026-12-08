@@ -18,6 +18,8 @@ import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguageStore
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.localization.AppLocale
+import ru.alarmtrade.specmp.core.testing.FakeVoiceFeedback
+import ru.alarmtrade.specmp.core.testing.FakeVoiceFeedbackSettings
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.push.testing.FakeAppLocaleStore
 import ru.alarmtrade.specmp.feature.push.testing.TestPushRegistration
@@ -39,12 +41,17 @@ class AppSettingsViewModelTest {
         }
     }
 
+    private val feedbackSettings = FakeVoiceFeedbackSettings()
+    private var feedback = FakeVoiceFeedback()
+
     // Экран подписан на state — с этого стартует чтение языка конфигураций (onStart).
     private fun TestScope.viewModel() = AppSettingsViewModel(
         store,
         configurationLanguages,
         push.useCase,
         testDispatchers(dispatcher),
+        feedbackSettings,
+        feedback,
     ).also { vm -> backgroundScope.launch { vm.state.collect {} } }
 
     @BeforeTest
@@ -137,5 +144,37 @@ class AppSettingsViewModelTest {
         vm.onConfigurationLanguageSelect(ConfigurationLanguage.EN)
         assertEquals(ConfigurationLanguage.EN, vm.state.value.configurationLanguage)
         assertFalse(vm.state.value.configurationLanguageError)
+    }
+
+    @Test
+    fun `assistant sound and vibration are on by default and switch separately`() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertTrue(vm.state.value.assistantSound)
+        assertTrue(vm.state.value.assistantVibration)
+        assertTrue(vm.state.value.canVibrate)
+
+        vm.onAssistantSoundToggle(false)
+
+        assertFalse(feedbackSettings.sound.value)
+        assertTrue(feedbackSettings.vibration.value)
+        assertFalse(vm.state.value.assistantSound)
+        assertTrue(vm.state.value.assistantVibration)
+
+        vm.onAssistantVibrationToggle(false)
+        vm.onAssistantSoundToggle(true)
+
+        assertTrue(vm.state.value.assistantSound)
+        assertFalse(vm.state.value.assistantVibration)
+    }
+
+    @Test
+    fun `saved switches are shown and vibration is hidden without a vibrator`() = runTest(dispatcher) {
+        feedbackSettings.setSound(false)
+        feedback = FakeVoiceFeedback(canVibrate = false)
+
+        val vm = viewModel()
+
+        assertFalse(vm.state.value.assistantSound)
+        assertFalse(vm.state.value.canVibrate)
     }
 }

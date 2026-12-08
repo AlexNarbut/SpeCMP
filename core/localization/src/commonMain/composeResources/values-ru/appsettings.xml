@@ -16,4 +16,7 @@
     <string name="appsettings_main_error_conf_language">Не удалось сменить язык конфигураций. Попробуйте ещё раз.</string>
     <string name="appsettings_main_label_push">Push-уведомления</string>
     <string name="appsettings_main_btn_push_rules">Выбрать уведомления</string>
+    <string name="appsettings_main_label_assistant">Ассистент</string>
+    <string name="appsettings_main_label_assistant_sound">Звук ассистента</string>
+    <string name="appsettings_main_label_assistant_vibration">Вибрация ассистента</string>
 </resources>

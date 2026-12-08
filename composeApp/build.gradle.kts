@@ -20,6 +20,7 @@ kotlin {
             implementation(project(":core:push"))
             implementation(project(":core:lifecycle"))
             implementation(project(":core:specialist"))
+            implementation(libs.alarmtrade.specialist.voice)
             implementation(project(":core:speech"))
             implementation(project(":feature:account"))
             implementation(project(":feature:push"))

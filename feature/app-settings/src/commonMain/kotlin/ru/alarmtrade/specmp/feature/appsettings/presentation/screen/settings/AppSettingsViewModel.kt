@@ -8,6 +8,8 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.localization.AppLocale
 import ru.alarmtrade.specmp.core.localization.AppLocaleStore
+import ru.alarmtrade.specmp.core.speech.VoiceFeedback
+import ru.alarmtrade.specmp.core.speech.VoiceFeedbackSettings
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.push.domain.usecase.RegisterPushTokenUseCase
 
@@ -16,9 +18,20 @@ internal class AppSettingsViewModel(
     private val configurationLanguages: ConfigurationLanguageStore,
     private val registerPushToken: RegisterPushTokenUseCase,
     private val dispatchers: AppDispatchers,
-) : BaseViewModel<AppSettingsState, Nothing>(AppSettingsState(current = localeStore.current())) {
+    private val feedbackSettings: VoiceFeedbackSettings,
+    feedback: VoiceFeedback,
+) : BaseViewModel<AppSettingsState, Nothing>(
+    AppSettingsState(
+        current = localeStore.current(),
+        assistantSound = feedbackSettings.sound.value,
+        assistantVibration = feedbackSettings.vibration.value,
+        canVibrate = feedback.canVibrate,
+    ),
+) {
 
     override suspend fun IntentScope.onStart() {
+        feedbackSettings.sound.collectIntoState { copy(assistantSound = it) }
+        feedbackSettings.vibration.collectIntoState { copy(assistantVibration = it) }
         val language = withContext(dispatchers.io) { configurationLanguages.current() }
         reduce { copy(configurationLanguage = language) }
     }
@@ -40,6 +53,14 @@ internal class AppSettingsViewModel(
             withContext(dispatchers.io) { registerPushToken() }
                 .onError { logger.w(it) { "Push language is not updated" } }
         }
+    }
+
+    fun onAssistantSoundToggle(enabled: Boolean) {
+        feedbackSettings.setSound(enabled)
+    }
+
+    fun onAssistantVibrationToggle(enabled: Boolean) {
+        feedbackSettings.setVibration(enabled)
     }
 
     fun onDialogDismiss() {

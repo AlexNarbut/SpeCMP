@@ -271,9 +271,11 @@ val dispatchers = testDispatchers(StandardTestDispatcher())
 | `AppDispatchers` | `testDispatchers(dispatcher)` — один диспетчер на `io`/`default`/`main` | `:core:testing` |
 | `kotlinx.datetime.Clock` | `FixedClock(instant)` (`instant` — `var`) | `:core:testing` |
 | `com.russhwolf.settings.Settings` | `InMemorySettings` — map в памяти | `:core:testing` |
-| `AppForegroundProvider` | `FakeAppForegroundProvider` (`foregroundReturns` — `MutableSharedFlow`, тест делает `emit(Unit)`) | `:core:testing` |
+| `AppForegroundProvider` | `FakeAppForegroundProvider` (`foregroundReturns`, `backgroundEntries` — `MutableSharedFlow`, тест делает `emit(Unit)`) | `:core:testing` |
 | `Speaker` | `FakeSpeaker` — `phrases`/`spoken`, `stops`, `voiceInstalls`, `availability` — `MutableStateFlow` | `:core:testing` |
 | `HandsFreeSettings` | `FakeHandsFreeSettings(enabled)` | `:core:testing` |
+| `VoiceFeedback` | `FakeVoiceFeedback(canVibrate)` — `played`/`cues`, `playTime` (длительность сигнала), `onPlay` | `:core:testing` |
+| `VoiceFeedbackSettings` | `FakeVoiceFeedbackSettings(sound, vibration)` | `:core:testing` |
 | `DeviceSessionRepository` | `FakeDeviceSessionRepository(device, link)` — связь `link`, сценарные ответы списками, счётчики | `:feature:device:interaction:testing` |
 | `DeviceConnectionRepository` | `FakeDeviceConnectionRepository(states, …)` — статусы подключения, счётчики подключений/закрытий | `:feature:device:interaction:testing` |
 | `ProgramModeRepository` | `FakeProgramModeRepository` (`results` по порядку, `calls`/`exits`) | `:feature:device:interaction:testing` |
@@ -944,7 +946,7 @@ internal class AppSettingsViewModel(
 `view-model-dependencies`): domain фич (`*Repository`, `*UseCase`, доменные сервисы и модели), presentation
 (аргументы маршрута, порты `presentation/platform`), `core`: `AppDispatchers` (диспетчер выбирает VM, «Диспетчеры»),
 `AppForegroundProvider`, `PermissionsProvider`, `AppLocaleStore`, `ConfigurationLanguageStore`, `PaneWidthStore`,
-`TextFilePicker`/`TextFileSaver`/`ImagePicker`/`HtmlPdfRenderer`/`PdfPageRasterizer`/`BinaryFileExporter` (`core/files`), `CustomThemeStore` (`core/ui`, экран «Оформление»), `Speaker`/`HandsFreeSettings` (`core/speech`, озвучка шагов: фразы строит и произносит VM экрана), `Clock`/`TimeZoneSource` («Источник времени»); Kotlin: примитивы, коллекции, `TimeSource`; `Logger`. Нельзя: data,
+`TextFilePicker`/`TextFileSaver`/`ImagePicker`/`HtmlPdfRenderer`/`PdfPageRasterizer`/`BinaryFileExporter` (`core/files`), `CustomThemeStore` (`core/ui`, экран «Оформление»), `Speaker`/`HandsFreeSettings` (`core/speech`, озвучка шагов: фразы строит и произносит VM экрана), `VoiceFeedback`/`VoiceFeedbackSettings` (`core/speech`, тон и вибрация голосового ввода: когда — решает VM), `Clock`/`TimeZoneSource` («Источник времени»); Kotlin: примитивы, коллекции, `TimeSource`; `Logger`. Нельзя: data,
 типы SDK, `Flow`, `CoroutineScope`, функциональные типы. Новый тип в списке — правкой `ArchitectureTest` вместе с этим разделом.
 
 #### `BaseDeviceViewModel<S, E>`

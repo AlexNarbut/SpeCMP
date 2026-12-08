@@ -76,6 +76,7 @@ import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Hearing
+import androidx.compose.material.icons.filled.HearingDisabled
 import androidx.compose.material.icons.filled.Highlight
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -88,6 +89,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardHide
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Layers
@@ -104,6 +106,7 @@ import androidx.compose.material.icons.filled.Luggage
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.NoPhotography
@@ -116,6 +119,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -146,6 +150,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.SignalWifiBad
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -157,6 +162,8 @@ import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.TimerOff
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
@@ -342,6 +349,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.VideocamOff -> Icons.Filled.VideocamOff
     CmpIcons.QrCodeScanner -> Icons.Filled.QrCodeScanner
     CmpIcons.Keyboard -> Icons.Filled.Keyboard
+    CmpIcons.KeyboardHide -> Icons.Filled.KeyboardHide
     CmpIcons.PhotoCamera -> Icons.Filled.PhotoCamera
     CmpIcons.DownloadDone -> Icons.Filled.DownloadDone
     CmpIcons.Science -> Icons.Filled.Science
@@ -351,4 +359,10 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Inbox -> Icons.Filled.Inbox
     CmpIcons.DesktopWindows -> Icons.Filled.DesktopWindows
     CmpIcons.LaptopMac -> Icons.Filled.LaptopMac
+    CmpIcons.MicOff -> Icons.Filled.MicOff
+    CmpIcons.HearingDisabled -> Icons.Filled.HearingDisabled
+    CmpIcons.Timer -> Icons.Filled.Timer
+    CmpIcons.TimerOff -> Icons.Filled.TimerOff
+    CmpIcons.SignalWifiBad -> Icons.Filled.SignalWifiBad
+    CmpIcons.PhoneInTalk -> Icons.Filled.PhoneInTalk
 }

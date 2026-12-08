@@ -8,10 +8,17 @@ import kotlinx.coroutines.flow.map
 interface AppForegroundProvider {
     /** Переходы фон → передний план; состояние на момент подписки возвратом не считается. */
     val foregroundReturns: Flow<Unit>
+
+    /** Уходы приложения в фон (другое приложение, блокировка); desktop событий не шлёт. */
+    val backgroundEntries: Flow<Unit>
 }
 
 internal class AppLifecycleForegroundProvider(appLifecycle: AppLifecycle) : AppForegroundProvider {
     override val foregroundReturns: Flow<Unit> = appLifecycle.events
         .filter { it == AppLifecycleEvent.FOREGROUND }
+        .map { }
+
+    override val backgroundEntries: Flow<Unit> = appLifecycle.events
+        .filter { it == AppLifecycleEvent.BACKGROUND }
         .map { }
 }

@@ -11,4 +11,6 @@ internal class AppSettingsActions(
     val onDialogDismiss: () -> Unit,
     val onConfigurationLanguageSelect: (ConfigurationLanguage) -> Unit,
     val onPushRules: () -> Unit,
+    val onAssistantSoundToggle: (Boolean) -> Unit,
+    val onAssistantVibrationToggle: (Boolean) -> Unit,
 )

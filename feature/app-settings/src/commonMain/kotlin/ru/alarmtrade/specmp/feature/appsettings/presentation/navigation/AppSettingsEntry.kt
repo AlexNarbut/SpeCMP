@@ -22,6 +22,8 @@ fun AppSettingsEntry(onBack: () -> Unit, onPushRules: () -> Unit) {
             onDialogDismiss = viewModel::onDialogDismiss,
             onConfigurationLanguageSelect = viewModel::onConfigurationLanguageSelect,
             onPushRules = onPushRules,
+            onAssistantSoundToggle = viewModel::onAssistantSoundToggle,
+            onAssistantVibrationToggle = viewModel::onAssistantVibrationToggle,
         )
     }
     AppSettingsScreen(state, actions)

@@ -18,4 +18,7 @@
     <string name="appsettings_main_error_conf_language">Couldn't change the configuration language. Try again.</string>
     <string name="appsettings_main_label_push">Push notifications</string>
     <string name="appsettings_main_btn_push_rules">Choose notifications</string>
+    <string name="appsettings_main_label_assistant">Assistant</string>
+    <string name="appsettings_main_label_assistant_sound">Assistant sound</string>
+    <string name="appsettings_main_label_assistant_vibration">Assistant vibration</string>
 </resources>

@@ -150,7 +150,7 @@ composition root подключает оба. Публичный вход UI-м�
 ### core/speech
 - Пакет: `ru.alarmtrade.specmp.core.speech`
 - Озвучка голосом системы: `Speaker` (`speak(text, FLUSH | QUEUE)`, `stop()`, `availability`, `speaking`; уход
-  приложения в фон — `stop()`), флаг режима «Руки заняты» `HandsFreeSettings` (и флаг показанной подсказки); Android `TextToSpeech`, iOS `AVSpeechSynthesizer`, desktop — `say` (macOS) / PowerShell
+  приложения в фон — `stop()`), флаг режима «Руки заняты» `HandsFreeSettings` (и флаг показанной подсказки); сигналы голосового ввода `VoiceFeedback` (тон + вибрация) и их переключатели `VoiceFeedbackSettings`; Android `TextToSpeech`, iOS `AVSpeechSynthesizer`, desktop — `say` (macOS) / PowerShell
   `System.Speech` (Windows), Linux — `Unsupported`. Подключает `composeApp`. Подробно — `core/speech/AGENTS.md`
 
 ### core/push

@@ -5,6 +5,8 @@ import org.koin.core.scope.Scope
 import ru.alarmtrade.specmp.core.speech.AndroidSpeechEngine
 import ru.alarmtrade.specmp.core.speech.SpeechAudioFocus
 import ru.alarmtrade.specmp.core.speech.SpeechEngine
+import ru.alarmtrade.specmp.core.speech.VoiceFeedback
+import ru.alarmtrade.specmp.core.speech.feedback.AndroidVoiceFeedback
 import ru.alarmtrade.specmp.core.speech.piper.AudioTrackPcmPlayer
 import ru.alarmtrade.specmp.core.speech.piper.OrtPiperModel
 import ru.alarmtrade.specmp.core.speech.speechAudioAttributes
@@ -20,3 +22,5 @@ internal actual fun Scope.platformSpeechEngine(languageTag: String): SpeechEngin
         loader = OrtPiperModel::loadAssets,
     )
 }
+
+internal actual fun Scope.platformVoiceFeedback(): VoiceFeedback = AndroidVoiceFeedback(get<Context>())

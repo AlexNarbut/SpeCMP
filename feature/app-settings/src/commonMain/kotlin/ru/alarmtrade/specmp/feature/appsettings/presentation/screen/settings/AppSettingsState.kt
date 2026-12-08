@@ -6,7 +6,7 @@ import ru.alarmtrade.specmp.core.localization.AppLocale
 
 /**
  * [current] — язык этого запуска, [selected] — выбранный в списке (применяется перезапуском).
- * [configurationLanguage] `null` — ещё читается или не прочитался.
+ * [configurationLanguage] `null` — ещё читается или не прочитался. [canVibrate] — устройство умеет вибрировать.
  */
 @Immutable
 internal data class AppSettingsState(
@@ -15,6 +15,9 @@ internal data class AppSettingsState(
     val dialog: AppSettingsDialog? = null,
     val configurationLanguage: ConfigurationLanguage? = null,
     val configurationLanguageError: Boolean = false,
+    val assistantSound: Boolean = true,
+    val assistantVibration: Boolean = true,
+    val canVibrate: Boolean = false,
 ) {
     val canApply: Boolean get() = selected != current
 }

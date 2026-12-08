@@ -50,6 +50,12 @@ interface PermissionsProvider {
     /** Камера для сканера штрих-кода; уже выдано — без системного диалога. */
     suspend fun requestCameraPermission(): PermissionResult = requestPermission(Permission.CAMERA)
 
+    /** Микрофон для голосового ввода; уже выдано — без системного диалога. */
+    suspend fun requestMicrophonePermission(): PermissionResult = requestPermission(Permission.RECORD_AUDIO)
+
+    /** Выдан ли микрофон сейчас; системный диалог не показывает. */
+    suspend fun isMicrophonePermissionGranted(): Boolean = getController().isPermissionGranted(Permission.RECORD_AUDIO)
+
     /** Показ уведомлений (Android 13+, iOS); где разрешения нет (desktop, старый Android) — сразу `Granted`. */
     suspend fun requestNotificationPermission(): PermissionResult = requestPermission(Permission.REMOTE_NOTIFICATION)
 

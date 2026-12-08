@@ -6,6 +6,8 @@ import ru.alarmtrade.specmp.core.common.coroutines.serviceScope
 import ru.alarmtrade.specmp.core.speech.DesktopOs
 import ru.alarmtrade.specmp.core.speech.DesktopSpeechEngine
 import ru.alarmtrade.specmp.core.speech.SpeechEngine
+import ru.alarmtrade.specmp.core.speech.VoiceFeedback
+import ru.alarmtrade.specmp.core.speech.feedback.DesktopVoiceFeedback
 import ru.alarmtrade.specmp.core.speech.piper.OrtPiperModel
 import ru.alarmtrade.specmp.core.speech.piper.SourceDataLinePcmPlayer
 
@@ -26,3 +28,5 @@ internal actual fun Scope.platformSpeechEngine(languageTag: String): SpeechEngin
         loader = OrtPiperModel::loadAssets,
     )
 }
+
+internal actual fun Scope.platformVoiceFeedback(): VoiceFeedback = DesktopVoiceFeedback(get<AppDispatchers>().io)
