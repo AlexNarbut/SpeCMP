@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
@@ -33,12 +35,15 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_ok
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_push_rules
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_error_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_conf_language
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_sound
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_vibration
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_push
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_voice_server
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_voice_server_url
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_confirm
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_restart
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title
@@ -46,6 +51,8 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_c
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_restart
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_en
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_ru
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_voice_server_sdk
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_voice_server_test
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
@@ -58,6 +65,7 @@ import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.input.CmpRadioButton
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSwitch
+import ru.alarmtrade.specmp.core.ui.view.input.CmpTextField
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpAdaptiveBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -65,6 +73,7 @@ import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
 
 private val ContentMaxWidth = 720.dp
 
@@ -154,6 +163,43 @@ private fun ColumnScope.SettingsItems(state: AppSettingsState, actions: AppSetti
     )
     CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
     AssistantSection(state, actions)
+    state.voiceServer?.let { server ->
+        CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
+        VoiceServerSection(server.kind, state.voiceServerUrl, actions)
+    }
+}
+
+@Composable
+private fun ColumnScope.VoiceServerSection(kind: VoiceServerKind, url: String, actions: AppSettingsActions) {
+    SectionTitle(stringResource(Strings.string.appsettings_main_label_voice_server))
+    CmpText(
+        text = stringResource(Strings.string.appsettings_main_hint_voice_server),
+        style = CmpTextStyle.Paragraph2,
+        color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+    )
+    VoiceServerKind.entries.forEach { option ->
+        LanguageRow(
+            name = stringResource(
+                when (option) {
+                    VoiceServerKind.SDK_STUB -> Strings.string.appsettings_main_value_voice_server_sdk
+                    VoiceServerKind.TEST_BACKEND -> Strings.string.appsettings_main_value_voice_server_test
+                },
+            ),
+            selected = option == kind,
+            onClick = { actions.onVoiceServerSelect(option) },
+            modifier = Modifier.testTag("appsettings_voice_server_${option.name.lowercase()}"),
+        )
+    }
+    if (kind == VoiceServerKind.TEST_BACKEND) {
+        CmpTextField(
+            value = url,
+            onValueChange = actions.onVoiceServerUrlChange,
+            modifier = Modifier.fillMaxWidth().testTag("appsettings_voice_server_url"),
+            label = stringResource(Strings.string.appsettings_main_label_voice_server_url),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+    }
 }
 
 @Composable

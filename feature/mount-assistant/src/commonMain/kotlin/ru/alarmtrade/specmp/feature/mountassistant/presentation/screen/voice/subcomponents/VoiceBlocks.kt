@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +48,7 @@ import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_ite
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_examples
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_recording
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_request
+import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_label_verbatim
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_voice_msg_silence
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
@@ -66,6 +68,8 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.core.ui.view.text.cmpTextLinesHeight
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.voice.VoiceTranscript
+
+internal const val VOICE_VERBATIM_TAG = "mountassistant_voice_verbatim"
 
 private const val CARET = "▍"
 private const val LIVE_LINES = 6
@@ -221,9 +225,18 @@ internal fun VoiceLiveText(
     }
 }
 
-/** Запрос, который ушёл в поиск: сказанный — с меткой микрофона; [onEdit] — исправить текст. */
+/**
+ * Запрос, который ушёл в поиск: сказанный — с меткой микрофона; [verbatim] — дословно сказанное под ним, если очистка
+ * изменила текст; [onEdit] — исправить текст.
+ */
 @Composable
-internal fun VoiceHeard(text: String, spoken: Boolean, centered: Boolean = false, onEdit: (() -> Unit)? = null) {
+internal fun VoiceHeard(
+    text: String,
+    spoken: Boolean,
+    centered: Boolean = false,
+    verbatim: String? = null,
+    onEdit: (() -> Unit)? = null,
+) {
     val colors = CmpTheme.colors
     CmpColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -264,7 +277,19 @@ internal fun VoiceHeard(text: String, spoken: Boolean, centered: Boolean = false
                 )
             }
         }
+        if (verbatim != null) VoiceVerbatim(verbatim)
     }
+}
+
+/** «Дословно: …» — сказанное до очистки. */
+@Composable
+internal fun VoiceVerbatim(text: String) {
+    CmpText(
+        text = stringResource(Strings.string.mountassistant_voice_label_verbatim, text),
+        style = CmpTextStyle.Paragraph3,
+        color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+        modifier = Modifier.testTag(VOICE_VERBATIM_TAG),
+    )
 }
 
 /** Шаг обработки: выполненный — галочкой, идущий — индикатором. */

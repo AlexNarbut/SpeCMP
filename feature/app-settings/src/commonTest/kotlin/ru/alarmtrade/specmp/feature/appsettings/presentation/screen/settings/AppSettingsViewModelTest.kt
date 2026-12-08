@@ -8,6 +8,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -21,6 +25,9 @@ import ru.alarmtrade.specmp.core.localization.AppLocale
 import ru.alarmtrade.specmp.core.testing.FakeVoiceFeedback
 import ru.alarmtrade.specmp.core.testing.FakeVoiceFeedbackSettings
 import ru.alarmtrade.specmp.core.testing.testDispatchers
+import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerChoice
+import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
+import ru.alarmtrade.specmp.feature.appsettings.domain.repository.VoiceServerRepository
 import ru.alarmtrade.specmp.feature.push.testing.FakeAppLocaleStore
 import ru.alarmtrade.specmp.feature.push.testing.TestPushRegistration
 
@@ -44,6 +51,24 @@ class AppSettingsViewModelTest {
     private val feedbackSettings = FakeVoiceFeedbackSettings()
     private var feedback = FakeVoiceFeedback()
 
+    private val voiceServers = object : VoiceServerRepository {
+        val choice = MutableStateFlow<VoiceServerChoice?>(null)
+        val savedUrls = mutableListOf<String>()
+
+        override fun choice(): Flow<Response<VoiceServerChoice?>> = choice.map { Response.Success(it) }
+
+        override suspend fun selectKind(kind: VoiceServerKind): Response<Unit> {
+            choice.update { it?.copy(kind = kind) }
+            return Response.Success(Unit)
+        }
+
+        override suspend fun saveBaseUrl(url: String): Response<Unit> {
+            savedUrls += url
+            choice.update { it?.copy(baseUrl = url) }
+            return Response.Success(Unit)
+        }
+    }
+
     // Экран подписан на state — с этого стартует чтение языка конфигураций (onStart).
     private fun TestScope.viewModel() = AppSettingsViewModel(
         store,
@@ -51,6 +76,7 @@ class AppSettingsViewModelTest {
         push.useCase,
         testDispatchers(dispatcher),
         feedbackSettings,
+        voiceServers,
         feedback,
     ).also { vm -> backgroundScope.launch { vm.state.collect {} } }
 
@@ -176,5 +202,27 @@ class AppSettingsViewModelTest {
 
         assertFalse(vm.state.value.assistantSound)
         assertFalse(vm.state.value.canVibrate)
+    }
+
+    @Test
+    fun `voice server choice is hidden without the debug option`() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        assertNull(vm.state.value.voiceServer)
+    }
+
+    @Test
+    fun `voice server switches to the test backend and keeps the typed address`() = runTest(dispatcher) {
+        voiceServers.choice.value = VoiceServerChoice(VoiceServerKind.SDK_STUB, "http://localhost:8085")
+        val vm = viewModel()
+        assertEquals("http://localhost:8085", vm.state.value.voiceServerUrl)
+
+        vm.onVoiceServerSelect(VoiceServerKind.TEST_BACKEND)
+        assertEquals(VoiceServerKind.TEST_BACKEND, vm.state.value.voiceServer?.kind)
+
+        vm.onVoiceServerUrlChange("http://10.0.0.2:8085 ")
+        assertEquals("http://10.0.0.2:8085 ", vm.state.value.voiceServerUrl)
+        assertEquals(listOf("http://10.0.0.2:8085"), voiceServers.savedUrls)
+        assertEquals("http://10.0.0.2:8085", vm.state.value.voiceServer?.baseUrl)
     }
 }

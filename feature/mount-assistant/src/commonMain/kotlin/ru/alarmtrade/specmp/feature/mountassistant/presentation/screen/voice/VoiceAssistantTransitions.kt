@@ -81,7 +81,8 @@ internal fun VoiceAssistantState.toText(): VoiceAssistantState {
 }
 
 internal fun VoiceAssistantState.toEdit(): VoiceAssistantState = when (val current = phase) {
-    is VoicePhase.Done -> copy(phase = VoicePhase.TextEntry(TextOrigin.EDIT), draft = current.text)
+    is VoicePhase.Done ->
+        copy(phase = VoicePhase.TextEntry(TextOrigin.EDIT, current.verbatim), draft = current.text)
 
     VoicePhase.LimitReached ->
         copy(phase = VoicePhase.TextEntry(TextOrigin.EDIT), draft = transcript.full, transcript = VoiceTranscript())
@@ -89,8 +90,9 @@ internal fun VoiceAssistantState.toEdit(): VoiceAssistantState = when (val curre
     else -> this
 }
 
-internal fun VoiceAssistantState.done(text: String, spoken: Boolean): VoiceAssistantState =
-    recordingEnded(VoicePhase.Done(text, spoken)).copy(draft = "", transcript = VoiceTranscript())
+internal fun VoiceAssistantState.done(text: String, spoken: Boolean, verbatim: String? = null): VoiceAssistantState =
+    recordingEnded(VoicePhase.Done(text, spoken, verbatim?.takeIf { it != text }))
+        .copy(draft = "", transcript = VoiceTranscript())
 
 internal fun VoiceAssistantState.overloadTick(): VoiceAssistantState {
     val overloaded = (phase as? VoicePhase.Failed)?.error as? VoiceError.Overloaded ?: return this

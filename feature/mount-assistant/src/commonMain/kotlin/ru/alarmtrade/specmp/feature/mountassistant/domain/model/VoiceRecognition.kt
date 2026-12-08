@@ -34,7 +34,8 @@ sealed interface VoiceEvent {
     /** Уровень звука с микрофона, 0..1: 0 — шум комнаты, 1 — громкая речь (нормирует адаптер). */
     data class Level(val value: Float) : VoiceEvent
 
-    data class Final(val text: String, val endReason: VoiceEndReason) : VoiceEvent
+    /** [text] — распознано дословно, [cleaned] — очищенный текст для поиска (без очистки — тот же [text]). */
+    data class Final(val text: String, val endReason: VoiceEndReason, val cleaned: String = text) : VoiceEvent
 }
 
 enum class VoiceEndReason { CLIENT_STOP, SILENCE, NO_SPEECH, MAX_DURATION, SERVER_SHUTDOWN }

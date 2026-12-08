@@ -11,6 +11,8 @@ import ru.alarmtrade.specmp.core.localization.AppLocaleStore
 import ru.alarmtrade.specmp.core.speech.VoiceFeedback
 import ru.alarmtrade.specmp.core.speech.VoiceFeedbackSettings
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
+import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
+import ru.alarmtrade.specmp.feature.appsettings.domain.repository.VoiceServerRepository
 import ru.alarmtrade.specmp.feature.push.domain.usecase.RegisterPushTokenUseCase
 
 internal class AppSettingsViewModel(
@@ -19,6 +21,7 @@ internal class AppSettingsViewModel(
     private val registerPushToken: RegisterPushTokenUseCase,
     private val dispatchers: AppDispatchers,
     private val feedbackSettings: VoiceFeedbackSettings,
+    private val voiceServers: VoiceServerRepository,
     feedback: VoiceFeedback,
 ) : BaseViewModel<AppSettingsState, Nothing>(
     AppSettingsState(
@@ -32,6 +35,16 @@ internal class AppSettingsViewModel(
     override suspend fun IntentScope.onStart() {
         feedbackSettings.sound.collectIntoState { copy(assistantSound = it) }
         feedbackSettings.vibration.collectIntoState { copy(assistantVibration = it) }
+        // Поле адреса берёт сохранённое один раз: дальше его ведёт ввод, иначе запоздавшее сохранение сбило бы текст.
+        voiceServers.choice().collectIntoState(
+            onError = { error ->
+                logger.w(error) { "Voice server choice is not read" }
+                this
+            },
+        ) { choice ->
+            val url = if (voiceServer == null) choice?.baseUrl.orEmpty() else voiceServerUrl
+            copy(voiceServer = choice, voiceServerUrl = url)
+        }
         val language = withContext(dispatchers.io) { configurationLanguages.current() }
         reduce { copy(configurationLanguage = language) }
     }
@@ -61,6 +74,17 @@ internal class AppSettingsViewModel(
 
     fun onAssistantVibrationToggle(enabled: Boolean) {
         feedbackSettings.setVibration(enabled)
+    }
+
+    fun onVoiceServerSelect(kind: VoiceServerKind) {
+        intent { voiceServers.selectKind(kind).onError { logger.w(it) { "Voice server is not saved" } } }
+    }
+
+    fun onVoiceServerUrlChange(url: String) {
+        intent {
+            reduce { copy(voiceServerUrl = url) }
+            voiceServers.saveBaseUrl(url.trim()).onError { logger.w(it) { "Voice server URL is not saved" } }
+        }
     }
 
     fun onDialogDismiss() {

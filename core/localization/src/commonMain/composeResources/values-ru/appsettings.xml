@@ -19,4 +19,9 @@
     <string name="appsettings_main_label_assistant">Ассистент</string>
     <string name="appsettings_main_label_assistant_sound">Звук ассистента</string>
     <string name="appsettings_main_label_assistant_vibration">Вибрация ассистента</string>
+    <string name="appsettings_main_label_voice_server">Сервер голоса</string>
+    <string name="appsettings_main_hint_voice_server">Только в отладочной сборке. Телефон к Mac: adb reverse tcp:8085 tcp:8085</string>
+    <string name="appsettings_main_value_voice_server_sdk">Подменный (SDK)</string>
+    <string name="appsettings_main_value_voice_server_test">Тестовый бэкенд</string>
+    <string name="appsettings_main_label_voice_server_url">Адрес тестового бэкенда</string>
 </resources>

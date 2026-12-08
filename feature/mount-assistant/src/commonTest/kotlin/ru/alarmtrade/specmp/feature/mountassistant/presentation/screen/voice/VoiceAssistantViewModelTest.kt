@@ -332,6 +332,64 @@ class VoiceAssistantViewModelTest {
     }
 
     @Test
+    fun `cleaned text goes to search and the verbatim one is shown under it`() = test {
+        val (vm, effects) = viewModel()
+        listening(vm)
+
+        voice.emit(
+            VoiceEvent.Final("ну это покажи время автозапуска", VoiceEndReason.SILENCE, "Покажи время автозапуска"),
+        )
+        runCurrent()
+
+        assertEquals(
+            VoicePhase.Done("Покажи время автозапуска", spoken = true, verbatim = "ну это покажи время автозапуска"),
+            vm.now.phase,
+        )
+        assertEquals(listOf<VoiceAssistantEffect>(VoiceAssistantEffect.Search("Покажи время автозапуска")), effects)
+
+        vm.onEditClick()
+        assertEquals(VoicePhase.TextEntry(TextOrigin.EDIT, "ну это покажи время автозапуска"), vm.now.phase)
+        assertEquals("Покажи время автозапуска", vm.now.draft)
+    }
+
+    @Test
+    fun `verbatim is hidden when cleanup changed nothing`() = test {
+        val (vm, _) = viewModel()
+        listening(vm)
+
+        voice.emit(VoiceEvent.Final("Покажи время", VoiceEndReason.SILENCE, "Покажи время"))
+        runCurrent()
+
+        assertEquals(VoicePhase.Done("Покажи время", spoken = true), vm.now.phase)
+        vm.onEditClick()
+        assertEquals(VoicePhase.TextEntry(TextOrigin.EDIT), vm.now.phase)
+    }
+
+    @Test
+    fun `typed beginning joins both the cleaned and the verbatim text`() = test {
+        val (vm, effects) = viewModel()
+        vm.onTextClick()
+        vm.onDraftChange("Где турботаймер")
+        vm.onMicClick()
+        runCurrent()
+        voice.emit(VoiceEvent.Listening)
+        runCurrent()
+
+        voice.emit(VoiceEvent.Final("ну и как его включить", VoiceEndReason.SILENCE, "И как его включить"))
+        runCurrent()
+
+        assertEquals(
+            VoicePhase.Done(
+                "Где турботаймер И как его включить",
+                spoken = true,
+                verbatim = "Где турботаймер ну и как его включить",
+            ),
+            vm.now.phase,
+        )
+        assertEquals(VoiceAssistantEffect.Search("Где турботаймер И как его включить"), effects.last())
+    }
+
+    @Test
     fun `server shutdown keeps what was recognized`() = test {
         val (vm, _) = viewModel()
         listening(vm)

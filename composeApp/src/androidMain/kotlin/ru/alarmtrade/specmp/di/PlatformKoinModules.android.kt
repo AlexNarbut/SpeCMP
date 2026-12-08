@@ -7,6 +7,9 @@ import androidx.compose.ui.platform.LocalContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import ru.alarmtrade.specmp.appupdate.StoreAppUpdateInstaller
+import ru.alarmtrade.specmp.assistant.devvoice.androidDevVoiceAccess
+import ru.alarmtrade.specmp.assistant.devvoice.androidDevVoiceEnabled
+import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.AppStore
 import ru.alarmtrade.specmp.core.network.monitor.AndroidNetworkMonitor
 import ru.alarmtrade.specmp.core.network.monitor.NetworkMonitor
@@ -29,6 +32,9 @@ actual fun rememberPlatformKoinModules(): List<Module> {
                 single<Context> { appContext }
                 single<NetworkMonitor> { AndroidNetworkMonitor(appContext) }
                 single<SilentLocationProvider> { AndroidSilentLocationProvider(appContext) }
+                if (androidDevVoiceEnabled(appContext)) {
+                    single { androidDevVoiceAccess(appContext, get<AppDispatchers>().io) }
+                }
                 single<AppUpdateInstaller> {
                     StoreAppUpdateInstaller(
                         platform = AppUpdatePlatform.ANDROID,

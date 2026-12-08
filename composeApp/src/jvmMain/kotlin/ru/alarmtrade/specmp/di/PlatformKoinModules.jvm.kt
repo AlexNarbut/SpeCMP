@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import ru.alarmtrade.specmp.appupdate.DesktopAppUpdateInstaller
+import ru.alarmtrade.specmp.assistant.devvoice.jvmDevVoiceAccess
+import ru.alarmtrade.specmp.assistant.devvoice.jvmDevVoiceEnabled
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.coroutines.serviceScope
 import ru.alarmtrade.specmp.core.network.monitor.JvmNetworkMonitor
@@ -20,6 +22,7 @@ actual fun rememberPlatformKoinModules(): List<Module> = remember {
                 JvmNetworkMonitor(serviceScope(get<AppDispatchers>().io, logTag = "JvmNetworkMonitor"))
             }
             single<AppUpdateInstaller> { DesktopAppUpdateInstaller(get<AppDispatchers>().io) }
+            if (jvmDevVoiceEnabled()) single { jvmDevVoiceAccess(get<AppDispatchers>().io) }
         },
     )
 }

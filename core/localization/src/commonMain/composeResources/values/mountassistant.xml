@@ -311,6 +311,7 @@
     <string name="mountassistant_voice_format_time">%1$d:%2$s</string>
     <string name="mountassistant_voice_label_request">Voice request</string>
     <string name="mountassistant_voice_a11y_edit">Edit text</string>
+    <string name="mountassistant_voice_label_verbatim">Verbatim: %1$s</string>
     <string name="mountassistant_voice_item_recorded">Recording finished · %1$s</string>
     <string name="mountassistant_voice_item_final_text">Final text</string>
     <string name="mountassistant_voice_title_nothing">No speech detected</string>

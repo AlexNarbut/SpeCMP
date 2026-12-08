@@ -24,6 +24,8 @@ fun AppSettingsEntry(onBack: () -> Unit, onPushRules: () -> Unit) {
             onPushRules = onPushRules,
             onAssistantSoundToggle = viewModel::onAssistantSoundToggle,
             onAssistantVibrationToggle = viewModel::onAssistantVibrationToggle,
+            onVoiceServerSelect = viewModel::onVoiceServerSelect,
+            onVoiceServerUrlChange = viewModel::onVoiceServerUrlChange,
         )
     }
     AppSettingsScreen(state, actions)

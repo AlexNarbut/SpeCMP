@@ -89,7 +89,7 @@ internal class VoiceBodyContext(
 /** Есть ли у состояния собственное тело: в широком окне пустая колонка занята примерами. */
 internal fun VoiceAssistantState.hasBody(): Boolean = when (val current = phase) {
     is VoicePhase.Connecting -> false
-    is VoicePhase.TextEntry -> current.origin == TextOrigin.MANUAL && draft.isEmpty()
+    is VoicePhase.TextEntry -> current.verbatim != null || (current.origin == TextOrigin.MANUAL && draft.isEmpty())
     else -> true
 }
 
@@ -113,7 +113,7 @@ internal fun ColumnScope.VoiceBody(
         VoicePhase.Processing -> ProcessingBody(state)
 
         is VoicePhase.Done -> {
-            VoiceHeard(text = phase.text, spoken = phase.spoken, onEdit = actions.onEdit)
+            VoiceHeard(text = phase.text, spoken = phase.spoken, verbatim = phase.verbatim, onEdit = actions.onEdit)
             context.results?.let { results ->
                 VoicePanel(color = context.color, padding = ResultsPadding) { results() }
             }
@@ -130,9 +130,20 @@ internal fun ColumnScope.VoiceBody(
 
         is VoicePhase.Failed -> FailedBody(state, phase.error, context.color, actions)
 
-        is VoicePhase.TextEntry -> if (state.hasBody()) {
-            VoiceExamples(context.deviceTitle, compact = true, onExample = actions.onExample)
-        }
+        is VoicePhase.TextEntry -> TextEntryBody(state, phase, context, actions)
+    }
+}
+
+@Composable
+private fun TextEntryBody(
+    state: VoiceAssistantState,
+    phase: VoicePhase.TextEntry,
+    context: VoiceBodyContext,
+    actions: VoiceAssistantActions,
+) {
+    when {
+        phase.verbatim != null -> VoiceVerbatim(phase.verbatim)
+        state.hasBody() -> VoiceExamples(context.deviceTitle, compact = true, onExample = actions.onExample)
     }
 }
 

@@ -79,6 +79,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
 
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core)
         }
 
         iosMain.dependencies {
@@ -87,17 +88,21 @@ kotlin {
 
         jvmMain.dependencies {
             implementation(libs.jna)
+            implementation(libs.ktor.client.okhttp)
         }
 
         jvmTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(project(":core:testing"))
             implementation(project(":feature:device:interaction:testing"))
             implementation(project(":feature:configurator:testing"))
         }
 
         androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.compose.ui.tooling)
             implementation(libs.androidx.activityCompose)
         }

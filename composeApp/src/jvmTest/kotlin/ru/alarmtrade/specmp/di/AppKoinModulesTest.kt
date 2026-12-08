@@ -37,8 +37,9 @@ class AppKoinModulesTest {
     @Test
     fun `every constructor dependency of the app graph is defined`() {
         module { includes(appKoinModules(appVersionName = "1.0", appVersionCode = 1)) }.verify(
-            // Settings, Set транспортов, Pair сервисов — значения в лямбдах; установщик обновления — платформенный модуль.
-            extraTypes = listOf(Settings::class, Set::class, Pair::class, AppUpdateInstaller::class),
+            // Settings, Set транспортов, Pair сервисов, признак отладочного сервера голоса — значения в лямбдах;
+            // установщик обновления — платформенный модуль.
+            extraTypes = listOf(Settings::class, Set::class, Pair::class, Boolean::class, AppUpdateInstaller::class),
             // Параметры ViewModel из parametersOf экрана.
             injections = listOf(
                 definition<SupportChatNotificationsViewModel>(SupportChatNotifier::class),

@@ -246,7 +246,7 @@ class VoiceAssistantViewModel(
 
     private suspend fun onFinal(event: VoiceEvent.Final) = subIntent {
         stopTimers()
-        val text = joinWords(currentState.transcript.prefix, event.text)
+        val prefix = currentState.transcript.prefix
         reduce { copy(transcript = VoiceTranscript(prefix = transcript.prefix, stable = event.text.trim())) }
         when {
             event.endReason == VoiceEndReason.NO_SPEECH || event.text.isBlank() ->
@@ -255,7 +255,8 @@ class VoiceAssistantViewModel(
             event.endReason == VoiceEndReason.MAX_DURATION -> reduce { recordingEnded(VoicePhase.LimitReached) }
 
             else -> {
-                submit(text, spoken = true)
+                val query = joinWords(prefix, event.cleaned.ifBlank { event.text })
+                submit(query, spoken = true, verbatim = joinWords(prefix, event.text))
                 playLater(VoiceFeedbackCue.UNDERSTOOD)
             }
         }
@@ -356,10 +357,10 @@ class VoiceAssistantViewModel(
         launchReplacing(CUE) { play(cue) }
     }
 
-    private suspend fun submit(text: String, spoken: Boolean) = subIntent {
+    private suspend fun submit(text: String, spoken: Boolean, verbatim: String? = null) = subIntent {
         val query = text.trim()
         if (query.isEmpty()) return@subIntent
-        reduce { done(query, spoken) }
+        reduce { done(query, spoken, verbatim) }
         postSideEffect(VoiceAssistantEffect.Search(query))
     }
 

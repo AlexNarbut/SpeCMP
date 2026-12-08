@@ -79,8 +79,8 @@ sealed interface VoicePhase {
 
     data object Processing : VoicePhase
 
-    /** [spoken] — запрос сказан голосом, а не набран. */
-    data class Done(val text: String, val spoken: Boolean) : VoicePhase
+    /** [spoken] — запрос сказан голосом, а не набран; [verbatim] — дословно сказанное, если очистка его изменила. */
+    data class Done(val text: String, val spoken: Boolean, val verbatim: String? = null) : VoicePhase
 
     data object NothingHeard : VoicePhase
 
@@ -88,7 +88,8 @@ sealed interface VoicePhase {
 
     data class Failed(val error: VoiceError) : VoicePhase
 
-    data class TextEntry(val origin: TextOrigin) : VoicePhase
+    /** [verbatim] — дословно сказанное при исправлении распознанного (из «Готово»). */
+    data class TextEntry(val origin: TextOrigin, val verbatim: String? = null) : VoicePhase
 }
 
 /** `TOO_SHORT_HOLD` — слишком короткое удержание клавиши, `TOO_SHORT` — то же кнопкой микрофона. */

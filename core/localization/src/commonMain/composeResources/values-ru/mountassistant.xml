@@ -313,6 +313,7 @@
     <string name="mountassistant_voice_format_time">%1$d:%2$s</string>
     <string name="mountassistant_voice_label_request">Голосовой запрос</string>
     <string name="mountassistant_voice_a11y_edit">Исправить текст</string>
+    <string name="mountassistant_voice_label_verbatim">Дословно: %1$s</string>
     <string name="mountassistant_voice_item_recorded">Запись закончена · %1$s</string>
     <string name="mountassistant_voice_item_final_text">Итоговый текст</string>
     <string name="mountassistant_voice_title_nothing">Речь не услышана</string>
