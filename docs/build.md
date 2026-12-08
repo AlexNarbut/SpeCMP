@@ -52,7 +52,7 @@ APK: `androidApp/build/outputs/apk/<флейвор>/debug/spec_android_<флей
 В магазины (Google Play, AppGallery) — AAB: `./gradlew :androidApp:bundleGoogleRelease :androidApp:bundleHuaweiRelease`
 → `androidApp/build/outputs/bundle/<флейвор>Release/androidApp-<флейвор>-release.aab` (подпись — тот же
 `signingConfigs.release`). Сплиты по ABI, плотности и языку — по умолчанию AGP (блок `bundle {}` не задан, не
-отключать): устройство получает нативные библиотеки (onnxruntime — `core/speech`) только своего ABI, а
+отключать): устройство получает нативные библиотеки (sherpa-onnx — `core/speech`) только своего ABI, а
 универсальный APK несёт все 4 ABI (arm64-v8a, armeabi-v7a, x86, x86_64). Размер под устройство — `bundletool`
 (вне репозитория): `build-apks --bundle=<aab> --output=<apks> --device-spec=<spec.json>` и
 `get-size total --apks=<apks>`.
@@ -300,6 +300,12 @@ actual fun platformName(): String = UIDevice.currentDevice.systemName()
 - **JDK 17** — Eclipse Temurin 17 LTS или Azul Zulu 17 (JDK 21+ работает, 23+ не тестировался)
 - Всегда использовать **Gradle wrapper**: `./gradlew` (Unix/macOS) или `gradlew.bat` (Windows)
 - Первая сборка скачивает Kotlin/Native toolchain (~300–500 MB в `~/.konan/`), занимает 10–20 мин
+- **sherpa-onnx в mavenLocal** (рантайм нейросетевого голоса `core/speech`; в Maven Central его нет, в git бинарники не
+  кладём) — один раз до первой сборки и после смены версии: `scripts/speech/publish_sherpa.sh` (bash и `curl`; на
+  Windows — Git Bash). Скачивает официальный релиз с GitHub (Android AAR со статическим onnxruntime, JVM jar и нативные
+  jar macOS arm64/x64 и Windows x64), сверяет SHA-256 и кладёт в `~/.m2` как `com.k2fsa.sherpa.onnx:<артефакт>:<версия>`;
+  без него сборка падает с `Could not find com.k2fsa.sherpa.onnx:…`. Версия — `VERSION` в скрипте и `sherpa-onnx` в
+  `gradle/libs.versions.toml` (меняются вместе)
 
 ### Android SDK levels
 
