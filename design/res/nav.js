@@ -91,6 +91,8 @@
     'product-info-states':   'features/product-info/ProductInfoStates.dc.html',
     'signal-log':            'features/signal-log/SignalLog.dc.html',
     'signal-log-states':     'features/signal-log/SignalLogStates.dc.html',
+    diagnostics:             'features/diagnostics/Diagnostics.dc.html',
+    'diagnostics-states':    'features/diagnostics/DiagnosticsStates.dc.html',
     'community-maps':         'features/community-maps/CommunityMaps.dc.html',
     'community-maps-states':  'features/community-maps/CommunityMapsStates.dc.html',
     'mount-passport':          'features/mount-passport/MountPassport.html',

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Диагностика: все состояния</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A}a{color:#2F6BFF}a:hover{color:#1F57E6}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:72px;width:max-content">
+  <header style="display:flex;flex-direction:column;gap:12px;max-width:1040px">
+    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">Диагностика в «Расширенном монтаже» — 6 разделов: состояния и компоненты</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">ТЗ: uploads/diagnostics-design-brief.md. Управление климатом, Диагностика CAN, Диагностика выходов, Предпусковой подогреватель, Обучение холостому ходу, Калибровка топлива. Только Bluetooth и не Микробот: телефон и планшет, на Desktop разделов нет. Интерактивный прототип со всеми переходами и переключателями вариантов — <a href="Diagnostics.dc.html">Diagnostics.dc.html</a>.</p>
+  </header>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+    <section style="display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:6px;max-width:1100px">
+        <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">{{ g.title }}</h2>
+        <sc-if value="{{ g.hasNote }}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:17px;line-height:24px;font-weight:500;color:#0A1A3AA6">{{ g.note }}</p></sc-if>
+      </div>
+      <sc-for list="{{ g.rows }}" as="row" hint-placeholder-count="1">
+        <div style="display:flex;gap:40px;align-items:flex-start">
+          <sc-for list="{{ row.items }}" as="c" hint-placeholder-count="6">
+            <div style="display:flex;flex-direction:column;gap:12px;width:{{ c.w }}">
+              <div style="display:flex;flex-direction:column;gap:2px;min-height:48px">
+                <span style="font:700 17px var(--font-sans)">{{ c.code }} · {{ c.title }}</span>
+                <span style="font-size:14px;line-height:19px;font-weight:500;color:#0A1A3AA6">{{ c.note }}</span>
+              </div>
+              <div style="width:{{ c.w }};height:{{ c.h }};border-radius:{{ c.r }};overflow:hidden;box-shadow:0 12px 40px #0a1a3a33">
+                <dc-import name="Diagnostics" bare="true" screen="{{ c.screen }}" scenario="{{ c.sc }}" theme="{{ c.theme }}" frame="{{ c.frame }}" confirm="{{ c.confirm }}" temp-ctl="{{ c.tempCtl }}" unlimited="{{ c.unlimited }}" fuel-log="{{ c.fuelLog }}" style="width:100%;height:100%" hint-size="412px,915px"></dc-import>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <section style="display:flex;flex-direction:column;gap:24px">
+    <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">Плитки в сетке разделов и компоненты</h2>
+    <div style="display:flex;gap:40px;align-items:flex-start">
+      <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+        <div data-theme="{{ th.key }}" style="width:620px;display:flex;flex-direction:column;gap:28px;padding:32px;border-radius:28px;background:var(--background);color:var(--on-surface)">
+          <span style="font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ th.label }}</span>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">T1–T3 · Плитки</span>
+            <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;gap:16px;padding:14px 14px 14px 16px;min-height:96px;box-sizing:border-box;border-radius:18px;border:1px solid var(--border-highlight);background:var(--background-surface-card)">
+                <span style="width:52px;height:52px;flex:none;border-radius:14px;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center"><sc-if value="{{ t.matOn }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:32px">{{ t.icon }}</span></sc-if><sc-if value="{{ t.svgOn }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" dangerouslySetInnerHTML="{{ t.svgHtml }}" style="width:36px;height:36px;display:flex"></span></sc-if></span>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                  <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">{{ t.title }}</span>
+                  <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ t.sub }}</span>
+                  <span style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)"><span class="material-icons" style="font-size:18px">system_update</span>Работа зависит от версии прошивки блока</span>
+                </div>
+                <span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">chevron_right</span>
+              </div>
+            </sc-for>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+              <sc-for list="{{ icons }}" as="ic" hint-placeholder-count="9">
+                <div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;border:{{ ic.border }}">
+                  <span style="width:44px;height:44px;flex:none;border-radius:12px;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:28px">{{ ic.name }}</span></span>
+                  <div style="min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-family:var(--font-mono);font-size:13px;font-weight:500;overflow-wrap:anywhere">{{ ic.name }}</span><span style="font-size:var(--t-additional1-size);font-weight:700;color:var(--on-surface-variant)">{{ ic.note }}</span></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Кнопка команды — состояния</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <sc-for list="{{ btnStates }}" as="b" hint-placeholder-count="6">
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <div style="position:relative;overflow:hidden;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:{{ b.bg }};border:{{ b.border }}">
+                    <span style="position:absolute;left:0;top:0;bottom:0;width:{{ b.fill }};background:color-mix(in srgb,var(--primary) 24%,transparent)"></span>
+                    <span style="position:relative;width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center">
+                      <sc-if value="{{ b.spin }}" hint-placeholder-val="{{ false }}"><span style="width:24px;height:24px;box-sizing:border-box;border-radius:12px;border:3px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary)"></span></sc-if>
+                      <sc-if value="{{ b.ico }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:26px;color:{{ b.icFg }}">{{ b.icon }}</span></sc-if>
+                    </span>
+                    <span style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                      <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ b.label }}</span>
+                      <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ b.cap }}</span>
+                    </span>
+                  </div>
+                  <span style="font-size:var(--t-additional1-size);font-weight:700;color:var(--on-surface-variant)">{{ b.name }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Образец цвета провода</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 16px">
+              <sc-for list="{{ wires }}" as="w" hint-placeholder-count="10">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <span style="width:48px;height:20px;flex:none;box-sizing:border-box;border-radius:10px;background:{{ w.sw }};border:1.5px solid var(--border-tertiary)"></span>
+                  <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700">{{ w.txt }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-for>
+
+      <div style="width:560px;display:flex;flex-direction:column;gap:28px;padding:32px;border-radius:28px;background:#F3F6FB">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:19px;font-weight:700">Решения</span>
+          <sc-for list="{{ decisions }}" as="dd" hint-placeholder-count="6">
+            <span style="font-size:15px;line-height:21px;font-weight:500">— {{ dd }}</span>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:19px;font-weight:700">Вопросы владельцу (п. 9) — что показано</span>
+          <sc-for list="{{ questions }}" as="q" hint-placeholder-count="5">
+            <div style="display:flex;flex-direction:column;gap:2px;padding:12px 0;border-bottom:1px solid #0A1A3A1A">
+              <span style="font-size:16px;font-weight:700">{{ q.t }}</span>
+              <span style="font-size:15px;line-height:21px;font-weight:500;color:#0A1A3AA6">{{ q.d }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:19px;font-weight:700">Названия приведены к одному стилю</span>
+          <sc-for list="{{ renames }}" as="rn" hint-placeholder-count="4">
+            <span style="font-size:15px;line-height:21px;font-weight:500">{{ rn }}</span>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const P = (w, h, r) => ({ w: w + 'px', h: h + 'px', r: r + 'px' });
+const mk = (screen, theme, list, extra) => list.map(a => ({ code: a[0], title: a[1], sc: a[2], note: a[3] || '', screen, theme, frame: 'compact', confirm: 'hold', tempCtl: 'stepper', unlimited: 'keep', fuelLog: 'keep', ...P(412, 915, 28), ...(extra || {}), ...(a[4] || {}) }));
+const tab = (code, title, screen, sc, theme, frame, note, extra) => ({ code, title, screen, sc, theme, frame, note, confirm: 'hold', tempCtl: 'stepper', unlimited: 'keep', fuelLog: 'keep', ...(frame === 'expanded' ? P(1280, 800, 20) : P(800, 1280, 24)), ...(extra || {}) });
+const chunk = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push({ items: arr.slice(i, i + n) }); return o; };
+
+const CLIM = [
+  ['C1', 'Загрузка', 'loading', 'Скелетон статусов, команды уже доступны'],
+  ['C2', 'Норма', 'normal', 'Часть функций включена, уровень — полосками'],
+  ['C3', 'Отправляется', 'sending', 'Подогрев руля: кнопка заблокирована'],
+  ['C3', 'Отправлено, ждём статус', 'sent', 'Статус меняется с задержкой до нескольких секунд'],
+  ['C3', 'Статус сменился', 'changed', 'Карточка подсвечивается (кадр анимации)'],
+  ['C4', 'Не поддерживается', 'unsupported', 'Ошибка остаётся в строке до следующей команды'],
+  ['C6', 'Статус не обновляется', 'stale', 'Связь есть, ответов нет > 10 с; значения приглушены'],
+  ['C7', 'Потеря связи', 'lost', 'Общий экран «Потеря связи»']
+];
+const CLIM_D = CLIM.filter(a => ['C1', 'C2', 'C3', 'C4', 'C6'].includes(a[0]) && a[2] !== 'changed');
+const TEMP = [
+  ['C5', 'Степпер', 'temp', 'Шаг 1 °C, быстрые значения. Рекомендуем', { tempCtl: 'stepper' }],
+  ['C5', 'Слайдер', 'temp', 'Бегунок 40 dp + кнопки ±1', { tempCtl: 'slider' }],
+  ['C5', 'Поле ввода', 'temp', 'Цифровая клавиатура', { tempCtl: 'field' }],
+  ['C5', 'Поле: ошибка', 'temp-err', 'Вне диапазона', { tempCtl: 'field' }]
+];
+const CANL = [
+  ['N1', 'Норма, начало списка', 'normal', '6 групп, парные команды — в одной строке'],
+  ['N1', 'Норма, конец списка', 'bottom', ''],
+  ['N2', 'Отправляется', 'sending', '«Запереть» заблокирована, повтор невозможен'],
+  ['N3', 'Отправлено', 'sent', 'Подтверждение на кнопке, ~3,5 с'],
+  ['N4', 'Не поддерживается', 'unsupported', 'Пояснение под строкой + переход к прошивкам'],
+  ['N5', 'Потеря связи', 'lost', '']
+];
+const CONF = [
+  ['A', 'Без подтверждения', 'normal', 'Только пометка «Движение» / «Громко»', { confirm: 'none' }],
+  ['B', 'Удержание 1 с', 'hold', 'Как команды в «Проверке состояния». Рекомендуем', { confirm: 'hold' }],
+  ['C', 'Диалог', 'dialog', 'Тап → диалог с предупреждением', { confirm: 'dialog' }]
+];
+const OUT = [
+  ['O1', 'Норма', 'normal', 'Время импульса + выходы с проводами'],
+  ['O2', 'Импульс идёт', 'running', 'Кнопка — обратный отсчёт, рамка строки'],
+  ['O3', 'Не поддерживается', 'unsupported', 'CH2'],
+  ['O4', 'Нет описания выходов', 'empty', ''],
+  ['O5', 'Ввод точного времени', 'time', 'Тап по значению'],
+  ['O6', 'Потеря связи', 'lost', '']
+];
+const HEAT = [
+  ['H1', 'Загрузка', 'loading', 'Шкала пустая, фазы приглушены, значения — скелетон'],
+  ['H2', 'Выключен', 'off', 'Вместо чисел «—» с пояснением'],
+  ['H3', 'Работает, розжиг', 'ignite', 'Синяя фаза, иконка мигает, вентилятор крутится'],
+  ['H4', 'Работает, есть пламя', 'normal', 'Оранжевая фаза, тёплое свечение шкалы'],
+  ['H5', 'Есть ошибки', 'errors', 'Карточка ошибок — первой, над шкалой: видна без прокрутки на любом экране'],
+  ['H6', 'Команда отправляется', 'sending', ''],
+  ['H6', 'Отправлено, ждём статус', 'wait', 'Результат — по следующему статусу'],
+  ['H6', 'Ошибка отправки', 'send-err', ''],
+  ['H7', 'Потеря связи', 'lost', '']
+];
+const IDLE = [
+  ['I1', 'Загрузка', 'loading', 'Кнопки нет'],
+  ['I2', 'Обороты 0', 'zero', 'Предупреждение, кнопки нет'],
+  ['I3', 'Можно записать', 'normal', 'Число обновляется раз в 0,5 с'],
+  ['I4', 'Подтверждение', 'confirm', 'Число в заголовке — то, что запишется'],
+  ['I5', 'Записано', 'written', ''],
+  ['I5', 'Ошибка', 'write-err', ''],
+  ['I6', 'Потеря связи', 'lost', '']
+];
+const FUEL = [
+  ['F1', 'Начальный экран', 'normal', 'Пояснение по шагам'],
+  ['F2', 'Двигатель не запущен', 'engine-off', 'По нажатию «Начать»'],
+  ['F3', 'Режим программирования', 'prog', 'Выводим сами, повторно нажимать не нужно'],
+  ['F4', 'Выбор уровня', 'picking', '13 значений, без свободного ввода'],
+  ['F5', 'Записываем', 'sending', ''],
+  ['F5', 'Точка добавлена', 'added', 'Минимум набран'],
+  ['F5', 'Точка удалена', 'removed', ''],
+  ['F5', 'Ошибка', 'add-err', ''],
+  ['F6', 'Потеря связи', 'lost', '']
+];
+const UNL = [
+  ['Вариант A', '«Без ограничения» оставляем', 'unl-on', 'Переключатель в карточке времени', { unlimited: 'keep' }],
+  ['Вариант A', 'Выход включён без ограничения', 'running-inf', 'Кнопка «Выключить» вместо «Импульс»', { unlimited: 'keep' }],
+  ['Вариант B', 'Режим убран', 'normal', 'Только 0,1–20 с', { unlimited: 'drop' }]
+];
+
+class Component extends DCLogic {
+  state = { climate: '', svg: {} };
+  componentDidMount() {
+    const clean = t => t.replace(/<\?xml[^>]*>/, '').replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/#000000\b|#000\b/gi, 'currentColor').replace(/<svg\b/, '<svg width="100%" height="100%"');
+    fetch('icons/climate.svg').then(r => r.text()).then(t => this.setState({ climate: clean(t) })).catch(() => {});
+    [['preheater', 'legacy/ic_menu_preheater.svg'], ['idle', 'legacy/ic_menu_idle_speed.svg'], ['fuel', 'legacy/ic_state_fuel.svg']].forEach(([k, p]) => fetch(p).then(r => r.text()).then(t => this.setState(s => ({ svg: { ...s.svg, [k]: clean(t) } }))).catch(() => {}));
+  }
+  renderVals() {
+    const COL = { orange: '#F28C28', black: '#1C1C1E', white: '#F7F7F5', red: '#D7322C', blue: '#1F5FD1', green: '#2E8B3A', yellow: '#F3C613', grey: '#8C9196', violet: '#7A3FA6', pink: '#EC8DB4', brown: '#7A4A28' };
+    const sw = cs => cs.length === 1 ? COL[cs[0]] : cs.length === 2 ? 'linear-gradient(to bottom,' + COL[cs[0]] + ' 0 34%,' + COL[cs[1]] + ' 34% 66%,' + COL[cs[0]] + ' 66%)' : 'linear-gradient(to bottom,' + COL[cs[0]] + ' 0 20%,' + COL[cs[1]] + ' 20% 40%,' + COL[cs[0]] + ' 40% 60%,' + COL[cs[2]] + ' 60% 80%,' + COL[cs[0]] + ' 80%)';
+    const base = 'var(--background-surface-highlight)';
+    return {
+      groups: [
+        { title: '1 · Управление климатом — телефон, светлая', rows: chunk(mk('climate', 'light', CLIM), 8) },
+        { title: '2 · Управление климатом — тёмная', rows: [{ items: mk('climate', 'dark', CLIM_D) }] },
+        { title: '3 · C5 Ввод температуры — 3 варианта контрола', hasNote: true, note: 'Диапазон 16–30 °C — предложение, ждёт владельца (в старом приложении −128…127 — предел байта). Рекомендуем степпер: крупные ±, без точного прицеливания пальцем.', rows: [{ items: mk('climate', 'light', TEMP).concat(mk('climate', 'dark', TEMP.slice(0, 1))) }] },
+        { title: '4 · Диагностика CAN — телефон', rows: [{ items: mk('can', 'light', CANL) }, { items: mk('can', 'dark', CANL.slice(0, 5)) }] },
+        { title: '5 · CAN — подтверждение для стёкол, люка, зеркал, клаксона (выбор владельца)', hasNote: true, note: 'Варианты отличаются только поведением опасных команд; остальные — по тапу во всех вариантах.', rows: [{ items: mk('can', 'light', CONF).concat(mk('can', 'dark', CONF.slice(1, 3))) }] },
+        { title: '6 · Диагностика выходов — телефон', rows: [{ items: mk('outputs', 'light', OUT) }, { items: mk('outputs', 'dark', OUT.slice(0, 5)) }] },
+        { title: '7 · Выходы — режим «Без ограничения» (выбор владельца)', rows: [{ items: mk('outputs', 'light', UNL).concat(mk('outputs', 'dark', UNL.slice(1, 2))) }] },
+        { title: '8 · Предпусковой подогреватель — телефон', hasNote: true, note: 'Главное — сегментная шкала температуры 0–100 °C (холодные сегменты синие, горячие — оранжевые→красные) с крупным числом и анимированной иконкой нагрева; под ней фазы Выключен → Розжиг → Пламя. Напряжение и мощность — плитки с сегментными полосками; вентилятор вращается быстрее при большей мощности. Ошибки — компактная карточка над шкалой (видна без прокрутки даже на низких экранах) с кодами и кнопкой «Очистить».', rows: chunk(mk('heater', 'light', HEAT), 9).concat([{ items: mk('heater', 'dark', HEAT.slice(1, 6)) }]) },
+        { title: '9 · Обучение холостому ходу — телефон', hasNote: true, note: 'Обороты показывает компонент CmpTachometer (components/progress/): стрелка, дуга значения, зона обычного холостого хода 600–1000, метка записанного значения. Требования к реализации — CmpTachometer.prompt.md.', rows: [{ items: mk('idle', 'light', IDLE) }, { items: mk('idle', 'dark', IDLE.slice(1, 5)) }] },
+        { title: '10 · Калибровка топлива — телефон', hasNote: true, note: 'Список точек сеанса показан как предложение (вопрос 6). Вариант без списка — последний кадр второй строки.', rows: [{ items: mk('fuel', 'light', FUEL) }, { items: mk('fuel', 'dark', FUEL.slice(2, 6)).concat(mk('fuel', 'light', [['Вариант', 'Без списка точек', 'added', 'Только подтверждение + подсказка «минимум две»', { fuelLog: 'drop' }]])) }] },
+        { title: '11 · Планшет', hasNote: true, note: 'Medium 800 — две колонки карточек/групп. Expanded 1280 — климат в три колонки; выходы: время импульса закреплено слева, список в две колонки.', rows: [
+          { items: [tab('Expanded', 'Климат', 'climate', 'normal', 'light', 'expanded', ''), tab('Expanded', 'Климат, тёмная, ввод температуры', 'climate', 'temp', 'dark', 'expanded', 'Диалог по центру вместо листа')] },
+          { items: [tab('Expanded', 'CAN', 'can', 'unsupported', 'light', 'expanded', ''), tab('Expanded', 'Выходы, тёмная', 'outputs', 'running', 'dark', 'expanded', '')] },
+          { items: [tab('Medium', 'Климат', 'climate', 'sent', 'dark', 'medium', ''), tab('Medium', 'CAN', 'can', 'normal', 'light', 'medium', ''), tab('Medium', 'Выходы', 'outputs', 'normal', 'light', 'medium', '')] },
+          { items: [tab('Expanded', 'Подогреватель', 'heater', 'errors', 'light', 'expanded', 'Иллюстрация слева, значения и ошибки справа'), tab('Expanded', 'Калибровка топлива', 'fuel', 'added', 'dark', 'expanded', 'Пояснение слева, выбор уровня и точки справа')] },
+          { items: [tab('Medium', 'Подогреватель', 'heater', 'normal', 'dark', 'medium', ''), tab('Medium', 'Холостой ход', 'idle', 'normal', 'light', 'medium', 'Колонка max 640'), tab('Medium', 'Калибровка топлива', 'fuel', 'picking', 'light', 'medium', '')] }
+        ] }
+      ].map(g => ({ hasNote: false, note: '', ...g })),
+      themes: [{ key: 'light', label: 'Светлая' }, { key: 'dark', label: 'Тёмная' }],
+      tiles: [
+        { icon: 'climate', svgOn: true, matOn: false, svgHtml: { __html: this.state.climate || '' }, title: 'Управление климатом', sub: 'Подогревы, кондиционер и климат — команда и живой статус' },
+        { icon: 'lan', svgOn: false, matOn: true, svgHtml: { __html: '' }, title: 'Диагностика CAN', sub: 'Замки, стёкла, свет, клаксон — команда в машину по CAN' },
+        { icon: 'cable', svgOn: false, matOn: true, svgHtml: { __html: '' }, title: 'Диагностика выходов', sub: 'Импульс на выход блока — проверка провода на жгуте' },
+        { icon: '', svgOn: true, matOn: false, svgHtml: { __html: this.state.svg.preheater || '' }, title: 'Предпусковой подогреватель', sub: 'Статус, температура, ошибки; запуск и остановка' },
+        { icon: '', svgOn: true, matOn: false, svgHtml: { __html: this.state.svg.idle || '' }, title: 'Обучение холостому ходу', sub: 'Запишите обороты холостого хода для автозапуска' },
+        { icon: '', svgOn: true, matOn: false, svgHtml: { __html: this.state.svg.fuel || '' }, title: 'Калибровка топлива', sub: 'Точки уровня при аналоговом датчике' }
+      ],
+      icons: [
+        { name: 'thermostat', note: 'климат: вариант (выбрана иконка Pandora)', border: '1px solid var(--border-highlight)' },
+        { name: 'heat_pump', note: 'климат: вариант', border: '1px solid var(--border-highlight)' },
+        { name: 'ac_unit', note: 'только холод', border: '1px solid var(--border-highlight)' },
+        { name: 'lan', note: 'CAN: Material, старая иконка совпадает с «выходами»', border: '2px solid var(--primary)' },
+        { name: 'hub', note: 'CAN: вариант', border: '1px solid var(--border-highlight)' },
+        { name: 'directions_car', note: 'занято «Автомобили»', border: '1px solid var(--border-highlight)' },
+        { name: 'cable', note: 'выходы: выбрано', border: '2px solid var(--primary)' },
+        { name: 'electrical_services', note: 'выходы: вариант', border: '1px solid var(--border-highlight)' },
+        { name: 'bolt', note: 'похоже на питание', border: '1px solid var(--border-highlight)' }
+      ],
+      btnStates: [
+        { name: 'Обычная', label: 'Запереть', cap: '', icon: 'lock', icFg: 'var(--primary)', bg: base, border: '0', fill: '0%', ico: true, spin: false },
+        { name: 'Опасная (движение/звук)', label: 'Открыть', cap: 'Держите 1 с', icon: 'keyboard_double_arrow_down', icFg: 'var(--warning-default)', bg: base, border: '0', fill: '0%', ico: true, spin: false },
+        { name: 'Удержание 60 %', label: 'Открыть', cap: 'Держите…', icon: 'keyboard_double_arrow_down', icFg: 'var(--warning-default)', bg: base, border: '0', fill: '60%', ico: true, spin: false },
+        { name: 'Отправляется (заблокирована)', label: 'Запереть', cap: 'Отправка…', icon: '', icFg: '', bg: base, border: '0', fill: '0%', ico: false, spin: true },
+        { name: 'Отправлено', label: 'Запереть', cap: 'Отправлено', icon: 'check_circle', icFg: 'var(--success-default)', bg: 'color-mix(in srgb, var(--success-default) 22%, var(--background-surface-highlight))', border: '0', fill: '0%', ico: true, spin: false },
+        { name: 'Не поддерживается', label: 'Отпереть', cap: 'Нет поддержки', icon: 'error', icFg: 'var(--error)', bg: 'var(--error-highlight)', border: '0', fill: '0%', ico: true, spin: false },
+        { name: 'Выход: импульс идёт', label: 'Работает', cap: 'ещё 0,5 с', icon: 'bolt', icFg: 'var(--primary)', bg: base, border: '0', fill: '62%', ico: true, spin: false },
+        { name: 'Выход включён без ограничения', label: 'Выключить', cap: 'Выход включён', icon: 'power_off', icFg: 'var(--error)', bg: 'transparent', border: '1.5px solid var(--error)', fill: '0%', ico: true, spin: false }
+      ],
+      wires: [
+        { c: ['orange', 'black'], t: 'Оранжево-чёрный' }, { c: ['white', 'green'], t: 'Бело-зелёный' }, { c: ['black'], t: 'Чёрный' }, { c: ['white'], t: 'Белый' },
+        { c: ['blue', 'white'], t: 'Сине-белый' }, { c: ['yellow', 'red'], t: 'Жёлто-красный' }, { c: ['violet'], t: 'Фиолетовый' }, { c: ['brown', 'white'], t: 'Коричнево-белый' },
+        { c: ['green', 'black', 'white'], t: 'Зелёно-чёрно-белый' }, { c: ['pink', 'black'], t: 'Розово-чёрный' }
+      ].map(w => ({ sw: sw(w.c), txt: w.t })),
+      decisions: [
+        'Результат команды — на самой кнопке (отправляем → отправлено / не поддерживается), а не тостом. Ошибка остаётся в строке с пояснением про прошивку и кнопкой «Проверить прошивку».',
+        'Пока команда отправляется, её кнопка заблокирована — повторное нажатие невозможно. Соседние команды доступны.',
+        'Иконки — из набора Pandora, как в «Проверке состояния»: подогрев сидений, руля, стекла, климат, охрана, багажник, фары, клаксон, сирена, автозапуск. Где своей нет — Material: замки, ключ, кондиционер, стрелки направления (стёкла, люк, зеркала, окна).',
+        'Всё, что появляется и сдвигает контент (ошибки в строках, карточка ошибок подогревателя, уведомления внизу), раскрывается и сворачивается плавно: высота + прозрачность, 320 мс, cubic-bezier(0.2, 0, 0, 1). Соседние элементы съезжают вместе с ней, без рывка. Цвет кнопок и полосы статуса меняется за 250–300 мс.',
+        'Кнопка команды — та же, что в «Проверке состояния»: иконка, подпись, строка состояния, мин. высота 56 dp; подписи — до 12 знаков, чтобы пара кнопок влезала в одну строку на 412 dp.',
+        'Климат: полоса статуса сверху («Получен только что» / «Не обновляется 14 с»); у каждой функции свой статус. Уровень подогрева/вентиляции — три полоски + текст.',
+        'Строки без статуса («Комфорт», «Команда 1–3») прямо подписаны «Без статуса — результат видно на машине».',
+        'CAN: 6 групп, парные команды в одной строке с двумя кнопками. Опасные команды помечены оранжевой иконкой.',
+        'Выходы: имя технического выхода моноширинным, под ним провода — образец 48×20 с продольными полосами, название цвета, номер контакта. Обводка образца видна в обеих темах.',
+        'Время импульса: ± по 0,1 с, быстрые значения 0,5–5 с, тап по значению — точный ввод. Слайдер не используем: на 20 с шаг 0,1 пальцем не попасть.',
+        'Подзаголовок про прошивку — на плитке. На экранах — только в тексте ошибки.',
+        'Подогреватель, холостой ход, топливо: действия и результат — в нижней панели у большого пальца; результат остаётся до следующего действия, не исчезает как тост.',
+        'Подогреватель: сегментная шкала температуры + фазы работы вместо слоёв старой иллюстрации; значения подписаны, иконки напряжения и вентилятора — из старого приложения; «Очистить ошибки» — в карточке ошибок.',
+        'Холостой ход: компонент CmpTachometer вместо растровой картинки — стрелочная шкала 0–6000, дуга значения, зона 600–1000, метка «записано в блок»; число крупно в об/мин; кнопка видна только при оборотах > 0.',
+        'Топливо: 13 уровней кнопками 56 dp вместо списка в диалоге; «Добавить / Удалить» с выбранным числом на кнопке. Режим программирования выводим сами и продолжаем без повторного нажатия.'
+      ],
+      questions: [
+        { t: '1. «Неограниченно» (время 0)', d: 'Показаны оба варианта (раздел 7). Если оставляем — переключатель «Без ограничения»; включённый выход выключается кнопкой «Выключить» в его строке.' },
+        { t: '2. Диапазон температуры', d: 'В макетах 16–30 °C, целые. Три варианта контрола — раздел 3.' },
+        { t: '3. Стёкла перепутаны в кодах', d: 'На макет не влияет.' },
+        { t: '4. Подтверждение опасных CAN-команд', d: 'Три варианта — раздел 5. Рекомендуем удержание 1 с: так уже работают команды в «Проверке состояния».' },
+        { t: '5. Оговорка про прошивку', d: 'Вместо жёлтой «i» с диалогом — третья строка плитки с иконкой, видна сразу. Плюс пояснение в тексте ошибки «не поддерживается».' },
+        { t: '6. Список точек топлива за сеанс', d: 'Показан как предложение («Записано в этом сеансе», счётчик до двух). Вариант без списка — тоже есть.' },
+        { t: '7. Тип подогревателя, формат ошибок', d: 'Тип — в подписи статуса («Webasto · статус получен только что»). Коды — числом, моноширинным: «Код 12». Hex — сменить формат без изменения макета.' },
+        { t: '8. Справка при первом входе', d: 'Не нужна: пояснение уже на экранах (холостой ход, топливо), у подогревателя значения подписаны.' }
+      ],
+      renames: ['«Диагностика Can» → «Диагностика CAN»', '«Размораживатель(Defroster)» → «Размораживатель»', '«Обдув (вентиляция) сидений» → «Вентиляция сидений»', '«Вкл/Выкл» → «Включить» / «Выключить»; статусы «Включено» / «Выключено»', 'Выходы: «Вкл/Выкл» → «Импульс»']
+    };
+  }
+}
+</script>
+</body>
+</html>

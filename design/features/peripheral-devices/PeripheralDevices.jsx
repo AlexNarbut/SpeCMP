@@ -21,7 +21,7 @@ const { useState, useEffect, useRef } = React;
     ":root{--pd-warn:#8A5300;--pd-warn-container:#FBE4C4;--on-pd-warn-container:#2E1A00}" +
     "[data-theme=dark]{--pd-warn:#F2B455;--pd-warn-container:#4A3410;--on-pd-warn-container:#FFE2B8}" +
     ".pd-svg svg{width:100%;height:100%;display:block}" +
-    ".pd-ic svg [stroke]{vector-effect:non-scaling-stroke;stroke-width:var(--pd-sw,1.8px)}" +
+    ".pd-ic svg [stroke]{vector-effect:non-scaling-stroke;stroke-width:var(--pd-sw,1.3px)}" +
     ".pd-scheme svg{width:100%;height:100%;display:block}" +
     "@keyframes pdShimmer{from{background-position:200% 0}to{background-position:-200% 0}}" +
     "@keyframes pdUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}" +

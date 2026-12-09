@@ -19,16 +19,28 @@ function VcCan({ code, onCopy, big }) {
   );
 }
 
-function VcNotes({ notes, open, onToggle }) {
+// «Простое» примечание — только теги, которые приложение рисует само (CmpHtmlText); остальное — строка «Подробное описание».
+const VC_SIMPLE_TAGS = /^(p|br|div|ul|ol|li|b|strong|i|em|u|a)$/i;
+function vcIsSimple(html) {
+  if (/<[!?]/.test(html)) return false;
+  return [...html.matchAll(/<\/?([a-zA-Z0-9]+)([^>]*)>/g)].every(([, tag, attrs]) =>
+    VC_SIMPLE_TAGS.test(tag) || (/^(span|font)$/i.test(tag) && !/color/i.test(attrs)));
+}
+
+function VcNotes({ notes, open, onToggle, onDetails }) {
   if (!notes.length) return null;
+  const simple = notes.filter(vcIsSimple);
+  const rich = notes.filter((n) => !vcIsSimple(n));
+  const collapsible = simple.length > 1 || (simple.length > 0 && simple[0].replace(/<[^>]+>/g, "").length > 140);
   return (
     <section aria-label="Важно" style={{ borderRadius: "var(--r-card-medium-radius)", padding: "12px 14px", background: "var(--tertiary-container)", color: "var(--on-tertiary-container)", display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}><VIcon icon="priority_high" size={22} color="currentColor" /><VText variant="titleMedium" color="currentColor">Важно</VText></div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, color: "var(--on-surface)" }}>
-        {open ? notes.map((n, i) => <div key={i} style={{ borderTop: i ? "1px solid color-mix(in srgb, var(--on-tertiary-container) 20%, transparent)" : "none", paddingTop: i ? 10 : 0 }}><VC_K.Html html={n} /></div>)
-          : <VC_K.Html html={notes[0]} clamp={3} />}
-      </div>
-      {(notes.length > 1 || notes[0].replace(/<[^>]+>/g, "").length > 140) && <VTBtn text={open ? "Свернуть" : notes.length > 1 ? `Показать полностью · ${notes.length} примечания` : "Показать полностью"} onClick={onToggle} style={{ height: 48, alignSelf: "flex-start", marginLeft: -8 }} />}
+      {simple.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 10, color: "var(--on-surface)" }}>
+        {open || !collapsible ? simple.map((n, i) => <div key={i} style={{ borderTop: i ? "1px solid color-mix(in srgb, var(--on-tertiary-container) 20%, transparent)" : "none", paddingTop: i ? 10 : 0 }}><VC_K.Html html={n} /></div>)
+          : <VC_K.Html html={simple[0]} clamp={3} />}
+      </div>}
+      {rich.map((n, i) => <VC_K.VsRow key={"rich" + i} lead={<VcTile icon="description" />} title={rich.length > 1 ? `Подробное описание ${i + 1}` : "Подробное описание"} sub="С картинками и таблицами" onClick={() => onDetails && onDetails(n)} />)}
+      {collapsible && <VTBtn text={open ? "Свернуть" : simple.length > 1 ? `Показать полностью · ${simple.length} примечания` : "Показать полностью"} onClick={onToggle} style={{ height: 48, alignSelf: "flex-start", marginLeft: -8 }} />}
     </section>
   );
 }

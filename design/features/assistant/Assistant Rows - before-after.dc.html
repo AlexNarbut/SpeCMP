@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Пульт — строки результата: до / после</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:var(--background);color:var(--on-surface)}a{color:var(--primary)}a:hover{color:var(--on-surface)}</style>
+<script src="../../_ds_bundle.js"></script>
+</helmet>
+<div data-theme="{{ theme }}" style="min-height:100vh;background:var(--background);color:var(--on-surface);padding:40px 32px 80px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:10px;max-width:900px">
+    <h1 style="margin:0;font-size:var(--t-title1-size);line-height:var(--t-title1-line)">Строки результата · до / после</h1>
+    <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Все типы строк по разделам: настройки (значение), разделы (подуровень, статус), действия (открыть экран, главное, недоступное). Колонка — 360 dp. Живой экран — <a href="Assistant.dc.html">Assistant.dc.html</a>.</p>
+    <div style="display:flex;gap:8px">
+      <button onClick="{{ setLight }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid var(--outline);font:700 16px var(--font-sans);cursor:pointer;background:{{ lBg }};color:{{ lFg }}">Светлая</button>
+      <button onClick="{{ setDark }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid var(--outline);font:700 16px var(--font-sans);cursor:pointer;background:{{ dBg }};color:{{ dFg }}">Тёмная</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap">
+    <div style="width:360px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:700 20px var(--font-sans)">До</span><span style="font:500 15px var(--font-sans);color:var(--on-surface-variant)">64 dp · иконка 40 dp · рамка у каждой</span></div>
+      <div style="background:var(--surface-container-low);border:1px solid var(--outline-variant);border-radius:20px;padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px">
+        <div style="min-height:48px;display:flex;align-items:center;font:700 18px var(--font-sans)">Найдено: 9</div>
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+          <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:6px">
+            <span style="font:600 14px var(--font-sans);color:var(--on-surface-variant)">{{ g.name }}</span>
+            <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;border-radius:16px;border:{{ r.bBorder }};background:{{ r.bg }};color:{{ r.fg }};box-sizing:border-box">
+                <span style="width:40px;height:40px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;background:{{ r.iconBg }};color:{{ r.iconFg }}"><x-import component-from-global-scope="PandoraSpecDesignSystem_b8d6e1.CmpIcon" icon="{{ r.icon }}" size="{{ s22 }}" hint-size="22px,22px"></x-import></span>
+                <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;word-break:break-word">
+                  <span style="font:700 17px/22px var(--font-sans)">{{ r.title }}</span>
+                  <span style="display:flex;align-items:center;gap:6px;font:500 14px/20px var(--font-sans);color:{{ r.subFg }};min-width:0"><sc-if value="{{ r.dot }}" hint-placeholder-val="{{ false }}"><span style="width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:{{ r.dotC }}"></span></sc-if><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.sub }}</span></span>
+                </span>
+                <sc-if value="{{ r.val }}" hint-placeholder-val="{{ false }}"><span style="flex:0 1 auto;padding:4px 10px;border-radius:8px;border:1.5px solid var(--outline);font:700 14px var(--font-sans);white-space:nowrap">{{ r.val }}</span></sc-if>
+                <sc-if value="{{ r.corner }}" hint-placeholder-val="{{ false }}"><span style="display:grid;color:{{ r.cornerFg }}"><x-import component-from-global-scope="PandoraSpecDesignSystem_b8d6e1.CmpIcon" icon="{{ r.corner }}" size="{{ s22 }}" hint-size="22px,22px"></x-import></span></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="width:360px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:700 20px var(--font-sans)">После</span><span style="font:500 15px var(--font-sans);color:var(--on-surface-variant)">52 dp · иконка 20 dp · разделители</span></div>
+      <div style="background:var(--surface-container-low);border:1px solid var(--outline-variant);border-radius:20px;padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px">
+        <div style="min-height:48px;display:flex;align-items:center;font:700 18px var(--font-sans)">Найдено: 9</div>
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+          <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:6px">
+            <div style="display:flex;align-items:center;gap:6px;color:var(--on-surface-variant)"><sc-if value="{{ g.icon }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="PandoraSpecDesignSystem_b8d6e1.CmpIcon" icon="{{ g.icon }}" size="{{ s18 }}" hint-size="18px,18px"></x-import></sc-if><span style="font:600 14px var(--font-sans)">{{ g.name }}</span></div>
+            <div style="display:flex;flex-direction:column;gap:1px;background:var(--outline-variant);border:1px solid var(--outline-variant);border-radius:16px;overflow:hidden">
+              <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;background:{{ r.bg }};color:{{ r.fg }};box-sizing:border-box">
+                  <sc-if value="{{ r.showIcon }}" hint-placeholder-val="{{ false }}"><span style="flex:0 0 auto;display:grid;color:{{ r.iconFgA }}"><x-import component-from-global-scope="PandoraSpecDesignSystem_b8d6e1.CmpIcon" icon="{{ r.icon }}" size="{{ s20 }}" hint-size="20px,20px"></x-import></span></sc-if>
+                  <span style="flex:1;min-width:0;display:flex;flex-direction:column">
+                    <span style="font:700 17px/22px var(--font-sans);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ r.title }}</span>
+                    <span style="display:flex;align-items:center;gap:6px;font:500 13px/18px var(--font-sans);color:{{ r.subFg }};min-width:0"><sc-if value="{{ r.dot }}" hint-placeholder-val="{{ false }}"><span style="width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:{{ r.dotC }}"></span></sc-if><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.subA }}</span></span>
+                  </span>
+                  <sc-if value="{{ r.val }}" hint-placeholder-val="{{ false }}"><span style="flex:0 0 auto;padding:3px 8px;border-radius:8px;border:1.5px solid var(--outline);font:700 13px var(--font-sans);white-space:nowrap">{{ r.val }}</span></sc-if>
+                  <sc-if value="{{ r.corner }}" hint-placeholder-val="{{ false }}"><span style="flex:0 0 auto;display:grid;color:{{ r.cornerFg }}"><x-import component-from-global-scope="PandoraSpecDesignSystem_b8d6e1.CmpIcon" icon="{{ r.corner }}" size="{{ s20 }}" hint-size="20px,20px"></x-import></span></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { dark: false };
+  renderVals() {
+    const d = this.state.dark;
+    const on = (x) => (x ? ["var(--on-surface)", "var(--background)"] : ["transparent", "var(--on-surface)"]);
+    const [lBg, lFg] = on(!d), [dBg, dFg] = on(d);
+    const TONE = { ok: "var(--success)", warn: "var(--tertiary)", neutral: "var(--outline)" };
+    const mk = (r) => {
+      const filled = r.primary && !r.blocked, setting = r.v === "setting";
+      const corner = r.blocked ? "lock" : r.more ? "chevron_right" : r.nav ? "open_in_new" : "";
+      return {
+        val: "", dot: false, dotC: "transparent", subA: r.sub, ...r,
+        icon: setting ? "tune" : r.icon,
+        showIcon: !setting,
+        corner: r.val ? "" : corner,
+        bg: filled ? "var(--primary)" : r.blocked ? "var(--surface-container)" : "var(--surface-container-lowest, var(--surface-container))",
+        fg: filled ? "var(--on-primary)" : "var(--on-surface)",
+        bBorder: filled ? "1px solid transparent" : r.blocked ? "1.5px dashed var(--outline)" : "1px solid var(--outline-variant)",
+        iconBg: filled ? "color-mix(in srgb, var(--on-primary) 18%, transparent)" : r.blocked ? "var(--surface-container-highest)" : setting ? "var(--surface-container-high)" : "var(--primary-container)",
+        iconFg: filled ? "var(--on-primary)" : r.blocked ? "var(--on-surface-variant)" : setting ? "var(--primary)" : "var(--on-primary-container)",
+        iconFgA: filled ? "currentColor" : r.blocked ? "var(--on-surface-variant)" : "var(--primary)",
+        subFg: filled ? "currentColor" : r.blocked || r.tone === "warn" ? "var(--tertiary)" : "var(--on-surface-variant)",
+        cornerFg: filled ? "currentColor" : "var(--on-surface-variant)",
+        dot: r.v === "topic" && !r.blocked, dotC: TONE[r.tone || "neutral"],
+      };
+    };
+    return {
+      theme: d ? "dark" : "light", lBg, lFg, dBg, dFg,
+      setLight: () => this.setState({ dark: false }), setDark: () => this.setState({ dark: true }),
+      s18: 18, s20: 20, s22: 22,
+      groups: [
+        { name: "Настройки", icon: "tune", rows: [
+          { v: "setting", title: "Безопасный автозапуск", sub: "Автозапуск › Настройки автозапуска", subA: "Настройки автозапуска", val: "ВЫКЛ" },
+          { v: "setting", title: "Разрешить автозапуск по датчику температуры", sub: "Автозапуск › Настройки автозапуска", subA: "Настройки автозапуска", val: "ВЫКЛ" },
+          { v: "setting", title: "Время работы турботаймера", sub: "Автозапуск › Турботаймер", subA: "Турботаймер", val: "2 мин" },
+        ].map(mk) },
+        { name: "Разделы", icon: "", rows: [
+          { v: "topic", icon: "local_fire_department", title: "Автозапуск", sub: "Настроен · 12 параметров", tone: "ok", more: true },
+          { v: "topic", icon: "key", title: "Обход иммобилайзера", sub: "Требует внимания", tone: "warn", more: true },
+          { v: "topic", icon: "sensors", title: "Датчики и входы", sub: "Не проверено", tone: "neutral", more: true },
+        ].map(mk) },
+        { name: "Действия", icon: "", rows: [
+          { v: "action", icon: "system_update", title: "Обновить прошивку до 3.58", sub: "≈ 4 мин · не отключайте питание", primary: true, nav: true },
+          { v: "action", icon: "call", title: "Заявка на техпомощь", sub: "Откроет экран", nav: true },
+          { v: "action", icon: "support_agent", title: "Чат поддержки", sub: "Откроет экран", nav: true },
+          { v: "action", icon: "description", title: "Паспорт монтажа", sub: "", blocked: true, reason: "", },
+        ].map((r) => ({ ...r, sub: r.blocked ? "Сначала завершите проверку блока" : r.sub, subA: r.blocked ? "Сначала завершите проверку блока" : r.sub })).map(mk) },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

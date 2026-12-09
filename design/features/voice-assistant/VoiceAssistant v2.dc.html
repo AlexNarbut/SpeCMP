@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Ассистент 2.0 · голосовой ввод</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html{background:#c9ccce}html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A;width:max-content;min-width:100%}a{color:#1F57E6}a:hover{color:#1746C2}</style>
+<script src="../../res/nav.js"></script>
+<script src="../../_ds_bundle.js"></script>
+</helmet>
+<div style="padding:48px 64px 8px;display:flex;flex-direction:column;gap:20px;max-width:1200px">
+  <h1 style="margin:0;font-size:var(--t-title1-size);line-height:var(--t-title1-line)">Ассистент 2.0 · голосовой ввод — HUD по брифу</h1>
+  <p style="margin:0;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;max-width:960px;text-wrap:pretty">Состояния из брифа (разделы 4–7) на HUD-концепции. Переключатели меняют все кадры сразу. Первая версия — <a href="VoiceAssistant.dc.html">VoiceAssistant.dc.html</a>.</p>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+    <div style="display:flex;gap:8px;align-items:center"><span style="font:700 16px var(--font-sans);min-width:80px">Вариант</span>
+      <button onClick="{{ setA }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ aBg }};color:{{ aFg }}">1a · Ядро</button>
+      <button onClick="{{ setB }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ bBg }};color:{{ bFg }}">1b · Визор</button></div>
+    <div style="display:flex;gap:8px;align-items:center"><span style="font:700 16px var(--font-sans)">Тема</span>
+      <button onClick="{{ setLight }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ lightBg }};color:{{ lightFg }}">Светлая</button>
+      <button onClick="{{ setDark }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ darkBg }};color:{{ darkFg }}">Тёмная</button></div>
+    <div style="display:flex;gap:8px;align-items:center"><span style="font:700 16px var(--font-sans)">Язык</span>
+      <button onClick="{{ setRu }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ ruBg }};color:{{ ruFg }}">RU</button>
+      <button onClick="{{ setEn }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ enBg }};color:{{ enFg }}">EN</button></div>
+    <button onClick="{{ toggleStill }}" style="min-height:48px;padding:0 20px;border-radius:24px;border:1.5px solid #0A1A3A;font:700 16px var(--font-sans);cursor:pointer;background:{{ stillBg }};color:{{ stillFg }}">Уменьшить движение</button>
+  </div>
+</div>
+
+<section data-screen-label="Обоснование" style="padding:32px 64px;display:grid;grid-template-columns:minmax(0,560px) minmax(0,560px);gap:40px">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">Ассистент всегда открывается в HUD</h2>
+    <ul style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">
+      <li>Состояние читается с метра. Ядро 200 dp с подписью и движением не помещается в строку поиска над лентой.</li>
+      <li>Зона большого пальца. Микрофон 96 dp, «Отмена» и «Текст» по 64 dp — внизу экрана, нажимаются в перчатке не глядя.</li>
+      <li>Отдельной ленты с микрофоном нет: плитка «Ассистент» сразу открывает этот экран. Один путь — меньше путаницы.</li>
+      <li>Лента не теряется: последние реплики видны в HUD, полная история — кнопкой в шапке, в 1b видно состояние блока.</li>
+      <li>Всё выполнимо пальцем: «Текст», «Функции», кнопки «Да/Нет» и ввод кода есть в каждом состоянии.</li>
+    </ul>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">Решения по вопросам брифа</h2>
+    <ul style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">
+      <li>2 · Код скрыт точками, кнопка «глаз» показывает цифры.</li>
+      <li>3 · Микрофон после «Подтвердить?» — показаны оба варианта: сам (А) и по нажатию (Б).</li>
+      <li>5 · Дословный текст показан мелко под очищенным.</li>
+      <li>6 · «Помню 2 из 3 последних реплик» и кнопка «Заново» над ответом.</li>
+      <li>7 · Собственная нижняя панель (док HUD); строка поиска — в текстовом режиме.</li>
+      <li>Цвет записи — роль info (синий). Красный остаётся только за ошибками.</li>
+      <li>Второе нажатие на микрофон — «Готово» (иконка ✓). «Отмена» — отдельная кнопка.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-screen-label="Голос и клавиатура" style="padding:32px 64px;display:flex;flex-direction:column;gap:16px;max-width:1200px">
+  <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">Голос ⇄ клавиатура: где и как переключаться</h2>
+  <div style="display:grid;grid-template-columns:260px 280px minmax(0,1fr);gap:1px;background:#9aa0a6;border:1px solid #9aa0a6;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">
+    <div style="background:#dfe2e5;padding:10px 12px;font-weight:700">Откуда</div><div style="background:#dfe2e5;padding:10px 12px;font-weight:700">Действие</div><div style="background:#dfe2e5;padding:10px 12px;font-weight:700">Что происходит</div>
+    <div style="background:#eef0f2;padding:10px 12px">Покой (голос)</div><div style="background:#eef0f2;padding:10px 12px">«Текст» слева от микрофона</div><div style="background:#eef0f2;padding:10px 12px">Ядро сжимается до 56 dp в шапку, снизу поле на 4 строки и системная клавиатура. Микрофон и «Отправить» — справа от поля.</div>
+    <div style="background:#eef0f2;padding:10px 12px">Текст (поле пустое или с текстом)</div><div style="background:#eef0f2;padding:10px 12px">Микрофон справа от поля</div><div style="background:#eef0f2;padding:10px 12px">Клавиатура скрывается, начинается запись. Набранный текст остаётся началом фразы, голос дописывает.</div>
+    <div style="background:#eef0f2;padding:10px 12px">Запись идёт (слушаю / слышу)</div><div style="background:#eef0f2;padding:10px 12px">«Текст» вместо «Функций»</div><div style="background:#eef0f2;padding:10px 12px">Запись останавливается, распознанное переносится в поле — можно дописать руками и отправить.</div>
+    <div style="background:#eef0f2;padding:10px 12px">Готово / понял</div><div style="background:#eef0f2;padding:10px 12px">Карандаш у голосового запроса</div><div style="background:#eef0f2;padding:10px 12px">Текст запроса открывается в поле с клавиатурой — исправить и отправить заново.</div>
+    <div style="background:#eef0f2;padding:10px 12px">Ждёт код</div><div style="background:#eef0f2;padding:10px 12px">«Ввести пальцем» / «Продиктовать»</div><div style="background:#eef0f2;padding:10px 12px">Свой цифровой блок с кнопками 60 dp под перчатку; микрофон продолжает слушать цифры.</div>
+    <div style="background:#eef0f2;padding:10px 12px">Несколько вариантов</div><div style="background:#eef0f2;padding:10px 12px">Голос, касание, мышь, клавиши 1–3</div><div style="background:#eef0f2;padding:10px 12px">Все способы работают одновременно, срабатывает первый.</div>
+    <div style="background:#eef0f2;padding:10px 12px">Desktop</div><div style="background:#eef0f2;padding:10px 12px">Начать печатать / Ctrl + Пробел</div><div style="background:#eef0f2;padding:10px 12px">Любая буква сразу ставит фокус в поле, Ctrl + Пробел включает и выключает микрофон.</div>
+  </div>
+</section>
+
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+  <section style="padding:32px 64px;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">{{ g.title }}</h2>
+      <p style="margin:0;max-width:960px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ g.note }}</p>
+    </div>
+    <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap;width:max-content">
+      <sc-for list="{{ g.items }}" as="p" hint-placeholder-count="6">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font:700 16px var(--font-sans);max-width:436px">{{ p.label }}</span>
+          <x-import component-from-global-scope="{{ p.comp }}" from="./VoiceAssistant2.jsx" state="{{ p.state }}" variant="{{ variant }}" scene="{{ p.scene }}" seq="{{ p.seq }}" win="{{ p.win }}" dark="{{ dark }}" lang="{{ lang }}" still="{{ still }}" hint-size="436px,939px"></x-import>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</sc-for>
+
+<section data-screen-label="Спецификация" style="padding:32px 64px 96px;display:grid;grid-template-columns:minmax(0,620px) minmax(0,560px);gap:40px">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">Анимации</h2>
+    <div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:1px;background:#9aa0a6;border:1px solid #9aa0a6;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Покой</div><div style="background:#eef0f2;padding:10px 12px">Ядро пульсирует 4 с, ease-in-out; внешние кольца вращаются 24 и 40 с.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Подключаюсь</div><div style="background:#eef0f2;padding:10px 12px">Пунктирная обводка, одна дуга 2,4 с. Показываем, если подключение дольше 0,3 с, и держим минимум 0,4 с — без мигания.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Слушаю / слышу</div><div style="background:#eef0f2;padding:10px 12px">Ядро 0,9 с; полосы уровня 0,7–1,2 с, высота от уровня звука с сервера. Текст: начало фразы обычным цветом, «хвост» 60 % без сдвига блока.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Обрабатываю</div><div style="background:#eef0f2;padding:10px 12px">Две дуги 1,2 с linear, микрофон серый со спиннером — видно, что он не слушает.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Переходы</div><div style="background:#eef0f2;padding:10px 12px">Карточки появляются за 350 мс; морфинг дока и смена размера ядра — 450 мс; кривая cubic-bezier(.2, 0, 0, 1).</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Уменьшить движение</div><div style="background:#eef0f2;padding:10px 12px">Вращение и пульс выключены, полосы уровня замирают. Состояние передают подпись, иконка микрофона и тип обводки (сплошная / пунктир). Кнопка в шапке страницы.</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:var(--t-title2-size);line-height:var(--t-title2-line)">Звук и вибрация · предложение</h2>
+    <div style="display:grid;grid-template-columns:160px minmax(0,1fr);gap:1px;background:#9aa0a6;border:1px solid #9aa0a6;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Начало записи</div><div style="background:#eef0f2;padding:10px 12px">Восходящий тон 120 мс + вибрация 30 мс.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Конец записи</div><div style="background:#eef0f2;padding:10px 12px">Нисходящий тон 120 мс + вибрация 30 мс.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Понял</div><div style="background:#eef0f2;padding:10px 12px">Два коротких тона + вибрация 2 × 20 мс.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Ждёт ответа</div><div style="background:#eef0f2;padding:10px 12px">Как начало записи — только если микрофон включается сам (вариант А).</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Ошибка</div><div style="background:#eef0f2;padding:10px 12px">Низкий тон 250 мс + вибрация 2 × 60 мс.</div>
+      <div style="background:#eef0f2;padding:10px 12px;font-weight:700">Настройка</div><div style="background:#eef0f2;padding:10px 12px">Звук и вибрацию можно выключить отдельно (вопрос 4 — за владельцем).</div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;dark&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">class Component extends DCLogic {
+  state = { variant: "a", dark: this.props.dark ?? true, lang: "ru", still: false };
+  renderVals() {
+    const { variant, dark, lang, still } = this.state;
+    const on = (x) => (x ? ["#0A1A3A", "#fff"] : ["transparent", "#0A1A3A"]);
+    const ph = (l) => l.map((x) => ({ win: "phone", seq: "", scene: "idle", comp: "VoiceFrame2", state: "", ...x }));
+    const [aBg, aFg] = on(variant === "a"), [bBg, bFg] = on(variant === "b");
+    const [lightBg, lightFg] = on(!dark), [darkBg, darkFg] = on(dark);
+    const [ruBg, ruFg] = on(lang === "ru"), [enBg, enFg] = on(lang === "en");
+    const [stillBg, stillFg] = on(still);
+    return {
+      variant, dark, lang, still,
+      aBg, aFg, bBg, bFg, lightBg, lightFg, darkBg, darkFg, ruBg, ruFg, enBg, enFg, stillBg, stillFg,
+      setA: () => this.setState({ variant: "a" }), setB: () => this.setState({ variant: "b" }),
+      setLight: () => this.setState({ dark: false }), setDark: () => this.setState({ dark: true }),
+      setRu: () => this.setState({ lang: "ru" }), setEn: () => this.setState({ lang: "en" }),
+      toggleStill: () => this.setState((s) => ({ still: !s.still })),
+      groups: [
+        { title: "Сквозные сценарии · авто", note: "Кадры переключаются сами каждые 2,6 с.", items: ph([
+          { label: "▶ Распознавание: подключение → тишина → речь → обработка → результат", seq: "connect,silence,hear,process,done" },
+          { label: "▶ Изменить настройку: команда → подтверждение → код → выполнение", seq: "hear,process,confirmAuto,confirmYes,chain,codeHidden,codeOk,applied" },
+          { label: "▶ Desktop: распознавание", seq: "idle,connect,hear,process,done", win: "desktop" },
+        ]) },
+        { title: "Голос ⇄ клавиатура · подсостояния", note: "Переключение доступно в каждом состоянии: «Текст» в доке, микрофон рядом с полем, карандаш у запроса. Таблица переходов — выше.", items: ph([
+          { label: "▶ Авто: голос → текст → голос", seq: "idle,kbdOpen,kbdTyping,kbdToVoice,process,done" },
+          { label: "1 · Покой — кнопка «Текст»", scene: "idle" },
+          { label: "2 · Текстовый режим, поле пустое", scene: "kbdOpen" },
+          { label: "3 · Набор текста", scene: "kbdTyping" },
+          { label: "4 · Из текста в голос — диктую дальше", scene: "kbdToVoice" },
+          { label: "5 · Из записи в текст — запись остановлена", scene: "listenToKbd" },
+          { label: "6 · Исправить распознанное", scene: "editRecognized" },
+          { label: "7 · Код: цифровой блок + голос", scene: "codeKeypad" },
+          { label: "Desktop · текстовый режим", scene: "kbdTyping", win: "desktop" },
+        ]) },
+        { title: "Стартовое слово «Пандора»", note: "Пунктирная метка «Жду слово» — пассивное ожидание, звук не уходит на сервер. После срабатывания — сплошная синяя метка, звук, вибрация и запись. На других экранах расширенного монтажа открывается нижняя панель с мини-ядром.", items: ph([
+          { label: "▶ Авто: ожидание → слово → речь → обработка", seq: "wakeWait,wakeHit,hear,process,done" },
+          { label: "1 · Ассистент ждёт слово", scene: "wakeWait" },
+          { label: "2 · Слово услышано — говорите", scene: "wakeHit" },
+          { label: "3 · Другой экран: ждёт слово", comp: "VoiceWake", state: "wait" },
+          { label: "4 · Другой экран: слово услышано", comp: "VoiceWake", state: "hit" },
+          { label: "5 · Android: постоянное уведомление", comp: "VoiceWake", state: "notif" },
+        ]) },
+        { title: "Несколько вариантов от сервера", note: "Сервер вернул 2–3 действия или не уверен в распознанном тексте. Выбрать можно голосом («второй», «подогреватель»), касанием, мышью или клавишами 1–3. «Ничего из этого» — повторить.", items: ph([
+          { label: "▶ Авто: варианты → выбор голосом → подтверждение", seq: "choiceVoice,choicePicked,confirmAuto" },
+          { label: "1 · Несколько действий · слушает выбор", scene: "choiceVoice" },
+          { label: "2 · Микрофон по нажатию · касание", scene: "choiceTap" },
+          { label: "3 · Выбрано голосом", scene: "choicePicked" },
+          { label: "4 · Неточно распознано · варианты фразы", scene: "choiceAsr" },
+          { label: "Desktop · мышь и клавиши 1–3", scene: "choiceDesk", win: "desktop" },
+        ]) },
+        { title: "Очередь 1 · состояния 1–13", note: "Текст по мере речи: закреплённое начало и бледный «хвост», который ещё может измениться. «Готово» заканчивает запись, «Отмена» — отдельная кнопка.", items: ph([
+          { label: "1 · Покой", scene: "idle" }, { label: "2 · Голос недоступен", scene: "unavailable" }, { label: "3 · Запрос разрешения", scene: "permission" },
+          { label: "4 · Отказ в разрешении", scene: "denied" }, { label: "5 · Подключаюсь", scene: "connect" }, { label: "6 · Слушаю, тишина", scene: "silence" },
+          { label: "7 · Слышу речь", scene: "hear" }, { label: "7 · Длинная фраза, 6+ строк", scene: "hearLong" }, { label: "8 · Обрабатываю", scene: "process" },
+          { label: "9 · Готово", scene: "done" }, { label: "10 · Ничего не услышал", scene: "nothing" }, { label: "11 · Отменено", scene: "cancelled" },
+          { label: "12 · Предел длительности", scene: "limit" }, { label: "13 · Ошибка (обрыв связи)", scene: "errDropped" },
+        ]) },
+        { title: "Очередь 2 · команды, подтверждение, код", note: "Голосовой запрос в ленте помечен микрофоном. Для изменений настройки показываем «было → станет». Цепочка держит исходную команду до выполнения.", items: ph([
+          { label: "Понял (+ место под озвучку, оценка)", scene: "understood" }, { label: "Не понял", scene: "notUnderstood" },
+          { label: "Действие недоступно", scene: "unavailableAction" }, { label: "Подтверждение · А: микрофон сам", scene: "confirmAuto" }, { label: "Подтверждение · Б: по нажатию", scene: "confirmTap" },
+          { label: "Принято «да»", scene: "confirmYes" }, { label: "Принято «нет»", scene: "confirmNo" }, { label: "Ответ не разобран", scene: "confirmUnclear" },
+          { label: "Время ожидания вышло", scene: "confirmTimeout" }, { label: "Нужен режим программирования", scene: "chain" }, { label: "Код · скрыт", scene: "codeHidden" },
+          { label: "Код · показан", scene: "codeShown" }, { label: "Код · меньше 4 цифр", scene: "codeShort" }, { label: "Код неверный · пауза 15 с", scene: "codeWrong" },
+          { label: "Код принят", scene: "codeOk" }, { label: "Выполнено", scene: "applied" }, { label: "Вход невозможен", scene: "codeBlocked" }, { label: "Не Bluetooth", scene: "codeNotBt" },
+        ]) },
+        { title: "Ошибки · раздел 7", note: "Что случилось, что делать и кнопка действия. Распознанный текст не теряется.", items: ph([
+          { label: "Сервер перегружен", scene: "errOverload" }, { label: "Сервер недоступен · автопроверка", scene: "errDown" }, { label: "Работает частично", scene: "errPartial" },
+          { label: "Обрыв посреди фразы", scene: "errDropped" }, { label: "Не ответил вовремя", scene: "errTimeout" }, { label: "Не удалось распознать", scene: "errUnrecognized" },
+          { label: "Микрофон занят", scene: "errMicBusy" }, { label: "Истёк вход", scene: "errAuth" }, { label: "Блок отключился", scene: "errBlockLost" }, { label: "Приложение свернули", scene: "errMinimized" },
+        ]) },
+        { title: "Desktop · 1280×800", note: "Ctrl + Пробел включает микрофон. Наведение и фокус с клавиатуры — на всех кнопках.", items: ph([
+          { label: "Покой", scene: "idle", win: "desktop" }, { label: "Слышу речь", scene: "hear", win: "desktop" },
+          { label: "Подтверждение", scene: "confirmAuto", win: "desktop" }, { label: "Код", scene: "codeHidden", win: "desktop" },
+        ]) },
+      ],
+    };
+  }
+}</script>
+</body>
+</html>

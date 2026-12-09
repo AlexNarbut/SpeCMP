@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Диагностика: климат, CAN, выходы, подогреватель, холостой ход, топливо</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
+@keyframes dgSpin{to{transform:rotate(360deg)}}
+@keyframes dgRot{to{transform:rotate(360deg)}}
+@keyframes dgWave{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.06)}}
+@keyframes dgGlow{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes dgBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes dgShimmer{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes dgFlash{from{background:color-mix(in srgb,var(--success-default) 24%,var(--background-surface-card))}to{background:var(--background-surface-card)}}
+@keyframes dgUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dgPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--success-default) 60%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:56px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--border-tertiary)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-16px;border-radius:50%;background:var(--primary);border:4px solid var(--background);box-shadow:0 1px 4px #0005}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--border-tertiary)}
+input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(--primary);border:4px solid var(--background)}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:16px;padding:{{ outerPad }};height:{{ outerH }};min-height:{{ outerMinH }}">
+  <sc-if value="{{ showControls }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:1280px;font-family:var(--font-sans)">
+      <sc-for list="{{ ctrlGroups }}" as="g" hint-placeholder-count="6">
+        <div style="display:flex;align-items:center;gap:4px;padding:4px;background:#ffffffaa;border-radius:14px">
+          <span style="padding:0 6px 0 8px;font:700 13px var(--font-sans);color:#0a1a3a99">{{ g.label }}</span>
+          <sc-for list="{{ g.items }}" as="f" hint-placeholder-count="3">
+            <button onClick="{{ f.pick }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;font:700 15px var(--font-sans);cursor:pointer;background:{{ f.bg }};color:{{ f.fg }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+      </sc-for>
+      <a href="DiagnosticsStates.dc.html" style="font:700 15px var(--font-sans);padding:0 8px">Все состояния →</a>
+    </div>
+  </sc-if>
+
+  <div data-theme="{{ theme }}" data-screen-label="{{ title }}" style="position:relative;flex:none;width:{{ frameW }};max-width:100%;height:{{ frameH }};border-radius:{{ frameR }};overflow:hidden;box-shadow:{{ frameShadow }};background:var(--background);color:var(--on-surface);font-family:var(--font-sans);display:flex;flex-direction:column">
+
+    <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+      <button onClick="{{ goBack }}" aria-label="Назад" title="Назад" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-left:4px">
+        <h1 style="margin:0;font-size:{{ titleSize }};line-height:{{ titleLine }};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ title }}</h1>
+        <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pandora DX-4GS · ID 107131 · Bluetooth</span>
+      </div>
+    </header>
+
+    <sc-if value="{{ showStrip }}" hint-placeholder-val="{{ true }}">
+      <div role="status" aria-live="polite" style="flex:none;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px {{ padX }};background:{{ strip.bg }};transition:background .3s ease;border-bottom:1px solid var(--border-highlight)">
+        <span style="width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center">
+          <sc-if value="{{ strip.dot }}" hint-placeholder-val="{{ true }}"><span style="width:12px;height:12px;border-radius:6px;background:var(--success-default);animation:{{ strip.pulse }}"></span></sc-if>
+          <sc-if value="{{ strip.spin }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary);animation:dgSpin .8s linear infinite"></span></sc-if>
+          <sc-if value="{{ strip.ico }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:24px;color:var(--warning-default)">sync_problem</span></sc-if>
+        </span>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ strip.title }}</span>
+          <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ strip.sub }}</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <div ref="{{ scrollRef }}" style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain">
+      <div style="box-sizing:border-box;max-width:{{ maxW }};min-height:100%;margin:0 auto;padding:{{ padTop }} {{ padX }} 32px;display:flex;flex-direction:column;gap:24px">
+
+        <sc-if value="{{ lost }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 8px;text-align:center">
+            <span style="width:96px;height:96px;border-radius:48px;background:var(--error-highlight);color:var(--error);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">bluetooth_disabled</span></span>
+            <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Связь с блоком потеряна</h2>
+            <p style="margin:0;max-width:420px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Подойдите ближе к машине и проверьте, что блок включён. Пока связи нет, команды не отправляются.</p>
+            <div style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;margin-top:8px">
+              <button onClick="{{ reconnect }}" style="height:56px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:24px">bluetooth_searching</span>Переподключиться</button>
+              <button onClick="{{ toDevices }}" style="height:56px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-ultra-highlight)">К списку устройств</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isClimate }}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{ climGroups }}" as="g" hint-placeholder-count="3">
+            <section style="display:flex;flex-direction:column;gap:12px">
+              <h2 style="margin:0;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface-variant)">{{ g.title }}</h2>
+              <div style="display:grid;grid-template-columns:{{ gridCols }};gap:12px">
+                <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+                  <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:{{ r.bg }};border:1px solid var(--border-highlight);animation:{{ r.anim }}">
+                    <div style="display:flex;align-items:center;gap:14px">
+                      <span style="width:52px;height:52px;flex:none;border-radius:14px;background:{{ r.icBg }};color:{{ r.icFg }};display:flex;align-items:center;justify-content:center"><sc-if value="{{ r.matOn }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:30px">{{ r.icon }}</span></sc-if><sc-if value="{{ r.svgOn }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" dangerouslySetInnerHTML="{{ r.svgHtml }}" style="width:42px;height:42px;display:flex"></span></sc-if></span>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                        <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700;text-wrap:pretty">{{ r.name }}</span>
+                        <div style="min-height:24px;display:flex;align-items:center;gap:8px;opacity:{{ r.stOp }}">
+                          <sc-if value="{{ r.isSkel }}" hint-placeholder-val="{{ false }}"><span aria-label="Ждём статус" style="width:120px;height:16px;border-radius:4px;background:var(--background-surface-highlight);animation:dgShimmer 1.4s ease-in-out infinite"></span></sc-if>
+                          <sc-if value="{{ r.isPending }}" hint-placeholder-val="{{ false }}"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:8px;border:2.5px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary);animation:dgSpin .8s linear infinite"></span><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface)">Ждём статус от блока</span></sc-if>
+                          <sc-if value="{{ r.isDot }}" hint-placeholder-val="{{ true }}"><span style="width:10px;height:10px;flex:none;border-radius:5px;background:{{ r.dot }}"></span></sc-if>
+                          <sc-if value="{{ r.isLevel }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:flex-end;gap:3px;height:18px"><sc-for list="{{ r.levels }}" as="lv" hint-placeholder-count="3"><span style="width:6px;height:{{ lv.h }};border-radius:2px;background:{{ lv.bg }}"></span></sc-for></span></sc-if>
+                          <sc-if value="{{ r.isNone }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:20px;color:var(--on-surface-variant)">visibility</span></sc-if>
+                          <sc-if value="{{ r.hasTxt }}" hint-placeholder-val="{{ true }}"><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:{{ r.txtW }};color:{{ r.txtFg }}">{{ r.txt }}</span></sc-if>
+                        </div>
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                      <sc-for list="{{ r.btns }}" as="b" hint-placeholder-count="2">
+                        <button onClick="{{ b.click }}" onPointerDown="{{ b.down }}" onPointerUp="{{ b.up }}" onPointerLeave="{{ b.up }}" onContextMenu="{{ b.ctx }}" disabled="{{ b.off }}" aria-label="{{ b.aria }}" style="position:relative;overflow:hidden;flex:1 1 0;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border:{{ b.border }};border-radius:14px;background:{{ b.bg }};transition:background .25s ease,border-color .25s ease;color:var(--on-surface);text-align:left;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:var(--font-sans)">
+                          <span style="position:absolute;left:0;top:0;bottom:0;width:{{ b.fill }};background:{{ b.fillBg }}"></span>
+                          <span style="position:relative;width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center">
+                            <sc-if value="{{ b.spin }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary);animation:dgSpin .8s linear infinite"></span></sc-if>
+                            <sc-if value="{{ b.matOn }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px;color:{{ b.icFg }}">{{ b.icon }}</span></sc-if><sc-if value="{{ b.svgOn }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" dangerouslySetInnerHTML="{{ b.svgHtml }}" style="width:30px;height:30px;margin:-3px;display:flex;color:{{ b.icFg }}"></span></sc-if>
+                          </span>
+                          <span style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                            <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;text-wrap:pretty">{{ b.label }}</span>
+                            <sc-if value="{{ b.hasCap }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:{{ b.capFg }};text-wrap:pretty">{{ b.cap }}</span></sc-if>
+                          </span>
+                        </button>
+                      </sc-for>
+                    </div>
+                    <sc-if value="{{ r.hasBtns2 }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:flex;gap:8px">
+                        <sc-for list="{{ r.btns2 }}" as="b" hint-placeholder-count="1">
+                          <button onClick="{{ b.click }}" disabled="{{ b.off }}" aria-label="{{ b.aria }}" style="position:relative;overflow:hidden;flex:1 1 0;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border:{{ b.border }};border-radius:14px;background:{{ b.bg }};transition:background .25s ease,border-color .25s ease;color:var(--on-surface);text-align:left;cursor:pointer;touch-action:manipulation;font-family:var(--font-sans)">
+                            <span style="position:relative;width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center">
+                              <sc-if value="{{ b.spin }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary);animation:dgSpin .8s linear infinite"></span></sc-if>
+                              <sc-if value="{{ b.matOn }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px;color:{{ b.icFg }}">{{ b.icon }}</span></sc-if><sc-if value="{{ b.svgOn }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" dangerouslySetInnerHTML="{{ b.svgHtml }}" style="width:30px;height:30px;margin:-3px;display:flex;color:{{ b.icFg }}"></span></sc-if>
+                            </span>
+                            <span style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                              <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ b.label }}</span>
+                              <sc-if value="{{ b.hasCap }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:{{ b.capFg }}">{{ b.cap }}</span></sc-if>
+                            </span>
+                            <span class="material-icons" style="position:relative;font-size:24px;color:var(--on-surface-variant)">chevron_right</span>
+                          </button>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                    <div style="display:grid;grid-template-rows:{{ r.ec.rows }};opacity:{{ r.ec.op }};margin-top:{{ r.ec.mt }};transition:grid-template-rows .32s cubic-bezier(.2,0,0,1),opacity .22s ease,margin .32s cubic-bezier(.2,0,0,1)"><div style="min-height:0;overflow:hidden">
+                      <div role="alert" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 8px 10px 14px;border-radius:12px;background:var(--error-highlight)">
+                        <span class="material-icons" style="font-size:24px;color:var(--error)">error</span>
+                        <span style="flex:1 1 200px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface)"><b>{{ r.errTitle }}</b> Проверьте актуальность прошивки блока.</span>
+                        <button onClick="{{ goFirmware }}" style="height:48px;margin-left:auto;padding:0 14px;border:0;border-radius:24px;background:transparent;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-highlight)">Проверить прошивку</button>
+                      </div>
+                    </div></div>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{ isCan }}" hint-placeholder-val="{{ false }}">
+          <p style="margin:0;max-width:720px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Отправьте команду и проверьте результат на машине. Блок сообщает только, поддерживает ли он команду.</p>
+          <div style="columns:{{ canCols }};column-gap:20px">
+            <sc-for list="{{ canGroups }}" as="g" hint-placeholder-count="4">
+              <section style="break-inside:avoid;display:flex;flex-direction:column;gap:10px;margin-bottom:24px">
+                <h2 style="margin:0;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface-variant)">{{ g.title }}</h2>
+                <div style="display:flex;flex-direction:column;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2">
+                    <div style="display:flex;flex-direction:column;gap:10px;padding:12px;border-top:{{ r.sep }}">
+                      <sc-if value="{{ r.hasLabel }}" hint-placeholder-val="{{ true }}"><span style="padding:0 4px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:700">{{ r.label }}</span></sc-if>
+                      <div style="display:flex;gap:8px">
+                        <sc-for list="{{ r.btns }}" as="b" hint-placeholder-count="2">
+                          <button onClick="{{ b.click }}" onPointerDown="{{ b.down }}" onPointerUp="{{ b.up }}" onPointerLeave="{{ b.up }}" onContextMenu="{{ b.ctx }}" disabled="{{ b.off }}" aria-label="{{ b.aria }}" style="position:relative;overflow:hidden;flex:1 1 0;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border:{{ b.border }};border-radius:14px;background:{{ b.bg }};transition:background .25s ease,border-color .25s ease;color:var(--on-surface);text-align:left;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:var(--font-sans)">
+                            <span style="position:absolute;left:0;top:0;bottom:0;width:{{ b.fill }};background:{{ b.fillBg }}"></span>
+                            <span style="position:relative;width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center">
+                              <sc-if value="{{ b.spin }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary);animation:dgSpin .8s linear infinite"></span></sc-if>
+                              <sc-if value="{{ b.matOn }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px;color:{{ b.icFg }}">{{ b.icon }}</span></sc-if><sc-if value="{{ b.svgOn }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" dangerouslySetInnerHTML="{{ b.svgHtml }}" style="width:30px;height:30px;margin:-3px;display:flex;color:{{ b.icFg }}"></span></sc-if>
+                            </span>
+                            <span style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                              <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;text-wrap:pretty">{{ b.label }}</span>
+                              <sc-if value="{{ b.hasCap }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:{{ b.capFg }};text-wrap:pretty">{{ b.cap }}</span></sc-if>
+                            </span>
+                          </button>
+                        </sc-for>
+                      </div>
+                      <div style="display:grid;grid-template-rows:{{ r.ec.rows }};opacity:{{ r.ec.op }};margin-top:{{ r.ec.mt }};transition:grid-template-rows .32s cubic-bezier(.2,0,0,1),opacity .22s ease,margin .32s cubic-bezier(.2,0,0,1)"><div style="min-height:0;overflow:hidden">
+                        <div role="alert" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 8px 10px 14px;border-radius:12px;background:var(--error-highlight)">
+                          <span class="material-icons" style="font-size:24px;color:var(--error)">error</span>
+                          <span style="flex:1 1 200px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface)"><b>{{ r.errTitle }}</b> Проверьте актуальность прошивки блока.</span>
+                          <button onClick="{{ goFirmware }}" style="height:48px;margin-left:auto;padding:0 14px;border:0;border-radius:24px;background:transparent;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-highlight)">Проверить прошивку</button>
+                        </div>
+                      </div></div>
+                    </div>
+                  </sc-for>
+                </div>
+              </section>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isOut }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ outEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 8px;text-align:center">
+              <span style="width:96px;height:96px;border-radius:48px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">cable</span></span>
+              <h2 style="margin:0;max-width:420px;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;text-wrap:balance">Для этого блока нет описания выходов</h2>
+              <p style="margin:0;max-width:420px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Приложение не знает, какие выходы есть у Pandora DX-4GS и к каким проводам они подключены. Проверить выходы отсюда пока нельзя — пользуйтесь схемой подключения из инструкции к блоку.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{ outFull }}" hint-placeholder-val="{{ true }}">
+            <div style="display:grid;grid-template-columns:{{ outCols }};gap:24px;align-items:start">
+              <div style="display:flex;flex-direction:column;gap:16px;position:{{ asidePos }};top:0">
+                <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Подайте импульс на выход и проверьте, сработало ли подключённое устройство. Провод на жгуте найдёте по цвету и номеру контакта.</p>
+                <div style="display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                    <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Время импульса</span>
+                    <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">одно для всех выходов</span>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <button onClick="{{ tc.minus }}" disabled="{{ tc.minusOff }}" aria-label="Меньше на 0,1 с" style="width:64px;height:64px;flex:none;border-radius:16px;border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:{{ tc.minusOp }}"><span class="material-icons" style="font-size:30px">remove</span></button>
+                    <button onClick="{{ tc.openTime }}" disabled="{{ tc.unlOn }}" aria-label="Ввести время точно" style="flex:1;min-width:0;height:64px;border:0;border-radius:16px;background:var(--background-surface-highlight);color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font:700 {{ tc.valSize }} var(--font-sans);font-variant-numeric:tabular-nums">{{ tc.value }}<sc-if value="{{ tc.editIco }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:20px;color:var(--on-surface-variant)">edit</span></sc-if></button>
+                    <button onClick="{{ tc.plus }}" disabled="{{ tc.plusOff }}" aria-label="Больше на 0,1 с" style="width:64px;height:64px;flex:none;border-radius:16px;border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:{{ tc.plusOp }}"><span class="material-icons" style="font-size:30px">add</span></button>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;opacity:{{ tc.presetsOp }}">
+                    <sc-for list="{{ tc.presets }}" as="pr" hint-placeholder-count="5">
+                      <button onClick="{{ pr.pick }}" disabled="{{ tc.unlOn }}" aria-pressed="{{ pr.on }}" style="height:48px;min-width:56px;flex:1 0 auto;padding:0 12px;border-radius:var(--r-chips-radius);border:1.5px solid {{ pr.border }};background:{{ pr.bg }};color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer;font-variant-numeric:tabular-nums">{{ pr.label }}</button>
+                    </sc-for>
+                  </div>
+                  <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">От 0,1 до 20 с, шаг 0,1 с. Нажмите на значение, чтобы ввести точно.</span>
+                  <sc-if value="{{ tc.showUnl }}" hint-placeholder-val="{{ true }}">
+                    <button onClick="{{ tc.toggleUnl }}" role="switch" aria-checked="{{ tc.unlOn }}" style="min-height:64px;display:flex;align-items:center;gap:12px;padding:12px 0 0;border:0;border-top:1px solid var(--border-highlight);background:transparent;color:var(--on-surface);text-align:left;cursor:pointer;font-family:var(--font-sans)">
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                        <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">Без ограничения</span>
+                        <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Выход включится и не выключится сам — нажмите «Выключить»</span>
+                      </span>
+                      <span style="position:relative;width:56px;height:32px;flex:none;border-radius:16px;box-sizing:border-box;background:{{ tc.trackBg }};border:2px solid {{ tc.trackBorder }}">
+                        <span style="position:absolute;top:50%;left:{{ tc.thumbL }};width:{{ tc.thumbS }};height:{{ tc.thumbS }};transform:translateY(-50%);border-radius:50%;background:{{ tc.thumbBg }};transition:left .15s"></span>
+                      </span>
+                    </button>
+                  </sc-if>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:{{ listCols }};gap:12px">
+                <sc-for list="{{ outs }}" as="r" hint-placeholder-count="6">
+                  <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:{{ r.border }}">
+                    <div style="display:flex;align-items:center;gap:12px">
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                        <span style="font-family:{{ r.font }};font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;overflow-wrap:anywhere">{{ r.name }}</span>
+                        <sc-if value="{{ r.running }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--primary)"><span style="width:10px;height:10px;border-radius:5px;background:var(--primary)"></span>{{ r.runTxt }}</span></sc-if>
+                      </div>
+                      <div style="width:{{ btnW }};flex:none;display:flex">
+                        <sc-for list="{{ r.btns }}" as="b" hint-placeholder-count="1">
+                          <button onClick="{{ b.click }}" disabled="{{ b.off }}" aria-label="{{ b.aria }}" style="position:relative;overflow:hidden;flex:1 1 0;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border:{{ b.border }};border-radius:14px;background:{{ b.bg }};transition:background .25s ease,border-color .25s ease;color:var(--on-surface);text-align:left;cursor:pointer;touch-action:manipulation;font-family:var(--font-sans)">
+                            <span style="position:absolute;left:0;top:0;bottom:0;width:{{ b.fill }};background:{{ b.fillBg }}"></span>
+                            <span style="position:relative;width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center">
+                              <sc-if value="{{ b.spin }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary);animation:dgSpin .8s linear infinite"></span></sc-if>
+                              <sc-if value="{{ b.matOn }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px;color:{{ b.icFg }}">{{ b.icon }}</span></sc-if><sc-if value="{{ b.svgOn }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" dangerouslySetInnerHTML="{{ b.svgHtml }}" style="width:30px;height:30px;margin:-3px;display:flex;color:{{ b.icFg }}"></span></sc-if>
+                            </span>
+                            <span style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                              <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ b.label }}</span>
+                              <sc-if value="{{ b.hasCap }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:{{ b.capFg }};font-variant-numeric:tabular-nums">{{ b.cap }}</span></sc-if>
+                            </span>
+                          </button>
+                        </sc-for>
+                      </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                      <sc-for list="{{ r.wires }}" as="w" hint-placeholder-count="1">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                          <span aria-hidden="true" style="width:48px;height:20px;flex:none;box-sizing:border-box;border-radius:10px;background:{{ w.sw }};border:1.5px solid var(--border-tertiary)"></span>
+                          <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:700">{{ w.txt }}</span>
+                          <sc-if value="{{ w.hasPin }}" hint-placeholder-val="{{ true }}"><span style="padding:2px 8px;border-radius:6px;background:var(--background-surface-highlight);font-family:var(--font-mono);font-size:var(--t-mono2-size);line-height:var(--t-mono2-line);font-weight:500">{{ w.pin }}</span></sc-if>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <div style="display:grid;grid-template-rows:{{ r.ec.rows }};opacity:{{ r.ec.op }};margin-top:{{ r.ec.mt }};transition:grid-template-rows .32s cubic-bezier(.2,0,0,1),opacity .22s ease,margin .32s cubic-bezier(.2,0,0,1)"><div style="min-height:0;overflow:hidden">
+                      <div role="alert" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 8px 10px 14px;border-radius:12px;background:var(--error-highlight)">
+                        <span class="material-icons" style="font-size:24px;color:var(--error)">error</span>
+                        <span style="flex:1 1 200px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface)"><b>{{ r.errTitle }}</b> Проверьте актуальность прошивки блока.</span>
+                        <button onClick="{{ goFirmware }}" style="height:48px;margin-left:auto;padding:0 14px;border:0;border-radius:24px;background:transparent;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-highlight)">Проверить прошивку</button>
+                      </div>
+                    </div></div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </sc-if>
+
+        <sc-if value="{{ isHeater }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-rows:{{ hh.ec.rows }};opacity:{{ hh.ec.op }};margin-bottom:{{ hh.ec.mb }};transition:grid-template-rows .32s cubic-bezier(.2,0,0,1),opacity .22s ease,margin .32s cubic-bezier(.2,0,0,1)">
+            <div style="min-height:0;overflow:hidden"><div role="alert" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 12px 12px 14px;border-radius:18px;background:var(--error-highlight);border:1.5px solid color-mix(in srgb,var(--error) 45%,transparent)">
+              <span class="material-icons" style="font-size:28px;color:var(--error)">error</span>
+              <div style="flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:6px">
+                <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ hh.errTitle }}</span>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <sc-for list="{{ hh.errs }}" as="e" hint-placeholder-count="2">
+                    <span style="height:32px;display:flex;align-items:center;padding:0 10px;border-radius:10px;background:var(--background);font-family:var(--font-mono);font-size:var(--t-mono1-size);font-weight:500">{{ e }}</span>
+                  </sc-for>
+                </div>
+              </div>
+              <button onClick="{{ hh.clear }}" disabled="{{ hh.clearOff }}" style="height:48px;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px 0 10px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--error);background:var(--background);color:var(--error);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">
+                <sc-if value="{{ hh.clearSpin }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid color-mix(in srgb,var(--error) 30%,transparent);border-top-color:var(--error);animation:dgSpin .8s linear infinite"></span></sc-if>
+                <sc-if value="{{ hh.clearIco }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:22px">delete_sweep</span></sc-if>
+                Очистить
+              </button>
+            </div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:{{ twoCols }};gap:16px;align-items:start">
+            <div style="position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 16px 20px;border-radius:24px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+              <div style="align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span style="height:32px;display:flex;align-items:center;padding:0 12px;border-radius:16px;background:var(--background-surface-highlight);font-size:var(--t-paragraph3-size);font-weight:700">{{ hh.type }}</span>
+                <sc-if value="{{ hh.live }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);font-weight:700;color:var(--on-surface-variant)"><span style="width:10px;height:10px;border-radius:5px;background:var(--success-default);animation:{{ hh.pulse }}"></span>сейчас</span></sc-if>
+              </div>
+              <div style="position:relative;width:100%;max-width:{{ hh.ringW }};aspect-ratio:1/0.9">
+                <span style="position:absolute;left:14%;right:14%;top:12%;bottom:18%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,{{ hh.accent }} 34%,transparent),transparent);opacity:{{ hh.glowOp }};animation:{{ hh.glowAnim }}"></span>
+                <svg viewBox="0 0 300 270" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+                  <sc-for list="{{ hh.segs }}" as="g" hint-placeholder-count="45">
+                    <line x1="{{ g.x1 }}" y1="{{ g.y1 }}" x2="{{ g.x2 }}" y2="{{ g.y2 }}" style="stroke:{{ g.c }};stroke-width:8px;stroke-linecap:round;transition:stroke .5s"></line>
+                  </sc-for>
+                </svg>
+                <span style="position:absolute;left:19%;bottom:6%;font-size:var(--t-paragraph3-size);font-weight:700;color:var(--on-surface-variant)">0</span>
+                <span style="position:absolute;right:15%;bottom:6%;font-size:var(--t-paragraph3-size);font-weight:700;color:var(--on-surface-variant)">100 °C</span>
+                <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-bottom:6%">
+                  <span dangerouslySetInnerHTML="{{ hh.flame }}" aria-hidden="true" style="width:44px;height:44px;display:flex;color:{{ hh.accent }};animation:{{ hh.flameAnim }}"></span>
+                  <sc-if value="{{ hh.loading }}" hint-placeholder-val="{{ false }}"><span style="width:120px;height:56px;border-radius:12px;background:var(--background-surface-highlight);animation:dgShimmer 1.4s ease-in-out infinite"></span></sc-if>
+                  <sc-if value="{{ hh.hasVal }}" hint-placeholder-val="{{ true }}">
+                    <span style="display:flex;align-items:flex-start;gap:4px;color:{{ hh.tFg }}"><span style="font-size:64px;line-height:64px;font-weight:700;letter-spacing:-2px;font-variant-numeric:tabular-nums">{{ hh.temp }}</span><span style="font-size:var(--t-headline1-size);line-height:32px;font-weight:700;color:var(--on-surface-variant)">{{ hh.tUnit }}</span></span>
+                  </sc-if>
+                  <span style="font-size:var(--t-paragraph3-size);font-weight:700;color:var(--on-surface-variant)">температура</span>
+                </div>
+              </div>
+              <div role="status" aria-live="polite" style="display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;margin-top:-4px;transition:color .3s">
+                <span style="font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ hh.title }}</span>
+                <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ hh.sub }}</span>
+              </div>
+              <div style="align-self:stretch;display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:8px;opacity:{{ hh.stepOp }}">
+                <sc-for list="{{ hh.steps }}" as="p" hint-placeholder-count="3">
+                  <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:6px">
+                    <span style="position:absolute;top:22px;left:-50%;right:50%;height:4px;border-radius:2px;background:{{ p.lineBg }};display:{{ p.lineD }}"></span>
+                    <span style="position:relative;width:48px;height:48px;box-sizing:border-box;border-radius:24px;display:flex;align-items:center;justify-content:center;background:{{ p.bg }};border:{{ p.border }};color:{{ p.fg }};box-shadow:{{ p.ring }}"><span class="material-icons" style="font-size:26px">{{ p.icon }}</span></span>
+                    <span style="font-size:var(--t-paragraph3-size);font-weight:{{ p.w }};color:{{ p.lfg }}">{{ p.label }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <sc-for list="{{ hh.tiles }}" as="t" hint-placeholder-count="2">
+                  <div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <span style="width:44px;height:44px;flex:none;border-radius:12px;background:{{ t.icBg }};color:{{ t.icFg }};display:flex;align-items:center;justify-content:center"><span dangerouslySetInnerHTML="{{ t.svg }}" aria-hidden="true" style="width:30px;height:30px;display:flex;animation:{{ t.anim }}"></span></span>
+                      <span style="font-size:var(--t-paragraph2-size);font-weight:700;color:var(--on-surface-variant)">{{ t.label }}</span>
+                    </div>
+                    <sc-if value="{{ hh.loading }}" hint-placeholder-val="{{ false }}"><span style="width:90px;height:36px;border-radius:8px;background:var(--background-surface-highlight);animation:dgShimmer 1.4s ease-in-out infinite"></span></sc-if>
+                    <sc-if value="{{ hh.hasVal }}" hint-placeholder-val="{{ true }}"><span style="font-size:36px;line-height:40px;font-weight:700;color:{{ t.fg }};font-variant-numeric:tabular-nums">{{ t.value }}</span></sc-if>
+                    <div style="display:flex;gap:3px;height:10px">
+                      <sc-for list="{{ t.bars }}" as="bb" hint-placeholder-count="10"><span style="flex:1;border-radius:3px;background:{{ bb }};transition:background .4s"></span></sc-for>
+                    </div>
+                    <span style="font-size:var(--t-paragraph3-size);font-weight:700;color:{{ t.capFg }}">{{ t.cap }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isIdle }}" hint-placeholder-val="{{ false }}">
+          <div style="width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+            <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Для корректной работы автозапуска запишите в блок обороты холостого хода. Запустите двигатель, дождитесь ровных оборотов и нажмите «Записать».</p>
+            <div style="display:flex;flex-direction:column;gap:16px;padding:24px 20px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+              <div style="display:flex;align-items:center;gap:12px">
+                <span dangerouslySetInnerHTML="{{ id.svg }}" aria-hidden="true" style="width:40px;height:40px;flex:none;display:flex;color:var(--on-surface-variant)"></span>
+                <span style="flex:1;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface-variant)">Текущие обороты</span>
+                <sc-if value="{{ id.live }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);font-weight:700;color:var(--on-surface-variant)"><span style="width:10px;height:10px;border-radius:5px;background:var(--success-default);animation:{{ id.pulse }}"></span>сейчас</span></sc-if>
+              </div>
+              <div role="meter" aria-label="Обороты двигателя" aria-valuemin="0" aria-valuemax="6000" aria-valuenow="{{ id.value }}" style="position:relative;width:100%;max-width:{{ id.maxW }};margin:0 auto;aspect-ratio:320/262">
+                <svg viewBox="0 0 320 262" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+                  <path d="{{ tach.track }}" style="fill:none;stroke:var(--background-surface-highlight);stroke-width:16px;stroke-linecap:round"></path>
+                  <path d="{{ tach.zone }}" style="fill:none;stroke:var(--success-default);stroke-width:5px;stroke-linecap:round;opacity:.75"></path>
+                  <sc-for list="{{ tach.ticks }}" as="t" hint-placeholder-count="31">
+                    <path d="{{ tach.red }}" style="fill:none;stroke:var(--error);stroke-width:16px;opacity:.28"></path>
+                    <line x1="{{ t.x1 }}" y1="{{ t.y1 }}" x2="{{ t.x2 }}" y2="{{ t.y2 }}" style="stroke:{{ t.c }};stroke-width:{{ t.w }};stroke-linecap:round"></line>
+                  </sc-for>
+                  <path d="{{ tach.value }}" style="fill:none;stroke:var(--primary);stroke-width:16px;stroke-linecap:round;transition:d .4s"></path>
+                  <sc-if value="{{ tach.hasMark }}" hint-placeholder-val="{{ false }}">
+                    <line x1="{{ tach.mark.x1 }}" y1="{{ tach.mark.y1 }}" x2="{{ tach.mark.x2 }}" y2="{{ tach.mark.y2 }}" style="stroke:var(--on-surface);stroke-width:5px;stroke-linecap:round"></line>
+                  </sc-if>
+                  <sc-if value="{{ tach.needleOn }}" hint-placeholder-val="{{ true }}">
+                    <g style="transform:rotate({{ tach.deg }});transform-origin:160px 150px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)">
+                      <line x1="160" y1="150" x2="{{ tach.nx }}" y2="{{ tach.ny }}" style="stroke:var(--on-surface);stroke-width:5px;stroke-linecap:round"></line>
+                    </g>
+                    <circle cx="160" cy="150" r="11" style="fill:var(--on-surface)"></circle>
+                    <circle cx="160" cy="150" r="4" style="fill:var(--background-surface-card)"></circle>
+                  </sc-if>
+                </svg>
+                <sc-for list="{{ tach.labels }}" as="l" hint-placeholder-count="7">
+                  <span style="position:absolute;left:{{ l.left }};top:{{ l.top }};transform:translate(-50%,-50%);font-size:var(--t-paragraph3-size);line-height:1;font-weight:700;color:var(--on-surface-variant);font-variant-numeric:tabular-nums">{{ l.t }}</span>
+                </sc-for>
+                <div style="position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:2px">
+                  <sc-if value="{{ id.loading }}" hint-placeholder-val="{{ false }}"><span aria-label="Ждём обороты" style="height:52px;width:150px;border-radius:12px;background:var(--background-surface-highlight);animation:dgShimmer 1.4s ease-in-out infinite"></span></sc-if>
+                  <sc-if value="{{ id.hasVal }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex;align-items:baseline;gap:8px">
+                      <span style="font-size:52px;line-height:56px;font-weight:700;letter-spacing:-1px;color:{{ id.fg }};font-variant-numeric:tabular-nums">{{ id.value }}</span>
+                      <span style="font-size:var(--t-headline2-size);font-weight:700;color:var(--on-surface-variant)">об/мин</span>
+                    </div>
+                  </sc-if>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">
+                <span style="display:flex;align-items:center;gap:8px"><span style="width:20px;height:5px;border-radius:3px;background:var(--success-default);opacity:.75"></span>обычный холостой ход 600–1000</span>
+                <sc-if value="{{ tach.hasMark }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px"><span style="width:5px;height:16px;border-radius:3px;background:var(--on-surface)"></span>{{ tach.markTxt }}</span></sc-if>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isFuel }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:{{ twoCols }};gap:16px;align-items:start">
+            <div style="display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+              <span dangerouslySetInnerHTML="{{ fu.svgIll }}" aria-hidden="true" style="align-self:center;width:100%;max-width:{{ fu.illW }};aspect-ratio:800/550;display:flex;color:var(--on-surface)"></span>
+              <sc-for list="{{ fu.steps }}" as="st" hint-placeholder-count="3">
+                <div style="display:flex;gap:12px;align-items:flex-start">
+                  <span style="width:28px;height:28px;flex:none;border-radius:14px;background:var(--brand-primary-highlight);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:var(--t-paragraph3-size);font-weight:700">{{ st.n }}</span>
+                  <span style="flex:1;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;text-wrap:pretty">{{ st.t }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <sc-if value="{{ fu.active }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Сколько сейчас в баке?</span>
+                  <div role="radiogroup" aria-label="Уровень топлива" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px">
+                    <sc-for list="{{ fu.levels }}" as="l" hint-placeholder-count="13">
+                      <button onClick="{{ l.pick }}" role="radio" aria-checked="{{ l.on }}" style="height:56px;border-radius:14px;border:{{ l.border }};background:{{ l.bg }};color:{{ l.fg }};font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer;font-variant-numeric:tabular-nums">{{ l.label }}</button>
+                    </sc-for>
+                  </div>
+                  <span style="display:flex;align-items:center;gap:8px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)"><span class="material-icons" style="font-size:20px">brightness_high</span>Экран не погаснет, пока открыта калибровка</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ fu.logOn }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+                  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                    <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">Записано в этом сеансе</span>
+                    <span style="font-size:var(--t-paragraph3-size);font-weight:700;color:{{ fu.needFg }}">{{ fu.needTxt }}</span>
+                  </div>
+                  <sc-if value="{{ fu.hasPts }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;flex-wrap:wrap;gap:8px">
+                      <sc-for list="{{ fu.pts }}" as="p" hint-placeholder-count="2">
+                        <span style="height:40px;display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;border-radius:20px;background:var(--success-highlight);font-size:var(--t-headline3-size);font-weight:700;font-variant-numeric:tabular-nums"><span class="material-icons" style="font-size:20px;color:var(--success-default)">check</span>{{ p }}</span>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Список ведёт приложение: блок не сообщает записанные точки. После выхода с экрана он очищается.</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ fu.hintOn }}" hint-placeholder-val="{{ false }}">
+                <span style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--background-surface-ultra-highlight);font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500"><span class="material-icons" style="font-size:22px;color:var(--primary)">info</span>Нужно минимум две точки от 0 до 100 %</span>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <sc-if value="{{ showFooter }}" hint-placeholder-val="{{ false }}">
+      <footer style="flex:none;padding:12px {{ padX }} 16px;border-top:1px solid var(--border-highlight);background:var(--background)">
+        <div style="max-width:{{ footMaxW }};margin:0 auto;display:flex;flex-direction:column;gap:10px">
+          <div style="display:grid;grid-template-rows:{{ nc.rows }};opacity:{{ nc.op }};margin-bottom:{{ nc.mb }};transition:grid-template-rows .32s cubic-bezier(.2,0,0,1),opacity .22s ease,margin .32s cubic-bezier(.2,0,0,1)"><div style="min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{ noticesShown }}" as="n" hint-placeholder-count="0">
+            <div role="status" aria-live="polite" style="display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px;min-height:56px;box-sizing:border-box;border-radius:14px;background:{{ n.bg }};animation:{{ n.anim }}">
+              <span style="width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center">
+                <sc-if value="{{ n.spin }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid color-mix(in srgb,var(--primary) 25%,transparent);border-top-color:var(--primary);animation:dgSpin .8s linear infinite"></span></sc-if>
+                <sc-if value="{{ n.ico }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px;color:{{ n.fg }}">{{ n.icon }}</span></sc-if>
+              </span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:700;text-wrap:pretty">{{ n.title }}</span>
+                <sc-if value="{{ n.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ n.sub }}</span></sc-if>
+              </div>
+            </div>
+          </sc-for>
+          </div></div>
+          <sc-if value="{{ hasActions }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:8px">
+              <sc-for list="{{ actions }}" as="a" hint-placeholder-count="1">
+                <button onClick="{{ a.click }}" disabled="{{ a.off }}" style="height:56px;flex:{{ a.flex }};min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:var(--r-buttons-radius);border:{{ a.border }};background:{{ a.bg }};color:{{ a.fg }};font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer;opacity:{{ a.op }};white-space:nowrap">
+                  <sc-if value="{{ a.spin }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;flex:none;box-sizing:border-box;border-radius:10px;border:3px solid color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor;animation:dgSpin .8s linear infinite"></span></sc-if>
+                  <sc-if value="{{ a.ico }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px">{{ a.icon }}</span></sc-if>
+                  <span style="overflow:hidden;text-overflow:ellipsis">{{ a.label }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </footer>
+    </sc-if>
+
+    <sc-if value="{{ sheetOn }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;z-index:30;background:var(--background-overlay);display:flex;align-items:{{ ov.align }};justify-content:center;padding:{{ ov.pad }}">
+        <div role="dialog" aria-label="{{ sheetTitle }}" onClick="{{ stop }}" style="width:100%;max-width:{{ ov.maxW }};box-sizing:border-box;padding:{{ ov.inPad }};border-radius:{{ ov.radius }};background:var(--background);display:flex;flex-direction:column;gap:16px;animation:{{ ov.anim }}">
+          <sc-if value="{{ ov.handle }}" hint-placeholder-val="{{ true }}"><span style="align-self:center;width:40px;height:4px;border-radius:2px;background:var(--border-light);margin-top:-8px"></span></sc-if>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ sheetTitle }}</h2>
+            <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ sheetSub }}</span>
+          </div>
+
+          <sc-if value="{{ tmpStepper }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 0">
+              <button onClick="{{ tMinus }}" aria-label="Холоднее" style="width:72px;height:72px;flex:none;border-radius:36px;border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:34px">remove</span></button>
+              <span style="min-width:150px;text-align:center;font-size:56px;line-height:64px;font-weight:700;font-variant-numeric:tabular-nums">{{ tLabel }}</span>
+              <button onClick="{{ tPlus }}" aria-label="Теплее" style="width:72px;height:72px;flex:none;border-radius:36px;border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:34px">add</span></button>
+            </div>
+            <div style="display:flex;gap:8px">
+              <sc-for list="{{ tChips }}" as="c" hint-placeholder-count="5">
+                <button onClick="{{ c.pick }}" style="flex:1;min-width:0;height:48px;border-radius:var(--r-chips-radius);border:1.5px solid {{ c.border }};background:{{ c.bg }};color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer;font-variant-numeric:tabular-nums">{{ c.label }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ tmpSlider }}" hint-placeholder-val="{{ false }}">
+            <span style="text-align:center;font-size:56px;line-height:64px;font-weight:700;font-variant-numeric:tabular-nums">{{ tLabel }}</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button onClick="{{ tMinus }}" aria-label="Холоднее" style="width:48px;height:48px;flex:none;border-radius:24px;border:0;background:var(--background-surface-highlight);color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:26px">remove</span></button>
+              <input type="range" min="16" max="30" step="1" value="{{ tVal }}" onChange="{{ tRange }}" aria-label="Температура" style="flex:1;min-width:0;accent-color:var(--primary)">
+              <button onClick="{{ tPlus }}" aria-label="Теплее" style="width:48px;height:48px;flex:none;border-radius:24px;border:0;background:var(--background-surface-highlight);color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:26px">add</span></button>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0 56px;margin-top:-8px;font-size:var(--t-paragraph3-size);font-weight:700;color:var(--on-surface-variant)"><span>16 °C</span><span>30 °C</span></div>
+          </sc-if>
+
+          <sc-if value="{{ fieldOn }}" hint-placeholder-val="{{ false }}">
+            <label style="display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ fieldLabel }}</span>
+              <span style="display:flex;align-items:center;height:72px;box-sizing:border-box;padding:0 20px;border-radius:var(--r-inputs-radius);border:{{ fieldBorder }};background:var(--background-surface-card)">
+                <input value="{{ fieldVal }}" onChange="{{ fieldChange }}" inputMode="decimal" aria-invalid="{{ fieldErr }}" style="flex:1;min-width:0;height:64px;border:0;background:transparent;outline:none;color:var(--on-surface);font:700 40px var(--font-sans);font-variant-numeric:tabular-nums">
+                <span style="font-size:28px;font-weight:700;color:var(--on-surface-variant)">{{ fieldUnit }}</span>
+              </span>
+              <span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:{{ fieldHintW }};color:{{ fieldHintFg }}">{{ fieldHint }}</span>
+            </label>
+          </sc-if>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+            <button onClick="{{ closeSheet }}" style="height:56px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">Отмена</button>
+            <button onClick="{{ sheetOk }}" style="height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)">{{ sheetOkLabel }}</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ dlgOn }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ dlgCancel }}" style="position:absolute;inset:0;z-index:40;background:var(--background-overlay);display:flex;align-items:center;justify-content:center;padding:24px">
+        <div role="alertdialog" aria-label="{{ dlg.title }}" onClick="{{ stop }}" style="width:100%;max-width:420px;box-sizing:border-box;padding:24px;border-radius:var(--r-dialog-radius);background:var(--background);display:flex;flex-direction:column;gap:12px;animation:{{ dlg.anim }}">
+          <span class="material-icons" style="font-size:36px;color:{{ dlg.icFg }}">{{ dlg.icon }}</span>
+          <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ dlg.title }}</h2>
+          <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ dlg.body }}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+            <button onClick="{{ dlgCancel }}" style="height:56px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">Отмена</button>
+            <button onClick="{{ dlgOk }}" style="height:56px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)">{{ dlg.okLabel }}</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;climate&quot;,&quot;options&quot;:[&quot;climate&quot;,&quot;can&quot;,&quot;outputs&quot;,&quot;heater&quot;,&quot;idle&quot;,&quot;fuel&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;normal&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;loading&quot;,&quot;sending&quot;,&quot;sent&quot;,&quot;changed&quot;,&quot;unsupported&quot;,&quot;stale&quot;,&quot;temp&quot;,&quot;temp-err&quot;,&quot;lost&quot;,&quot;bottom&quot;,&quot;hold&quot;,&quot;dialog&quot;,&quot;running&quot;,&quot;running-inf&quot;,&quot;empty&quot;,&quot;time&quot;,&quot;unl-on&quot;,&quot;off&quot;,&quot;ignite&quot;,&quot;errors&quot;,&quot;wait&quot;,&quot;send-err&quot;,&quot;zero&quot;,&quot;confirm&quot;,&quot;written&quot;,&quot;write-err&quot;,&quot;engine-off&quot;,&quot;prog&quot;,&quot;picking&quot;,&quot;added&quot;,&quot;removed&quot;,&quot;add-err&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;compact&quot;,&quot;options&quot;:[&quot;compact&quot;,&quot;medium&quot;,&quot;expanded&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;confirm&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;hold&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;hold&quot;,&quot;dialog&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;tempCtl&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;stepper&quot;,&quot;options&quot;:[&quot;stepper&quot;,&quot;slider&quot;,&quot;field&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;unlimited&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;keep&quot;,&quot;options&quot;:[&quot;keep&quot;,&quot;drop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;fuelLog&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;keep&quot;,&quot;options&quot;:[&quot;keep&quot;,&quot;drop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;bare&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const truthy = v => v === true || v === 'true' || v === '1' || v === 1;
+const noop = () => {};
+const FRAMES = { compact: { w: 412, h: 915, label: 'Телефон 412' }, medium: { w: 800, h: 1280, label: 'Планшет 800' }, expanded: { w: 1280, h: 800, label: 'Планшет 1280' } };
+const TITLES = { climate: 'Управление климатом', can: 'Диагностика CAN', outputs: 'Диагностика выходов', heater: 'Предпусковой подогреватель', idle: 'Обучение холостому ходу', fuel: 'Калибровка топлива' };
+const CL = [
+  { g: 'Сиденья и руль', rows: [['seatHeat', 'Подогрев сидений', 'pd:seat_heat', 'level'], ['seatVent', 'Вентиляция сидений', 'air', 'level'], ['wheel', 'Подогрев руля', 'pd:steering_heat', 'bool']] },
+  { g: 'Стёкла и окна', rows: [['glass', 'Подогрев стекла', 'pd:glass_heat', 'bool'], ['defrost', 'Размораживатель', 'pd:heater', 'bool'], ['comfort', 'Комфорт', 'swap_vert', 'comfort']] },
+  { g: 'Климат', rows: [['climate', 'Климат', 'pd:climate', 'climate'], ['ac', 'Кондиционер', 'ac_unit', 'bool']] },
+  { g: 'Гибрид и электромобиль', rows: [['hvbat', 'Подогрев высоковольтной батареи', 'battery_charging_full', 'bool']] },
+  { g: 'Дополнительные команды', rows: [['c1', 'Команда 1', 'looks_one', 'none'], ['c2', 'Команда 2', 'looks_two', 'none'], ['c3', 'Команда 3', 'looks_3', 'none']] }
+];
+const CAN = [
+  { g: 'Штатная охрана', rows: [{ id: 'oem', label: 'Штатная сигнализация', b: [['arm', 'Под охрану', 'pd:arm', 'Поставить под охрану штатную сигнализацию'], ['disarm', 'Снять охрану', 'pd:disarm', 'Снять с охраны штатную сигнализацию']] }] },
+  { g: 'Замки и доступ', rows: [
+    { id: 'locks', label: 'Замки дверей', b: [['lock', 'Запереть', 'lock', 'Запереть замки дверей'], ['unlock', 'Отпереть', 'lock_open', 'Отпереть замки дверей']] },
+    { id: 'trunk', b: [['open', 'Открыть багажник', 'pd:trunk', 'Открыть багажник']] },
+    { id: 'keyless', label: 'Keyless', b: [['on', 'Включить', 'key', 'Включить Keyless'], ['off', 'Выключить', 'key_off', 'Выключить Keyless']] }] },
+  { g: 'Стёкла, люк, зеркала', rows: [
+    { id: 'win', label: 'Все стёкла', kind: 'move', b: [['open', 'Открыть', 'keyboard_double_arrow_down', 'Открыть все стёкла'], ['close', 'Закрыть', 'keyboard_double_arrow_up', 'Закрыть все стёкла']] },
+    { id: 'roof', kind: 'move', b: [['close', 'Закрыть люк', 'keyboard_double_arrow_up', 'Закрыть люк']] },
+    { id: 'mir', label: 'Зеркала', kind: 'move', b: [['fold', 'Сложить', 'unfold_less', 'Сложить зеркала'], ['unfold', 'Раскрыть', 'unfold_more', 'Раскрыть зеркала']] }] },
+  { g: 'Свет и звук', rows: [
+    { id: 'blink', b: [['go', 'Моргнуть поворотниками', 'change_history', 'Моргнуть поворотниками']] },
+    { id: 'head', label: 'Фары', b: [['on', 'Включить', 'pd:headlights', 'Включить фары'], ['off', 'Выключить', 'pd:headlights', 'Выключить фары']] },
+    { id: 'horn', label: 'Клаксон, один сигнал', kind: 'noise', b: [['s', '100 мс', 'pd:horn', 'Сигнал клаксона 100 мс'], ['l', '500 мс', 'pd:horn', 'Сигнал клаксона 500 мс']] },
+    { id: 'light', label: 'Световая индикация', b: [['1', 'Сигнал 1', 'lightbulb', 'Световая индикация 1'], ['2', 'Сигнал 2', 'lightbulb', 'Световая индикация 2']] },
+    { id: 'snd', label: 'Звуковая индикация', kind: 'noise', b: [['1', 'Сигнал 1', 'pd:siren', 'Звуковая индикация 1'], ['2', 'Сигнал 2', 'pd:siren', 'Звуковая индикация 2']] }] },
+  { g: 'Автозапуск', rows: [{ id: 'as', label: 'Команда для автозапуска', b: [['pre', 'До пуска', 'pd:autostart', 'Команда до автозапуска'], ['post', 'После пуска', 'pd:autostart', 'Команда после автозапуска']] }] },
+  { g: 'Прочее', rows: [
+    { id: 'block', b: [['go', 'Блокировка по CAN', 'block', 'Блокировка по CAN']] },
+    { id: 'aux', label: 'Доп. функция 1', b: [['on', 'Включить', 'toggle_on', 'Включить доп. функцию 1'], ['off', 'Выключить', 'toggle_off', 'Выключить доп. функцию 1']] }] }
+];
+const COL = {
+  orange: ['#F28C28', 'оранжевый', 'оранжево'], black: ['#1C1C1E', 'чёрный', 'чёрно'], white: ['#F7F7F5', 'белый', 'бело'],
+  red: ['#D7322C', 'красный', 'красно'], blue: ['#1F5FD1', 'синий', 'сине'], green: ['#2E8B3A', 'зелёный', 'зелёно'],
+  yellow: ['#F3C613', 'жёлтый', 'жёлто'], grey: ['#8C9196', 'серый', 'серо'], violet: ['#7A3FA6', 'фиолетовый', 'фиолетово'],
+  pink: ['#EC8DB4', 'розовый', 'розово'], brown: ['#7A4A28', 'коричневый', 'коричнево']
+};
+const OUTS = [
+  { id: 'ch1', name: 'CH1', wires: [{ c: ['orange', 'black'], pin: 5 }] },
+  { id: 'ch2', name: 'CH2', wires: [{ c: ['orange', 'grey'], pin: 6 }] },
+  { id: 'ch3', name: 'CH3', wires: [{ c: ['yellow', 'black'], pin: 7 }] },
+  { id: 'ch4', name: 'CH4', wires: [{ c: ['yellow', 'red'], pin: 8 }] },
+  { id: 'r1', name: 'R1', wires: [{ c: ['blue'], pin: 1 }, { c: ['blue', 'white'], pin: 2 }] },
+  { id: 'r3', name: 'R3', wires: [{ c: ['green', 'black', 'white'] }] },
+  { id: 'vkey', name: 'VKEY', wires: [{ c: ['white', 'green'], pin: 12 }] },
+  { id: 'ps', name: 'PS', wires: [{ c: ['violet'], pin: 3 }] },
+  { id: 'immo', name: 'Блокировка двигателя', wires: [{ c: ['pink', 'black'], pin: 14 }] },
+  { id: 'hood', name: 'Замок капота', wires: [{ c: ['brown', 'white'], pin: 15 }] }
+];
+const capz = t => t.charAt(0).toUpperCase() + t.slice(1);
+const wireName = cs => capz(cs.length === 1 ? COL[cs[0]][1] : cs.slice(0, -1).map(c => COL[c][2]).join('-') + '-' + COL[cs[cs.length - 1]][1]);
+const swatch = cs => {
+  const b = COL[cs[0]][0];
+  if (cs.length === 1) return b;
+  if (cs.length === 2) return 'linear-gradient(to bottom,' + b + ' 0 34%,' + COL[cs[1]][0] + ' 34% 66%,' + b + ' 66%)';
+  return 'linear-gradient(to bottom,' + b + ' 0 20%,' + COL[cs[1]][0] + ' 20% 40%,' + b + ' 40% 60%,' + COL[cs[2]][0] + ' 60% 80%,' + b + ' 80%)';
+};
+const fmtS = v => v % 10 === 0 ? String(v / 10) : (v / 10).toFixed(1).replace('.', ',');
+const PRESETS = [5, 8, 10, 20, 50];
+const SVG_NAMES = ['seat_heat', 'steering_heat', 'glass_heat', 'heater', 'climate', 'arm', 'disarm', 'trunk', 'headlights', 'horn', 'siren', 'autostart'].map(n => 'pd:' + n)
+  .concat(['ic_preheater_body', 'ic_preheater_status_disable', 'ic_preheater_status_enable', 'ic_preheater_status_flame', 'ic_preheater_propeller', 'ic_preheater_propeller_disable', 'ic_state_heater_temp', 'ic_state_heater_voltage', 'ic_state_heater_power', 'ic_menu_idle_speed', 'ic_calibration_fuel'].map(n => 'lg:' + n));
+const VB = { 'lg:ic_preheater_propeller': '225.6 81.5 96 96', 'lg:ic_preheater_propeller_disable': '225.6 81.5 96 96', 'lg:ic_state_heater_voltage': '9 6.3 62 62', 'lg:ic_state_heater_power': '9 6.3 62 62', 'lg:ic_state_heater_temp': '9 6.3 62 62', 'pd:heater': '21 25.5 160 160' };
+const svgPath = k => (k.slice(0, 3) === 'pd:' ? 'icons/' : 'legacy/') + k.slice(3) + '.svg';
+const H = k => ({ __html: SVG[k] || '' });
+const LEVELS = [0, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100];
+const TM = 6000, TCX = 160, TCY = 150, TR = 128;
+const tAng = v => (210 - 240 * Math.max(0, Math.min(v, TM)) / TM) * Math.PI / 180;
+const tPt = (v, r) => [+(TCX + r * Math.cos(tAng(v))).toFixed(1), +(TCY - r * Math.sin(tAng(v))).toFixed(1)];
+const tArc = (a, b, r) => { if (b <= a) return 'M0 0'; const p = tPt(a, r), q = tPt(b, r); return 'M' + p[0] + ' ' + p[1] + ' A' + r + ' ' + r + ' 0 ' + ((b - a) / TM * 240 > 180 ? 1 : 0) + ' 1 ' + q[0] + ' ' + q[1]; };
+const T_TICKS = []; for (let v = 0; v <= TM; v += 200) { const major = v % 500 === 0, big = v % 1000 === 0; const o = tPt(v, TR - 14), i = tPt(v, TR - (big ? 34 : major ? 28 : 22)); T_TICKS.push({ x1: o[0], y1: o[1], x2: i[0], y2: i[1], w: big ? '4px' : major ? '3px' : '2px', c: big || major ? 'var(--on-surface)' : 'var(--border-tertiary)' }); }
+const T_LABELS = [0, 1000, 2000, 3000, 4000, 5000, 6000].map(v => { const p = tPt(v, TR - 54); return { left: (p[0] / 320 * 100).toFixed(2) + '%', top: (p[1] / 262 * 100).toFixed(2) + '%', t: String(v) }; });
+const T_NEEDLE = tPt(0, TR - 22);
+const HN = 45, HSEG = Array.from({ length: HN }, (_, i) => { const a = (225 - 270 * i / (HN - 1)) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { t: i / (HN - 1), x1: +(150 + 104 * c).toFixed(1), y1: +(150 - 104 * s).toFixed(1), x2: +(150 + 126 * c).toFixed(1), y2: +(150 - 126 * s).toFixed(1) }; });
+const heatCol = t => t < .3 ? 'var(--info-default)' : 'color-mix(in srgb, var(--error) ' + Math.round((t - .3) / .7 * 100) + '%, var(--warning-default))';
+const dec = (v, n) => v.toFixed(n).replace('.', ',');
+const rpmJit = () => 772 + Math.round(Math.random() * 22);
+const SVG = window.__dgSvg || (window.__dgSvg = {});
+const svgOf = n => SVG[n] || '';
+const loadSvgs = () => window.__dgSvgP || (window.__dgSvgP = Promise.all(SVG_NAMES.map(n => fetch(svgPath(n)).then(r => r.text()).then(t => { SVG[n] = t.replace(/<\?xml[^>]*>/, '').replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/#000000\b|#000\b/gi, 'currentColor').replace(/<svg\b/, '<svg width="100%" height="100%"').replace(/viewBox="[^"]*"/, m => VB[n] ? 'viewBox="' + VB[n] + '"' : m); }).catch(() => {}))));
+const T_MIN = 16, T_MAX = 30;
+
+class Component extends DCLogic {
+  scrollRef = React.createRef();
+  timers = [];
+  state = this.init(this.props || {});
+
+  init(p) {
+    const sc = p.scenario || 'normal';
+    const s = {
+      screen: p.screen || 'climate', frame: p.frame || 'compact', theme: p.theme || 'light',
+      confirm: p.confirm || 'hold', tempCtl: p.tempCtl || 'stepper', unlimited: p.unlimited || 'keep',
+      resp: 'ok', link: 'ok', age: 0, loading: false, model: 'full',
+      cl: { seatHeat: 2, seatVent: 0, wheel: false, glass: false, defrost: false, climate: { on: true, t: 22 }, ac: true, hvbat: false },
+      cmd: {}, pending: {}, flash: {}, hold: null, dialog: null, sheet: null,
+      tDraft: 22, tStr: '22', tErr: false, pulse: 8, unl: false, run: {}, timeStr: '0,8', timeErr: false,
+      fuelLog: p.fuelLog || 'keep', engine: true, prog: false,
+      heat: { st: 'flame', t: 64, volt: 12.4, power: 60, errs: [], type: 'Webasto' }, hLoading: false, hCmd: null, hNote: null,
+      rpm: 780, iLoading: false, iCmd: false, iNote: null, iWritten: null,
+      fuel: { active: false, lvl: null, pts: [], checking: false, cmd: null }, fNote: null
+    };
+    if (sc === 'lost') s.link = 'lost';
+    if (s.screen === 'climate') {
+      if (sc === 'loading') s.loading = true;
+      if (sc === 'sending') s.cmd['wheel:on'] = { st: 'sending' };
+      if (sc === 'sent') { s.cmd['wheel:on'] = { st: 'sent' }; s.pending.wheel = true; }
+      if (sc === 'changed') { s.cmd['wheel:on'] = { st: 'sent' }; s.cl.wheel = true; s.flash.wheel = true; }
+      if (sc === 'unsupported') s.cmd['seatVent:on'] = { st: 'err' };
+      if (sc === 'stale') { s.link = 'stale'; s.age = 14; }
+      if (sc === 'temp') s.sheet = 'temp';
+      if (sc === 'temp-err') { s.sheet = 'temp'; s.tStr = '45'; s.tErr = true; }
+    } else if (s.screen === 'can') {
+      if (sc === 'sending') s.cmd['locks:lock'] = { st: 'sending' };
+      if (sc === 'sent') s.cmd['locks:lock'] = { st: 'sent' };
+      if (sc === 'unsupported') s.cmd['locks:unlock'] = { st: 'err' };
+      if (sc === 'hold') s.hold = { id: 'win:open', p: .6 };
+      if (sc === 'dialog') s.dialog = { id: 'win:open', title: 'Открыть все стёкла?', kind: 'move', fire: noop };
+    } else {
+      if (sc === 'running') s.run.ch1 = { dur: 8, left: 5 };
+      if (sc === 'running-inf') { s.unl = true; s.run.ch1 = { inf: true }; }
+      if (sc === 'unsupported') s.cmd.ch2 = { st: 'err' };
+      if (sc === 'empty') s.model = 'none';
+      if (sc === 'time') s.sheet = 'time';
+      if (sc === 'unl-on') s.unl = true;
+    }
+    if (s.screen === 'heater') {
+      const off = { st: 'off', t: 18, volt: 12.6, power: 0, errs: [], type: 'Webasto' };
+      if (sc === 'loading') s.hLoading = true;
+      if (sc === 'off') s.heat = off;
+      if (sc === 'ignite') s.heat = { ...off, st: 'ignite', t: 21, volt: 12.1, power: 30 };
+      if (sc === 'errors') s.heat = { ...off, errs: [12, 34] };
+      if (sc === 'sending') { s.heat = off; s.hCmd = 'start'; }
+      if (sc === 'wait') { s.heat = off; s.hNote = { type: 'wait' }; }
+      if (sc === 'send-err') { s.heat = off; s.hNote = { type: 'err' }; }
+    }
+    if (s.screen === 'idle') {
+      if (sc === 'loading') s.iLoading = true;
+      if (sc === 'zero') { s.engine = false; s.rpm = 0; }
+      if (sc === 'confirm') s.dialog = { kind: 'idle', title: 'Записать 780 об/мин как холостой ход?', fire: noop };
+      if (sc === 'written') { s.iNote = { type: 'ok', title: 'Холостой ход записан: 780 об/мин', sub: 'Значение оборотов отправлено в блок' }; s.iWritten = 780; }
+      if (sc === 'write-err') s.iNote = { type: 'err' };
+    }
+    if (s.screen === 'fuel') {
+      const act = { active: true, lvl: 50, pts: [0], checking: false, cmd: null };
+      if (sc === 'engine-off') { s.engine = false; s.fNote = { type: 'err', title: 'Двигатель не запущен', sub: 'Запустите его или проверьте подключение сигнализации' }; }
+      if (sc === 'prog') { s.prog = true; s.fuel = { ...s.fuel, checking: true }; s.fNote = { type: 'spin', title: 'Блок в режиме программирования — выводим', sub: 'Калибровка начнётся сама, нажимать ещё раз не нужно' }; }
+      if (sc === 'picking') s.fuel = act;
+      if (sc === 'added') { s.fuel = { ...act, pts: [0, 50] }; s.fNote = { type: 'ok', title: 'Точка 50 % записана' }; }
+      if (sc === 'removed') { s.fuel = { ...act, lvl: 50, pts: [0] }; s.fNote = { type: 'ok', title: 'Точка 50 % удалена' }; }
+      if (sc === 'add-err') { s.fNote = { type: 'err' }; s.fuel = act; }
+      if (sc === 'sending') s.fuel = { ...act, cmd: 'add' };
+    }
+    return s;
+  }
+
+  get isStatic() { return truthy(this.props.bare); }
+  later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
+  componentDidMount() {
+    loadSvgs().then(() => this.forceUpdate());
+    if (!this.isStatic) this.startSims();
+    if (this.props.scenario === 'bottom') {
+      let n = 0;
+      const go = () => { const el = this.scrollRef.current; if (el && el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight; else if (n++ < 40) this.later(go, 50); };
+      go(); this.later(go, 400);
+    }
+    if (!this.isStatic) {
+      this._tick = setInterval(() => this.setState(s => s.link === 'ok' ? { age: s.age >= 2 ? 0 : s.age + 1 } : s.link === 'stale' ? { age: s.age + 1 } : null), 1000);
+      this._run = setInterval(() => {
+        const r = this.state.run, ks = Object.keys(r); if (!ks.length) return;
+        const now = Date.now(), n = { ...r }; ks.forEach(k => { if (n[k].end && n[k].end <= now) delete n[k]; });
+        this.setState({ run: n });
+      }, 100);
+    }
+  }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); clearInterval(this._tick); clearInterval(this._run); clearInterval(this._hold); clearInterval(this._rpm); }
+  startSims() {
+    this._rpm = setInterval(() => this.setState(s => ({ rpm: s.engine ? rpmJit() : 0, heat: s.heat.st === 'flame' ? { ...s.heat, t: Math.min(85, s.heat.t + 1), volt: 12.4, power: 60 } : s.heat.st === 'off' && s.heat.t > 18 ? { ...s.heat, t: s.heat.t - 1 } : s.heat })), 500);
+  }
+  heatCmd(k) {
+    if (this.isStatic || this.state.hCmd) return;
+    this.setState({ hCmd: k, hNote: null });
+    this.later(() => {
+      if (this.state.resp !== 'ok') return this.setState({ hCmd: null, hNote: { type: 'err' } });
+      this.setState({ hCmd: null, hNote: k === 'clear' ? null : { type: 'wait' } });
+      this.later(() => {
+        if (k === 'clear') { this.setState(s => ({ heat: { ...s.heat, errs: [] }, hNote: { type: 'ok', title: 'Ошибки очищены' } })); return this.later(() => this.setState(s => s.hNote && s.hNote.type === 'ok' ? { hNote: null } : null), 3500); }
+        if (k === 'stop') return this.setState(s => ({ hNote: null, heat: { ...s.heat, st: 'off', power: 0 } }));
+        this.setState(s => ({ hNote: null, heat: { ...s.heat, st: 'ignite', power: 30, volt: 12.1, t: Math.max(s.heat.t, 20) } }));
+        this.later(() => this.setState(s => s.heat.st === 'ignite' ? { heat: { ...s.heat, st: 'flame', power: 60, volt: 12.4 } } : null), 4000);
+      }, 1800);
+    }, 900);
+  }
+  idleWrite(v) {
+    if (this.isStatic) return;
+    this.setState({ iCmd: true, iNote: null });
+    this.later(() => this.setState(s => s.resp === 'ok' ? { iCmd: false, iWritten: v, iNote: { type: 'ok', title: 'Холостой ход записан: ' + v + ' об/мин', sub: 'Значение оборотов отправлено в блок' } } : { iCmd: false, iNote: { type: 'err' } }), 1000);
+  }
+  fuelStart() {
+    if (this.isStatic || this.state.fuel.checking) return;
+    this.setState(s => ({ fuel: { ...s.fuel, checking: true }, fNote: null }));
+    this.later(() => {
+      const s = this.state;
+      if (!s.engine) return this.setState(x => ({ fuel: { ...x.fuel, checking: false }, fNote: { type: 'err', title: 'Двигатель не запущен', sub: 'Запустите его или проверьте подключение сигнализации' } }));
+      if (s.prog) {
+        this.setState({ fNote: { type: 'spin', title: 'Блок в режиме программирования — выводим', sub: 'Калибровка начнётся сама, нажимать ещё раз не нужно' } });
+        return this.later(() => this.setState(x => ({ prog: false, fuel: { ...x.fuel, checking: false, active: true }, fNote: { type: 'ok', title: 'Блок вышел из режима программирования' } })), 1800);
+      }
+      this.setState(x => ({ fuel: { ...x.fuel, checking: false, active: true } }));
+    }, 700);
+  }
+  fuelCmd(k) {
+    const s0 = this.state; if (this.isStatic || s0.fuel.cmd || s0.fuel.lvl == null) return;
+    const lvl = s0.fuel.lvl;
+    this.setState(s => ({ fuel: { ...s.fuel, cmd: k }, fNote: null }));
+    this.later(() => this.setState(s => {
+      if (s.resp !== 'ok') return { fuel: { ...s.fuel, cmd: null }, fNote: { type: 'err' } };
+      const pts = k === 'add' ? Array.from(new Set(s.fuel.pts.concat(lvl))).sort((a, b) => a - b) : s.fuel.pts.filter(p => p !== lvl);
+      return { fuel: { ...s.fuel, cmd: null, pts }, fNote: { type: 'ok', title: 'Точка ' + lvl + ' % ' + (k === 'add' ? 'записана' : 'удалена') } };
+    }), 900);
+  }
+
+  holdStart(id, fire) {
+    if (this.isStatic) return;
+    clearInterval(this._hold); const t0 = Date.now();
+    this.setState({ hold: { id, p: .01 } });
+    this._hold = setInterval(() => {
+      const p = (Date.now() - t0) / 1000;
+      if (p >= 1) { clearInterval(this._hold); this.setState({ hold: null }); fire(); } else this.setState({ hold: { id, p } });
+    }, 30);
+  }
+  holdEnd() { clearInterval(this._hold); if (this.state.hold) this.setState({ hold: null }); }
+
+  fire(id, after) {
+    if (this.isStatic) return;
+    const c0 = this.state.cmd[id]; if (c0 && c0.st === 'sending') return;
+    const row = id.split(':')[0];
+    this.setState(s => { const cmd = { ...s.cmd }; Object.keys(cmd).forEach(k => { if (k.split(':')[0] === row && cmd[k].st !== 'sending') delete cmd[k]; }); cmd[id] = { st: 'sending' }; return { cmd }; });
+    this.later(() => {
+      const ok = this.state.resp === 'ok';
+      this.setState(s => ({ cmd: { ...s.cmd, [id]: { st: ok ? 'sent' : 'err' } } }));
+      if (!ok) return;
+      after && after();
+      this.later(() => this.setState(s => { if (!s.cmd[id] || s.cmd[id].st !== 'sent') return null; const c = { ...s.cmd }; delete c[id]; return { cmd: c }; }), 3500);
+    }, 900);
+  }
+  applyCl(cl, id, type, act, val) {
+    const n = { ...cl };
+    if (type === 'level') n[id] = act === 'on' ? 1 + Math.floor(Math.random() * 3) : 0;
+    else if (type === 'bool') n[id] = act === 'on';
+    else if (type === 'climate') n.climate = act === 'temp' ? { ...cl.climate, t: val } : { ...cl.climate, on: act === 'on' };
+    return n;
+  }
+  clAfter(id, type, act, val) {
+    return () => {
+      if (type === 'none' || type === 'comfort') return;
+      this.setState(s => ({ pending: { ...s.pending, [id]: true } }));
+      this.later(() => {
+        if (this.state.link !== 'ok') return;
+        this.setState(s => { const pending = { ...s.pending }; delete pending[id]; return { pending, cl: this.applyCl(s.cl, id, type, act, val), flash: { ...s.flash, [id]: true } }; });
+        this.later(() => this.setState(s => { const f = { ...s.flash }; delete f[id]; return { flash: f }; }), 1800);
+      }, 1800 + Math.random() * 1200);
+    };
+  }
+
+  renderVals() {
+    const s = this.state, bare = this.isStatic;
+    const frame = s.frame, compact = frame === 'compact', ex = frame === 'expanded';
+    const lost = s.link === 'lost';
+    const F = FRAMES[frame];
+
+    const mkBtn = (id, label, icon, o = {}) => {
+      const c = s.cmd[id], st = c && c.st, kind = o.kind;
+      const hold = !!kind && s.confirm === 'hold', dlg = !!kind && s.confirm === 'dialog';
+      const hp = s.hold && s.hold.id === id ? s.hold.p : 0;
+      const v = { label, icon, aria: o.full || label, bg: 'var(--background-surface-highlight)', border: '0', icFg: 'var(--primary)', spin: false, ico: true, cap: o.cap || '', capFg: 'var(--on-surface-variant)', off: false, fill: '0%', fillBg: 'color-mix(in srgb, var(--primary) 24%, transparent)', isErr: false };
+      if (kind) { v.icFg = 'var(--warning-default)'; v.cap = hold ? 'Держите 1 с' : kind === 'move' ? 'Движение' : 'Громко'; }
+      if (hp > 0) { v.fill = Math.round(hp * 100) + '%'; v.cap = 'Держите…'; v.capFg = 'var(--on-surface)'; }
+      if (st === 'sending') { v.spin = true; v.ico = false; v.cap = 'Отправка…'; v.capFg = 'var(--on-surface)'; v.off = true; }
+      else if (st === 'sent') { v.bg = 'color-mix(in srgb, var(--success-default) 22%, var(--background-surface-highlight))'; v.icon = 'check_circle'; v.icFg = 'var(--success-default)'; v.cap = 'Отправлено'; v.capFg = 'var(--on-surface)'; }
+      else if (st === 'err') { v.bg = 'var(--error-highlight)'; v.icon = 'error'; v.icFg = 'var(--error)'; v.cap = 'Нет поддержки'; v.capFg = 'var(--on-surface)'; v.isErr = true; }
+      if (o.override && st !== 'sending') Object.assign(v, o.override);
+      v.hasCap = !!v.cap;
+      const isSvg = /^pd:/.test(v.icon || '');
+      v.svgOn = v.ico && isSvg; v.matOn = v.ico && !isSvg; v.svgHtml = { __html: isSvg ? svgOf(v.icon) : '' };
+      const fire = o.fire || (() => this.fire(id, o.after));
+      v.click = () => { if (v.off || hold || bare) return; if (dlg) return this.setState({ dialog: { id, title: (o.full || label) + '?', kind, fire } }); fire(); };
+      v.down = hold && !v.off ? () => this.holdStart(id, fire) : noop;
+      v.up = hold ? () => this.holdEnd() : noop;
+      v.ctx = hold ? e => e.preventDefault() : noop;
+      return v;
+    };
+    const clp = (open, gap, side) => ({ rows: open ? '1fr' : '0fr', op: open ? 1 : 0, mt: side === 'b' || open ? '0px' : -gap + 'px', mb: side !== 'b' || open ? '0px' : -gap + 'px' });
+    this._em = this._em || {};
+    const errOf = (btns, key, gap) => { const e = btns.find(b => b.isErr); if (e) this._em[key] = '«' + e.aria + '» не поддерживается.'; return { err: !!e, errTitle: this._em[key] || '', ec: clp(!!e, gap) }; };
+
+    const climGroups = CL.map(g => ({ title: g.g, rows: g.rows.map(([id, name, icon, type]) => {
+      const v = s.cl[id];
+      const active = !s.loading && (type === 'level' ? v > 0 : type === 'bool' ? v : type === 'climate' ? v.on : false);
+      const stt = { isSkel: false, isPending: false, isDot: false, isLevel: false, isNone: false, hasTxt: false, txt: '', txtW: 700, txtFg: 'var(--on-surface-variant)', dot: '', levels: [] };
+      if (type === 'none' || type === 'comfort') Object.assign(stt, { isNone: true, hasTxt: true, txtW: 500, txt: 'Без статуса — смотрите на машину' });
+      else if (s.loading) stt.isSkel = true;
+      else if (s.pending[id]) stt.isPending = true;
+      else if (type === 'level' && v > 0) Object.assign(stt, { isLevel: true, hasTxt: true, txt: 'Включено · уровень ' + v, txtFg: 'var(--on-surface)', levels: [1, 2, 3].map(i => ({ h: (6 + i * 4) + 'px', bg: i <= v ? 'var(--primary)' : 'var(--border-tertiary)' })) });
+      else Object.assign(stt, { isDot: true, hasTxt: true, dot: active ? 'var(--success-default)' : 'var(--border-tertiary)', txt: (active ? 'Включено' : 'Выключено') + (type === 'climate' ? ' · ' + v.t + ' °C' : ''), txtFg: active ? 'var(--on-surface)' : 'var(--on-surface-variant)' });
+      const acts = type === 'comfort' ? [['up', 'Окна вверх', 'arrow_upward'], ['down', 'Окна вниз', 'arrow_downward']] : [['on', 'Включить', 'power_settings_new'], ['off', 'Выключить', 'power_off']];
+      const btns = acts.map(([a, l, ic]) => mkBtn(id + ':' + a, l, ic, { full: name + ': ' + l.toLowerCase(), after: this.clAfter(id, type, a) }));
+      const btns2 = type === 'climate' ? [mkBtn('climate:temp', 'Задать температуру', 'tune', { full: 'Климат: задать температуру', cap: 'Сейчас ' + v.t + ' °C', fire: () => this.setState({ sheet: 'temp', tDraft: s.cl.climate.t, tStr: String(s.cl.climate.t), tErr: false }) })] : [];
+      const fl = !!s.flash[id];
+      const rSvg = /^pd:/.test(icon);
+      return { name, icon, matOn: !rSvg, svgOn: rSvg, svgHtml: { __html: rSvg ? svgOf(icon) : '' }, ...stt, stOp: s.link === 'stale' && !stt.isNone ? .5 : 1,
+        icBg: active ? 'var(--primary-container)' : 'var(--background-surface-highlight)', icFg: active ? 'var(--on-primary-container)' : 'var(--on-surface-variant)',
+        btns, btns2, hasBtns2: btns2.length > 0, ...errOf(btns.concat(btns2), id, 12),
+        bg: fl && bare ? 'color-mix(in srgb, var(--success-default) 18%, var(--background-surface-card))' : 'var(--background-surface-card)', anim: fl && !bare ? 'dgFlash 1.8s ease-out' : 'none' };
+    }) }));
+
+    let strip;
+    if (s.loading) strip = { dot: false, spin: true, ico: false, bg: 'var(--background-surface-ultra-highlight)', title: 'Ждём первого ответа блока', sub: 'Статусы появятся через 1–3 с. Команды можно отправлять уже сейчас.' };
+    else if (s.link === 'stale' && s.age >= 10) strip = { dot: false, spin: false, ico: true, bg: 'var(--warning-highlight)', title: 'Статус не обновляется ' + s.age + ' с', sub: 'Связь есть, но блок не присылает статус. Показаны последние полученные значения.' };
+    else strip = { dot: true, spin: false, ico: false, bg: 'var(--background-surface-ultra-highlight)', title: 'Статус обновляется', sub: s.age < 2 ? 'Получен только что' : 'Получен ' + s.age + ' с назад' };
+    strip.pulse = bare ? 'none' : 'dgPulse 1.8s ease-out infinite';
+
+    const canGroups = CAN.map(g => ({ title: g.g, rows: g.rows.map((r, i) => {
+      const btns = r.b.map(([a, l, ic, full]) => mkBtn(r.id + ':' + a, l, ic, { kind: r.kind, full }));
+      return { hasLabel: !!r.label, label: r.label || '', btns, sep: i ? '1px solid var(--border-highlight)' : '0', ...errOf(btns, r.id, 10) };
+    }) }));
+
+    const keepUnl = s.unlimited === 'keep', unl = keepUnl && s.unl;
+    const now = Date.now();
+    const outs = OUTS.map(o => {
+      const run = s.run[o.id];
+      let b;
+      if (run && run.inf) {
+        b = mkBtn(o.id + ':off', 'Выключить', 'power_off', { full: o.name + ': выключить', override: { border: '1.5px solid var(--error)', bg: 'transparent', icFg: 'var(--error)', cap: '', hasCap: false }, after: () => this.setState(x => { const n = { ...x.run }; delete n[o.id]; return { run: n }; }) });
+      } else if (run) {
+        const rem = run.left != null ? run.left : Math.max(0, Math.ceil((run.end - now) / 100));
+        b = mkBtn(o.id, 'Работает', 'bolt', { full: o.name + ': импульс', override: { off: true, cap: 'ещё ' + fmtS(rem) + ' с', capFg: 'var(--on-surface)', fill: Math.round(rem / run.dur * 100) + '%', bg: 'var(--background-surface-highlight)', icon: 'bolt', icFg: 'var(--primary)' } });
+      } else {
+        b = mkBtn(o.id, 'Импульс', 'bolt', { full: o.name + ': импульс', cap: unl ? 'без ограничения' : fmtS(s.pulse) + ' с', after: () => this.setState(x => ({ run: { ...x.run, [o.id]: x.unlimited === 'keep' && x.unl ? { inf: true } : { dur: x.pulse, end: Date.now() + x.pulse * 100 } } })) });
+      }
+      const tech = /^[A-Z0-9]+$/.test(o.name);
+      return { name: o.name, font: tech ? 'var(--font-mono)' : 'var(--font-sans)', btns: [b], ...errOf([b], o.id, 12),
+        running: !!run, runTxt: run && run.inf ? 'Выход включён' : 'Выход работает',
+        border: run ? '2px solid var(--primary)' : '1px solid var(--border-highlight)',
+        wires: o.wires.map(w => ({ sw: swatch(w.c), txt: wireName(w.c), hasPin: w.pin != null, pin: 'Pin ' + w.pin })) };
+    });
+    const setPulse = v => this.setState({ pulse: Math.max(1, Math.min(200, v)) });
+    const tc = {
+      value: unl ? 'Без ограничения' : fmtS(s.pulse) + ' с', valSize: unl ? 'var(--t-headline2-size)' : '30px', editIco: !unl, unlOn: unl,
+      minus: () => setPulse(s.pulse - 1), plus: () => setPulse(s.pulse + 1),
+      minusOff: unl || s.pulse <= 1, plusOff: unl || s.pulse >= 200, minusOp: unl || s.pulse <= 1 ? .35 : 1, plusOp: unl || s.pulse >= 200 ? .35 : 1,
+      presetsOp: unl ? .4 : 1,
+      presets: PRESETS.map(v => ({ label: fmtS(v) + ' с', on: !unl && s.pulse === v, bg: !unl && s.pulse === v ? 'var(--brand-primary-highlight)' : 'transparent', border: !unl && s.pulse === v ? 'var(--primary)' : 'var(--border-tertiary)', pick: () => setPulse(v) })),
+      openTime: () => this.setState({ sheet: 'time', timeStr: fmtS(s.pulse), timeErr: false }),
+      showUnl: keepUnl, toggleUnl: () => this.setState(x => ({ unl: !x.unl })),
+      trackBg: unl ? 'var(--primary)' : 'transparent', trackBorder: unl ? 'var(--primary)' : 'var(--border-tertiary)',
+      thumbL: unl ? '28px' : '6px', thumbS: unl ? '22px' : '16px', thumbBg: unl ? 'var(--on-primary)' : 'var(--on-surface-variant)'
+    };
+
+    const isTemp = s.sheet === 'temp', isTime = s.sheet === 'time';
+    const field = isTime || (isTemp && s.tempCtl === 'field');
+    const fieldErr = isTime ? s.timeErr : s.tErr;
+    const setT = v => this.setState({ tDraft: Math.max(T_MIN, Math.min(T_MAX, v)) });
+    const sendTemp = () => {
+      let v = s.tDraft;
+      if (s.tempCtl === 'field') { const n = parseInt(s.tStr, 10); if (!/^-?\d+$/.test(s.tStr.trim()) || n < T_MIN || n > T_MAX) return this.setState({ tErr: true }); v = n; }
+      this.setState({ sheet: null });
+      this.fire('climate:temp', this.clAfter('climate', 'climate', 'temp', v));
+    };
+    const saveTime = () => {
+      const x = parseFloat(String(s.timeStr).replace(',', '.'));
+      const v = Math.round(x * 10);
+      if (!isFinite(x) || v < 1 || v > 200 || Math.abs(x * 10 - v) > 1e-6) return this.setState({ timeErr: true });
+      this.setState({ sheet: null, pulse: v });
+    };
+    const ov = ex
+      ? { align: 'center', pad: '24px', maxW: '520px', radius: 'var(--r-dialog-radius)', inPad: '24px', handle: false, anim: bare ? 'none' : 'dgUp .18s ease-out' }
+      : { align: 'flex-end', pad: '0', maxW: compact ? '100%' : '640px', radius: 'var(--r-sheet-radius) var(--r-sheet-radius) 0 0', inPad: compact ? '20px 16px 24px' : '24px 32px 32px', handle: true, anim: bare ? 'none' : 'dgUp .22s ease-out' };
+
+    const NT = {
+      wait: { bg: 'var(--background-surface-ultra-highlight)', spin: true, title: 'Команда отправлена', sub: 'Ждём новый статус от блока' },
+      spin: { bg: 'var(--info-highlight)', spin: true },
+      ok: { bg: 'var(--success-highlight)', icon: 'check_circle', fg: 'var(--success-default)' },
+      err: { bg: 'var(--error-highlight)', icon: 'error', fg: 'var(--error)', title: 'Произошла ошибка', sub: 'Попробуйте ещё раз' },
+      warn: { bg: 'var(--warning-highlight)', icon: 'warning', fg: 'var(--warning-default)' }
+    };
+    const note = n => { const b = NT[n.type]; const v = { spin: false, icon: '', fg: '', ...b, ...Object.fromEntries(Object.entries(n).filter(([k, x]) => x != null && k !== 'type')) }; v.ico = !v.spin; v.hasSub = !!v.sub; v.anim = bare ? 'none' : 'dgUp .2s ease-out'; return v; };
+    const act = (label, icon, o = {}) => ({ label, icon, flex: o.flex || '1 1 0', spin: !!o.spin, ico: !o.spin, off: !!o.off || !!o.spin, op: o.off && !o.spin ? .4 : 1, click: o.click || noop,
+      border: o.kind === 'out' ? '1.5px solid var(--border-tertiary)' : o.kind === 'danger' ? '1.5px solid var(--error)' : '0',
+      bg: o.kind === 'out' || o.kind === 'danger' ? 'transparent' : 'var(--primary)', fg: o.kind === 'out' ? 'var(--on-surface)' : o.kind === 'danger' ? 'var(--error)' : 'var(--on-primary)' });
+
+    const ht0 = s.heat, hOn = ht0.st !== 'off', hl = s.hLoading;
+    const ht = {
+      loading: hl, dotOn: !hl, illOp: hl ? .3 : 1,
+      svgBody: H('lg:ic_preheater_body'), svgStatus: H('lg:ic_preheater_status_' + (ht0.st === 'flame' ? 'flame' : ht0.st === 'ignite' ? 'enable' : 'disable')),
+      svgProp: H('lg:' + (hOn && !hl ? 'ic_preheater_propeller' : 'ic_preheater_propeller_disable')), spin: hOn && !hl && !bare ? 'dgRot .5s linear infinite' : 'none',
+      title: hl ? 'Ждём первого ответа блока' : ht0.st === 'flame' ? 'Работает, есть пламя' : ht0.st === 'ignite' ? 'Работает, розжиг' : 'Выключен',
+      sub: hl ? 'Статус обновляется раз в 1–3 с' : (ht0.st === 'ignite' ? 'Пламени пока нет · ' : '') + ht0.type + ' · статус получен только что',
+      dot: ht0.st === 'flame' ? 'var(--success-default)' : ht0.st === 'ignite' ? 'var(--warning-default)' : 'var(--border-tertiary)',
+      chipBg: hl ? 'var(--background-surface-ultra-highlight)' : ht0.st === 'flame' ? 'var(--success-highlight)' : ht0.st === 'ignite' ? 'var(--warning-highlight)' : 'var(--background-surface-ultra-highlight)',
+      vals: [['ic_state_heater_temp', 'Температура', ht0.t + ' °C'], ['ic_state_heater_voltage', 'Напряжение', ht0.volt.toFixed(1) + ' В'], ['ic_state_heater_power', 'Мощность', ht0.power + ' %']].map(([k, label, v], i) => ({
+        svg: H('lg:' + k), label, skel: hl, has: !hl, value: hOn ? v : '—', fg: hOn ? 'var(--on-surface)' : 'var(--on-surface-variant)', sep: i ? '1px solid var(--border-highlight)' : '0' })),
+      offNote: !hl && !hOn, hasErr: !hl && ht0.errs.length > 0, errs: ht0.errs.map(c => 'Код ' + c)
+    };
+    const hst = ht0.st, flame = hst === 'flame', ign = hst === 'ignite';
+    const hAccent = flame ? 'var(--warning-default)' : ign ? 'var(--info-default)' : 'var(--on-surface-variant)';
+    const stIdx = hl ? -1 : flame ? 2 : ign ? 1 : 0;
+    const vLow = ht0.volt < 11.8;
+    const hh = {
+      type: ht0.type, live: !hl, pulse: bare ? 'none' : 'dgPulse 1.8s ease-out infinite', loading: hl, hasVal: !hl,
+      ringW: compact ? '300px' : '340px', accent: hAccent,
+      glowOp: flame ? 1 : ign ? .5 : 0, glowAnim: flame && !bare ? 'dgGlow 2.4s ease-in-out infinite' : 'none',
+      flame: H('pd:heater'), flameAnim: bare ? 'none' : flame ? 'dgWave 1.6s ease-in-out infinite' : ign ? 'dgBlink 1s ease-in-out infinite' : 'none',
+      segs: HSEG.map(g => ({ x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2, c: !hl && hOn && ht0.t >= g.t * 100 ? heatCol(g.t) : 'var(--border-highlight)' })),
+      temp: hOn ? String(ht0.t) : '—', tUnit: hOn ? '°C' : '', tFg: hOn ? 'var(--on-surface)' : 'var(--on-surface-variant)',
+      title: hl ? 'Ждём первого ответа блока' : flame ? 'Работает · есть пламя' : ign ? 'Работает · розжиг' : 'Выключен',
+      sub: hl ? 'Статус обновляется раз в 1–3 с' : flame ? 'Нагрев идёт, значения обновляются' : ign ? 'Пламени пока нет — обычно до минуты' : 'Значения появятся после запуска',
+      stepOp: hl ? .35 : 1,
+      steps: [['power_settings_new', 'Выключен'], ['autorenew', 'Розжиг'], ['whatshot', 'Пламя']].map(([icon, label], i) => {
+        const cur = i === stIdx, done = i < stIdx, col = i === 0 ? 'var(--on-surface-variant)' : i === 1 ? 'var(--info-default)' : 'var(--warning-default)';
+        return { icon, label, lineD: i ? 'block' : 'none', lineBg: i <= stIdx ? (stIdx === 2 ? 'var(--warning-default)' : 'var(--info-default)') : 'var(--border-highlight)',
+          bg: cur ? (i === 0 ? 'var(--background-surface-highlight)' : col) : done ? 'color-mix(in srgb, ' + col + ' 22%, var(--background-surface-card))' : 'var(--background-surface-card)',
+          border: cur || done ? '0' : '2px solid var(--border-highlight)', fg: cur ? (i === 0 ? 'var(--on-surface)' : '#fff') : done ? col : 'var(--on-surface-variant)',
+          ring: cur && i > 0 ? '0 0 0 5px color-mix(in srgb, ' + col + ' 25%, transparent)' : 'none', w: cur ? 700 : 500, lfg: cur ? 'var(--on-surface)' : 'var(--on-surface-variant)' };
+      }),
+      tiles: [
+        { svg: H('lg:ic_state_heater_voltage'), label: 'Напряжение', anim: 'none', icBg: hOn && !hl ? (vLow ? 'var(--warning-highlight)' : 'var(--success-highlight)') : 'var(--background-surface-highlight)', icFg: hOn && !hl ? (vLow ? 'var(--warning-default)' : 'var(--success-default)') : 'var(--on-surface-variant)', value: hOn ? dec(ht0.volt, 1) + ' В' : '—', fg: hOn ? 'var(--on-surface)' : 'var(--on-surface-variant)',
+          bars: Array.from({ length: 10 }, (_, i) => hOn && !hl && (10 + i * .5) <= ht0.volt ? (vLow ? 'var(--warning-default)' : 'var(--success-default)') : 'var(--border-highlight)'),
+          cap: !hOn || hl ? '10–15 В' : vLow ? 'Низкое — проверьте АКБ' : 'В норме', capFg: hOn && !hl ? (vLow ? 'var(--warning-default)' : 'var(--success-default)') : 'var(--on-surface-variant)' },
+        { svg: H('lg:' + (hOn && !hl ? 'ic_preheater_propeller' : 'ic_preheater_propeller_disable')), label: 'Мощность', icBg: hOn && !hl ? 'color-mix(in srgb, ' + hAccent + ' 18%, transparent)' : 'var(--background-surface-highlight)', icFg: hOn && !hl ? hAccent : 'var(--on-surface-variant)', anim: hOn && !hl && !bare ? 'dgRot ' + (1.4 - ht0.power / 100).toFixed(2) + 's linear infinite' : 'none',
+          value: hOn ? ht0.power + ' %' : '—', fg: hOn ? 'var(--on-surface)' : 'var(--on-surface-variant)',
+          bars: Array.from({ length: 10 }, (_, i) => hOn && !hl && (i + 1) * 10 <= ht0.power ? hAccent : 'var(--border-highlight)'),
+          cap: !hOn || hl ? '0–100 %' : flame ? 'Вентилятор работает' : 'Продувка и розжиг', capFg: 'var(--on-surface-variant)' }
+      ],
+      hasErr: !hl && ht0.errs.length > 0, ec: clp(!hl && ht0.errs.length > 0, 24, 'b'),
+      errs: (ht0.errs.length ? (this._he = ht0.errs) : (this._he || [])).map(c => 'Код ' + c),
+      errTitle: (this._he || []).length === 1 ? 'Ошибка подогревателя' : (this._he || []).length + ' ошибки подогревателя',
+      clear: () => this.heatCmd('clear'), clearOff: !!s.hCmd, clearSpin: s.hCmd === 'clear', clearIco: s.hCmd !== 'clear'
+    };
+    const rpmShown = s.iLoading ? 0 : s.rpm, wr = s.iWritten;
+    const tach = { track: tArc(0, TM, TR), red: tArc(5000, TM, TR), zone: tArc(600, 1000, TR + 18), ticks: T_TICKS, labels: T_LABELS, value: tArc(0, rpmShown, TR),
+      needleOn: !s.iLoading, deg: (240 * Math.min(rpmShown, TM) / TM).toFixed(1) + 'deg', nx: T_NEEDLE[0], ny: T_NEEDLE[1],
+      hasMark: wr != null && !s.iLoading, mark: wr != null ? (() => { const a = tPt(wr, TR + 12), b = tPt(wr, TR + 28); return { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }; })() : {}, markTxt: wr != null ? 'записано в блок: ' + wr : '' };
+    const idv = { maxW: compact ? '340px' : '400px', svg: H('lg:ic_menu_idle_speed'), loading: s.iLoading, hasVal: !s.iLoading, live: !s.iLoading && s.rpm > 0, pulse: bare ? 'none' : 'dgPulse 1.8s ease-out infinite',
+      value: String(s.rpm), fg: s.rpm > 0 ? 'var(--on-surface)' : 'var(--on-surface-variant)', pct: s.iLoading ? '0%' : Math.min(100, s.rpm / 30).toFixed(1) + '%' };
+    const fz = s.fuel, logOn = s.fuelLog === 'keep' && fz.active, need = Math.max(0, 2 - fz.pts.length);
+    const fu = { svgIll: H('lg:ic_calibration_fuel'), illW: compact ? (fz.active ? '160px' : '240px') : '320px', active: fz.active, logOn,
+      hintOn: fz.active && !logOn,
+      steps: [{ n: 1, t: 'Нужна только при аналоговом подключении датчика уровня топлива.' }, { n: 2, t: 'Перед началом заведите двигатель.' }, { n: 3, t: 'Задайте минимум две точки в диапазоне от 0 до 100 %.' }],
+      levels: LEVELS.map(v => ({ label: v + ' %', on: fz.lvl === v, pick: () => this.setState(x => ({ fuel: { ...x.fuel, lvl: v } })),
+        bg: fz.lvl === v ? 'var(--primary)' : 'var(--background-surface-highlight)', fg: fz.lvl === v ? 'var(--on-primary)' : 'var(--on-surface)', border: '0' })),
+      hasPts: fz.pts.length > 0, pts: fz.pts.map(p => p + ' %'),
+      needTxt: need ? 'Нужна ещё ' + need + ' ' + (need === 1 ? 'точка' : 'точки') : 'Точек достаточно', needFg: need ? 'var(--warning-default)' : 'var(--success-default)' };
+
+    let notices = [], actions = [];
+    if (s.screen === 'heater') {
+      if (s.hNote) notices.push(note(s.hNote));
+      if (!hl) actions.push(hOn ? act('Остановить подогреватель', 'stop', { kind: 'danger', spin: s.hCmd === 'stop', off: hl || !!s.hCmd || (s.hNote && s.hNote.type === 'wait'), click: () => this.heatCmd('stop') })
+        : act('Запустить подогреватель', 'local_fire_department', { spin: s.hCmd === 'start', off: hl || !!s.hCmd || (s.hNote && s.hNote.type === 'wait'), click: () => this.heatCmd('start') }));
+    } else if (s.screen === 'idle') {
+      if (!s.iLoading && s.rpm <= 0) notices.push(note({ type: 'warn', title: 'Некорректное значение оборотов', sub: 'Запустите двигатель или проверьте подключение' }));
+      if (s.iNote) notices.push(note(s.iNote));
+      if (!s.iLoading && s.rpm > 0) actions.push(act(s.iCmd ? 'Записываем…' : 'Записать холостой ход', 'save', { spin: s.iCmd, click: () => { const v = s.rpm; this.setState({ dialog: { kind: 'idle', title: 'Записать ' + v + ' об/мин как холостой ход?', fire: () => this.idleWrite(v) } }); } }));
+    } else if (s.screen === 'fuel') {
+      if (s.fNote) notices.push(note(s.fNote));
+      if (!fz.active) actions.push(act(fz.checking ? 'Проверяем…' : 'Начать калибровку', 'play_arrow', { spin: fz.checking, click: () => this.fuelStart() }));
+      else {
+        const L = fz.lvl == null ? '' : ' ' + fz.lvl + ' %';
+        actions.push(act('Удалить' + L, 'remove', { kind: 'out', spin: fz.cmd === 'del', off: fz.lvl == null || !!fz.cmd, click: () => this.fuelCmd('del') }));
+        actions.push(act('Добавить' + L, 'add', { spin: fz.cmd === 'add', off: fz.lvl == null || !!fz.cmd, click: () => this.fuelCmd('add') }));
+      }
+    }
+    const newScr = ['heater', 'idle', 'fuel'].includes(s.screen);
+
+    const dl = s.dialog || {};
+    const on = a => ({ bg: a ? '#2F6BFF' : 'transparent', fg: a ? '#FFFFFF' : '#0A1A3A' });
+    const grp = (label, key, opts, extra) => ({ label, items: opts.map(([k, l]) => ({ label: l, ...on(s[key] === k), pick: () => this.setState({ [key]: k, ...(extra ? extra(k) : {}) }) })) });
+    const ctrlGroups = bare ? [] : [
+      grp('Экран', 'screen', [['climate', 'Климат'], ['can', 'CAN'], ['outputs', 'Выходы'], ['heater', 'Подогреватель'], ['idle', 'Холостой ход'], ['fuel', 'Топливо']], () => ({ sheet: null, dialog: null })),
+      grp('Окно', 'frame', Object.keys(FRAMES).map(k => [k, FRAMES[k].label])),
+      grp('Тема', 'theme', [['light', 'Светлая'], ['dark', 'Тёмная']]),
+      grp('Ответ блока', 'resp', [['ok', 'Поддерживается'], ['err', 'Не поддерживается']]),
+      grp('Связь', 'link', [['ok', 'Отвечает'], ['stale', 'Нет статуса'], ['lost', 'Потеряна']], k => ({ age: k === 'stale' ? 10 : 0 })),
+      { label: 'Демо', items: [{ label: 'Загрузка климата', bg: '#FFFFFF', fg: '#0A1A3A', pick: () => { this.setState({ screen: 'climate', loading: true, link: 'ok' }); this.later(() => this.setState({ loading: false, age: 0 }), 2200); } }] },
+      grp('CAN: опасные', 'confirm', [['none', 'Без подтв.'], ['hold', 'Удержание'], ['dialog', 'Диалог']]),
+      grp('Температура', 'tempCtl', [['stepper', 'Степпер'], ['slider', 'Слайдер'], ['field', 'Поле']]),
+      grp('«Без ограничения»', 'unlimited', [['keep', 'Есть'], ['drop', 'Нет']]),
+      grp('Выходы', 'model', [['full', 'С описанием'], ['none', 'Без описания']]),
+      grp('Двигатель', 'engine', [[true, 'Запущен'], [false, 'Заглушен']]),
+      grp('Программирование', 'prog', [[false, 'Нет'], [true, 'Да']]),
+      grp('Точки сеанса', 'fuelLog', [['keep', 'Показывать'], ['drop', 'Нет']])
+    ];
+
+    return {
+      showControls: !bare, ctrlGroups, theme: s.theme, title: TITLES[s.screen],
+      outerPad: bare ? '0' : '24px 16px', outerH: bare ? '100%' : 'auto', outerMinH: bare ? '0' : '100vh',
+      frameW: bare ? '100%' : F.w + 'px', frameH: bare ? '100%' : F.h + 'px', frameR: bare ? '0' : '28px', frameShadow: bare ? 'none' : '0 20px 60px #0a1a3a40',
+      titleSize: ex ? 'var(--t-headline1-size)' : 'var(--t-headline2-size)', titleLine: ex ? 'var(--t-headline1-line)' : 'var(--t-headline2-line)',
+      padX: compact ? '16px' : ex ? '32px' : '24px', padTop: compact ? '16px' : '24px', maxW: ex ? '1200px' : 'none',
+      gridCols: compact ? 'minmax(0,1fr)' : ex ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))',
+      canCols: compact ? '1' : ex ? '3' : '2',
+      outCols: ex ? '380px minmax(0,1fr)' : 'minmax(0,1fr)', asidePos: ex ? 'sticky' : 'static', listCols: compact ? 'minmax(0,1fr)' : 'repeat(2,minmax(0,1fr))',
+      btnW: compact ? '168px' : '176px',
+      scrollRef: this.scrollRef, lost,
+      showStrip: s.screen === 'climate' && !lost, strip,
+      isClimate: s.screen === 'climate' && !lost, isCan: s.screen === 'can' && !lost, isOut: s.screen === 'outputs' && !lost,
+      isHeater: s.screen === 'heater' && !lost, isIdle: s.screen === 'idle' && !lost, isFuel: s.screen === 'fuel' && !lost, ht, hh, id: idv, fu, tach,
+      twoCols: ex ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)',
+      showFooter: newScr && !lost && (notices.length + actions.length > 0), notices, noticesShown: notices.length ? (this._nl = notices) : (this._nl || []), nc: clp(notices.length > 0, 10, 'b'), actions, hasActions: actions.length > 0, footMaxW: compact ? 'none' : '720px',
+      climGroups, canGroups, outs, tc, outEmpty: s.model === 'none', outFull: s.model !== 'none',
+      goBack: () => window.psGo && window.psGo('advanced-mount'),
+      goFirmware: () => window.psGo && window.psGo('firmware'),
+      toDevices: () => window.psGo && window.psGo('device-select'),
+      reconnect: () => { if (!bare) this.later(() => this.setState({ link: 'ok', age: 0 }), 800); },
+      sheetOn: !!s.sheet && !lost, ov,
+      sheetTitle: isTemp ? 'Температура климата' : 'Время импульса',
+      sheetSub: isTemp ? 'Блок передаст значение в машину. Новая температура появится в статусе.' : 'Одно время для всех выходов.',
+      tmpStepper: isTemp && s.tempCtl === 'stepper', tmpSlider: isTemp && s.tempCtl === 'slider',
+      tLabel: s.tDraft + ' °C', tVal: s.tDraft, tMinus: () => setT(s.tDraft - 1), tPlus: () => setT(s.tDraft + 1), tRange: e => setT(+e.target.value),
+      tChips: [18, 20, 22, 24, 26].map(v => ({ label: String(v), bg: s.tDraft === v ? 'var(--brand-primary-highlight)' : 'transparent', border: s.tDraft === v ? 'var(--primary)' : 'var(--border-tertiary)', pick: () => setT(v) })),
+      fieldOn: field, fieldLabel: isTime ? 'Время, секунды' : 'Температура, °C', fieldUnit: isTime ? 'с' : '°C',
+      fieldVal: isTime ? s.timeStr : s.tStr, fieldErr,
+      fieldChange: e => { const v = e.target.value.replace(/[^\d,.\-]/g, ''); this.setState(isTime ? { timeStr: v, timeErr: false } : { tStr: v, tErr: false }); },
+      fieldBorder: fieldErr ? '2px solid var(--error)' : '1.5px solid var(--border-tertiary)',
+      fieldHint: fieldErr ? (isTime ? 'Введите от 0,1 до 20 с с шагом 0,1' : 'Введите целое число от ' + T_MIN + ' до ' + T_MAX) : (isTime ? 'От 0,1 до 20 с, шаг 0,1' : 'Целое число от ' + T_MIN + ' до ' + T_MAX + ' °C'),
+      fieldHintFg: fieldErr ? 'var(--error)' : 'var(--on-surface-variant)', fieldHintW: fieldErr ? 700 : 500,
+      sheetOk: isTemp ? sendTemp : saveTime, sheetOkLabel: isTemp ? 'Отправить' : 'Готово',
+      closeSheet: () => { if (!bare) this.setState({ sheet: null }); },
+      dlgOn: !!s.dialog && !lost,
+      dlg: { title: dl.title || '', icon: dl.kind === 'idle' ? 'speed' : dl.kind === 'noise' ? 'volume_up' : 'warning', icFg: dl.kind === 'idle' ? 'var(--primary)' : 'var(--warning-default)', okLabel: dl.kind === 'idle' ? 'Записать' : 'Отправить', anim: bare ? 'none' : 'dgUp .18s ease-out',
+        body: dl.kind === 'idle' ? 'Блок запомнит эти обороты как холостой ход и будет опираться на них при автозапуске.' : dl.kind === 'noise' ? 'Прозвучит громкий сигнал. Предупредите людей рядом с машиной.' : 'Стёкла, люк или зеркала начнут двигаться. Проверьте, что в проёмах нет рук и предметов.' },
+      dlgCancel: () => { if (!bare) this.setState({ dialog: null }); },
+      dlgOk: () => { if (bare) return; const f = dl.fire; this.setState({ dialog: null }); f && f(); },
+      stop: e => e.stopPropagation()
+    };
+  }
+}
+</script>
+</body>
+</html>
