@@ -330,7 +330,7 @@ private fun StateBody(summary: StateSummary) {
             StateZone.HOOD in summary.openZones,
         ),
         StateItem(
-            CmpIcons.Luggage,
+            CmpIcons.Trunk,
             stringResource(Strings.string.mountassistant_card_label_trunk),
             zone(StateZone.TRUNK),
             StateZone.TRUNK in summary.openZones,

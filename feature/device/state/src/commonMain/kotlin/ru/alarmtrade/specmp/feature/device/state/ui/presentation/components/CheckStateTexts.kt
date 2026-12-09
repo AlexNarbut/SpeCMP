@@ -123,7 +123,7 @@ internal val Zone.icon: CmpIcons
     get() = when (this) {
         Zone.DOOR_FRONT_LEFT, Zone.DOOR_FRONT_RIGHT, Zone.DOOR_REAR_LEFT, Zone.DOOR_REAR_RIGHT -> CmpIcons.SensorDoor
         Zone.HOOD -> CmpIcons.DirectionsCar
-        Zone.TRUNK -> CmpIcons.Luggage
+        Zone.TRUNK -> CmpIcons.Trunk
         Zone.IGNITION -> CmpIcons.Key
         Zone.BRAKE -> CmpIcons.PauseCircle
         Zone.HANDBRAKE -> CmpIcons.PanTool

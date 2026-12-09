@@ -123,7 +123,7 @@ enum class CmpIcons {
     PhotoLibrary,
 
     SensorDoor,
-    Luggage,
+    Trunk,
     Key,
     PauseCircle,
     PanTool,

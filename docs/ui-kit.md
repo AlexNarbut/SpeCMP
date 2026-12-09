@@ -97,11 +97,12 @@ Icon(Icons.Filled.ArrowBack, ...)
 Порядок действий при отсутствии нужной иконки:
 1. Добавить элемент в `CmpIcons` enum.
 2. Добавить ветку в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
+   Своей иконки нет в material-icons, но она общая для фич (например `CmpIcons.Trunk`) — `ImageVector` в `icon/CmpCustomIcons.kt`: viewport 24, контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
 3. Брендовые/кастомные иконки — через compose resources и `CmpIcon(painter = ...)`.
 
 **Архитектура:**
 - `CmpIcons` — enum без данных, только имена.
-- `CmpIcons.imageVector()` — `@Composable` расширение, резолвит enum → `ImageVector` из material-icons.
+- `CmpIcons.imageVector()` — `@Composable` расширение, резолвит enum → `ImageVector` из material-icons или из `icon/CmpCustomIcons.kt`.
 - `CmpIcon(icon: CmpIcons)` — вызывает `imageVector()` автоматически.
 - Material-иконки берутся из `compose.materialIconsExtended` (запинен на 1.7.3; для новых иконок при желании можно мигрировать на Material Symbols через vector resources).
 

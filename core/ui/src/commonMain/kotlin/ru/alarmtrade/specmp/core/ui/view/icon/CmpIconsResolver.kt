@@ -109,7 +109,6 @@ import androidx.compose.material.icons.filled.LocalParking
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Luggage
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Menu
@@ -317,7 +316,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Cable -> Icons.Filled.Cable
     CmpIcons.PhotoLibrary -> Icons.Filled.PhotoLibrary
     CmpIcons.SensorDoor -> Icons.Filled.SensorDoor
-    CmpIcons.Luggage -> Icons.Filled.Luggage
+    CmpIcons.Trunk -> TrunkIcon
     CmpIcons.Key -> Icons.Filled.Key
     CmpIcons.PauseCircle -> Icons.Filled.PauseCircle
     CmpIcons.PanTool -> Icons.Filled.PanTool
