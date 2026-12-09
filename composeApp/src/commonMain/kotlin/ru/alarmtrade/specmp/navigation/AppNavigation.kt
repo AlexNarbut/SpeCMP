@@ -369,7 +369,9 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
             checkState = { onBack -> CheckStateEntry(onBack = onBack) },
             signalLog = { onBack -> SignalLogHome(onBack) },
             climate = { onBack, _ -> ClimateEntry(onBack = onBack) },
-            canDiagnostics = { onBack, _ -> CanEntry(onBack = onBack) },
+            canDiagnostics = { onBack, onOpenFirmwareUpdate ->
+                CanEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
             outputsDiagnostics = { onBack, _ -> OutputsEntry(onBack = onBack) },
             heater = { onBack -> HeaterEntry(onBack = onBack) },
             idleSpeed = { onBack -> IdleSpeedEntry(onBack = onBack) },
