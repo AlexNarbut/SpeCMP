@@ -14,6 +14,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.LinkInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.PowerInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SirenMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
@@ -46,6 +47,16 @@ internal class FakeDeviceStateRepository : DeviceStateRepository {
         sent += command
         return reply
     }
+
+    val activeSimRequests = mutableListOf<Int>()
+    val balances = Channel<Response<SimBalance>>(Channel.UNLIMITED)
+
+    override suspend fun setActiveSim(index: Int): Response<CommandReply> {
+        activeSimRequests += index
+        return reply
+    }
+
+    override fun simBalances(): Flow<Response<SimBalance>> = balances.receiveAsFlow()
 }
 
 /** Снимок «всё закрыто, снято с охраны»; меняется через copy. */

@@ -135,11 +135,13 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Metr
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PanelSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PultCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SectionCard
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SimDialogs
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusHero
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusPill
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesList
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesSkeleton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.label
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.sentMessage
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.snackbarFormat
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 
@@ -170,6 +172,8 @@ internal data class CheckStateActions(
     val onFastBackConfirm: () -> Unit = {},
     val onNext: () -> Unit = {},
     val onFinishConfirm: () -> Unit = {},
+    val onSimSelected: (Int) -> Unit = {},
+    val onSimBalanceDismiss: () -> Unit = {},
 )
 
 /** Только BLE: при USB плитку не показывает расширенный монтаж. */
@@ -210,6 +214,8 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
                 viewModel.onNext(notDone = tasks.size - (checklist?.closed ?: 0), total = tasks.size)
             },
             onFinishConfirm = viewModel::onFinishConfirm,
+            onSimSelected = viewModel::onSimSelected,
+            onSimBalanceDismiss = viewModel::onSimBalanceDismiss,
         )
     }
     if (fastMount != null) {
@@ -227,8 +233,10 @@ private suspend fun showResult(
     effect: CheckStateEffect.CommandFinished,
     onRetry: (StateCommand) -> Unit,
 ) {
-    val message = getString(effect.outcome.snackbarFormat, getString(effect.command.label))
     val failed = effect.outcome != CommandOutcome.DONE
+    val sent = effect.command.sentMessage.takeIf { !failed }
+    val message =
+        sent?.let { getString(it) } ?: getString(effect.outcome.snackbarFormat, getString(effect.command.label))
     val result = snackbar.showSnackbar(
         message = message,
         actionLabel = if (failed) getString(Strings.string.devicestate_cmd_btn_retry) else null,
@@ -295,6 +303,13 @@ internal fun CheckStateContent(
         )
     }
     CheckStateDialogs(state, actions)
+    SimDialogs(
+        dialog = state.dialog,
+        balance = state.simBalance,
+        onSelect = actions.onSimSelected,
+        onDismiss = actions.onDialogDismiss,
+        onBalanceDismiss = actions.onSimBalanceDismiss,
+    )
 }
 
 private fun checkStateLayout(window: CmpWindowSize): CheckStateLayout = when {
@@ -838,7 +853,8 @@ private fun AlarmBorder() {
 @Composable
 private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions) {
     when (val dialog = state.dialog) {
-        null -> Unit
+        // Лист SIM и ответ о балансе — SimDialogs.
+        null, is CheckStateDialog.SelectSim -> Unit
 
         is CheckStateDialog.Confirm -> DangerSheet(
             command = dialog.command,

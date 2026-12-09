@@ -19,6 +19,8 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_pro
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_program_on
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_on
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_sim_balance
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_sim_select
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_stop
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_trunk
@@ -53,6 +55,8 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_event_value_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_active_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_disarmed
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_balance_sent
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_select_sent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_brake
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_door_front_left
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_door_front_right
@@ -193,6 +197,8 @@ internal val StateCommand.label: StringResource
         StateCommand.PROGRAM_MODE_OFF -> Strings.string.devicestate_cmd_item_program_off
         StateCommand.PANIC -> Strings.string.devicestate_cmd_item_panic
         StateCommand.LIGHT_WAY -> Strings.string.devicestate_cmd_item_light
+        StateCommand.SELECT_SIM -> Strings.string.devicestate_cmd_item_sim_select
+        StateCommand.REQUEST_SIM_BALANCE -> Strings.string.devicestate_cmd_item_sim_balance
     }
 
 internal val StateCommand.shortLabel: StringResource
@@ -213,6 +219,14 @@ internal val CommandOutcome.status: StringResource
         CommandOutcome.REJECTED -> Strings.string.devicestate_cmd_status_rejected
         CommandOutcome.NO_REPLY -> Strings.string.devicestate_cmd_status_no_reply
         CommandOutcome.NO_LINK -> Strings.string.devicestate_cmd_status_no_link
+    }
+
+/** Своё сообщение вместо «Отправлено: …» — у команд SIM, ответ на которые приходит не сразу. */
+internal val StateCommand.sentMessage: StringResource?
+    get() = when (this) {
+        StateCommand.SELECT_SIM -> Strings.string.devicestate_sim_msg_select_sent
+        StateCommand.REQUEST_SIM_BALANCE -> Strings.string.devicestate_sim_msg_balance_sent
+        else -> null
     }
 
 internal val CommandOutcome.snackbarFormat: StringResource

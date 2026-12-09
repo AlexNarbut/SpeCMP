@@ -9,7 +9,9 @@ import ru.alarmtrade.devices.domain.alarmDevice.state.DeviceState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.AlarmZoneStatus
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.CanState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.CarState
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.DeviceSimInfo
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.EvState
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.GsmSim
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.HeaterState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.HeaterType
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.SensorStatus
@@ -31,6 +33,28 @@ class DeviceStateMappersTest {
         val state = DeviceState.getDefault(77).copy(isValid = true).toVehicleState()
         assertNotNull(state)
         assertEquals(ZoneValue.OFF, state.zones.values.distinct().single())
+    }
+
+    @Test
+    fun `gsm sims map to the link`() {
+        val base = DeviceState.getDefault(77).copy(isValid = true)
+        val gsm = base.alarmDeviceState.gsm.copy(
+            gsmStatus = ServiceZoneStatus.ON,
+            gsmLevel = 2,
+            simInfo = DeviceSimInfo(List(2) { GsmSim("", "", "") }, currentSim = 1),
+        )
+        val link = assertNotNull(
+            base.copy(alarmDeviceState = base.alarmDeviceState.copy(gsm = gsm)).toVehicleState(),
+        ).link
+
+        assertEquals(2, link.simCount)
+        assertEquals(1, link.activeSim)
+        assertEquals(true, link.gsmOn)
+
+        val off = base.copy(
+            alarmDeviceState = base.alarmDeviceState.copy(gsm = gsm.copy(gsmStatus = ServiceZoneStatus.OFF)),
+        )
+        assertEquals(false, assertNotNull(off.toVehicleState()).link.gsmOn)
     }
 
     @Test

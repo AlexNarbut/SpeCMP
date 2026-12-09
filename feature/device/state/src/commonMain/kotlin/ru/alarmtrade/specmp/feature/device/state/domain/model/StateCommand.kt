@@ -17,6 +17,10 @@ enum class StateCommand {
     PROGRAM_MODE_OFF,
     PANIC,
     LIGHT_WAY,
+
+    /** Номер SIM выбирают в листе — команда уходит через `DeviceStateRepository.setActiveSim`. */
+    SELECT_SIM,
+    REQUEST_SIM_BALANCE,
 }
 
 enum class CommandReply {

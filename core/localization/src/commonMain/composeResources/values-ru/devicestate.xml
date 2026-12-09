@@ -189,6 +189,14 @@
     <string name="devicestate_cmd_item_program_off">Выключить режим программирования</string>
     <string name="devicestate_cmd_item_panic">Паника</string>
     <string name="devicestate_cmd_item_light">Световой путь</string>
+    <string name="devicestate_cmd_item_sim_select">Выбрать SIM</string>
+    <string name="devicestate_cmd_item_sim_balance">Запросить баланс SIM</string>
+    <string name="devicestate_sim_title_select">Выберите SIM для управления</string>
+    <string name="devicestate_sim_format_item">SIM %1$d</string>
+    <string name="devicestate_sim_msg_select_sent">Попытка сменить SIM, подождите несколько секунд</string>
+    <string name="devicestate_sim_msg_balance_sent">Идет запрос баланса. Ожидайте ответа</string>
+    <string name="devicestate_sim_format_balance_title">Баланс SIM %1$d</string>
+    <string name="devicestate_sim_btn_ok">OK</string>
     <string name="devicestate_cmd_value_short_arm">Охрана</string>
     <string name="devicestate_cmd_value_short_disarm">Снять</string>
     <string name="devicestate_cmd_value_short_start">Запуск</string>

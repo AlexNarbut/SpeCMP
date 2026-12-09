@@ -132,6 +132,8 @@ private fun AlarmDeviceState.toLink(): LinkInfo {
         speedKmh = gps.speed.toInt().takeIf { gpsFix },
         sms = gsm.smsEnabled,
         calls = gsm.callsEnabled,
+        simCount = gsm.simInfo.sims.size,
+        activeSim = gsm.simInfo.currentSim,
     )
 }
 

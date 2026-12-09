@@ -189,6 +189,14 @@
     <string name="devicestate_cmd_item_program_off">Turn off programming mode</string>
     <string name="devicestate_cmd_item_panic">Panic</string>
     <string name="devicestate_cmd_item_light">Light path</string>
+    <string name="devicestate_cmd_item_sim_select">Select SIM</string>
+    <string name="devicestate_cmd_item_sim_balance">Request SIM balance</string>
+    <string name="devicestate_sim_title_select">Select control SIM</string>
+    <string name="devicestate_sim_format_item">SIM %1$d</string>
+    <string name="devicestate_sim_msg_select_sent">Trying to change the sim, wait a few seconds</string>
+    <string name="devicestate_sim_msg_balance_sent">Balance request. Expect an answer</string>
+    <string name="devicestate_sim_format_balance_title">Balance of SIM %1$d</string>
+    <string name="devicestate_sim_btn_ok">OK</string>
     <string name="devicestate_cmd_value_short_arm">Arm</string>
     <string name="devicestate_cmd_value_short_disarm">Disarm</string>
     <string name="devicestate_cmd_value_short_start">Start</string>

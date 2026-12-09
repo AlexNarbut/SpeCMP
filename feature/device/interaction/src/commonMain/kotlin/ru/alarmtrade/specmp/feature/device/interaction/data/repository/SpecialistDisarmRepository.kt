@@ -13,7 +13,7 @@ internal class SpecialistDisarmRepository(private val dataSource: ProgramModeDat
     override suspend fun disarm(): Response<Unit> {
         val request = SendControlCommandRequest(DisarmCommand())
         return when (val response = dataSource.sendCommand(request).toResponseOrUnavailable()) {
-            // Тайм-аут команды SDK отдаёт успехом с isSuccess = false.
+            // isSuccess = false — блок отклонил; тайм-аут приходит ошибкой.
             is Response.Success ->
                 if (response.value.isSuccess) Response.Success(Unit) else Response.Error(DisarmRejectedException())
 

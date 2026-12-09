@@ -89,7 +89,21 @@ sealed interface Autostart {
 
 data class PowerInfo(val voltage: Float, val cabinTemp: Int, val outsideTemp: Int, val fuelPercent: Int?)
 
-data class LinkInfo(val gsmLevel: Int?, val gpsFix: Boolean, val speedKmh: Int?, val sms: Boolean, val calls: Boolean)
+/**
+ * @property gsmLevel `null` — модем GSM выключен.
+ * @property simCount сколько SIM поддерживает блок; [activeSim] — текущая, с 0.
+ */
+data class LinkInfo(
+    val gsmLevel: Int?,
+    val gpsFix: Boolean,
+    val speedKmh: Int?,
+    val sms: Boolean,
+    val calls: Boolean,
+    val simCount: Int = 0,
+    val activeSim: Int = 0,
+) {
+    val gsmOn: Boolean get() = gsmLevel != null
+}
 
 data class CanInfo(
     val mileageKm: Long?,

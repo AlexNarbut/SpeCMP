@@ -97,6 +97,8 @@ import specmp.feature.device.state.generated.resources.devicestate_cmd_program_m
 import specmp.feature.device.state.generated.resources.devicestate_cmd_program_mode_enable
 import specmp.feature.device.state.generated.resources.devicestate_cmd_service_mode_disable
 import specmp.feature.device.state.generated.resources.devicestate_cmd_service_mode_enable
+import specmp.feature.device.state.generated.resources.devicestate_cmd_sim
+import specmp.feature.device.state.generated.resources.devicestate_cmd_sim_balance
 
 internal const val COMMAND_TAG_PREFIX = "devicestate_cmd_"
 internal const val HOLD_MILLIS_PULT = 1_000L
@@ -205,6 +207,10 @@ internal fun commandPainter(command: StateCommand): Painter = painterResource(
         StateCommand.PANIC -> Res.drawable.devicestate_cmd_beaper
 
         StateCommand.LIGHT_WAY -> Res.drawable.devicestate_cmd_light_way
+
+        StateCommand.SELECT_SIM -> Res.drawable.devicestate_cmd_sim
+
+        StateCommand.REQUEST_SIM_BALANCE -> Res.drawable.devicestate_cmd_sim_balance
     },
 )
 
@@ -265,7 +271,7 @@ private fun Modifier.commandGesture(
     onFire: () -> Unit,
 ): Modifier {
     val source = remember { MutableInteractionSource() }
-    return if (command.danger) {
+    return if (command.danger || command.tap) {
         cmpPressable(onClick = onFire, enabled = active, shape = shape, interactionSource = source)
     } else {
         cmpPressScale(source).holdToFire(

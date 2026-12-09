@@ -13,6 +13,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.EvCharging
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EvInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.HeaterInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.TirePressure
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
@@ -174,6 +175,31 @@ class CheckStateGallery {
                 heater = HeaterInfo(on = true, temperature = 18, voltage = 12.5f, powerPercent = 40, hasErrors = false),
             ),
         ),
+        tab = 1,
+    )
+
+    private val twoSims = normal.copy(link = normal.link.copy(simCount = 2, activeSim = 0))
+
+    @Test
+    fun s16SimCommands() = render(
+        "s16_sim_commands",
+        state(twoSims).copy(
+            statuses = mapOf(StateCommand.REQUEST_SIM_BALANCE to CommandStatus.Finished(CommandOutcome.DONE, 1)),
+        ),
+        tab = 1,
+    )
+
+    @Test
+    fun s17SelectSim() = render(
+        "s17_select_sim",
+        state(twoSims).copy(dialog = CheckStateDialog.SelectSim(count = 2, active = 0)),
+        tab = 1,
+    )
+
+    @Test
+    fun s18SimBalance() = render(
+        "s18_sim_balance",
+        state(twoSims).copy(simBalance = SimBalance(simNumber = 1, text = "Баланс 245,30 р. Тариф «Мой онлайн»")),
         tab = 1,
     )
 

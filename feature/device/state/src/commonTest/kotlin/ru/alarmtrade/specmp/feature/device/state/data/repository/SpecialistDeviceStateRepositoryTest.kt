@@ -12,10 +12,14 @@ import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.devices.domain.alarmDevice.commands.ArmCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.ControlCommandResponse
+import ru.alarmtrade.devices.domain.alarmDevice.commands.RequestSimBalanceCommand
+import ru.alarmtrade.devices.domain.alarmDevice.commands.SetActiveSimCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.StartEngineCommand
 import ru.alarmtrade.devices.domain.alarmDevice.state.DeviceState
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.SimBalance as SdkSimBalance
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.feature.device.state.domain.model.CommandReply
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 
@@ -91,6 +95,40 @@ class SpecialistDeviceStateRepositoryTest {
         assertEquals(emptyList(), dataSource.commands)
 
         assertIs<Response.Error>(repository.send(StateCommand.ARM))
+    }
+
+    @Test
+    fun `sim commands go to the sdk`() = runTest {
+        dataSource.reply = SpecialistResponse.Success(reply(isSuccess = true))
+
+        assertEquals(Response.Success(CommandReply.DONE), repository.setActiveSim(1))
+        assertEquals(Response.Success(CommandReply.DONE), repository.send(StateCommand.REQUEST_SIM_BALANCE))
+        assertIs<Response.Error>(repository.send(StateCommand.SELECT_SIM))
+
+        assertEquals(1, assertIs<SetActiveSimCommand>(dataSource.commands[0].command).simNumber)
+        assertIs<RequestSimBalanceCommand>(dataSource.commands[1].command)
+        assertEquals(2, dataSource.commands.size)
+    }
+
+    @Test
+    fun `sim balances are mapped and errors pass through`() = runTest {
+        val failure = IllegalStateException("parse")
+        dataSource.balances = flowOf(
+            SpecialistResponse.Success(SdkSimBalance(simNumber = 2, text = "Баланс 10 р")),
+            SpecialistResponse.Error.General(failure),
+        )
+
+        val values = repository.simBalances().toList()
+
+        assertEquals(Response.Success(SimBalance(simNumber = 2, text = "Баланс 10 р")), values[0])
+        assertSame(failure, assertIs<Response.Error>(values[1]).exception)
+    }
+
+    @Test
+    fun `unavailable interactor gives an error balance stream`() = runTest {
+        dataSource.balances = null
+
+        assertIs<Response.Error>(repository.simBalances().toList().single())
     }
 
     private fun reply(isSuccess: Boolean) = ControlCommandResponse(
