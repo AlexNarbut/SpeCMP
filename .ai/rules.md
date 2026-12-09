@@ -30,6 +30,7 @@
 - `build-logic/` — included build с convention-плагинами (`specmp.kmp.android`, `specmp.kmp.android-jvm`, `specmp.kmp.library`, `specmp.kmp.compose`, `specmp.detekt`), см. `docs/build.md`.
 - `quality/` — инструменты проверок кода: `quality/detekt-rules` (свои правила detekt, набор `specmp`), `quality/konsist` (архитектурные тесты Konsist), `quality/script-tests` (тесты скриптов-гейтов), см. `docs/code-quality.md`.
 - `scripts/agent-hooks/` — хуки агентов: `kotlin-quality.sh` (Spotless по правленому `.kt`/`.kts`), `protect-main.sh` (защита `main`/`master`); регистрация — `.ai/hooks/*` → `.ai/generate.sh`, см. `docs/code-quality.md` → «Хуки агентов».
+- `fastlane/` (+ `Gemfile`, `release-notes/`, картинки `design/store/export/`) — проверки, сборки и выкладка в сторы и на бэкенд спеца, см. `docs/fastlane.md`.
 - `docs/` — тематические правила и справка по архитектуре, UI, навигации и сборке.
 
 ## Read Before Editing
@@ -45,10 +46,12 @@
 - Аудит производительности (скилл `perf-audit`, чек-лист R/V/C, отчёты Compose-компилятора): `.ai/skills/perf-audit/checklist.md`
 - Бенчмарк производительности до/после задачи (скилл `perf-bench`, `bench.sh`, сценарии, вердикт): `docs/test/perf-bench.md`
 - Бриф для ручного QA (скилл `qa-brief`, карта разделов приложения): `.ai/skills/qa-brief/sections.md`
+- Fastlane, `release-notes/`, `design/store/` (lane'ы, ключи, порядок релиза): `docs/fastlane.md`
 
 ## Build / Platform
 
 - Сборка и tooling: `docs/build.md`
+- Релиз и выкладка в сторы (fastlane: lane'ы, ключи `local.properties`, описание версии `release-notes/`, картинки `design/store/`): `docs/fastlane.md`
 - Платформенные изменения: перед правками в `androidApp`, `desktopApp` или `iosApp` сначала прочитай ближайший применимый `AGENTS.md` и сверяйся с `docs/build.md`
 
 ## Validation
@@ -66,7 +69,7 @@
 - После правок `config/hooks/*`, `scripts/agent-hooks/*`, `scripts/ui-audit/*` или `scripts/ds-tokens/*` запускай `./gradlew scriptTest` (unittest в `quality/script-tests/`) и добавляй тест на новый случай, см. `docs/code-quality.md` → «Тесты скриптов проверок».
 - После правки `*.kt`/`*.kts`, если твой агент не запускает хук автоматически (Claude Code, Codex, Gemini CLI — запускают), выполни `scripts/agent-hooks/kotlin-quality.sh <изменённые файлы>` и исправь замечания до завершения задачи.
 - Всё одной строкой перед коммитом: `./gradlew spotlessApply && ./gradlew :androidApp:assembleDebug :flasherAndroidApp:assembleDebug :desktopApp:compileKotlin :flasherDesktopApp:compileKotlin <:модуль:jvmTest…> spotlessCheck detektCheck cpdCheck uiAudit assertModuleGraph :quality:konsist:test :quality:detekt-rules:test --continue`.
-- То же со всеми `jvmTest` и `scriptTest` — `bundle exec fastlane quality fix:true`; сборки и выкладка в сторы — lane `build`/`release`, см. `docs/build.md` → «Релиз через fastlane».
+- То же со всеми `jvmTest` и `scriptTest` — `bundle exec fastlane quality fix:true`; сборки и выкладка в сторы — lane `build`/`release`, см. `docs/fastlane.md`.
 - Производительность (скилл `perf-bench`, `B=.agents/skills/perf-bench/scripts/bench.sh`) — **не обязательна**:
   по просьбе пользователя и для задач, где важна производительность (старт, списки, тяжёлые экраны, память,
   оптимизации). В остальных задачах не запускать.
