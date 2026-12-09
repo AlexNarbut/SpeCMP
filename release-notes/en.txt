@@ -1,8 +1,7 @@
-Pandora Specialist 10 — Specialist, reimagined from the ground up.
+Pandora Specialist 10.0.10
 
-• All-new design: every screen rebuilt — cleaner, clearer, faster.
-• Themes: light and dark, ready-made themes or your own — colors, background, text size, corner radius.
-• Made for any screen: phone, tablet and desktop — the layout adapts to the size.
-• Quick install with cloud configurations, PDF installation passports, your own configurations and tech support requests — all at hand.
-
-Thank you for working with Pandora!
+• Diagnostics in advanced installation: climate, CAN, unit outputs, heater, idle speed with tachometer, fuel and SIM.
+• State check: the vehicle diagram now shows engine running, siren, hands-free and tyre pressure; larger diagram on narrow screens.
+• Configurations: detailed description opens on its own screen, photos and documents are separated.
+• New alarm unit and immobilizer icons.
+• Fixed USB bootloader switching on desktop and settings comparison.
