@@ -1,4 +1,6 @@
 require "fileutils"
+require "json"
+require "net/http"
 require "rbconfig"
 require_relative "spec_backend"
 
@@ -8,9 +10,12 @@ ROOT = File.expand_path("..", __dir__)
 TOML = File.join(ROOT, "gradle/libs.versions.toml")
 PLATFORMS = %w[android desktop ios].freeze
 NOTES_LOCALES = {
-  "ru" => { play: "ru-RU", huawei: "ru-RU", testflight: "ru" },
-  "en" => { play: "en-US", huawei: "en-US", testflight: "en-US" },
+  "ru" => { play: "ru-RU", huawei: "ru-RU", testflight: "ru", appstore: "ru" },
+  "en" => { play: "en-US", huawei: "en-US", testflight: "en-US", appstore: "en-US" },
 }.freeze
+METADATA_DIR = File.join(ROOT, "build/fastlane/metadata")
+APPSTORE_BUNDLE_ID = "ru.alarmtrade.specialist"
+HUAWEI_API = "https://connect-api.cloud.huawei.com/api/publish/v2"
 NOTES_LIMIT = 500
 DEFAULT_ROLLOUT = 0.2
 SPEC_BETA_CHANNELS = { mac: 5, windows: 3 }.freeze
@@ -195,40 +200,104 @@ def check_release_credentials(platforms, stores)
   %w[spec.login spec.password].each { |k| require_prop(k) } if platforms.include?("desktop") && host_os != :linux
 end
 
-def write_metadata(notes)
-  base = File.join(ROOT, "build/fastlane/metadata")
+def flag(options, key, default)
+  value = options[key]
+  return default if value.nil?
+  !%w[false 0 no].include?(value.to_s.downcase)
+end
+
+def write_play_metadata(notes, code)
+  base = File.join(METADATA_DIR, "android")
   FileUtils.rm_rf(base)
   notes.each do |lang, text|
-    play = File.join(base, "android", NOTES_LOCALES[lang][:play], "changelogs")
-    FileUtils.mkdir_p(play)
-    File.write(File.join(play, "#{version_code}.txt"), text)
-    huawei = File.join(base, "huawei", NOTES_LOCALES[lang][:huawei])
-    FileUtils.mkdir_p(huawei)
-    File.write(File.join(huawei, "release_notes.txt"), text)
+    dir = File.join(base, NOTES_LOCALES[lang][:play], "changelogs")
+    FileUtils.mkdir_p(dir)
+    File.write(File.join(dir, "#{code}.txt"), text)
   end
   base
 end
+
+# Только языки, заведённые у приложения: «что нового» для остальных AppGallery не примет.
+def write_huawei_metadata(notes, langs)
+  base = File.join(METADATA_DIR, "huawei")
+  FileUtils.rm_rf(base)
+  notes.each do |lang, text|
+    locale = NOTES_LOCALES[lang][:huawei]
+    unless langs.include?(locale)
+      UI.important("AppGallery: языка #{locale} у приложения нет (есть #{langs.join(', ')}) — «что нового» #{lang} пропускаю")
+      next
+    end
+    dir = File.join(base, locale)
+    FileUtils.mkdir_p(dir)
+    File.write(File.join(dir, "release_notes.txt"), text)
+  end
+  UI.user_error!("AppGallery: ни одного языка описания версии нет у приложения (#{langs.join(', ')})") unless Dir.exist?(base)
+  base
+end
+
+def play_json_key = File.expand_path(require_prop("play.jsonKeyPath"), ROOT)
 
 def huawei_credentials
   { client_id: require_prop("huawei.clientId"), client_secret: require_prop("huawei.clientSecret"), app_id: require_prop("huawei.appId") }
 end
 
-def upload_android(artifacts, metadata, stores:, track:, rollout:)
-  upload_google(artifacts, metadata, track: track, rollout: rollout) if stores.include?("google")
-  upload_huawei(artifacts, metadata) if stores.include?("huawei")
+# Плагин отдаёт из app-info только appInfo, а языки (languages) и итог проверки (auditInfo) нужны тоже.
+def huawei_app_info
+  creds = huawei_credentials
+  token = Fastlane::Helper::HuaweiAppgalleryConnectHelper.get_token(creds[:client_id], creds[:client_secret])
+  UI.user_error!("AppGallery: не получен токен — проверьте huawei.clientId и huawei.clientSecret") unless token
+  uri = URI("#{HUAWEI_API}/app-info?appId=#{creds[:app_id]}")
+  request = Net::HTTP::Get.new(uri)
+  request["client_id"] = creds[:client_id]
+  request["Authorization"] = "Bearer #{token}"
+  response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(request) }
+  body = JSON.parse(response.body)
+  UI.user_error!("AppGallery app-info: HTTP #{response.code}, #{body['ret']}") unless response.is_a?(Net::HTTPSuccess) && body.dig("ret", "code").zero?
+  body
 end
 
-def upload_google(artifacts, metadata, track:, rollout:)
+def huawei_status(info)
+  app = info["appInfo"]
+  "черновик #{app['versionNumber']} (#{app['versionCode']}), releaseState #{app['releaseState']}, " \
+    "в магазине #{app['onShelfVersionNumber']} (#{app['onShelfVersionCode']})"
+end
+
+def aapt2
+  sdk = local_prop("sdk.dir") || ENV["ANDROID_HOME"] || ENV["ANDROID_SDK_ROOT"]
+  UI.user_error!("Нет Android SDK (sdk.dir / ANDROID_HOME) — нечем проверить версию APK") unless sdk
+  tool = Dir.glob(File.join(sdk, "build-tools/*/aapt2{,.exe}")).max_by { |p| Gem::Version.new(File.basename(File.dirname(p))) rescue Gem::Version.new("0") }
+  tool || UI.user_error!("Нет aapt2 в #{sdk}/build-tools")
+end
+
+def check_apk_version!(apk)
+  badging = sh(aapt2, "dump", "badging", apk, log: false).lines.first.to_s
+  name = badging[/versionName='([^']*)'/, 1]
+  code = badging[/versionCode='([^']*)'/, 1]
+  return if name == version_name && code == version_code
+  UI.user_error!("#{File.basename(apk)}: версия #{name} (#{code}), а в libs.versions.toml #{version_name} (#{version_code})")
+end
+
+def built_huawei_apk
+  Dir.glob(File.join(out_dir, "*huawei*.apk")).first ||
+    UI.user_error!("В #{out_dir} нет huawei APK — сначала fastlane build platforms:android")
+end
+
+def upload_android(artifacts, notes, stores:, track:, rollout:)
+  upload_google(artifacts[:aab], notes, track: track, rollout: rollout) if stores.include?("google")
+  upload_huawei(artifacts[:huawei_apk], notes) if stores.include?("huawei")
+end
+
+def upload_google(aab, notes, track:, rollout:)
   # Поэтапная раскатка есть только у production; internal и тестовые треки выкладываются целиком.
   rollout = 1.0 unless track == "production"
   UI.header("Google Play → #{track}, раскатка #{(rollout * 100).round}%")
   upload_to_play_store(
-    json_key: File.expand_path(require_prop("play.jsonKeyPath"), ROOT),
+    json_key: play_json_key,
     track: track,
     rollout: rollout < 1 ? rollout.to_s : nil,
     release_status: rollout < 1 ? "inProgress" : "completed",
-    aab: artifacts[:aab],
-    metadata_path: File.join(metadata, "android"),
+    aab: aab,
+    metadata_path: write_play_metadata(notes, version_code),
     skip_upload_apk: true,
     skip_upload_metadata: true,
     skip_upload_images: true,
@@ -236,22 +305,138 @@ def upload_google(artifacts, metadata, track:, rollout:)
   )
 end
 
-def upload_huawei(artifacts, metadata)
-  UI.header("AppGallery → модерация")
-  huawei_appgallery_connect(**huawei_credentials, apk_path: artifacts[:huawei_apk], submit_for_review: false)
-  huawei_appgallery_connect_update_app_localization(**huawei_credentials, metadata_path: File.join(metadata, "huawei"))
-  huawei_appgallery_connect_submit_for_review(**huawei_credentials)
+def promote_google(code, notes, from:, to:, rollout:)
+  rollout = 1.0 unless to == "production"
+  UI.header("Google Play: #{code} #{from} → #{to}, раскатка #{(rollout * 100).round}%")
+  upload_to_play_store(
+    json_key: play_json_key,
+    track: from,
+    track_promote_to: to,
+    version_code: code.to_i,
+    rollout: rollout < 1 ? rollout.to_s : nil,
+    metadata_path: write_play_metadata(notes, code),
+    skip_upload_apk: true,
+    skip_upload_aab: true,
+    skip_upload_metadata: true,
+    skip_upload_images: true,
+    skip_upload_screenshots: true,
+  )
 end
 
-def upload_ios(artifacts, notes)
-  UI.header("iOS → TestFlight")
-  api_key = app_store_connect_api_key(
+# Черновик в app-info меняется не сразу после загрузки: AppGallery ещё разбирает APK.
+def huawei_uploaded_version(attempts: 6, wait: 20)
+  app = nil
+  attempts.times do |i|
+    app = huawei_app_info["appInfo"]
+    return app if app["versionNumber"] == version_name && app["versionCode"].to_s == version_code
+    UI.message("AppGallery: черновик пока #{app['versionNumber']} (#{app['versionCode']}), жду #{wait} с (#{i + 1}/#{attempts})")
+    sleep(wait)
+  end
+  app
+end
+
+def upload_huawei(apk, notes)
+  check_apk_version!(apk)
+  creds = huawei_credentials
+  before = huawei_app_info
+  UI.message("AppGallery до загрузки: #{huawei_status(before)}")
+  metadata = write_huawei_metadata(notes, before["languages"].map { |l| l["lang"] })
+
+  UI.header("AppGallery: #{File.basename(apk)} → модерация")
+  huawei_appgallery_connect(**creds, apk_path: apk, submit_for_review: false)
+  uploaded = huawei_uploaded_version
+  unless uploaded["versionNumber"] == version_name && uploaded["versionCode"].to_s == version_code
+    UI.user_error!("AppGallery: после загрузки черновик #{uploaded['versionNumber']} (#{uploaded['versionCode']}), " \
+                   "ожидался #{version_name} (#{version_code}) — на модерацию не отправляю")
+  end
+  huawei_appgallery_connect_update_app_localization(**creds, metadata_path: metadata)
+  huawei_appgallery_connect_submit_for_review(**creds)
+  UI.success("AppGallery: #{huawei_status(huawei_app_info)}")
+end
+
+def appstore_api_key
+  app_store_connect_api_key(
     key_id: require_prop("asc.keyId"),
     issuer_id: require_prop("asc.issuerId"),
     key_filepath: File.expand_path(require_prop("asc.keyPath"), ROOT),
   )
-  upload_to_testflight(
+end
+
+def appstore_app(api_key)
+  Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: api_key)
+  Spaceship::ConnectAPI::App.find(APPSTORE_BUNDLE_ID) || UI.user_error!("App Store Connect: нет приложения #{APPSTORE_BUNDLE_ID}")
+end
+
+# Локали версии в подготовке, а если её ещё нет — живой версии: новые локализации версии не заводим.
+def appstore_locales(app, version)
+  edit = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+  if edit && edit.version_string != version
+    UI.user_error!("App Store Connect: уже готовится версия #{edit.version_string} (#{edit.app_version_state}), " \
+                   "а выкладывается #{version} — разберитесь с ней в App Store Connect")
+  end
+  source = edit || app.get_live_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+  source ? source.get_app_store_version_localizations.map(&:locale) : []
+end
+
+def appstore_notes(notes, locales)
+  notes.each_with_object({}) do |(lang, text), result|
+    locale = NOTES_LOCALES[lang][:appstore]
+    if locales.include?(locale)
+      result[locale] = text
+    else
+      UI.important("App Store: локализации #{locale} у версии нет (есть #{locales.join(', ')}) — «Что нового» #{lang} пропускаю")
+    end
+  end
+end
+
+def appstore_build(app, version, build_number)
+  build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: build_number,
+                                           platform: Spaceship::ConnectAPI::Platform::IOS).first
+  UI.user_error!("App Store Connect: нет билда #{version} (#{build_number})") unless build
+  UI.user_error!("App Store Connect: билд #{version} (#{build_number}) в состоянии #{build.processing_state}") unless build.processing_state == "VALID"
+  build
+end
+
+def appstore_submit_version(version:, build_number:, submit:, notes:)
+  api_key = appstore_api_key
+  app = appstore_app(api_key)
+  build = appstore_build(app, version, build_number)
+  whats_new = appstore_notes(notes, appstore_locales(app, version))
+  UI.user_error!("App Store: ни одной локализации для «Что нового»") if whats_new.empty?
+
+  UI.header("App Store: версия #{version}, билд #{build_number}, #{submit ? 'отправка на ревью' : 'без отправки на ревью'}")
+  metadata = File.join(METADATA_DIR, "appstore")
+  FileUtils.rm_rf(metadata)
+  FileUtils.mkdir_p(metadata)
+  deliver(
     api_key: api_key,
+    app_identifier: APPSTORE_BUNDLE_ID,
+    platform: "ios",
+    app_version: version,
+    build_number: build_number.to_s,
+    skip_binary_upload: true,
+    skip_screenshots: true,
+    metadata_path: metadata,
+    screenshots_path: metadata,
+    release_notes: whats_new,
+    phased_release: true,
+    automatic_release: true,
+    force: true,
+    run_precheck_before_submit: false,
+    submit_for_review: submit,
+    submission_information: { export_compliance_uses_encryption: false, add_id_info_uses_idfa: false },
+  )
+  # Без отправки deliver билд к версии не прикрепляет.
+  unless submit
+    app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS).select_build(build_id: build.id)
+    UI.success("App Store: билд #{build_number} прикреплён к версии #{version}, на ревью не отправлено")
+  end
+end
+
+def upload_ios(artifacts, notes)
+  UI.header("iOS → TestFlight")
+  upload_to_testflight(
+    api_key: appstore_api_key,
     ipa: artifacts[:ipa],
     localized_build_info: notes.to_h { |lang, text| [NOTES_LOCALES[lang][:testflight], { whats_new: text }] },
     distribute_external: false,
@@ -327,8 +512,57 @@ lane :desktop_upload do |options|
   upload_desktop(artifacts, release_notes, dry_run: options[:dry_run])
 end
 
+desc "Выкладка уже собранного huawei APK из build/release/<версия>/ в AppGallery: загрузка, «что нового» по языкам " \
+     "приложения, отправка на модерацию"
+lane :huawei_publish do
+  upload_huawei(built_huawei_apk, release_notes)
+end
+
+desc "Перевод уже загруженной сборки между треками Google Play с changelog из release-notes. " \
+     "version_code:<код> (по умолчанию текущий), from:internal, to:production, rollout:0.2 (только для production)"
+lane :play_promote do |options|
+  promote_google(
+    (options[:version_code] || version_code).to_s,
+    release_notes,
+    from: (options[:from] || "internal").to_s,
+    to: (options[:to] || "production").to_s,
+    rollout: rollout_fraction(options),
+  )
+end
+
+desc "Меняет долю раскатки текущего production-релиза Google Play: rollout:0.5 или 50; 1 или 100 — раскатить на всех"
+lane :play_rollout do |options|
+  UI.user_error!("Укажите rollout: доля (0.5) или проценты (50); 1 или 100 — завершить раскатку") unless options[:rollout]
+  rollout = rollout_fraction(options)
+  UI.header("Google Play production: раскатка #{(rollout * 100).round}%")
+  upload_to_play_store(
+    json_key: play_json_key,
+    track: "production",
+    rollout: rollout.to_s,
+    version_code: options[:version_code]&.to_i,
+    skip_upload_apk: true,
+    skip_upload_aab: true,
+    skip_upload_metadata: true,
+    skip_upload_changelogs: true,
+    skip_upload_images: true,
+    skip_upload_screenshots: true,
+  )
+end
+
+desc "Версия App Store из билда TestFlight без загрузки бинарника: «Что нового» из release-notes, поэтапный выпуск, " \
+     "выпуск сразу после одобрения. version:X.Y.Z, build_number:<код> (по умолчанию текущие), submit:false — не отправлять на ревью"
+lane :appstore_submit do |options|
+  appstore_submit_version(
+    version: (options[:version] || version_name).to_s,
+    build_number: (options[:build_number] || version_code).to_s,
+    submit: flag(options, :submit, true),
+    notes: release_notes,
+  )
+end
+
 desc "Качество → сборка → выкладка: Google Play (rollout:0.2 по умолчанию, track:production) и AppGallery " \
-     "(stores:google,huawei), TestFlight, desktop beta на бэкенд спеца. platforms:… как в build, skip_quality:true — без проверок"
+     "(stores:google,huawei), TestFlight и версия App Store на ревью (appstore_submit:false — без отправки), " \
+     "desktop beta на бэкенд спеца. platforms:… как в build, skip_quality:true — без проверок"
 lane :release do |options|
   platforms = selected_platforms(options)
   notes = release_notes
@@ -336,14 +570,16 @@ lane :release do |options|
   stores = selected_stores(options)
   check_release_credentials(platforms, stores)
 
-  quality unless options[:skip_quality]
+  quality unless flag(options, :skip_quality, false)
 
   artifacts = build_platforms(platforms)
-  metadata = write_metadata(notes)
 
-  upload_android(artifacts["android"], metadata, stores: stores, track: options[:track] || "production", rollout: rollout) if artifacts["android"]
+  upload_android(artifacts["android"], notes, stores: stores, track: options[:track] || "production", rollout: rollout) if artifacts["android"]
   upload_desktop(artifacts["desktop"], notes) if artifacts["desktop"]
-  upload_ios(artifacts["ios"], notes) if artifacts["ios"]
+  if artifacts["ios"]
+    upload_ios(artifacts["ios"], notes)
+    appstore_submit_version(version: version_name, build_number: version_code, submit: flag(options, :appstore_submit, true), notes: notes)
+  end
 
   UI.success("Релиз #{version_name} (#{version_code}) выложен: #{platforms.join(', ')}")
 end

@@ -309,8 +309,12 @@ Linux — Android и DEB (`release-all.sh`). Шаги:
 | `quality [fix:true]` | проверки одной командой: сборка четырёх composition root, `jvmTest`, `spotlessCheck`, `detektCheck`, `cpdCheck`, `uiAudit`, `assertModuleGraph`, `scriptTest`, Konsist, тесты правил detekt (`--continue`); `fix:true` — сначала `spotlessApply` |
 | `bump [type:minor\|major] [version:X.Y.Z]` | поднимает `app-versionName` (по умолчанию patch) и `app-versionCode` +1 в `libs.versions.toml` |
 | `build [platforms:…]` | release-сборки без выкладки в `build/release/<versionName>-<versionCode>/` (папка не очищается) |
+| `release [platforms:…] [stores:google,huawei] [rollout:0.2] [track:production] [appstore_submit:false] [skip_quality:true]` | `quality` → сборка → выкладка во все сторы |
+| `play_promote [version_code:<код>] [from:internal] [to:production] [rollout:0.2]` | переводит уже загруженную в Google Play сборку (по умолчанию текущий `versionCode`) между треками без повторной загрузки AAB, changelog — из описания версии; `rollout` действует только для `production` |
+| `play_rollout rollout:<доля или %> [version_code:<код>]` | меняет долю раскатки текущего production-релиза Google Play; `1` или `100` — раскатить на всех |
+| `huawei_publish` | собранный huawei APK из папки версии → AppGallery: проверка `versionName`/`versionCode` APK, загрузка, «что нового», отправка на модерацию |
+| `appstore_submit [version:X.Y.Z] [build_number:<код>] [submit:false]` | версия App Store (по умолчанию текущие версия и билд) из билда TestFlight без загрузки бинарника: создаёт или берёт версию, прикрепляет билд, «Что нового», поэтапный выпуск и выпуск сразу после одобрения, отправка на ревью; `submit:false` — всё, кроме отправки |
 | `desktop_upload [dry_run:true]` | выкладывает собранные DMG/EXE из папки версии в beta-каналы бэкенда спеца |
-| `release [platforms:…] [stores:google,huawei] [rollout:0.2] [track:production] [skip_quality:true]` | `quality` → сборка → выкладка |
 
 `platforms` — `android`, `desktop`, `ios` через запятую или `all` (по умолчанию). При `all` lane собирает то, что может
 эта машина (Android — SDK и ключ подписи, desktop на macOS — `mac.signIdentity`, iOS — macOS и `xcodebuild`), и
@@ -321,13 +325,35 @@ Gradle- и Kotlin-демоны, иначе `linkReleaseFrameworkIosArm64` вну
 Выкладка в `release`:
 
 - Android — AAB флейвора google в Google Play (`track`, по умолчанию `production`; `rollout` — доля или проценты,
-  по умолчанию 20%, на остальных треках — сразу целиком); APK флейвора huawei в AppGallery с отправкой на модерацию;
-  `stores` — в какие сторы выкладывать Android (по умолчанию оба);
-- iOS — IPA в TestFlight (внутренние тестировщики), «что тестировать» — из описания версии;
+  по умолчанию 20%, на остальных треках — сразу целиком); APK флейвора huawei в AppGallery — то же, что
+  `huawei_publish`; `stores` — в какие сторы выкладывать Android (по умолчанию оба);
+- iOS — IPA в TestFlight (внутренние тестировщики, «что тестировать» — из описания версии), lane ждёт обработки
+  билда и делает с ним `appstore_submit`: версия App Store с этим билдом уходит на ревью, после одобрения выходит
+  поэтапно (7 дней). `appstore_submit:false` — версия готовится, но на ревью не отправляется;
 - desktop — на бэкенд спеца (`fastlane/spec_backend.rb`, те же запросы, что у раздела «Управление версиями» админки):
   DMG в канал `MacOS arm64 Beta` (id 5), EXE в `Windows Beta` (id 3); запись версии, файл, описание ru/en,
   публикация. Linux-канала нет. Windows-сборку выкладывают с Windows-машины тем же `release platforms:desktop`
   или переносят EXE в папку версии и запускают `desktop_upload`.
+
+Сторы получают только описание версии: скриншоты, описания, ключевые слова и иконки lane'ы выкладки не меняют.
+«Что нового» уходит только в языки, которые уже заведены у приложения (AppGallery — по `app-info`, App Store — по
+локализациям версии или живой версии); остальные lane пропускает с сообщением. App Store: экспортный контроль —
+только стандартное шифрование (`ITSAppUsesNonExemptEncryption = false` в `Info.plist`), IDFA не используется,
+precheck выключен. Если в App Store Connect уже готовится другая версия, `appstore_submit` останавливается.
+
+Скриншоты App Store переходят в новую версию из предыдущей. Отправленная на ревью версия блокируется, поэтому новые
+скриншоты заливают до отправки: `release appstore_submit:false` → lane скриншотов (`store_screenshots`) → `appstore_submit`.
+
+Порядок релиза:
+
+1. `bundle exec fastlane bump` (или `type:minor`, `version:X.Y.Z`) и правка `release-notes/ru.txt`, `en.txt`.
+2. `bundle exec fastlane release` на macOS — Google Play (20%), AppGallery, TestFlight и App Store на ревью, DMG
+   в beta-канал.
+3. Windows — на Windows-машине `bundle exec fastlane release platforms:desktop`.
+4. Через несколько дней без проблем — `bundle exec fastlane play_rollout rollout:50`, затем `rollout:100`.
+
+Если сборка уже в Google Play (например, в `internal`), её переводят в production `play_promote`, а уже собранный
+huawei APK выкладывают `huawei_publish`.
 
 Описание версии — `release-notes/ru.txt` и `release-notes/en.txt`: текст текущей версии, перед релизом
 переписывается. Lane раскладывает его в changelog Google Play (`ru-RU`, `en-US`), «что нового» AppGallery,
