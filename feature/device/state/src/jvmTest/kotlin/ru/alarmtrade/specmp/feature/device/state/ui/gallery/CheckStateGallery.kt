@@ -150,6 +150,14 @@ class CheckStateGallery {
     )
 
     @Test
+    fun s22PultNarrow() = StateGallery.render(outDir, "check_s22_pult_narrow", windows = NarrowPhones) {
+        val engine = EngineInfo(EngineStatus.RUNNING, 55, 693, Autostart.Enabled)
+        val zones = normal.zones + (Zone.IGNITION to ZoneValue.ON) - Zone.NEUTRAL
+        val vehicle = normal.copy(engine = engine, zones = zones)
+        CheckStateContent(state = state(vehicle), actions = CheckStateActions(), fastMount = null, initialTab = 0)
+    }
+
+    @Test
     fun s09Max() = both(
         "s09_max",
         state(
@@ -300,4 +308,8 @@ class CheckStateGallery {
 
     @Test
     fun f06NoTasks() = render("f06_no_tasks", state(normal, fastMount = true), tab = 0, fastMount = fast(emptyList()))
+
+    private companion object {
+        val NarrowPhones = listOf(360 to 800, 393 to 852)
+    }
 }

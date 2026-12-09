@@ -56,6 +56,14 @@ enum class CmpButtonSize(internal val height: Dp, internal val padding: Dp, inte
 }
 
 private val MinWidth = 96.dp
+
+internal fun buttonPaddingRange(sizePadding: Dp, compact: Boolean): Pair<Dp, Dp> =
+    if (compact) CmpSpacing.space8 to CmpSpacing.space8 else max(sizePadding, CmpSpacing.space8) to CmpSpacing.space12
+
+private fun buttonHorizontalPadding(sizePadding: Dp, compact: Boolean): Modifier {
+    val (full, min) = buttonPaddingRange(sizePadding, compact)
+    return Modifier.adaptiveHorizontalPadding(full = full, min = min)
+}
 private val OutlinedBorder = 2.dp
 private const val TONAL_ALPHA = 0.2f
 private val SpinnerSize = 26.dp
@@ -66,6 +74,8 @@ private const val LABEL_TRACKING = 0.03f
  * Кнопка дизайн-системы: подпись капсом в стиле размера; `loading` прячет подпись (ширина та же) + спиннер,
  * с [loadingText] — спиннер и этот текст вместо подписи («Отправляем…»). В тесноте сначала сужаются боковые отступы
  * (до 12dp), затем уменьшается подпись, затем скрывается иконка, и лишь потом подпись обрезается многоточием.
+ * [compactPadding] — боковые отступы всегда `CmpSpacing.space8` (высота та же): для узких колонок; при `maxLines > 1`
+ * подпись не уменьшается, а переносится по словам в размере стиля.
  */
 @Composable
 fun CmpButton(
@@ -81,6 +91,7 @@ fun CmpButton(
     maxLines: Int = 1,
     uppercase: Boolean = true,
     loadingText: String? = null,
+    compactPadding: Boolean = false,
 ) {
     val showLoadingText = loading && loadingText != null
     val label = if (loading && loadingText != null) loadingText else text
@@ -92,6 +103,7 @@ fun CmpButton(
         size = size,
         loading = loading && !showLoadingText,
         fullWidth = fullWidth,
+        compactPadding = compactPadding,
     ) {
         val shown = if (uppercase) label.uppercase() else label
         ButtonLabelLayout(
@@ -121,7 +133,11 @@ fun CmpButton(
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                autoSize = rememberCmpAutoSize(enabled = true, style = LocalTextStyle.current, maxLines = maxLines),
+                autoSize = rememberCmpAutoSize(
+                    enabled = !(compactPadding && maxLines > 1),
+                    style = LocalTextStyle.current,
+                    maxLines = maxLines,
+                ),
             )
         }
     }
@@ -136,6 +152,7 @@ fun CmpButton(
     size: CmpButtonSize = CmpButtonSize.L,
     loading: Boolean = false,
     fullWidth: Boolean = false,
+    compactPadding: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = CmpTheme.colors
@@ -152,10 +169,7 @@ fun CmpButton(
             .cmpPressable(onClick = onClick, enabled = enabled && !loading, shape = shape, role = Role.Button)
             .background(look.container, shape)
             .cmpBorder(look.borderWidth, look.border, shape)
-            .adaptiveHorizontalPadding(
-                full = max(size.padding + style.buttonPadding, CmpSpacing.space8),
-                min = CmpSpacing.space12,
-            ),
+            .then(buttonHorizontalPadding(size.padding + style.buttonPadding, compactPadding)),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides look.content, LocalTextStyle provides labelStyle) {

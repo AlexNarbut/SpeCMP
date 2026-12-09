@@ -945,9 +945,11 @@ function stripItems(d) {
     { icon: "li:gps", v: l.gps.fix ? `${l.gps.speed} км/ч` : "Нет", l: "GPS" },
   ].filter(Boolean);
 }
-function MetricStrip({ d, changed, tick, wrap }) {
+// Ряд до краёв экрана: выходит за отступ контента [edge] и начинается с него же; затухание у края 8 dp.
+const edgeRow = (edge) => (edge ? { margin: `0 -${edge}px`, padding: `0 ${edge}px`, WebkitMaskImage: "linear-gradient(to right,#000 calc(100% - 8px),transparent)", maskImage: "linear-gradient(to right,#000 calc(100% - 8px),transparent)" } : null);
+function MetricStrip({ d, changed, tick, wrap, edge }) {
   return (
-    <div style={{ display: "flex", flexWrap: wrap ? "wrap" : "nowrap", gap: 8, overflowX: wrap ? "visible" : "auto", paddingBottom: 2, scrollbarWidth: "none" }}>
+    <div style={{ display: "flex", flexWrap: wrap ? "wrap" : "nowrap", gap: 8, overflowX: wrap ? "visible" : "auto", paddingBottom: 2, scrollbarWidth: "none", ...edgeRow(edge) }}>
       {stripItems(d).map((m) => (
         <div key={m.l} style={{ position: "relative", flex: "0 0 auto", minWidth: 88, boxSizing: "border-box", padding: "8px 12px", borderRadius: "var(--r-card-small-radius)", background: m.on ? "var(--primary-container)" : "var(--background-surface-highlight)", color: m.on ? "var(--on-primary-container)" : "var(--on-surface)", display: "flex", flexDirection: "column", gap: 2 }}>
           <Flash on={m.ck && !!changed[m.ck]} k={tick} />
@@ -961,10 +963,10 @@ function MetricStrip({ d, changed, tick, wrap }) {
     </div>
   );
 }
-function ActiveChips({ d, changed, tick }) {
+function ActiveChips({ d, changed, tick, edge }) {
   const act = ZONES.filter((z) => toneOf(d.z[z.k]) !== "rest" || changed[z.k]);
   return (
-    <div style={{ height: 40, display: "flex", alignItems: "center", gap: 6, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" }}>
+    <div style={{ height: 40, display: "flex", alignItems: "center", gap: 6, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...edgeRow(edge) }}>
       {!act.length && <React.Fragment><CmpIcon icon="check_circle" size={22} color="var(--primary)" /><CmpText variant="bodyLarge" style={{ whiteSpace: "nowrap" }}>Всё закрыто, датчики в норме</CmpText></React.Fragment>}
       {act.map((z) => {
         const tn = toneOf(d.z[z.k]); const t = TONE[tn]; const ch = !!changed[z.k];
@@ -1054,24 +1056,36 @@ function DetailsWide({ d, changed, tick, onZone, loading }) {
     </CmpSurface>
   );
 }
-function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll, carW = 196 }) {
+// Пульт. Узкое окно (вкладки, [edge] — отступ контента экрана): без карточки, колонка команд 96, зазор 8, машина
+// заполняет ширину, но не выше колонки команд; ряды показателей и зон — до краёв экрана. Широкое — карточка, машина [carW].
+function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll, carW = 196, edge }) {
   const keys = ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"];
   const pc = keys.map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
-  return (
-    <Card pad={12}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {loading ? <div style={{ display: "flex", gap: 8 }}>{[0, 1, 2, 3].map((i) => <Skel key={i} h={56} w={88} r={14} />)}</div> : <MetricStrip d={d} changed={changed} tick={tick} />}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 108px", gap: 10, alignItems: "start" }}>
-          <div style={{ opacity: loading ? 0.3 : 1, transition: "opacity .3s" }}><Vehicle d={loading ? baseData() : d} width={carW} /></div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {pc.map((c) => <CmdSquare key={c.k} c={c} st={cmdSt[c.k]} disabled={loading} onFire={onFire} onDanger={onDanger} />)}
-            <button type="button" onClick={onAll} style={{ minHeight: 48, border: "none", borderRadius: 999, background: "transparent", color: "var(--primary)", fontFamily: "var(--font-sans)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, cursor: "pointer" }}>Все команды</button>
-          </div>
+  const bare = edge != null;
+  const cellRef = React.useRef(null), colRef = React.useRef(null);
+  const [fitW, setFitW] = React.useState(carW);
+  React.useLayoutEffect(() => {
+    if (!bare) return undefined;
+    const fit = () => cellRef.current && colRef.current && setFitW(Math.min(cellRef.current.clientWidth, (colRef.current.offsetHeight * 522) / 1000));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(cellRef.current); ro.observe(colRef.current);
+    return () => ro.disconnect();
+  }, [bare]);
+  const body = (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {loading ? <div style={{ display: "flex", gap: 8 }}>{[0, 1, 2, 3].map((i) => <Skel key={i} h={56} w={88} r={14} />)}</div> : <MetricStrip d={d} changed={changed} tick={tick} edge={edge} />}
+      <div style={{ display: "grid", gridTemplateColumns: bare ? "minmax(0,1fr) 96px" : "minmax(0,1fr) 108px", gap: bare ? 8 : 10, alignItems: "start" }}>
+        <div ref={cellRef} style={{ opacity: loading ? 0.3 : 1, transition: "opacity .3s" }}><Vehicle d={loading ? baseData() : d} width={bare ? fitW : carW} /></div>
+        <div ref={colRef} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {pc.map((c) => <CmdSquare key={c.k} c={c} st={cmdSt[c.k]} disabled={loading} onFire={onFire} onDanger={onDanger} />)}
+          <button type="button" onClick={onAll} style={{ minHeight: 48, padding: bare ? "0 8px" : undefined, border: "none", borderRadius: 999, background: "transparent", color: "var(--primary)", fontFamily: "var(--font-sans)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, cursor: "pointer" }}>Все команды</button>
         </div>
-        {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} />}
       </div>
-    </Card>
+      {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} edge={edge} />}
+    </div>
   );
+  return bare ? body : <Card pad={12}>{body}</Card>;
 }
 
 // ── Экран ────────────────────────────────────────────────────────────────────
@@ -1243,7 +1257,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const commands = <div ref={cmdRef}><CommandsPanel cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} /></div>;
   const scrollRef = useRef(null);
   const goAll = () => setAllOpen(true);
-  const pult = <Pult d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} onAll={goAll} carW={wide ? 220 : 196} />;
+  const pult = <Pult d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} onAll={goAll} carW={wide ? 220 : 196} edge={wide ? undefined : 14} />;
   const checklist = hasChecks && <Checklist tasks={tasks} ts={ts} d={d} changed={changed} tick={tick} onSkip={skip} onAnswer={answer} bare={!wide || L2 === "split" || L2 === "low"} seq={mode === "quick"} />;
   const dock = mode === "quick" && (
     <div style={{ padding: "12px 14px 14px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)" }}>

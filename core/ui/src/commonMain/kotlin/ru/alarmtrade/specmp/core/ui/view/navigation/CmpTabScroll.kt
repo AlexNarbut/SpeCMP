@@ -64,9 +64,12 @@ internal fun ScrollSelectedTabIntoView(scrollState: ScrollState, bounds: CmpTabB
     }
 }
 
-/** Затухание контента у краёв, за которыми есть ещё прокрутка; ширина — [fade]. */
+/**
+ * Затухание контента у краёв, за которыми есть ещё прокрутка; ширина — [fade]. Для любых горизонтальных рядов с
+ * `horizontalScroll(scrollState)`: модификатор ставится до прокрутки (затухает видимая область, а не содержимое).
+ */
 @Composable
-internal fun Modifier.cmpScrollEdgeFade(scrollState: ScrollState, fade: Dp): Modifier {
+fun Modifier.cmpScrollEdgeFade(scrollState: ScrollState, fade: Dp): Modifier {
     val reduceMotion = cmpReduceMotion()
     val spec = if (reduceMotion) snap() else tween<Float>(CmpMotion.FAST_MS, easing = CmpMotion.fastEasing)
     val start = animateFloatAsState(if (scrollState.canScrollBackward) 1f else 0f, spec, label = "tab-fade-start")

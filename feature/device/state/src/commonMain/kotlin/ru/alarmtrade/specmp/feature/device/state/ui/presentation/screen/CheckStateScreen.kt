@@ -133,7 +133,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Link
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LiveCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.MetricStrip
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PanelSheet
-import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PultCard
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PultPane
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SectionCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SimDialogs
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusHero
@@ -417,9 +417,9 @@ private fun CompactLayout(parts: Parts, initialTab: Int?) {
             when (tabs[index]) {
                 Tab.CHECKS -> Checks(parts)
 
-                Tab.PULT -> PultCard(
+                Tab.PULT -> PultPane(
                     state,
-                    carWidth = 196.dp,
+                    edgeInset = CmpSpacing.screenPaddingH,
                     hold = pultHold,
                     onFire = parts.onFire,
                     onAllCommands = parts.onAllCommands,
