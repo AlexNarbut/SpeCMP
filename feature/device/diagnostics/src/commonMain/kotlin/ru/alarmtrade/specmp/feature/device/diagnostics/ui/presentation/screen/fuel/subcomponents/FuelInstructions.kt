@@ -22,6 +22,7 @@ import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_fuel_a11y_illustration
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_fuel_item_steps
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
@@ -40,22 +41,23 @@ internal fun FuelInstructions(illustrationWidth: Dp, modifier: Modifier = Modifi
     CmpCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(CmpRadius.cardLarge),
-        border = BorderStroke(1.dp, colors.borderHighlight),
+        border = BorderStroke(CmpBorderWidth.listItem, colors.borderHighlight),
         containerColor = colors.backgroundSurfaceCard,
     ) {
         CmpColumn(
             modifier = Modifier.fillMaxWidth().padding(CmpSpacing.space16),
             verticalArrangement = Arrangement.spacedBy(StepsGap),
         ) {
+            val illustration = painterResource(Res.drawable.diagnostics_fuel_illustration)
             CmpIcon(
-                painter = painterResource(Res.drawable.diagnostics_fuel_illustration),
+                painter = illustration,
                 contentDescription = stringResource(Strings.string.diagnostics_fuel_a11y_illustration),
                 tint = colors.foregroundOnDarkPrimaryDefault,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .widthIn(max = illustrationWidth)
                     .fillMaxWidth()
-                    .aspectRatio(ILLUSTRATION_RATIO),
+                    .aspectRatio(illustration.intrinsicSize.width / illustration.intrinsicSize.height),
             )
             stringArrayResource(Strings.array.diagnostics_fuel_item_steps).forEachIndexed { index, step ->
                 Step(number = index + 1, text = step)
@@ -83,6 +85,5 @@ private fun Step(number: Int, text: String) {
     }
 }
 
-private const val ILLUSTRATION_RATIO = 800f / 550f
 private val StepBadge = 28.dp
 private val StepsGap = 14.dp

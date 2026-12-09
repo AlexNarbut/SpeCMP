@@ -30,6 +30,7 @@ import ru.alarmtrade.specmp.core.localization.resources.diagnostics_fuel_format_
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_fuel_hint_screen_on
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_fuel_title_level
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
@@ -58,7 +59,7 @@ internal fun FuelLevelPicker(
     CmpCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(CmpRadius.cardLarge),
-        border = BorderStroke(1.dp, colors.borderHighlight),
+        border = BorderStroke(CmpBorderWidth.listItem, colors.borderHighlight),
         containerColor = colors.backgroundSurfaceCard,
     ) {
         CmpColumn(
