@@ -16,7 +16,10 @@ import ru.alarmtrade.specmp.feature.configurator.domain.repository.DeviceModelsR
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.LIST_PANE_KEY
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.ConfiguratorError
 
-/** Список приходит целиком: сортировка и фильтр по модели — локально; [deviceName] пусто — все модели. */
+/**
+ * Список приходит целиком: сортировка и фильтр по модели — локально. [deviceName] — блок, сервер отдаёт конфигурации
+ * всех совместимых систем, поэтому по умолчанию фильтра по модели нет; пусто — все модели.
+ */
 internal class CloudListViewModel(
     private val carId: Int,
     private val deviceName: String,
@@ -26,7 +29,6 @@ internal class CloudListViewModel(
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<CloudListState, Nothing>(
     CloudListState(
-        modelFilter = deviceName.ifEmpty { null },
         listWidthDp = paneWidths.widthsDp.value.getValueIfSuccess()?.get(LIST_PANE_KEY),
     ),
 ) {
