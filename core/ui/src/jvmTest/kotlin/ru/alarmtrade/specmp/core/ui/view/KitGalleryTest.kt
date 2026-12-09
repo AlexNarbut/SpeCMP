@@ -172,7 +172,7 @@ class KitGalleryTest {
             CmpSearchField(value = "", onValueChange = {
             }, placeholder = "Марка, модель или CAN-код", clearContentDescription = "")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmpChip(text = "Сигнализация", onClick = {}, icon = CmpIcons.Security)
+                CmpChip(text = "Сигнализация", onClick = {}, icon = CmpIcons.AlarmUnit)
                 CmpChip(text = "Фильтр: 2 группы", onClick = {
                 }, icon = CmpIcons.FilterAlt, selected = true, onClear = {})
             }

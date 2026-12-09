@@ -174,7 +174,7 @@ internal val PeripheralType.ui: TypeUi
         )
 
         PeripheralType.IMMOBILIZER ->
-            TypeUi(Strings.string.peripherals_type_value_immobilizer, Other, TypeIcon.Vector(CmpIcons.Lock))
+            TypeUi(Strings.string.peripherals_type_value_immobilizer, Other, TypeIcon.Vector(CmpIcons.Immobilizer))
 
         PeripheralType.NFC_READER ->
             TypeUi(Strings.string.peripherals_type_value_nfc_reader, Other, TypeIcon.Vector(CmpIcons.Sensors))

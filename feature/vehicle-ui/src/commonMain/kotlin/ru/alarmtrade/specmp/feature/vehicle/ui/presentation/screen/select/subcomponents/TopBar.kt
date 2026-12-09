@@ -84,7 +84,7 @@ internal fun TypeChip(type: VehicleDeviceType, onPick: (VehicleDeviceType) -> Un
         CmpChip(
             text = label,
             onClick = { expanded = true },
-            icon = if (type == VehicleDeviceType.ALARM) CmpIcons.Security else CmpIcons.Memory,
+            icon = if (type == VehicleDeviceType.ALARM) CmpIcons.AlarmUnit else CmpIcons.Immobilizer,
             modifier = Modifier.testTag(VehicleTestTags.TYPE_CHIP),
         )
         CmpDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

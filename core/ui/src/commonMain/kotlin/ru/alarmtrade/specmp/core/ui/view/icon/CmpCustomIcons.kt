@@ -11,23 +11,31 @@ import androidx.compose.ui.unit.dp
 private const val VIEWPORT = 24f
 private const val LINE = 1.5f
 
-private fun outlineIcon(name: String, vararg paths: String): ImageVector = ImageVector.Builder(
+private fun outlineIcon(name: String, vararg paths: String): ImageVector = strokeLayer(name, LINE, *paths)
+
+internal fun strokeLayer(name: String, line: Float, vararg paths: String): ImageVector = vectorOf(name) {
+    paths.forEach { path ->
+        addPath(
+            pathData = addPathNodes(path),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = line,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+}
+
+internal fun fillLayer(name: String, vararg paths: String): ImageVector = vectorOf(name) {
+    paths.forEach { path -> addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black)) }
+}
+
+private fun vectorOf(name: String, block: ImageVector.Builder.() -> Unit): ImageVector = ImageVector.Builder(
     name = name,
     defaultWidth = VIEWPORT.dp,
     defaultHeight = VIEWPORT.dp,
     viewportWidth = VIEWPORT,
     viewportHeight = VIEWPORT,
-).apply {
-    paths.forEach { path ->
-        addPath(
-            pathData = addPathNodes(path),
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = LINE,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        )
-    }
-}.build()
+).apply(block).build()
 
 internal val TrunkIcon: ImageVector by lazy {
     outlineIcon(
@@ -218,4 +226,23 @@ internal val GaugeIcon: ImageVector by lazy {
         "M16.5,13.5H17.5",
         "M12,7V8",
     )
+}
+
+internal const val ALARM_UNIT_BODY =
+    "M10.28,6.59L11,4.1Q12,3.8 13,4.1L13.72,6.59L20,7.5Q21,7.65 21.05,8.6C21.2,12 21,16 20.5,19.1" +
+        "Q20.3,20.1 19.4,20.1H15.3L14.55,18.3H9.45L8.7,20.1H4.6Q3.7,20.1 3.5,19.1C3,16 2.8,12 2.95,8.6" +
+        "Q3,7.65 4,7.5Z"
+internal const val ALARM_UNIT_BAND = "M3.3,16.5H20.7"
+internal const val ALARM_UNIT_SKIRT = "M10.28,6.59C10.5,7.6 11.2,8.9 12,8.9C12.8,8.9 13.5,7.6 13.72,6.59"
+
+internal val AlarmUnitIcon: ImageVector by lazy {
+    outlineIcon("AlarmUnit", ALARM_UNIT_BODY, ALARM_UNIT_BAND, ALARM_UNIT_SKIRT)
+}
+
+internal const val IMMOBILIZER_BODY = "M7.8,4.2Q12,3.4 16.2,4.2V19.5Q12,20.3 7.8,19.5Z"
+internal const val IMMOBILIZER_EDGE = "M9.2,4V14.6Q9.2,15.8 7.8,16"
+internal const val IMMOBILIZER_LIP = "M7.8,18.6Q12,19.3 16.2,18.6"
+
+internal val ImmobilizerIcon: ImageVector by lazy {
+    outlineIcon("Immobilizer", IMMOBILIZER_BODY, "M10.6,4V5.6", "M13.4,4V5.6", IMMOBILIZER_EDGE, IMMOBILIZER_LIP)
 }

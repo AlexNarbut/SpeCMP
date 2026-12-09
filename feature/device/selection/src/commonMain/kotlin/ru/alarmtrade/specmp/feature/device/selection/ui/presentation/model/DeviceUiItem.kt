@@ -49,7 +49,7 @@ sealed interface DeviceUiItem {
         val isBootMode: Boolean?,
     ) : DeviceUiItem {
         override val transport: DeviceTransport get() = DeviceTransport.USB
-        override val typeIcon: CmpIcons get() = CmpIcons.Memory
+        override val typeIcon: CmpIcons get() = CmpIcons.AlarmUnit
     }
 
     @Immutable

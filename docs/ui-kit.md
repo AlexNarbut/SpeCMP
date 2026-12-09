@@ -98,8 +98,9 @@ Icon(Icons.Filled.ArrowBack, ...)
 1. Добавить элемент в `CmpIcons` enum.
 2. Добавить ветку в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
    Своей иконки нет в material-icons, но она общая для фич (например `CmpIcons.Trunk`) — `ImageVector` в `icon/CmpCustomIcons.kt`: viewport 24, контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
-   Свои контурные иконки состояния авто: `Trunk`, `Door`, `Hood`, `Ignition`, `BrakePedal`, `Handbrake`, `Gear`, `ParkingLights`, `Shock`, `ExtraSensor`, `Motion`, `Tilt`, `Armed`, `Engine`, `Battery`, `Thermometer`, `Gauge` — в зонах проверки состояния и карточках ассистента монтажа. Material-иконки с тем же смыслом в других местах (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
+   Свои контурные иконки состояния авто: `Trunk`, `Door`, `Hood`, `Ignition`, `BrakePedal`, `Handbrake`, `Gear`, `ParkingLights`, `Shock`, `ExtraSensor`, `Motion`, `Tilt`, `Armed`, `Engine`, `Battery`, `Thermometer`, `Gauge` — в зонах проверки состояния и карточках ассистента монтажа. Устройства: `AlarmUnit` (базовый блок сигнализации, силуэт `ic_peripheral_base_block` старого Android) и `Immobilizer` (иммобилайзер / Микробот, корпус BT-100 `ic_relay`) — везде, где речь о блоке как предмете (чип типа, USB-устройство в поиске, «Оборудование» паспорта, поле «из блока», модуль/система блока на проверке прошивки по `FirmwareModuleKind`, заявка, «ID устройства», плитка блока не по BLE) и у периферии «Иммобилайзер»; `Memory` остаётся для прошивки, CAN-кода и модели. Material-иконки с тем же смыслом в других местах (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
 3. Брендовые/кастомные иконки — через compose resources и `CmpIcon(painter = ...)`.
+4. Крупная двухтон-иллюстрация устройства — `CmpDeviceIllustration(art = CmpDeviceArt.AlarmUnit | Immobilizer)` (`icon/CmpDeviceIllustration.kt`): те же силуэты, четыре слоя `ImageVector` с чёрной заливкой/штрихом, перекрашенные `tint` из темы — заливка `brandPrimaryHighlight`, средний тон `brandPrimaryDisabled`, контур `brandPrimaryDefault`, детали `foregroundOnDarkSecondaryDefault`; линия 0.75 единицы сетки 24 (2 dp в 64). Размер задаёт вызывающий: 64 в компактной карточке выбора типа, 112 в широкой (`TypeChoice`, без круглой подложки). Макет — `design/features/vehicle-select/icons/*_art.svg`.
 
 **Архитектура:**
 - `CmpIcons` — enum без данных, только имена.
@@ -183,6 +184,7 @@ commonMain.dependencies {
 | Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи). `scrollable`: выбранный сегмент доезжает к центру трека (у краёв — к краю; `CmpMotion.STANDARD_MS`, при первом показе и Reduce Motion — без анимации), со стороны скрытых сегментов контент затухает на `CmpSpacing.space24` (появление — `CmpMotion.FAST_MS`); всё влезает — без прокрутки и затухания | `navigation/CmpTab.kt`, `navigation/CmpTabScroll.kt` |
 | Хлебные крошки (путь, свёртка начала в «…») | `navigation/CmpBreadcrumbs.kt` |
 | Иконка | `icon/CmpIcon.kt` |
+| Двухтон-иллюстрация устройства (блок, иммобилайзер) для карточек выбора | `icon/CmpDeviceIllustration.kt` (`CmpDeviceIllustration`), `icon/CmpDeviceArt.kt` (`CmpDeviceArt`) |
 | Каталог иконок (enum) | `icon/CmpIcons.kt` |
 | Резолвер иконок (@Composable) | `icon/CmpIconsResolver.kt` |
 | Изображение (painter) | `image/CmpImage.kt` |

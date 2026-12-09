@@ -87,7 +87,7 @@ internal fun EmptyHint(wide: Boolean, onScan: (() -> Unit)?, modifier: Modifier 
         }
         val tips: @Composable (Modifier) -> Unit = { itemModifier ->
             Tip(
-                CmpIcons.Memory,
+                CmpIcons.AlarmUnit,
                 Strings.string.productinfo_empty_label_device_id,
                 Strings.string.productinfo_empty_hint_device_id,
                 itemModifier,

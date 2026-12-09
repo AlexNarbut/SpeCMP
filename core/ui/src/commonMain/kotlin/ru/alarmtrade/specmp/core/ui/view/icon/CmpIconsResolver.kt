@@ -142,7 +142,6 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
@@ -299,7 +298,6 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.FilterAltOff -> Icons.Filled.FilterAltOff
     CmpIcons.Pin -> Icons.Filled.Pin
     CmpIcons.ContentCopy -> Icons.Filled.ContentCopy
-    CmpIcons.Security -> Icons.Filled.Security
     CmpIcons.SettingsRemote -> Icons.Filled.SettingsRemote
     CmpIcons.PictureAsPdf -> Icons.Filled.PictureAsPdf
     CmpIcons.Groups -> Icons.Filled.Groups
@@ -325,6 +323,8 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Battery -> BatteryIcon
     CmpIcons.Thermometer -> ThermometerIcon
     CmpIcons.Gauge -> GaugeIcon
+    CmpIcons.AlarmUnit -> AlarmUnitIcon
+    CmpIcons.Immobilizer -> ImmobilizerIcon
     CmpIcons.Key -> Icons.Filled.Key
     CmpIcons.PauseCircle -> Icons.Filled.PauseCircle
     CmpIcons.SyncProblem -> Icons.Filled.SyncProblem

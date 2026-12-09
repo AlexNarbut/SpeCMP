@@ -342,7 +342,7 @@ private fun DeviceTile(transport: ConnectionTransport?, size: Dp) {
     ) {
         CmpBox(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CmpIcon(
-                icon = if (transport == ConnectionTransport.BLE) CmpIcons.Sensors else CmpIcons.Memory,
+                icon = if (transport == ConnectionTransport.BLE) CmpIcons.Sensors else CmpIcons.AlarmUnit,
                 contentDescription = null,
                 modifier = Modifier.size(CmpSize.iconL),
                 tint = colors.foregroundOnDarkSecondaryDefault,

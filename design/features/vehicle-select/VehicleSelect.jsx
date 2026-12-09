@@ -17,7 +17,36 @@ const VS_ENTRY = {
   D: { mode: "select", cat: "all", needType: true, chip: true, sub: "Фильтр архива прошивок", result: (c) => `CAN-код ${c.can} подставлен в фильтр архива` },
   E: { mode: "select", cat: "configs", noFilter: true, noCan: true, sub: `Конфигурации для ${VD.BLOCK.name}`, result: (c) => `${c.brand} ${c.model} ${c.trim}: открываем список конфигураций` },
 };
-const VS_TYPES = [{ id: "alarm", t: "Базовый блок сигнализации", chip: "Сигнализация", icon: "security" }, { id: "microbot", t: "Микробот", chip: "Микробот", icon: "memory" }];
+const VS_TYPES = [{ id: "alarm", t: "Базовый блок сигнализации", chip: "Сигнализация", art: "alarm_unit" }, { id: "microbot", t: "Микробот", chip: "Микробот", art: "immobilizer" }];
+// Глиф кита (CmpIcons.AlarmUnit / Immobilizer, 24, линия 1.5) и двухтон-иллюстрация карточки выбора (CmpDeviceIllustration) — icons/*.svg.
+const VS_ART = {
+  alarm_unit: {
+    line: ["M10.28,6.59L11,4.1Q12,3.8 13,4.1L13.72,6.59L20,7.5Q21,7.65 21.05,8.6C21.2,12 21,16 20.5,19.1Q20.3,20.1 19.4,20.1H15.3L14.55,18.3H9.45L8.7,20.1H4.6Q3.7,20.1 3.5,19.1C3,16 2.8,12 2.95,8.6Q3,7.65 4,7.5Z", "M3.3,16.5H20.7", "M10.28,6.59C10.5,7.6 11.2,8.9 12,8.9C12.8,8.9 13.5,7.6 13.72,6.59"],
+    mid: ["M3.3,16.5H20.7C20.7,17.4 20.6,18.3 20.5,19.1Q20.3,20.1 19.4,20.1H15.3L14.55,18.3H9.45L8.7,20.1H4.6Q3.7,20.1 3.5,19.1C3.4,18.3 3.3,17.4 3.3,16.5Z", "M10.28,6.59L11,4.1Q12,3.8 13,4.1L13.72,6.59C13.5,7.6 12.8,8.9 12,8.9C11.2,8.9 10.5,7.6 10.28,6.59Z"],
+    detail: ["M10.2,18.3V20.6H13.8V18.3", "M5.5,10H8"],
+  },
+  immobilizer: {
+    line: ["M7.8,4.2Q12,3.4 16.2,4.2V19.5Q12,20.3 7.8,19.5Z", "M10.6,4V5.6", "M13.4,4V5.6", "M9.2,4V14.6Q9.2,15.8 7.8,16", "M7.8,18.6Q12,19.3 16.2,18.6"],
+    artLine: ["M7.8,4.2Q12,3.4 16.2,4.2V19.5Q12,20.3 7.8,19.5Z", "M9.2,4V14.6Q9.2,15.8 7.8,16", "M7.8,18.6Q12,19.3 16.2,18.6"],
+    mid: ["M7.8,4.2Q8.5,4.07 9.2,3.97V14.6Q9.2,15.8 7.8,16Z"],
+    detail: ["M10.25,3.95V5.4Q10.6,5.85 10.95,5.4V3.85", "M13.05,3.85V5.4Q13.4,5.85 13.75,5.4V3.95"],
+  },
+};
+function VsGlyph({ art, size = 24, color = "currentColor" }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "0 0 auto" }}><g fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{VS_ART[art].line.map((d) => <path key={d} d={d} />)}</g></svg>;
+}
+function VsArt({ art, size }) {
+  const a = VS_ART[art];
+  const st = { fill: "none", strokeWidth: 0.75, strokeLinecap: "round", strokeLinejoin: "round" };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "0 0 auto" }}>
+      <path d={a.line[0]} fill="var(--brand-primary-highlight)" />
+      {a.mid.map((d) => <path key={d} d={d} fill="var(--brand-primary-disabled)" />)}
+      <g {...st} stroke="var(--primary)">{(a.artLine || a.line).map((d) => <path key={d} d={d} />)}</g>
+      <g {...st} stroke="var(--on-surface-variant)">{a.detail.map((d) => <path key={d} d={d} />)}</g>
+    </svg>
+  );
+}
 const vsLow = (s) => (s || "").toLowerCase().replace(/ё/g, "е").trim();
 const vsHas = (name, q) => vsLow(name).includes(vsLow(q));
 
@@ -40,7 +69,7 @@ function VsTypeCard({ t, onClick, wide }) {
     <button type="button" onClick={onClick} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{ display: "flex", flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "center", gap: 16, minHeight: wide ? 200 : 104, padding: 20, borderRadius: "var(--r-card-medium-radius)", border: "1px solid var(--border-highlight)", cursor: "pointer", textAlign: "left", font: "inherit", color: "var(--on-surface)",
         background: hov ? "color-mix(in srgb, var(--primary) 8%, var(--surface-container-low))" : "var(--background-surface-card)" }}>
-      <div style={{ width: 72, height: 72, borderRadius: "var(--r-card-medium-radius)", display: "grid", placeItems: "center", background: "var(--primary-container)", color: "var(--on-primary-container)", flex: "0 0 auto" }}><SIcon icon={t.icon} size={40} color="currentColor" /></div>
+      <VsArt art={t.art} size={wide ? 112 : 64} />
       <span style={{ flex: 1, font: "600 20px/1.3 var(--font-sans)" }}>{t.t}</span>
       {!wide && <SIcon icon="chevron_right" size={28} color="var(--on-surface-variant)" />}
     </button>
@@ -56,14 +85,14 @@ function VsTypeChip({ type, onPick }) {
     <div ref={ref} style={{ position: "relative" }}>
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={"Тип устройства: " + cur.t}
         style={{ height: 48, padding: "0 8px 0 14px", borderRadius: "var(--r-card-small-radius)", border: "1px solid var(--border-light)", background: "transparent", color: "var(--on-surface)", display: "inline-flex", alignItems: "center", gap: 4, font: "600 15px var(--font-sans)", cursor: "pointer", whiteSpace: "nowrap" }}>
-        {cur.chip}<SIcon icon={open ? "arrow_drop_up" : "arrow_drop_down"} size={24} color="currentColor" />
+        <VsGlyph art={cur.art} size={18} color="var(--primary)" />{cur.chip}<SIcon icon={open ? "arrow_drop_up" : "arrow_drop_down"} size={24} color="currentColor" />
       </button>
       {open && (
         <div role="listbox" style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 30, minWidth: 280, padding: "8px 0", borderRadius: "var(--r-card-small-radius)", background: "var(--background-surface-ultra-highlight)", boxShadow: "var(--elevation-2)" }}>
           {VS_TYPES.map((t) => (
             <button key={t.id} type="button" role="option" aria-selected={t.id === type} onClick={() => { setOpen(false); t.id !== type && onPick(t.id); }}
               style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 56, padding: "0 16px", border: "none", background: t.id === type ? "var(--secondary-container)" : "transparent", color: "var(--on-surface)", font: "500 16px var(--font-sans)", cursor: "pointer", textAlign: "left" }}>
-              <SIcon icon={t.icon} size={24} color="var(--primary)" /><span style={{ flex: 1 }}>{t.t}</span>{t.id === type && <SIcon icon="check" size={22} color="var(--primary)" />}
+              <VsGlyph art={t.art} size={24} color="var(--primary)" /><span style={{ flex: 1 }}>{t.t}</span>{t.id === type && <SIcon icon="check" size={22} color="var(--primary)" />}
             </button>))}
         </div>)}
     </div>
