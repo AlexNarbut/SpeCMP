@@ -139,9 +139,12 @@ commonMain.dependencies {
 | Потребность | Файл |
 |-------------|------|
 | Scaffold (каркас экрана; блюр и градиент под прозрачным топбаром — контент рисуй под топбаром через `contentPadding`; `topBarBlur` OnScroll / Always (обратные списки) / Off) | `scaffold/CmpScaffold.kt` |
+| Появление/скрытие блока, сдвигающего соседей (ошибка в строке, уведомление панели): высота + прозрачность 320 мс, `from` — край раскрытия | `effect/CmpAnimatedVisibility.kt` |
+| Системное «Уменьшить движение» (`cmpReduceMotion()`: Android — анимации отключены, iOS — Reduce Motion, desktop — нет): свои анимации экранов при нём не играют | `effect/CmpReduceMotion.kt` |
 | Живой градиентный фон, стекло, нажатие, рамка | `effect/` (`cmpBackdrop`, `cmpGlassSurface`, `cmpPressable`, `cmpBorder`) |
 | Кнопка: `type` Primary (чернила) / Accent (синяя) / Secondary (ступень + рамка) / Tertiary (без фона) / Danger, `size` S48 / M52 / L52 (по умолчанию) / XL56, `loading`, `icon`, `fullWidth`, `maxLines` (длинные подписи), `uppercase = false` (длинные Tertiary-подписи); `TertiaryDanger` — красный текст без фона; подпись капсом в стиле размера; в тесноте: боковые отступы сужаются до 12dp → подпись уменьшается (autoSize) → иконка скрывается (`maxLines = 1`) → многоточие | `button/CmpButton.kt` |
 | Опасное действие удержанием (сброс, стирание, прошивка) | `button/CmpHoldToConfirmButton.kt` |
+| Кнопка команды на блок: значок, подпись, строка состояния (`CmpCommandStatus` Idle / Sending — повтор заблокирован / Done / Failed), тон значка `CmpCommandTone`, раскладка `CmpCommandLayout` Row 56dp (диагностика) / Tile 104 / Square 72 («Проверка состояния»), прогресс удержания; жест — `onClick` или свой через `modifier` (`onClick = null`); смена цвета 250 мс | `button/CmpCommandButton.kt` |
 | Кнопка с иконкой (`CmpIcons` / `ImageVector` / `Painter`): `variant` Standard 48 / Glass 56 (стекло, топбар), `selected` | `button/CmpIconButton.kt` |
 | Кнопка шага −/+ с автоповтором при удержании | `button/CmpStepButton.kt` |
 | FAB | `button/CmpFloatingActionButton.kt` |

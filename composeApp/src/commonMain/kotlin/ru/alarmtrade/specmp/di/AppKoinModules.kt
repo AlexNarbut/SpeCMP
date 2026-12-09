@@ -17,6 +17,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.di.communityMapsModule
 import ru.alarmtrade.specmp.feature.configurator.di.configuratorModule
 import ru.alarmtrade.specmp.feature.configurator.ui.di.configuratorUiModule
 import ru.alarmtrade.specmp.feature.device.autostart.di.deviceAutostartModule
+import ru.alarmtrade.specmp.feature.device.diagnostics.di.diagnosticsModule
 import ru.alarmtrade.specmp.feature.device.firmware.di.deviceFirmwareModule
 import ru.alarmtrade.specmp.feature.device.interaction.di.deviceInteractionModule
 import ru.alarmtrade.specmp.feature.device.interaction.ui.di.deviceInteractionUiModule
@@ -63,6 +64,7 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(deviceAutostartModule)
     add(deviceStateModule)
     add(signalLogModule)
+    add(diagnosticsModule)
     add(devicePeripheralsModule)
     add(deviceSettingsModule)
     add(vehicleModule)

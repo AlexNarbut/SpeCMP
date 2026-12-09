@@ -60,6 +60,12 @@ import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.Conf
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorRoute
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.bypass.BypassLearningEntry
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.clone.CloneEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.fuel.FuelEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.idlespeed.IdleSpeedEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.navigation.FirmwareBootGraph
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveEntry
@@ -362,6 +368,12 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
             },
             checkState = { onBack -> CheckStateEntry(onBack = onBack) },
             signalLog = { onBack -> SignalLogHome(onBack) },
+            climate = { onBack, _ -> ClimateEntry(onBack = onBack) },
+            canDiagnostics = { onBack, _ -> CanEntry(onBack = onBack) },
+            outputsDiagnostics = { onBack, _ -> OutputsEntry(onBack = onBack) },
+            heater = { onBack -> HeaterEntry(onBack = onBack) },
+            idleSpeed = { onBack -> IdleSpeedEntry(onBack = onBack) },
+            fuelCalibration = { onBack -> FuelEntry(onBack = onBack) },
             systemDevices = { onBack, onOpenPairing ->
                 SystemDevicesEntry(
                     onBack = onBack,

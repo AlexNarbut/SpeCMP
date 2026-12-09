@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_common_a11y_back">Back</string>
+    <string name="diagnostics_common_status_sending">Sending…</string>
+    <string name="diagnostics_common_status_sent">Sent</string>
+    <string name="diagnostics_common_status_unsupported">Not supported</string>
+    <string name="diagnostics_common_error_unsupported">“%1$s” is not supported.</string>
+    <string name="diagnostics_common_hint_firmware">Check that the unit firmware is up to date.</string>
+    <string name="diagnostics_common_btn_check_firmware">Check firmware</string>
+    <string name="diagnostics_common_error_failed">Something went wrong</string>
+    <string name="diagnostics_common_hint_retry">Please try again</string>
+    <string name="diagnostics_climate_title">Climate control</string>
+    <string name="diagnostics_can_title">CAN diagnostics</string>
+    <string name="diagnostics_outputs_title">Outputs diagnostics</string>
+    <string name="diagnostics_heater_title">Pre-start heater</string>
+    <string name="diagnostics_idlespeed_title">Idle speed learning</string>
+    <string name="diagnostics_fuel_title">Fuel calibration</string>
+</resources>

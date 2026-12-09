@@ -61,7 +61,10 @@ class MountSectionTest {
     @Test
     fun `microbot hides state check and system devices even over bluetooth`() {
         val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = true)
-        assertEquals(MountSection.entries - MountSection.CHECK_STATE - MountSection.SYSTEM_DEVICES, sections)
+        assertEquals(
+            MountSection.entries - MountSection.CHECK_STATE - MountSection.SYSTEM_DEVICES - diagnostics,
+            sections,
+        )
         assertEquals(
             DeviceFeature.entries.toSet().toSections(bluetooth = false),
             DeviceFeature.entries.toSet().toSections(bluetooth = false, microbot = true),
@@ -74,6 +77,27 @@ class MountSectionTest {
         val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = false)
         assertEquals(true, MountSection.CHECK_STATE in sections)
         assertEquals(true, MountSection.SYSTEM_DEVICES in sections)
+    }
+
+    @Test
+    fun `diagnostics are shown only over bluetooth for any unit features`() {
+        val all = DeviceFeature.entries.toSet()
+        assertEquals(diagnostics, emptySet<DeviceFeature>().toSections(bluetooth = true).filter { it in diagnostics })
+        assertEquals(emptyList(), all.toSections(bluetooth = false).filter { it in diagnostics })
+        val unread: Set<DeviceFeature>? = null
+        assertEquals(emptyList(), unread.toSections(bluetooth = true).filter { it in diagnostics })
+    }
+
+    @Test
+    fun `microbot has no diagnostics even over bluetooth`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = true)
+        assertEquals(emptyList(), sections.filter { it in diagnostics })
+    }
+
+    @Test
+    fun `only diagnostics carry the firmware note and do not need CAN firmware`() {
+        assertEquals(diagnostics, MountSection.entries.filter { it.firmwareDependent })
+        assertEquals(emptyList(), diagnostics.filter { it.needsCan })
     }
 
     @Test
@@ -133,4 +157,13 @@ class MountSectionTest {
             MountSection.entries.filter { it.needsCan }.toSet(),
         )
     }
+
+    private val diagnostics = listOf(
+        MountSection.CLIMATE,
+        MountSection.CAN_DIAGNOSTICS,
+        MountSection.OUTPUTS_DIAGNOSTICS,
+        MountSection.HEATER,
+        MountSection.IDLE_SPEED,
+        MountSection.FUEL_CALIBRATION,
+    )
 }

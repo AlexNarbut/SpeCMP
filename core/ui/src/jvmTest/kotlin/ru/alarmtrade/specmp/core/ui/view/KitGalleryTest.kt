@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -27,8 +30,13 @@ import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.core.ui.theme.cmpDomainColors
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpCountPill
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandLayout
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandStatus
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpStepButton
 import ru.alarmtrade.specmp.core.ui.view.chip.CmpChip
+import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
 import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGalleryContent
@@ -66,6 +74,9 @@ class KitGalleryTest {
             title = "Замок зажигания",
         )
     }
+
+    @Test
+    fun `render command button`() = render("kit-command-button", COMMAND_HEIGHT) { CommandGallery() }
 
     private fun render(name: String, height: Int, content: @Composable () -> Unit) {
         val out = File("build/kit-gallery").apply { mkdirs() }
@@ -189,10 +200,120 @@ class KitGalleryTest {
         }
     }
 
+    @Composable
+    private fun CommandGallery() {
+        val icon = rememberVectorPainter(Icons.Filled.Lock)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton("Запереть", icon, onClick = {}, modifier = Modifier.weight(1f))
+                CmpCommandButton(
+                    "Открыть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    caption = "Держите 1 с",
+                    tone = CmpCommandTone.Caution,
+                    holdProgress = 0.6f,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Запереть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    status = CmpCommandStatus.Sending,
+                    caption = "Отправка…",
+                )
+                CmpCommandButton(
+                    "Запереть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    status = CmpCommandStatus.Done,
+                    caption = "Отправлено",
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Отпереть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    status = CmpCommandStatus.Failed,
+                    caption = "Нет поддержки",
+                )
+                CmpCommandButton("Недоступна", icon, onClick = {}, modifier = Modifier.weight(1f), enabled = false)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Охрана",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Tile,
+                    holdProgress = 0.4f,
+                )
+                CmpCommandButton(
+                    "Паника",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Tile,
+                    tone = CmpCommandTone.Danger,
+                )
+                CmpCommandButton(
+                    "Багажник",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Tile,
+                    status = CmpCommandStatus.Done,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Охрана",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Square,
+                    status = CmpCommandStatus.Sending,
+                )
+                CmpCommandButton(
+                    "Снять",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Square,
+                    status = CmpCommandStatus.Failed,
+                )
+                CmpCommandButton(
+                    "Фары",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Square,
+                    enabled = false,
+                )
+            }
+            CmpAnimatedVisibility(visible = true) {
+                CmpCommandButton("Показан", icon, onClick = {}, status = CmpCommandStatus.Done, caption = "Отправлено")
+            }
+        }
+    }
+
     private companion object {
         const val WIDTH = 480
         const val HEIGHT = 560
         const val CATALOG_HEIGHT = 1040
+        const val COMMAND_HEIGHT = 720
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }

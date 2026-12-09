@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_hint_firmware
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_msg_locked
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_support_chat_unread
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_support_chat_unread
@@ -152,6 +153,7 @@ private fun SectionTile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (section.firmwareDependent && !locked) FirmwareNote()
             }
             CmpIcon(
                 icon = CmpIcons.ChevronRight,
@@ -159,6 +161,29 @@ private fun SectionTile(
                 tint = colors.foregroundOnDarkSecondaryDefault,
             )
         }
+    }
+}
+
+@Composable
+private fun FirmwareNote() {
+    val color = CmpTheme.colors.foregroundOnDarkSecondaryDefault
+    CmpRow(
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CmpIcon(
+            icon = CmpIcons.SystemUpdate,
+            contentDescription = null,
+            modifier = Modifier.size(CmpSize.iconS),
+            tint = color,
+        )
+        CmpText(
+            text = stringResource(Strings.string.advancedmount_sections_hint_firmware),
+            style = CmpTextStyle.Paragraph3,
+            color = color,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
