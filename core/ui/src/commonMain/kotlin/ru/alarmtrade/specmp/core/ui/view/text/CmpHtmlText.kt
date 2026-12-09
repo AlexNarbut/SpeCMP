@@ -19,7 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Простой HTML с сервера: абзацы, `<br>`, b/i/u, списки, ссылки; прочие теги отбрасываются, текст остаётся.
- * Покажет ли он HTML без потерь — [isCmpSimpleHtml]; иначе — [ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlScreen].
+ * Покажет ли он HTML без потерь — [isCmpSimpleHtml]; иначе — [ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlOverlay].
+ * [onOverflowChange] — не влез ли текст в [maxLines] (для «Ещё» только при длинном тексте).
  */
 @Composable
 fun CmpHtmlText(
@@ -28,6 +29,7 @@ fun CmpHtmlText(
     maxLines: Int = Int.MAX_VALUE,
     color: Color = LocalContentColor.current,
     style: CmpTextStyle = CmpTextStyle.Paragraph1,
+    onOverflowChange: ((Boolean) -> Unit)? = null,
 ) {
     val linkColor = MaterialTheme.colorScheme.primary
     val text = remember(html, linkColor) { parseSimpleHtml(html, linkColor) }
@@ -38,6 +40,7 @@ fun CmpHtmlText(
         color = color,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
+        onTextLayout = { layout -> onOverflowChange?.invoke(layout.hasVisualOverflow) },
     )
 }
 

@@ -86,5 +86,4 @@
     <string name="configurator_card_btn_write">Write to unit</string>
     <string name="configurator_card_error">Could not load the configuration</string>
     <string name="configurator_common_a11y_rating">Rating %1$d</string>
-    <string name="configurator_common_a11y_attachment">Open “%1$s”</string>
 </resources>

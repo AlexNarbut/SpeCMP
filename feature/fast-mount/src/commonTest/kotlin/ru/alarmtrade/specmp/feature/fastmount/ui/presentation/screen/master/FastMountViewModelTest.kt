@@ -86,7 +86,15 @@ class FastMountViewModelTest {
         val dispatchers = testDispatchers(dispatcher)
         session =
             testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = transport)
-        val vm = FastMountViewModel(session, repository, passports, programMode, disarm, dispatchers)
+        val vm = FastMountViewModel(
+            session,
+            repository,
+            passports,
+            programMode,
+            disarm,
+            dispatchers,
+            BASE_URL,
+        )
             .also { viewModels += it }
         // Экран подписан на state — с этого стартует работа VM (onStart).
         stateCollectors += backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
@@ -139,6 +147,12 @@ class FastMountViewModelTest {
         vm.onStartMount()
         runCurrent()
         return vm
+    }
+
+    @Test
+    fun `description links resolve against the server`() = test {
+        val vm = viewModel()
+        assertEquals(BASE_URL, state(vm).htmlBaseUrl)
     }
 
     @Test
@@ -758,3 +772,5 @@ class FastMountViewModelTest {
         assertEquals(listOf<FastMountEffect>(FastMountEffect.Exit), effects)
     }
 }
+
+private const val BASE_URL = "https://server.test"

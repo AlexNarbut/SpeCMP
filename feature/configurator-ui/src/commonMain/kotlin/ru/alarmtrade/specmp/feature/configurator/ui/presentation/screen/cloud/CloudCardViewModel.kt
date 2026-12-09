@@ -9,6 +9,7 @@ import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.asLCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationAttachment
 import ru.alarmtrade.specmp.feature.configurator.domain.model.LocalConfiguration
@@ -80,10 +81,10 @@ internal class CloudCardViewModel(
 
     fun onAttachmentOpen(attachment: ConfigurationAttachment) {
         intent {
-            if (attachment.isPdf) {
-                postSideEffect(CloudCardEffect.OpenUrl(attachment.url))
-            } else {
+            if (attachment.kind == AttachmentKind.IMAGE) {
                 reduce { copy(viewer = attachment) }
+            } else {
+                postSideEffect(CloudCardEffect.OpenUrl(attachment.url))
             }
         }
     }

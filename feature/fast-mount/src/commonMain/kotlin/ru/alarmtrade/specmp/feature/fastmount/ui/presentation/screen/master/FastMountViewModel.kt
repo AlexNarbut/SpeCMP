@@ -43,7 +43,8 @@ class FastMountViewModel(
     private val programMode: ProgramModeRepository,
     private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
-) : BaseDeviceViewModel<FastMountState, FastMountEffect>(deviceSession, FastMountState()) {
+    htmlBaseUrl: String,
+) : BaseDeviceViewModel<FastMountState, FastMountEffect>(deviceSession, FastMountState(htmlBaseUrl = htmlBaseUrl)) {
 
     override suspend fun IntentScope.onStart() {
         onEachDeviceReady(::onDeviceReady)

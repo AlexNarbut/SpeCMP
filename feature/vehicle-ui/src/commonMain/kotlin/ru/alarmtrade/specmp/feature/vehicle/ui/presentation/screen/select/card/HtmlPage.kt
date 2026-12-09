@@ -11,7 +11,7 @@ import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_item_subti
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_item_title_details
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_title_important
 import ru.alarmtrade.specmp.core.ui.lce.content
-import ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlScreen
+import ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlPage
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCapability
@@ -21,17 +21,17 @@ import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.HtmlSo
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.VehicleSelectState
 
 @Composable
-internal fun HtmlPage(state: VehicleSelectState, source: HtmlSource, onDismiss: () -> Unit) {
-    val card = state.card.content ?: return
+internal fun htmlPageOf(state: VehicleSelectState, source: HtmlSource): CmpHtmlPage? {
+    val card = state.card.content ?: return null
     val html = when (source) {
         is HtmlSource.Note -> card.notes.getOrNull(source.index)
         is HtmlSource.Capability -> card.capability(source.kind)?.note
-    } ?: return
+    } ?: return null
     val title = when (source) {
         is HtmlSource.Note -> stringResource(Strings.string.vehicle_notes_title_important)
         is HtmlSource.Capability -> capabilityTitle(source.kind)
     }
-    CmpHtmlScreen(title = title, html = html, baseUrl = state.htmlBaseUrl, onDismiss = onDismiss)
+    return CmpHtmlPage(title = title, html = html, baseUrl = state.htmlBaseUrl)
 }
 
 @Composable

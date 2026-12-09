@@ -191,6 +191,7 @@ commonMain.dependencies {
 | Картинка по url с заглушкой на время загрузки и при ошибке | `image/CmpAsyncImage.kt` (`CmpAsyncImageWithPlaceholder`) |
 | Картинка по url с зумом (щипок, двойной тап; состояние снаружи — `CmpZoomState`, `toggle()`) | `image/CmpZoomableImage.kt` |
 | Полноэкранная галерея фото (свайп, зум, «2 / 7», подпись, ←/→ и Esc; на desktop — кнопка «Масштаб») | `image/CmpImageGallery.kt` (`CmpImageGallery`, `CmpGalleryImage`) |
+| Плитка файла-вложения 120 dp (картинка — превью 4:3, PDF и прочее — значок; подпись в две строки). Подпись файла с сервера — `fileLabel(описание, имя, url)` из `core/common` | `image/CmpAttachmentTile.kt` (`CmpAttachmentTile`, `CmpAttachmentKind`) |
 | Диалог | `dialog/CmpDialog.kt` |
 | Полноэкранный диалог | `dialog/CmpFullScreenDialog.kt` |
 | Snackbar (внизу; `showSnackbar(tone = Success/Error/Info)`) | `dialog/CmpSnackbar.kt` |
@@ -198,8 +199,8 @@ commonMain.dependencies {
 | Счётчик-«таблетка» и точка-маркер «есть изменения» | `badge/CmpCountPill.kt` (`CmpCountPill`, `CmpDot`) |
 | Разделитель | `divider/CmpDivider.kt` |
 | Текст | `text/CmpText.kt` |
-| Текст из простого HTML (абзацы, жирный, курсив, списки, ссылки; `style` — по умолчанию `Paragraph1`). Покажет ли он HTML без потерь — `isCmpSimpleHtml(html)` (только его теги, `span`/`font` без цвета, без `<!…>`); длина текста без тегов — `cmpHtmlPlainText` | `text/CmpHtmlText.kt` |
-| HTML с сервера целиком (картинки, таблицы, iframe) на весь экран: Android — `WebView`, iOS — `WKWebView`, desktop — системный браузер (временный файл), экран сразу закрывается. Относительные адреса — от `baseUrl` (`ServerBaseUrl` из `core/common`), цвета — из темы (CSS), ссылки — во внешний браузер, JS включён без мостов, файлы и хранилище выключены | `html/CmpHtmlScreen.kt` (`CmpHtmlScreen`) |
+| Текст из простого HTML (абзацы, жирный, курсив, списки, ссылки; `style` — по умолчанию `Paragraph1`). Покажет ли он HTML без потерь — `isCmpSimpleHtml(html)` (только его теги, `span`/`font` без цвета, без `<!…>`); длина текста без тегов — `cmpHtmlPlainText`; не влез ли в `maxLines` — `onOverflowChange` («Ещё» только у длинного текста) | `text/CmpHtmlText.kt` |
+| HTML с сервера целиком (картинки, таблицы, iframe) экраном поверх текущего со сдвигом экранов приложения (`CmpPushOverlay`): `CmpHtmlOverlay(page, onDismiss, document = { CmpHtmlPage(title, html, baseUrl) }) { экран под ним }`. Android — `WebView`, iOS — `WKWebView`, desktop — системный браузер (временный файл), экран сразу закрывается. Относительные адреса — от `baseUrl` (`ServerBaseUrl` из `core/common`), цвета — из темы (CSS), ссылки — во внешний браузер, JS включён без мостов, файлы и хранилище выключены. Правило показа: `isCmpSimpleHtml` → `CmpHtmlText`, иначе строка «Подробное описание» → `CmpHtmlOverlay` | `html/CmpHtmlScreen.kt` (`CmpHtmlOverlay`, `CmpHtmlScreen`) |
 | Текст со стилями внутри строки (`AnnotatedString`: подсветка поиска, моноширинный код) | `text/CmpText.kt` (перегрузка) |
 | Box | `layout/CmpBox.kt` |
 | Column | `layout/CmpColumn.kt` |

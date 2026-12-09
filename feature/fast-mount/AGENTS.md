@@ -55,6 +55,11 @@
   860 dp по высоте — без карточки автомобиля), статусы — `railModel` (`RailModel.kt`, юнит-тесты). Две колонки
   контента — от 860 dp ширины контента. Иллюстрации-плейсхолдеры макета — иконками (`RoundArt`, `BusyArt`); анимация
   обучения Slave — спрайт-лист из `slave_learn.gif` старого приложения (`composeResources/drawable/fastmount_slave_learn.webp`, 18 кадров 800×550 сеткой 3×6).
+- **Экран монтажа** (`MountScreen.kt`): описание конфигурации — простое (`isCmpSimpleHtml`) через `CmpHtmlText` (телефон —
+  раскрывающаяся карточка, широкий — `InfoCard`), сложное — строка «Подробное описание» → `CmpHtmlOverlay` со сдвигом
+  (адрес для относительных ссылок — `FastMountState.htmlBaseUrl` из `ServerBaseUrl`). Файлы конфигурации (`MountImage.kind`
+  из типа SDK, подпись — `fileLabel`): картинки — сетка «Фото: N» и просмотр, PDF и прочие — «Документы»
+  (`CmpAttachmentTile`, `testTag` `fastmount_mount_document_<i>`) во внешнем просмотрщике (`LocalUriHandler`).
 - **Паспорт на финале** (фича от `feature/mount-passport` не зависит): на `FINISH` VM собирает итог мастера
   `FastMountResult` (`fastMountResult()` в `FastMountMachine.kt`: блок, автомобиль, конфигурация id/имя/автор, работы —
   настройки записаны, обход `TRAINED`/`CLONE_NEEDED` (тогда и Clone)/`NONE` по плану, Slave — если в плане и пройден,

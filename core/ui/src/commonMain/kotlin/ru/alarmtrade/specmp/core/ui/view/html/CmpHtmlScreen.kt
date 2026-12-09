@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.core.ui.view.html
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -13,21 +14,55 @@ import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.common.safeRun
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.common_html_a11y_back
+import ru.alarmtrade.specmp.core.ui.navigation.CmpPushOverlay
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
-import ru.alarmtrade.specmp.core.ui.view.dialog.CmpFullScreenDialog
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 
 /**
- * HTML с сервера целиком (картинки, таблицы, iframe) на весь экран: Android — `WebView`, iOS — `WKWebView`,
- * desktop — системный браузер (временный файл), экран сразу закрывается. Относительные адреса — от [baseUrl],
- * переход по ссылке — во внешний браузер, цвета — из темы.
+ * [content] и поверх него, пока [page] не `null`, — экран HTML ([CmpHtmlScreen]) со сдвигом экранов приложения
+ * ([CmpPushOverlay]): «назад» и стрелка зовут [onDismiss]. [document] — страница для [page],
+ * `null` — показывать нечего.
+ * На desktop экрана нет: страница сразу открывается в системном браузере.
  */
 @Composable
-fun CmpHtmlScreen(title: String, html: String, baseUrl: String, onDismiss: () -> Unit) {
+fun <T : Any> CmpHtmlOverlay(
+    page: T?,
+    onDismiss: () -> Unit,
+    document: @Composable (T) -> CmpHtmlPage?,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    if (htmlOpensInBrowser) {
+        Box(modifier = modifier) {
+            content()
+            page?.let { shown ->
+                val opened = document(shown)
+                if (opened == null) {
+                    LaunchedEffect(shown) { currentOnDismiss() }
+                } else {
+                    CmpHtmlScreen(opened.title, opened.html, opened.baseUrl, onDismiss)
+                }
+            }
+        }
+        return
+    }
+    CmpPushOverlay(overlay = page, onBack = onDismiss, base = content, modifier = modifier) { shown ->
+        document(shown)?.let { opened -> CmpHtmlScreen(opened.title, opened.html, opened.baseUrl, onDismiss) }
+    }
+}
+
+/**
+ * HTML с сервера целиком (картинки, таблицы, iframe) на всю доступную область: Android — `WebView`, iOS — `WKWebView`,
+ * desktop — системный браузер (временный файл), сразу [onDismiss]. Относительные адреса — от [baseUrl],
+ * переход по ссылке — во внешний браузер, цвета — из темы. Открывать со сдвигом — через [CmpHtmlOverlay].
+ */
+@Composable
+fun CmpHtmlScreen(title: String, html: String, baseUrl: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val colors = CmpTheme.colors
     val dark = LocalThemeIsDark.current.value
     val document = remember(html, baseUrl, colors, dark) {
@@ -42,28 +77,27 @@ fun CmpHtmlScreen(title: String, html: String, baseUrl: String, onDismiss: () ->
         }
         return
     }
-    CmpFullScreenDialog(onDismissRequest = onDismiss) {
-        CmpScaffold(
-            topBar = {
-                CmpTopAppBar(
-                    title = title,
-                    navigationIcon = {
-                        CmpIconButton(
-                            onClick = onDismiss,
-                            icon = CmpIcons.ArrowBack,
-                            contentDescription = stringResource(Strings.string.common_html_a11y_back),
-                        )
-                    },
-                )
-            },
-        ) { padding ->
-            HtmlWebView(
-                document = document,
-                baseUrl = baseUrl,
-                onOpenLink = { url -> safeRun { uriHandler.openUri(url) } },
-                modifier = Modifier.fillMaxSize().padding(padding),
+    CmpScaffold(
+        modifier = modifier,
+        topBar = {
+            CmpTopAppBar(
+                title = title,
+                navigationIcon = {
+                    CmpIconButton(
+                        onClick = onDismiss,
+                        icon = CmpIcons.ArrowBack,
+                        contentDescription = stringResource(Strings.string.common_html_a11y_back),
+                    )
+                },
             )
-        }
+        },
+    ) { padding ->
+        HtmlWebView(
+            document = document,
+            baseUrl = baseUrl,
+            onOpenLink = { url -> safeRun { uriHandler.openUri(url) } },
+            modifier = Modifier.fillMaxSize().padding(padding),
+        )
     }
 }
 

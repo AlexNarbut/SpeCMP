@@ -22,6 +22,7 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationAttachment
 import ru.alarmtrade.specmp.feature.configurator.testing.FakeLocalConfigurationsRepository
@@ -47,9 +48,10 @@ class CloudCardViewModelTest {
     private val settings = FakeSettingsRepository()
     private val configurations = FakeLocalConfigurationsRepository()
     private val deviceModels = FakeModelsRepository()
-    private val image = ConfigurationAttachment("Схема", "https://x/s.png", "https://x/full.png")
-    private val pdf = ConfigurationAttachment("Карта", null, "https://x/map.pdf?v=1")
-    private val card = CloudConfiguration(cloudSummary(3), "<p>html</p>", null, listOf(image, pdf))
+    private val image = ConfigurationAttachment("Схема", "https://x/s.png", "https://x/full.png", AttachmentKind.IMAGE)
+    private val pdf = ConfigurationAttachment("Карта", null, "https://x/map.pdf?v=1", AttachmentKind.PDF)
+    private val other = ConfigurationAttachment("Архив", null, "https://x/doc.zip", AttachmentKind.OTHER)
+    private val card = CloudConfiguration(cloudSummary(3), "<p>html</p>", null, listOf(image, pdf, other))
     private val source = SettingsSource.RemoteConfiguration(3, "DX-9X", "Конфигурация 3")
 
     @BeforeTest
@@ -120,13 +122,17 @@ class CloudCardViewModelTest {
     }
 
     @Test
-    fun `pdf opens by url, picture opens the viewer`() = runTest(dispatcher) {
+    fun `pdf and other files open by url, picture opens the viewer`() = runTest(dispatcher) {
         val (vm, effects) = viewModel()
 
         vm.onAttachmentOpen(pdf)
+        vm.onAttachmentOpen(other)
         vm.onAttachmentOpen(image)
 
-        assertEquals(listOf<CloudCardEffect>(CloudCardEffect.OpenUrl(pdf.url)), effects)
+        assertEquals(
+            listOf<CloudCardEffect>(CloudCardEffect.OpenUrl(pdf.url), CloudCardEffect.OpenUrl(other.url)),
+            effects,
+        )
         assertEquals(image, vm.state.value.viewer)
         vm.onViewerClose()
         assertNull(vm.state.value.viewer)

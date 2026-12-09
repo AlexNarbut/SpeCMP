@@ -41,9 +41,15 @@ data class CloudConfiguration(
     val attachments: List<ConfigurationAttachment>,
 )
 
-data class ConfigurationAttachment(val title: String, val previewUrl: String?, val url: String) {
-    val isPdf: Boolean get() = url.substringBefore('?').endsWith(".pdf", ignoreCase = true)
-}
+data class ConfigurationAttachment(
+    val title: String,
+    val previewUrl: String?,
+    val url: String,
+    val kind: AttachmentKind,
+)
+
+/** Картинка открывается в приложении, PDF и прочие файлы — во внешнем просмотрщике. */
+enum class AttachmentKind { IMAGE, PDF, OTHER }
 
 /** Порядок облачного списка: «Лучшие» — по оценке, затем по дате; «Новые» — по дате. */
 enum class CloudConfigurationOrder { BEST, NEWEST }

@@ -108,8 +108,11 @@
     <string name="fastmount_mount_format_size">%1$s МБ</string>
     <string name="fastmount_mount_btn_open_map">Открыть карту</string>
     <string name="fastmount_mount_title_description">Описание конфигурации</string>
+    <string name="fastmount_mount_item_title_details">Подробное описание</string>
+    <string name="fastmount_mount_item_subtitle_details">С картинками и таблицами</string>
     <string name="fastmount_mount_title_photos">Особенности монтажа</string>
     <string name="fastmount_mount_format_photos">Фото: %1$d</string>
+    <string name="fastmount_mount_title_documents">Документы</string>
     <string name="fastmount_mount_btn_done">Монтаж завершён</string>
     <string name="fastmount_mount_a11y_close">Закрыть</string>
     <string name="fastmount_mount_a11y_prev_photo">Предыдущее фото</string>

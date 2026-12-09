@@ -18,4 +18,13 @@ data class FastMountConfiguration(
 
 data class MountFile(val name: String, val url: String)
 
-data class MountImage(val title: String, val description: String, val previewUrl: String?, val url: String)
+data class MountImage(
+    val title: String,
+    val description: String,
+    val previewUrl: String?,
+    val url: String,
+    val kind: MountFileKind,
+)
+
+/** Картинка — в сетку фото, PDF и прочие файлы — в документы, открываются во внешнем просмотрщике. */
+enum class MountFileKind { IMAGE, PDF, OTHER }

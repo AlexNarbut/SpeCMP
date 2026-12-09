@@ -13,17 +13,20 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.scene.Scene
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
 
-private const val BEHIND_SHIFT = 4
-private const val BEHIND_ALPHA = 0.7f
+/** Экран под новым уходит вбок на 1/[BEHIND_SHIFT] ширины и тускнеет до [BEHIND_ALPHA]; общее с [CmpPushOverlay]. */
+internal const val BEHIND_SHIFT = 4
+internal const val BEHIND_ALPHA = 0.7f
 
-private fun <V> spec(easing: Easing): FiniteAnimationSpec<V> = tween(CmpMotion.STANDARD_MS, easing = easing)
+internal fun <V> navSpec(easing: Easing): FiniteAnimationSpec<V> = tween(CmpMotion.STANDARD_MS, easing = easing)
 
 /** Вперёд: новый экран въезжает справа, прежний уходит влево на четверть ширины и чуть гаснет. */
 fun <T : Any> cmpForwardTransition(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
     ContentTransform(
-        slideIntoContainer(SlideDirection.Left, spec<IntOffset>(CmpMotion.standardEasing)),
-        slideOutOfContainer(SlideDirection.Left, spec(CmpMotion.standardEasing), targetOffset = { it / BEHIND_SHIFT }) +
-            fadeOut(spec(CmpMotion.standardEasing), targetAlpha = BEHIND_ALPHA),
+        slideIntoContainer(SlideDirection.Left, navSpec<IntOffset>(CmpMotion.standardEasing)),
+        slideOutOfContainer(SlideDirection.Left, navSpec(CmpMotion.standardEasing), targetOffset = {
+            it / BEHIND_SHIFT
+        }) +
+            fadeOut(navSpec(CmpMotion.standardEasing), targetAlpha = BEHIND_ALPHA),
     )
 }
 
@@ -39,7 +42,7 @@ fun <T : Any> cmpPredictiveBackTransition(): AnimatedContentTransitionScope<Scen
 
 private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.backTransform(easing: Easing): ContentTransform =
     ContentTransform(
-        slideIntoContainer(SlideDirection.Right, spec(easing), initialOffset = { it / BEHIND_SHIFT }) +
-            fadeIn(spec(easing), initialAlpha = BEHIND_ALPHA),
-        slideOutOfContainer(SlideDirection.Right, spec(easing)),
+        slideIntoContainer(SlideDirection.Right, navSpec(easing), initialOffset = { it / BEHIND_SHIFT }) +
+            fadeIn(navSpec(easing), initialAlpha = BEHIND_ALPHA),
+        slideOutOfContainer(SlideDirection.Right, navSpec(easing)),
     )

@@ -17,6 +17,7 @@ import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.model.FastMountErr
 /**
  * @property fixed блок, зафиксированный на первом подключении; монтаж идёт только с ним.
  * @property microbot основной модуль блока — Микробот (по проверке блока): свой маршрут шагов SDK.
+ * @property htmlBaseUrl адрес сервера для относительных ссылок в описании конфигурации.
  */
 @Immutable
 data class FastMountState(
@@ -33,6 +34,7 @@ data class FastMountState(
     val master: MasterState = MasterState(),
     val dialog: WizardDialog? = null,
     val block: ProgramModeBlockState? = null,
+    val htmlBaseUrl: String = "",
 ) {
     val usb: Boolean get() = fixed?.transport == ConnectionTransport.USB
 }
