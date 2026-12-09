@@ -299,6 +299,46 @@ Linux — Android и DEB (`release-all.sh`). Шаги:
 сборки. Пропустить платформу — `RELEASE_SKIP="desktop ios" ./gradlew releaseAll` (значения `android`, `desktop`,
 `ios`; на Windows — `$env:RELEASE_SKIP="desktop"`).
 
+### Релиз через fastlane
+
+`Gemfile` и `fastlane/` в корне. Один раз: `bundle config set --local path vendor/bundle && bundle install`. Запуск —
+`bundle exec fastlane <lane> [опции]` из корня репозитория.
+
+| Lane | Что делает |
+|---|---|
+| `quality [fix:true]` | проверки одной командой: сборка четырёх composition root, `jvmTest`, `spotlessCheck`, `detektCheck`, `cpdCheck`, `uiAudit`, `assertModuleGraph`, `scriptTest`, Konsist, тесты правил detekt (`--continue`); `fix:true` — сначала `spotlessApply` |
+| `bump [type:minor\|major] [version:X.Y.Z]` | поднимает `app-versionName` (по умолчанию patch) и `app-versionCode` +1 в `libs.versions.toml` |
+| `build [platforms:…]` | release-сборки без выкладки в `build/release/<versionName>-<versionCode>/` (папка не очищается) |
+| `desktop_upload [dry_run:true]` | выкладывает собранные DMG/EXE из папки версии в beta-каналы бэкенда спеца |
+| `release [platforms:…] [stores:google,huawei] [rollout:0.2] [track:production] [skip_quality:true]` | `quality` → сборка → выкладка |
+
+`platforms` — `android`, `desktop`, `ios` через запятую или `all` (по умолчанию). При `all` lane собирает то, что может
+эта машина (Android — SDK и ключ подписи, desktop на macOS — `mac.signIdentity`, iOS — macOS и `xcodebuild`), и
+пишет, что пропустил; платформа, названная явно и недоступная, — ошибка. Desktop собирается в формат текущей ОС
+(macOS — DMG с нотаризацией, Windows — MSI и EXE, Linux — DEB). iOS всегда последним: перед ним lane останавливает
+Gradle- и Kotlin-демоны, иначе `linkReleaseFrameworkIosArm64` внутри Xcode падает по памяти.
+
+Выкладка в `release`:
+
+- Android — AAB флейвора google в Google Play (`track`, по умолчанию `production`; `rollout` — доля или проценты,
+  по умолчанию 20%, на остальных треках — сразу целиком); APK флейвора huawei в AppGallery с отправкой на модерацию;
+  `stores` — в какие сторы выкладывать Android (по умолчанию оба);
+- iOS — IPA в TestFlight (внутренние тестировщики), «что тестировать» — из описания версии;
+- desktop — на бэкенд спеца (`fastlane/spec_backend.rb`, те же запросы, что у раздела «Управление версиями» админки):
+  DMG в канал `MacOS arm64 Beta` (id 5), EXE в `Windows Beta` (id 3); запись версии, файл, описание ru/en,
+  публикация. Linux-канала нет. Windows-сборку выкладывают с Windows-машины тем же `release platforms:desktop`
+  или переносят EXE в папку версии и запускают `desktop_upload`.
+
+Описание версии — `release-notes/ru.txt` и `release-notes/en.txt`: текст текущей версии, перед релизом
+переписывается. Lane раскладывает его в changelog Google Play (`ru-RU`, `en-US`), «что нового» AppGallery,
+TestFlight и описание версии на бэкенде спеца; пустой файл или текст длиннее 500 символов останавливает релиз до
+сборки.
+
+Ключи выкладки — в `local.properties`, проверяются до сборки: `play.jsonKeyPath` (JSON сервисного аккаунта Google
+Play), `huawei.clientId`, `huawei.clientSecret`, `huawei.appId` (API-клиент AppGallery Connect), `asc.keyId`,
+`asc.issuerId`, `asc.keyPath` (API-ключ App Store Connect), `spec.login`, `spec.password` (учётка админки спеца с
+правом управления версиями). Пути — абсолютные или от корня репозитория.
+
 ---
 
 ## Настройка платформ

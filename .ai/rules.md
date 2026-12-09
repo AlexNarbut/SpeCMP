@@ -66,6 +66,7 @@
 - После правок `config/hooks/*`, `scripts/agent-hooks/*`, `scripts/ui-audit/*` или `scripts/ds-tokens/*` запускай `./gradlew scriptTest` (unittest в `quality/script-tests/`) и добавляй тест на новый случай, см. `docs/code-quality.md` → «Тесты скриптов проверок».
 - После правки `*.kt`/`*.kts`, если твой агент не запускает хук автоматически (Claude Code, Codex, Gemini CLI — запускают), выполни `scripts/agent-hooks/kotlin-quality.sh <изменённые файлы>` и исправь замечания до завершения задачи.
 - Всё одной строкой перед коммитом: `./gradlew spotlessApply && ./gradlew :androidApp:assembleDebug :flasherAndroidApp:assembleDebug :desktopApp:compileKotlin :flasherDesktopApp:compileKotlin <:модуль:jvmTest…> spotlessCheck detektCheck cpdCheck uiAudit assertModuleGraph :quality:konsist:test :quality:detekt-rules:test --continue`.
+- То же со всеми `jvmTest` и `scriptTest` — `bundle exec fastlane quality fix:true`; сборки и выкладка в сторы — lane `build`/`release`, см. `docs/build.md` → «Релиз через fastlane».
 - Производительность (скилл `perf-bench`, `B=.agents/skills/perf-bench/scripts/bench.sh`) — **не обязательна**:
   по просьбе пользователя и для задач, где важна производительность (старт, списки, тяжёлые экраны, память,
   оптимизации). В остальных задачах не запускать.

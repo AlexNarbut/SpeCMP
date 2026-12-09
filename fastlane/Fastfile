@@ -1,0 +1,349 @@
+require "fileutils"
+require "rbconfig"
+require_relative "spec_backend"
+
+skip_docs
+
+ROOT = File.expand_path("..", __dir__)
+TOML = File.join(ROOT, "gradle/libs.versions.toml")
+PLATFORMS = %w[android desktop ios].freeze
+NOTES_LOCALES = {
+  "ru" => { play: "ru-RU", huawei: "ru-RU", testflight: "ru" },
+  "en" => { play: "en-US", huawei: "en-US", testflight: "en-US" },
+}.freeze
+NOTES_LIMIT = 500
+DEFAULT_ROLLOUT = 0.2
+SPEC_BETA_CHANNELS = { mac: 5, windows: 3 }.freeze
+
+QUALITY_TASKS = %w[
+  :androidApp:assembleDebug :flasherAndroidApp:assembleDebug :desktopApp:compileKotlin :flasherDesktopApp:compileKotlin
+  jvmTest spotlessCheck detektCheck cpdCheck uiAudit assertModuleGraph scriptTest
+  :quality:konsist:test :quality:detekt-rules:test
+].freeze
+
+def host_os
+  case RbConfig::CONFIG["host_os"]
+  when /darwin/ then :mac
+  when /mswin|mingw|cygwin/ then :windows
+  else :linux
+  end
+end
+
+def local_prop(key)
+  file = File.join(ROOT, "local.properties")
+  return nil unless File.exist?(file)
+  line = File.readlines(file, chomp: true).find { |l| l.start_with?("#{key}=") }
+  value = line&.split("=", 2)&.last&.strip
+  value.nil? || value.empty? ? nil : value
+end
+
+def require_prop(key)
+  local_prop(key) || UI.user_error!("Нет #{key} в local.properties — docs/build.md → «Релиз через fastlane»")
+end
+
+def toml_version(key)
+  File.read(TOML)[/^#{Regexp.escape(key)} = "(.*)"$/, 1]
+end
+
+def version_name = toml_version("app-versionName")
+def version_code = toml_version("app-versionCode")
+def out_dir = File.join(ROOT, "build/release/#{version_name}-#{version_code}")
+
+def gradlew(*args)
+  wrapper = host_os == :windows ? "gradlew.bat" : "./gradlew"
+  Dir.chdir(ROOT) { sh(wrapper, *args) }
+end
+
+def command?(name)
+  ENV["PATH"].to_s.split(File::PATH_SEPARATOR).any? do |dir|
+    ["", ".exe", ".bat", ".cmd"].any? { |ext| File.executable?(File.join(dir, name + ext)) }
+  end
+end
+
+# Что эта машина может собрать: платформа → nil (может) или причина отказа.
+def build_blockers
+  keystore = File.expand_path(local_prop("release.storeFile") || "keys/release_key.jks", File.join(ROOT, "androidApp"))
+  {
+    "android" => if !(local_prop("sdk.dir") || ENV["ANDROID_HOME"] || ENV["ANDROID_SDK_ROOT"]) then "нет Android SDK (sdk.dir / ANDROID_HOME)"
+                 elsif !File.exist?(keystore) then "нет ключа подписи #{keystore}"
+                 elsif !local_prop("release.storePassword") then "нет release.storePassword в local.properties"
+                 end,
+    "desktop" => if host_os == :mac && !local_prop("mac.signIdentity") then "нет mac.signIdentity в local.properties (подпись и нотаризация DMG)"
+                 end,
+    "ios" => if host_os != :mac then "iOS собирается только на macOS"
+             elsif !command?("xcodebuild") then "нет xcodebuild"
+             end,
+  }
+end
+
+def selected_platforms(options)
+  raw = (options[:platforms] || "all").to_s.split(",").map(&:strip).reject(&:empty?)
+  explicit = !raw.include?("all")
+  list = explicit ? raw : PLATFORMS.dup
+  unknown = list - PLATFORMS
+  UI.user_error!("Неизвестные платформы: #{unknown.join(', ')}; доступны #{PLATFORMS.join(', ')}, all") unless unknown.empty?
+
+  blockers = build_blockers
+  blocked = list.select { |p| blockers[p] }
+  blocked.each { |p| UI.important("#{p}: пропускаю — #{blockers[p]}") }
+  UI.user_error!("Эта машина не соберёт: #{blocked.join(', ')}") if explicit && !blocked.empty?
+  list -= blocked
+  UI.user_error!("На этой машине нечего собирать") if list.empty?
+  # iOS последним: Gradle внутри сборки Xcode не уживается по памяти с уже запущенными демонами.
+  PLATFORMS.select { |p| list.include?(p) }
+end
+
+def copy_artifacts(glob)
+  files = Dir.glob(File.join(ROOT, glob))
+  UI.user_error!("Не найдены артефакты #{glob}") if files.empty?
+  FileUtils.mkdir_p(out_dir)
+  files.each { |f| FileUtils.cp(f, out_dir) }
+  files.map { |f| File.join(out_dir, File.basename(f)) }
+end
+
+def build_android
+  gradlew(":androidApp:bundleGoogleRelease", ":androidApp:assembleGoogleRelease", ":androidApp:assembleHuaweiRelease")
+  {
+    aab: copy_artifacts("androidApp/build/outputs/bundle/googleRelease/*.aab").first,
+    google_apk: copy_artifacts("androidApp/build/outputs/apk/google/release/*.apk").first,
+    huawei_apk: copy_artifacts("androidApp/build/outputs/apk/huawei/release/*.apk").first,
+  }
+end
+
+def build_desktop
+  binaries = "desktopApp/build/compose/binaries/main"
+  case host_os
+  when :mac
+    # Нотаризация Compose несовместима с configuration cache.
+    gradlew(":desktopApp:packageDmg", ":desktopApp:notarizeDmg", "--no-configuration-cache")
+    { mac: copy_artifacts("#{binaries}/dmg/*.dmg").first }
+  when :windows
+    gradlew(":desktopApp:packageMsi", ":desktopApp:packageExe")
+    copy_artifacts("#{binaries}/msi/*.msi")
+    { windows: copy_artifacts("#{binaries}/exe/*.exe").first }
+  else
+    gradlew(":desktopApp:packageDeb")
+    { linux: copy_artifacts("#{binaries}/deb/*.deb").first }
+  end
+end
+
+def asc_auth_xcargs
+  return "" unless local_prop("asc.keyId")
+  "-authenticationKeyID #{local_prop('asc.keyId')} -authenticationKeyIssuerID #{local_prop('asc.issuerId')} " \
+    "-authenticationKeyPath #{File.expand_path(require_prop('asc.keyPath'), ROOT)}"
+end
+
+def build_ios
+  # Gradle-демон и Kotlin-демон держат память, из-за которой падает linkReleaseFrameworkIosArm64 внутри Xcode.
+  gradlew("--stop")
+  sh("pkill -f KotlinCompileDaemon || true")
+  xcargs = "-allowProvisioningUpdates #{asc_auth_xcargs}".strip
+  ipa = build_app(
+    project: File.join(ROOT, "iosApp/iosApp.xcodeproj"),
+    scheme: "iosApp",
+    configuration: "Release",
+    destination: "generic/platform=iOS",
+    export_method: "app-store",
+    export_options: { signingStyle: "automatic", uploadSymbols: true, manageAppVersionAndBuildNumber: false },
+    xcargs: xcargs,
+    export_xcargs: xcargs,
+    output_directory: File.join(ROOT, "build/release/ios"),
+    output_name: "SpeCMP-#{version_name}-#{version_code}.ipa",
+  )
+  FileUtils.mkdir_p(out_dir)
+  FileUtils.cp(ipa, out_dir)
+  { ipa: File.join(out_dir, File.basename(ipa)) }
+end
+
+def build_platforms(platforms)
+  UI.header("Сборка #{version_name} (#{version_code}): #{platforms.join(', ')} → #{out_dir}")
+  platforms.to_h { |p| [p, send("build_#{p}")] }
+end
+
+def release_notes
+  NOTES_LOCALES.keys.to_h do |lang|
+    file = File.join(ROOT, "release-notes/#{lang}.txt")
+    text = File.exist?(file) ? File.read(file).strip : ""
+    UI.user_error!("Пустое описание версии: release-notes/#{lang}.txt") if text.empty?
+    UI.user_error!("release-notes/#{lang}.txt: #{text.length} символов, Google Play и AppGallery принимают до #{NOTES_LIMIT}") if text.length > NOTES_LIMIT
+    [lang, text]
+  end
+end
+
+def rollout_fraction(options)
+  value = (options[:rollout] || DEFAULT_ROLLOUT).to_f
+  value /= 100 if value > 1
+  UI.user_error!("rollout — доля от 0 до 1 или проценты до 100, получено #{options[:rollout]}") unless value.positive? && value <= 1
+  value
+end
+
+ANDROID_STORES = %w[google huawei].freeze
+
+def selected_stores(options)
+  stores = (options[:stores] || ANDROID_STORES.join(",")).to_s.split(",").map(&:strip)
+  unknown = stores - ANDROID_STORES
+  UI.user_error!("Неизвестные сторы: #{unknown.join(', ')}; доступны #{ANDROID_STORES.join(', ')}") unless unknown.empty?
+  stores
+end
+
+def check_release_credentials(platforms, stores)
+  if platforms.include?("android")
+    require_prop("play.jsonKeyPath") if stores.include?("google")
+    %w[huawei.clientId huawei.clientSecret huawei.appId].each { |k| require_prop(k) } if stores.include?("huawei")
+  end
+  %w[asc.keyId asc.issuerId asc.keyPath].each { |k| require_prop(k) } if platforms.include?("ios")
+  %w[spec.login spec.password].each { |k| require_prop(k) } if platforms.include?("desktop") && host_os != :linux
+end
+
+def write_metadata(notes)
+  base = File.join(ROOT, "build/fastlane/metadata")
+  FileUtils.rm_rf(base)
+  notes.each do |lang, text|
+    play = File.join(base, "android", NOTES_LOCALES[lang][:play], "changelogs")
+    FileUtils.mkdir_p(play)
+    File.write(File.join(play, "#{version_code}.txt"), text)
+    huawei = File.join(base, "huawei", NOTES_LOCALES[lang][:huawei])
+    FileUtils.mkdir_p(huawei)
+    File.write(File.join(huawei, "release_notes.txt"), text)
+  end
+  base
+end
+
+def huawei_credentials
+  { client_id: require_prop("huawei.clientId"), client_secret: require_prop("huawei.clientSecret"), app_id: require_prop("huawei.appId") }
+end
+
+def upload_android(artifacts, metadata, stores:, track:, rollout:)
+  upload_google(artifacts, metadata, track: track, rollout: rollout) if stores.include?("google")
+  upload_huawei(artifacts, metadata) if stores.include?("huawei")
+end
+
+def upload_google(artifacts, metadata, track:, rollout:)
+  # Поэтапная раскатка есть только у production; internal и тестовые треки выкладываются целиком.
+  rollout = 1.0 unless track == "production"
+  UI.header("Google Play → #{track}, раскатка #{(rollout * 100).round}%")
+  upload_to_play_store(
+    json_key: File.expand_path(require_prop("play.jsonKeyPath"), ROOT),
+    track: track,
+    rollout: rollout < 1 ? rollout.to_s : nil,
+    release_status: rollout < 1 ? "inProgress" : "completed",
+    aab: artifacts[:aab],
+    metadata_path: File.join(metadata, "android"),
+    skip_upload_apk: true,
+    skip_upload_metadata: true,
+    skip_upload_images: true,
+    skip_upload_screenshots: true,
+  )
+end
+
+def upload_huawei(artifacts, metadata)
+  UI.header("AppGallery → модерация")
+  huawei_appgallery_connect(**huawei_credentials, apk_path: artifacts[:huawei_apk], submit_for_review: false)
+  huawei_appgallery_connect_update_app_localization(**huawei_credentials, metadata_path: File.join(metadata, "huawei"))
+  huawei_appgallery_connect_submit_for_review(**huawei_credentials)
+end
+
+def upload_ios(artifacts, notes)
+  UI.header("iOS → TestFlight")
+  api_key = app_store_connect_api_key(
+    key_id: require_prop("asc.keyId"),
+    issuer_id: require_prop("asc.issuerId"),
+    key_filepath: File.expand_path(require_prop("asc.keyPath"), ROOT),
+  )
+  upload_to_testflight(
+    api_key: api_key,
+    ipa: artifacts[:ipa],
+    localized_build_info: notes.to_h { |lang, text| [NOTES_LOCALES[lang][:testflight], { whats_new: text }] },
+    distribute_external: false,
+  )
+end
+
+def spec_backend
+  SpecBackend.new(login: require_prop("spec.login"), password: require_prop("spec.password")).login!
+end
+
+def upload_desktop(artifacts, notes, dry_run: false)
+  backend = spec_backend
+  artifacts.each do |os, path|
+    channel = SPEC_BETA_CHANNELS[os]
+    unless channel
+      UI.important("#{os}: канала на бэкенде спеца нет — #{File.basename(path)} не выкладываю")
+      next
+    end
+    UI.header("Desktop #{os} → бэкенд спеца, канал #{channel} (beta): #{version_name} (#{version_code})")
+    if dry_run
+      latest = backend.files(channel, page_size: 1).first
+      UI.message("dry_run: последняя версия в канале — #{latest && "#{latest['version']} (#{latest['versionInt']})"}; " \
+                 "выложил бы #{File.basename(path)}")
+      next
+    end
+    id = backend.publish(channel_id: channel, version: version_name, version_int: version_code.to_i, path: path, notes: notes)
+    UI.success("Опубликовано в канале #{channel}, запись #{id}")
+  end
+end
+
+def built_desktop_artifacts
+  {
+    mac: Dir.glob(File.join(out_dir, "*.dmg")).first,
+    windows: Dir.glob(File.join(out_dir, "*.exe")).first,
+  }.compact
+end
+
+desc "Проверки качества кода — то же, что строка «перед коммитом» из CLAUDE.md. fix:true — сначала spotlessApply"
+lane :quality do |options|
+  gradlew("spotlessApply") if options[:fix]
+  gradlew(*QUALITY_TASKS, "--continue")
+end
+
+desc "Повышает версию в libs.versions.toml: patch (по умолчанию), type:minor|major или version:X.Y.Z; versionCode +1"
+lane :bump do |options|
+  major, minor, patch = version_name.split(".").map(&:to_i)
+  name = options[:version] || case (options[:type] || "patch").to_s
+                              when "major" then "#{major + 1}.0.0"
+                              when "minor" then "#{major}.#{minor + 1}.0"
+                              when "patch" then "#{major}.#{minor}.#{patch + 1}"
+                              else UI.user_error!("type — patch, minor или major")
+                              end
+  UI.user_error!("Версия #{name} не в формате X.Y.Z") unless name.match?(/\A\d+\.\d+\.\d+\z/)
+  code = version_code.to_i + 1
+  text = File.read(TOML)
+    .sub(/^app-versionName = ".*"$/, %(app-versionName = "#{name}"))
+    .sub(/^app-versionCode = ".*"$/, %(app-versionCode = "#{code}"))
+  File.write(TOML, text)
+  UI.success("Версия #{name} (#{code}) — не забудьте обновить release-notes/ru.txt и en.txt")
+end
+
+desc "Release-сборки без выкладки. platforms:android,desktop,ios или all (по умолчанию: всё, что может эта машина)"
+lane :build do |options|
+  artifacts = build_platforms(selected_platforms(options))
+  UI.success("Готово: #{out_dir}")
+  artifacts
+end
+
+desc "Выкладка уже собранных DMG/EXE из build/release/<версия>/ в beta-каналы бэкенда спеца. dry_run:true — только проверка"
+lane :desktop_upload do |options|
+  artifacts = built_desktop_artifacts
+  UI.user_error!("В #{out_dir} нет DMG или EXE — сначала fastlane build platforms:desktop") if artifacts.empty?
+  upload_desktop(artifacts, release_notes, dry_run: options[:dry_run])
+end
+
+desc "Качество → сборка → выкладка: Google Play (rollout:0.2 по умолчанию, track:production) и AppGallery " \
+     "(stores:google,huawei), TestFlight, desktop beta на бэкенд спеца. platforms:… как в build, skip_quality:true — без проверок"
+lane :release do |options|
+  platforms = selected_platforms(options)
+  notes = release_notes
+  rollout = rollout_fraction(options)
+  stores = selected_stores(options)
+  check_release_credentials(platforms, stores)
+
+  quality unless options[:skip_quality]
+
+  artifacts = build_platforms(platforms)
+  metadata = write_metadata(notes)
+
+  upload_android(artifacts["android"], metadata, stores: stores, track: options[:track] || "production", rollout: rollout) if artifacts["android"]
+  upload_desktop(artifacts["desktop"], notes) if artifacts["desktop"]
+  upload_ios(artifacts["ios"], notes) if artifacts["ios"]
+
+  UI.success("Релиз #{version_name} (#{version_code}) выложен: #{platforms.join(', ')}")
+end

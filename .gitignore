@@ -118,3 +118,10 @@ replay_pid*
 
 # Python-кэш скриптов скиллов
 __pycache__/
+
+# fastlane
+/vendor/bundle/
+/.bundle/
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/
