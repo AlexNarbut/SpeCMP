@@ -11,9 +11,11 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EvCharging
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EvInfo
+import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.HeaterInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SirenMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.TirePressure
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
@@ -115,6 +117,39 @@ class CheckStateGallery {
     )
 
     @Test
+    fun s07bEngineByKey() = both(
+        "s07b_engine_by_key",
+        state(normal.copy(engine = EngineInfo(EngineStatus.RUNNING, 64, 820, Autostart.Enabled))),
+    )
+
+    @Test
+    fun s19SirenHandsFree() = both(
+        "s19_siren_hands_free",
+        state(
+            normal.copy(
+                security = SecurityState.ARMED,
+                siren = SirenMode.WARNINGS,
+                handsFree = HandsFreeMode.BOTH,
+                zones = normal.zones + (Zone.EXTRA_SENSOR to ZoneValue.MAIN),
+            ),
+        ),
+    )
+
+    @Test
+    fun s20SirenSignalsHandsFreeArming() = render(
+        "s20_siren_signals_hf_arming",
+        state(normal.copy(siren = SirenMode.SIGNALS, handsFree = HandsFreeMode.ARMING)),
+        tab = 0,
+    )
+
+    @Test
+    fun s21HandsFreeDisarmingNoSiren() = render(
+        "s21_hf_disarming_no_siren",
+        state(normal.copy(siren = SirenMode.OFF, handsFree = HandsFreeMode.DISARMING)),
+        tab = 0,
+    )
+
+    @Test
     fun s09Max() = both(
         "s09_max",
         state(
@@ -175,7 +210,7 @@ class CheckStateGallery {
                 heater = HeaterInfo(on = true, temperature = 18, voltage = 12.5f, powerPercent = 40, hasErrors = false),
             ),
         ),
-        tab = 1,
+        tab = 0,
     )
 
     private val twoSims = normal.copy(link = normal.link.copy(simCount = 2, activeSim = 0))
@@ -186,21 +221,21 @@ class CheckStateGallery {
         state(twoSims).copy(
             statuses = mapOf(StateCommand.REQUEST_SIM_BALANCE to CommandStatus.Finished(CommandOutcome.DONE, 1)),
         ),
-        tab = 1,
+        tab = 0,
     )
 
     @Test
     fun s17SelectSim() = render(
         "s17_select_sim",
         state(twoSims).copy(dialog = CheckStateDialog.SelectSim(count = 2, active = 0)),
-        tab = 1,
+        tab = 0,
     )
 
     @Test
     fun s18SimBalance() = render(
         "s18_sim_balance",
         state(twoSims).copy(simBalance = SimBalance(simNumber = 1, text = "Баланс 245,30 р. Тариф «Мой онлайн»")),
-        tab = 1,
+        tab = 0,
     )
 
     private val tasks = listOf(

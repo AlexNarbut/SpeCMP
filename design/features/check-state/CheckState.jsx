@@ -88,7 +88,7 @@ function baseData() {
     power: { volt: 12.6, tEngine: 18, tCabin: 21, tOut: 12, fuel: 64 },
     link: { gsm: 3, gps: { fix: true, speed: 0 }, sms: true },
     can: { mileage: 84210, range: 410, cons: 7.8, washerLow: false, windows: { fl: "off", fr: "off", rl: "off", rr: "off" }, tires: null },
-    ev: null, heater: null, camera: null, siren: { mode: "Вкл" }, hf: null, hours: null,
+    ev: null, heater: null, camera: null, siren: { mode: "Сигналы", k: "signals" }, hf: null, hours: null,
   };
 }
 function maxData(d) {
@@ -97,7 +97,7 @@ function maxData(d) {
   d.ev = { charge: "Медленная", soc: 78, soh: 96, tBat: 24, range: 312 };
   d.heater = { on: false, t: 18, volt: 12.5, power: 0, errors: true };
   d.camera = { installed: true, rec: true, min: 42 };
-  d.hf = { mode: "Авто" }; d.hours = 1284;
+  d.siren = { mode: "Только предупреждения", k: "warnings" }; d.hf = { mode: "Постановка и снятие", k: "both" }; d.hours = 1284;
   return d;
 }
 
@@ -128,6 +128,7 @@ function makeInit(preset, mode) {
     case "S6": d.service = true; d.event = "Режим ТО включён"; break;
     case "S6p": d.prog = true; d.event = "Режим программирования включён"; break;
     case "S7": Object.assign(d.engine, { state: "on", auto: "running", left: 582, total: 600, rpm: 820 }); d.z.ign = "on"; Object.assign(d.power, { volt: 14.2, tEngine: 64 }); d.event = "Автозапуск двигателя"; break;
+    case "S7k": Object.assign(d.engine, { state: "on", auto: "enabled", left: 0, total: 600, rpm: 820 }); d.z.ign = "on"; Object.assign(d.power, { volt: 14.2, tEngine: 64 }); d.hf = { mode: "Снятие", k: "disarming" }; d.event = "Запуск двигателя"; break;
     case "S8": d.power = { volt: 12.4, tEngine: null, tCabin: 20, tOut: null, fuel: null }; d.link = { gsm: -1, gps: { fix: false }, sms: null }; d.can = null; d.siren = null; d.engine.auto = "off"; break;
     case "S9": maxData(d); break;
     case "S10": o.staleMs = 14000; break;
@@ -371,13 +372,22 @@ function vehicleLayers(d) {
   if (d.service) L.push(["service_mode", "var(--tertiary)"]);
   if (d.prog) L.push(["progm_mode", "var(--tertiary)"]);
   if (d.heater && d.heater.on) L.push(["heater", VC.active]);
-  if (d.engine.auto === "running") { L.push(["autostart_rotate_1", VC.active, "csAlt 1s linear infinite"]); L.push(["autostart_rotate_2", VC.active, "csAlt 1s linear infinite", "-.5s"]); }
+  if (d.siren) L.push([{ signals: "siren_1", warnings: "siren_2" }[d.siren.k], VC.active]);
+  if (d.hf) L.push([{ arming: "hf_open", disarming: "hf_close", both: "hf_open_close" }[d.hf.k], VC.active]);
+  // Пропеллер — при любом работающем двигателе (ключом, дистанционно, автозапуском), как в старом Android.
+  if (d.engine.state === "on") { L.push(["autostart_rotate_1", VC.active, "csAlt 1s linear infinite"]); L.push(["autostart_rotate_2", VC.active, "csAlt 1s linear infinite", "-.5s"]); }
   return L;
 }
-function Vehicle({ d, width = 150 }) {
+// Давление в шинах у колёс, бар: центры подписей — 10 % / 90 % ширины, 25 % / 75 % высоты (как в старом Android).
+const WHEELS = [["fl", 10, 25], ["fr", 90, 25], ["rl", 10, 75], ["rr", 90, 75]];
+function Vehicle({ d, width = 150, labelRot = 0 }) {
+  const tires = d.can && d.can.tires;
   return (
     <div style={{ position: "relative", width, height: Math.round((width * 1000) / 522), margin: "0 auto" }}>
       {vehicleLayers(d).map(([n, c, a, dl]) => <VLayer key={n} n={n} color={c} anim={a} delay={dl} />)}
+      {tires && WHEELS.map(([k, x, y]) => (
+        <span key={k} style={{ position: "absolute", left: x + "%", top: y + "%", transform: `translate(-50%,-50%) rotate(${labelRot}deg)`, fontSize: "var(--t-paragraph2-size)", lineHeight: "var(--t-paragraph2-line)", fontWeight: 500, color: "var(--on-surface)", whiteSpace: "nowrap" }}>{tires[k].toFixed(1)}</span>
+      ))}
     </div>
   );
 }
@@ -989,7 +999,7 @@ function VehicleH({ d, height = 180 }) {
   const w = Math.round((height * 1000) / 522);
   return (
     <div style={{ position: "relative", width: w, maxWidth: "100%", height, margin: "0 auto" }}>
-      <div style={{ position: "absolute", left: (w - height) / 2, top: (height - w) / 2, width: height, height: w, transform: "rotate(90deg)" }}><Vehicle d={d} width={height} /></div>
+      <div style={{ position: "absolute", left: (w - height) / 2, top: (height - w) / 2, width: height, height: w, transform: "rotate(90deg)" }}><Vehicle d={d} width={height} labelRot={-90} /></div>
     </div>
   );
 }
@@ -1471,7 +1481,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
 }
 
 // ── Демо-панель (общая для mobile/tablet) ────────────────────────────────────
-const CS_ADV = [["S1", "S1 Загрузка"], ["S2", "S2 Норма"], ["S3", "S3 Изменения"], ["S4", "S4 На охране"], ["S5", "S5 Тревога"], ["S6", "S6 Режим ТО"], ["S6p", "S6 Программирование"], ["S7", "S7 Автозапуск"], ["S8", "S8 Минимум данных"], ["S9", "S9 Максимум данных"], ["S10", "S10 Данные устарели"], ["S11", "S11 Команда"], ["S12", "S12 Опасная команда"], ["S13", "S13 PIN"], ["S14", "S14 Выход в режиме ТО"], ["S15", "S15 Потеря связи"]];
+const CS_ADV = [["S1", "S1 Загрузка"], ["S2", "S2 Норма"], ["S3", "S3 Изменения"], ["S4", "S4 На охране"], ["S5", "S5 Тревога"], ["S6", "S6 Режим ТО"], ["S6p", "S6 Программирование"], ["S7", "S7 Автозапуск"], ["S7k", "S7 Запущен ключом"], ["S8", "S8 Минимум данных"], ["S9", "S9 Максимум данных"], ["S10", "S10 Данные устарели"], ["S11", "S11 Команда"], ["S12", "S12 Опасная команда"], ["S13", "S13 PIN"], ["S14", "S14 Выход в режиме ТО"], ["S15", "S15 Потеря связи"]];
 const CS_QUICK = [["F1", "F1 Начало"], ["F2", "F2 Авто-проверка прошла"], ["F3", "F3 Ручной вопрос"], ["F4", "F4 Всё пройдено"], ["F5", "F5 «Далее» не всё"], ["F6", "F6 Заданий нет"], ["FP", "Выход из программирования"]];
 function CsSeg({ items, value, onChange, wrap }) {
   return <div className={"seg" + (wrap ? " wrap" : "")}>{items.map(([k, l]) => <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>)}</div>;

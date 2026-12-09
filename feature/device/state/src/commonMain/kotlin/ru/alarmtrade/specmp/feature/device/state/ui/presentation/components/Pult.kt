@@ -27,11 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -76,12 +78,16 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
+import ru.alarmtrade.specmp.feature.device.state.domain.model.TirePressure
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneTone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.VehicleMainState
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.VehicleOverlay
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.mainState
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.overlays
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.wheelPressure
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandUi
 import specmp.feature.device.state.generated.resources.Res
@@ -111,9 +117,12 @@ import specmp.feature.device.state.generated.resources.devicestate_vehicle_botto
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_brake
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone_off
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_alarm
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_heater
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_close
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_open
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_open_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_hood
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ignition
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_light
@@ -125,6 +134,8 @@ import specmp.feature.device.state.generated.resources.devicestate_vehicle_senso
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_main_zone
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_main_zone_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_service_mode
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_siren_1
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_siren_2
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_left_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_left_open
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_right_close
@@ -446,9 +457,9 @@ internal fun ActiveZones(vehicle: VehicleState, changed: Set<Zone>, tick: Int) {
 }
 
 @Composable
-internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modifier) {
+internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modifier, labelRotation: Float = 0f) {
     val layers = vehicleLayers(vehicle)
-    val running = vehicle?.engine?.autostart is Autostart.Running
+    val running = vehicle?.overlays()?.contains(VehicleOverlay.ENGINE_RUNNING) == true
     val frame = if (running) autostartFrame() else 0
     CmpBox(modifier = modifier.aspectRatio(VEHICLE_RATIO)) {
         layers.forEach { layer ->
@@ -461,8 +472,42 @@ internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modif
                 )
             }
         }
+        vehicle?.wheelPressure?.let { WheelPressure(it, labelRotation) }
     }
 }
+
+@Composable
+private fun BoxScope.WheelPressure(tires: TirePressure, labelRotation: Float) {
+    val values = listOf(tires.frontLeft, tires.frontRight, tires.rearLeft, tires.rearRight)
+    Layout(
+        modifier = Modifier.matchParentSize(),
+        content = {
+            values.forEach {
+                CmpText(
+                    text = formatOneDecimal(it),
+                    style = CmpTextStyle.Paragraph2,
+                    color = CmpTheme.colors.foregroundOnDarkPrimaryDefault,
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer { rotationZ = labelRotation },
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(Constraints()) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { index, placeable ->
+                val x = constraints.maxWidth * if (index % 2 == 0) WHEEL_LEFT else WHEEL_RIGHT
+                val y = constraints.maxHeight * if (index < 2) WHEEL_FRONT else WHEEL_REAR
+                placeable.place((x - placeable.width / 2f).roundToInt(), (y - placeable.height / 2f).roundToInt())
+            }
+        }
+    }
+}
+
+private const val WHEEL_LEFT = 0.10f
+private const val WHEEL_RIGHT = 0.90f
+private const val WHEEL_FRONT = 0.25f
+private const val WHEEL_REAR = 0.75f
 
 @Composable
 private fun autostartFrame(): Int {
@@ -535,11 +580,24 @@ private fun mainStateLayer(state: VehicleMainState): Layer = when (state) {
 @Composable
 private fun extraModeLayers(vehicle: VehicleState): List<Layer> {
     val active = layerColor(ZoneTone.ACTIVE)
-    return buildList {
-        if (vehicle.heater?.on == true) add(Layer(Res.drawable.devicestate_vehicle_heater, active))
-        if (vehicle.engine.autostart is Autostart.Running) {
-            add(Layer(Res.drawable.devicestate_vehicle_autostart_rotate_1, active, frame = 0))
-            add(Layer(Res.drawable.devicestate_vehicle_autostart_rotate_2, active, frame = 1))
+    return vehicle.overlays().flatMap { overlay ->
+        when (overlay) {
+            VehicleOverlay.HEATER -> listOf(Layer(Res.drawable.devicestate_vehicle_heater, active))
+
+            VehicleOverlay.ENGINE_RUNNING -> listOf(
+                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_1, active, frame = 0),
+                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_2, active, frame = 1),
+            )
+
+            VehicleOverlay.SIREN_SIGNALS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_1, active))
+
+            VehicleOverlay.SIREN_WARNINGS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_2, active))
+
+            VehicleOverlay.HANDS_FREE_ARMING -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_open, active))
+
+            VehicleOverlay.HANDS_FREE_DISARMING -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_close, active))
+
+            VehicleOverlay.HANDS_FREE_BOTH -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_open_close, active))
         }
     }
 }
@@ -582,7 +640,7 @@ private val ShockSensorLayers = SensorLayers(
 
 private val ExtraSensorLayers = SensorLayers(
     warning = Res.drawable.devicestate_vehicle_ext_sensor_alert_zone,
-    main = Res.drawable.devicestate_vehicle_ext_sensor_main_zone,
+    main = Res.drawable.devicestate_vehicle_ext_sensor_main_zone_alarm,
     warningOff = Res.drawable.devicestate_vehicle_ext_sensor_alert_zone_off,
     mainOff = Res.drawable.devicestate_vehicle_ext_sensor_main_zone_off,
 )
@@ -645,6 +703,7 @@ internal fun HorizontalVehicle(vehicle: VehicleState?, height: Dp, modifier: Mod
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 rotationZ = QUARTER_TURN
             },
+            labelRotation = -QUARTER_TURN,
         )
     }
 }
