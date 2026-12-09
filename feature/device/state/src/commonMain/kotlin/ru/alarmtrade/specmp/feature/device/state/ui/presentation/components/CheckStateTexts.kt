@@ -121,18 +121,18 @@ internal val Zone.label: StringResource
 
 internal val Zone.icon: CmpIcons
     get() = when (this) {
-        Zone.DOOR_FRONT_LEFT, Zone.DOOR_FRONT_RIGHT, Zone.DOOR_REAR_LEFT, Zone.DOOR_REAR_RIGHT -> CmpIcons.SensorDoor
-        Zone.HOOD -> CmpIcons.DirectionsCar
+        Zone.DOOR_FRONT_LEFT, Zone.DOOR_FRONT_RIGHT, Zone.DOOR_REAR_LEFT, Zone.DOOR_REAR_RIGHT -> CmpIcons.Door
+        Zone.HOOD -> CmpIcons.Hood
         Zone.TRUNK -> CmpIcons.Trunk
-        Zone.IGNITION -> CmpIcons.Key
-        Zone.BRAKE -> CmpIcons.PauseCircle
-        Zone.HANDBRAKE -> CmpIcons.PanTool
-        Zone.NEUTRAL -> CmpIcons.LocalParking
-        Zone.LIGHTS -> CmpIcons.Highlight
-        Zone.SHOCK -> CmpIcons.Vibration
-        Zone.EXTRA_SENSOR -> CmpIcons.Sensors
-        Zone.MOTION -> CmpIcons.DirectionsWalk
-        Zone.TILT -> CmpIcons.ScreenRotation
+        Zone.IGNITION -> CmpIcons.Ignition
+        Zone.BRAKE -> CmpIcons.BrakePedal
+        Zone.HANDBRAKE -> CmpIcons.Handbrake
+        Zone.NEUTRAL -> CmpIcons.Gear
+        Zone.LIGHTS -> CmpIcons.ParkingLights
+        Zone.SHOCK -> CmpIcons.Shock
+        Zone.EXTRA_SENSOR -> CmpIcons.ExtraSensor
+        Zone.MOTION -> CmpIcons.Motion
+        Zone.TILT -> CmpIcons.Tilt
     }
 
 @Suppress("CyclomaticComplexMethod")

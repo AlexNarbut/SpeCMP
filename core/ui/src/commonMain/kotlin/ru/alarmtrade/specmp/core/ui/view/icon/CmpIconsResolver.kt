@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.AssignmentReturn
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
@@ -82,7 +81,6 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Hearing
-import androidx.compose.material.icons.filled.Highlight
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.HourglassTop
@@ -105,7 +103,6 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.LocalParking
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -120,7 +117,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Outbox
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Person
@@ -144,12 +140,10 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Sell
-import androidx.compose.material.icons.filled.SensorDoor
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsRemote
@@ -175,7 +169,6 @@ import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.filled.Visibility
@@ -315,16 +308,25 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.HelpOutline -> Icons.AutoMirrored.Filled.HelpOutline
     CmpIcons.Cable -> Icons.Filled.Cable
     CmpIcons.PhotoLibrary -> Icons.Filled.PhotoLibrary
-    CmpIcons.SensorDoor -> Icons.Filled.SensorDoor
     CmpIcons.Trunk -> TrunkIcon
+    CmpIcons.Door -> DoorIcon
+    CmpIcons.Hood -> HoodIcon
+    CmpIcons.Ignition -> IgnitionIcon
+    CmpIcons.BrakePedal -> BrakePedalIcon
+    CmpIcons.Handbrake -> HandbrakeIcon
+    CmpIcons.Gear -> GearIcon
+    CmpIcons.ParkingLights -> ParkingLightsIcon
+    CmpIcons.Shock -> ShockIcon
+    CmpIcons.ExtraSensor -> ExtraSensorIcon
+    CmpIcons.Motion -> MotionIcon
+    CmpIcons.Tilt -> TiltIcon
+    CmpIcons.Armed -> ArmedIcon
+    CmpIcons.Engine -> EngineIcon
+    CmpIcons.Battery -> BatteryIcon
+    CmpIcons.Thermometer -> ThermometerIcon
+    CmpIcons.Gauge -> GaugeIcon
     CmpIcons.Key -> Icons.Filled.Key
     CmpIcons.PauseCircle -> Icons.Filled.PauseCircle
-    CmpIcons.PanTool -> Icons.Filled.PanTool
-    CmpIcons.LocalParking -> Icons.Filled.LocalParking
-    CmpIcons.Highlight -> Icons.Filled.Highlight
-    CmpIcons.Vibration -> Icons.Filled.Vibration
-    CmpIcons.DirectionsWalk -> Icons.AutoMirrored.Filled.DirectionsWalk
-    CmpIcons.ScreenRotation -> Icons.Filled.ScreenRotation
     CmpIcons.SyncProblem -> Icons.Filled.SyncProblem
     CmpIcons.LockOpen -> Icons.Filled.LockOpen
     CmpIcons.GppGood -> Icons.Filled.GppGood

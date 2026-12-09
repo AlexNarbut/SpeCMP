@@ -129,8 +129,8 @@ internal fun DeviceResultCard(
 
 internal enum class DeviceResultKind(val icon: CmpIcons) {
     FIRMWARE(CmpIcons.SystemUpdate),
-    STATE(CmpIcons.Speed),
-    AUTOSTART(CmpIcons.Key),
+    STATE(CmpIcons.Gauge),
+    AUTOSTART(CmpIcons.Ignition),
 }
 
 @Composable
@@ -306,7 +306,7 @@ private fun StateBody(summary: StateSummary) {
     fun zone(zone: StateZone) = if (zone in summary.openZones) open else closed
     val items = listOf(
         StateItem(
-            CmpIcons.Security,
+            CmpIcons.Armed,
             stringResource(Strings.string.mountassistant_card_label_security),
             stringResource(
                 if (summary.armed) {
@@ -318,13 +318,13 @@ private fun StateBody(summary: StateSummary) {
             warn = false,
         ),
         StateItem(
-            CmpIcons.SensorDoor,
+            CmpIcons.Door,
             stringResource(Strings.string.mountassistant_card_label_doors),
             zone(StateZone.DOORS),
             StateZone.DOORS in summary.openZones,
         ),
         StateItem(
-            CmpIcons.DirectionsCar,
+            CmpIcons.Hood,
             stringResource(Strings.string.mountassistant_card_label_hood),
             zone(StateZone.HOOD),
             StateZone.HOOD in summary.openZones,
@@ -336,13 +336,13 @@ private fun StateBody(summary: StateSummary) {
             StateZone.TRUNK in summary.openZones,
         ),
         StateItem(
-            CmpIcons.Key,
+            CmpIcons.Ignition,
             stringResource(Strings.string.mountassistant_card_label_ignition),
             if (summary.ignitionOn) on else off,
             warn = false,
         ),
         StateItem(
-            CmpIcons.PowerSettingsNew,
+            CmpIcons.Engine,
             stringResource(Strings.string.mountassistant_card_label_engine),
             stringResource(
                 if (summary.engineRunning) {
@@ -354,13 +354,13 @@ private fun StateBody(summary: StateSummary) {
             warn = false,
         ),
         StateItem(
-            CmpIcons.Memory,
+            CmpIcons.Battery,
             stringResource(Strings.string.mountassistant_card_label_voltage),
             stringResource(Strings.string.mountassistant_card_value_voltage, summary.voltage.oneDecimal()),
             warn = false,
         ),
         StateItem(
-            CmpIcons.Speed,
+            CmpIcons.Thermometer,
             stringResource(Strings.string.mountassistant_card_label_temperature),
             stringResource(Strings.string.mountassistant_card_value_temperature, summary.temperature),
             warn = false,

@@ -98,6 +98,7 @@ Icon(Icons.Filled.ArrowBack, ...)
 1. Добавить элемент в `CmpIcons` enum.
 2. Добавить ветку в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
    Своей иконки нет в material-icons, но она общая для фич (например `CmpIcons.Trunk`) — `ImageVector` в `icon/CmpCustomIcons.kt`: viewport 24, контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
+   Свои контурные иконки состояния авто: `Trunk`, `Door`, `Hood`, `Ignition`, `BrakePedal`, `Handbrake`, `Gear`, `ParkingLights`, `Shock`, `ExtraSensor`, `Motion`, `Tilt`, `Armed`, `Engine`, `Battery`, `Thermometer`, `Gauge` — в зонах проверки состояния и карточках ассистента монтажа. Material-иконки с тем же смыслом в других местах (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
 3. Брендовые/кастомные иконки — через compose resources и `CmpIcon(painter = ...)`.
 
 **Архитектура:**
