@@ -368,7 +368,9 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
             },
             checkState = { onBack -> CheckStateEntry(onBack = onBack) },
             signalLog = { onBack -> SignalLogHome(onBack) },
-            climate = { onBack, _ -> ClimateEntry(onBack = onBack) },
+            climate = { onBack, onOpenFirmwareUpdate ->
+                ClimateEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
             canDiagnostics = { onBack, onOpenFirmwareUpdate ->
                 CanEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
             },

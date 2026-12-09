@@ -71,8 +71,8 @@ internal fun DiagnosticsInputContent(
             valueStyle = CmpTextStyle.Accent3,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onConfirm() }),
-            trailingIcon = {
-                CmpText(texts.unit, style = CmpTextStyle.Title2, color = colors.foregroundOnDarkSecondaryDefault)
+            trailingIcon = texts.unit?.let { unit ->
+                { CmpText(unit, style = CmpTextStyle.Title2, color = colors.foregroundOnDarkSecondaryDefault) }
             },
             supportingText = {
                 CmpText(
