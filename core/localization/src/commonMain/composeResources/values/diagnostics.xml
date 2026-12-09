@@ -90,4 +90,28 @@
     <string name="diagnostics_heater_title">Pre-start heater</string>
     <string name="diagnostics_idlespeed_title">Idle speed learning</string>
     <string name="diagnostics_fuel_title">Fuel calibration</string>
+    <string-array name="diagnostics_fuel_item_steps">
+        <item>Needed only when the fuel level sensor is connected as analog.</item>
+        <item>Start the engine before you begin.</item>
+        <item>Set at least two points between 0 and 100 %.</item>
+    </string-array>
+    <string name="diagnostics_fuel_title_level">How much is in the tank now?</string>
+    <string name="diagnostics_fuel_format_level">%1$d %</string>
+    <string name="diagnostics_fuel_hint_screen_on">The screen stays on while calibration is open</string>
+    <string name="diagnostics_fuel_hint_min_points">At least two points from 0 to 100 % are needed</string>
+    <string name="diagnostics_fuel_btn_start">Start calibration</string>
+    <string name="diagnostics_fuel_loading_check">Checking…</string>
+    <string name="diagnostics_fuel_btn_add">Add</string>
+    <string name="diagnostics_fuel_btn_delete">Delete</string>
+    <string name="diagnostics_fuel_format_btn_add">Add %1$d %</string>
+    <string name="diagnostics_fuel_format_btn_delete">Delete %1$d %</string>
+    <string name="diagnostics_fuel_error_engine_off">The engine is not running</string>
+    <string name="diagnostics_fuel_hint_engine_off">Start it or check the alarm system connection</string>
+    <string name="diagnostics_fuel_msg_program_mode">Fuel calibration requires leaving programming mode</string>
+    <string name="diagnostics_fuel_hint_program_mode">The unit has left programming mode. Tap “Start calibration” again</string>
+    <string name="diagnostics_fuel_msg_added">Point %1$d % saved</string>
+    <string name="diagnostics_fuel_msg_deleted">Point %1$d % deleted</string>
+    <string name="diagnostics_fuel_error_unsupported">The unit does not support fuel calibration</string>
+    <string name="diagnostics_fuel_hint_unsupported">Check that the firmware is up to date</string>
+    <string name="diagnostics_fuel_a11y_illustration">Fuel level sensor</string>
 </resources>

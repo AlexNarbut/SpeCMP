@@ -88,4 +88,28 @@
     <string name="diagnostics_heater_title">Предпусковой подогреватель</string>
     <string name="diagnostics_idlespeed_title">Обучение холостому ходу</string>
     <string name="diagnostics_fuel_title">Калибровка топлива</string>
+    <string-array name="diagnostics_fuel_item_steps">
+        <item>Нужна только при аналоговом подключении датчика уровня топлива.</item>
+        <item>Перед началом заведите двигатель.</item>
+        <item>Задайте минимум две точки в диапазоне от 0 до 100 %.</item>
+    </string-array>
+    <string name="diagnostics_fuel_title_level">Сколько сейчас в баке?</string>
+    <string name="diagnostics_fuel_format_level">%1$d %</string>
+    <string name="diagnostics_fuel_hint_screen_on">Экран не погаснет, пока открыта калибровка</string>
+    <string name="diagnostics_fuel_hint_min_points">Нужно минимум две точки от 0 до 100 %</string>
+    <string name="diagnostics_fuel_btn_start">Начать калибровку</string>
+    <string name="diagnostics_fuel_loading_check">Проверяем…</string>
+    <string name="diagnostics_fuel_btn_add">Добавить</string>
+    <string name="diagnostics_fuel_btn_delete">Удалить</string>
+    <string name="diagnostics_fuel_format_btn_add">Добавить %1$d %</string>
+    <string name="diagnostics_fuel_format_btn_delete">Удалить %1$d %</string>
+    <string name="diagnostics_fuel_error_engine_off">Двигатель не запущен</string>
+    <string name="diagnostics_fuel_hint_engine_off">Запустите его или проверьте подключение сигнализации</string>
+    <string name="diagnostics_fuel_msg_program_mode">Для калибровки топлива необходимо выйти из режима программирования</string>
+    <string name="diagnostics_fuel_hint_program_mode">Блок выведен из режима. Нажмите «Начать калибровку» ещё раз</string>
+    <string name="diagnostics_fuel_msg_added">Точка %1$d % записана</string>
+    <string name="diagnostics_fuel_msg_deleted">Точка %1$d % удалена</string>
+    <string name="diagnostics_fuel_error_unsupported">Блок не поддерживает калибровку топлива</string>
+    <string name="diagnostics_fuel_hint_unsupported">Проверьте актуальность прошивки</string>
+    <string name="diagnostics_fuel_a11y_illustration">Датчик уровня топлива</string>
 </resources>
