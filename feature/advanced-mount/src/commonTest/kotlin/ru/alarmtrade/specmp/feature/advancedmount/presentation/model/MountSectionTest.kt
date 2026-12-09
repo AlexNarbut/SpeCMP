@@ -95,9 +95,13 @@ class MountSectionTest {
     }
 
     @Test
-    fun `only diagnostics carry the firmware note and do not need CAN firmware`() {
+    fun `only diagnostics carry the firmware note`() {
         assertEquals(diagnostics, MountSection.entries.filter { it.firmwareDependent })
-        assertEquals(emptyList(), diagnostics.filter { it.needsCan })
+    }
+
+    @Test
+    fun `diagnostics are locked until the CAN firmware is flashed`() {
+        assertEquals(diagnostics, diagnostics.filter { it.needsCan })
     }
 
     @Test
@@ -146,14 +150,14 @@ class MountSectionTest {
     }
 
     @Test
-    fun `only device configuration sections need CAN firmware`() {
+    fun `only device configuration and diagnostics sections need CAN firmware`() {
         assertEquals(
             setOf(
                 MountSection.SETTINGS,
                 MountSection.BYPASS_LEARNING,
                 MountSection.CLONE,
                 MountSection.DYNAMIC_DEVICES,
-            ),
+            ) + diagnostics,
             MountSection.entries.filter { it.needsCan }.toSet(),
         )
     }

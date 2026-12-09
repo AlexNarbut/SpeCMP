@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
+import ru.alarmtrade.specmp.core.localization.resources.diagnostics_common_status_failed
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_common_status_sending
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_common_status_sent
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_common_status_unsupported
@@ -36,13 +37,14 @@ internal fun DiagnosticsCommandButton(
             DiagnosticsCommandStatus.IDLE -> CmpCommandStatus.Idle
             DiagnosticsCommandStatus.SENDING -> CmpCommandStatus.Sending
             DiagnosticsCommandStatus.SENT -> CmpCommandStatus.Done
-            DiagnosticsCommandStatus.UNSUPPORTED -> CmpCommandStatus.Failed
+            DiagnosticsCommandStatus.UNSUPPORTED, DiagnosticsCommandStatus.FAILED -> CmpCommandStatus.Failed
         },
         caption = when (status) {
             DiagnosticsCommandStatus.IDLE -> caption
             DiagnosticsCommandStatus.SENDING -> stringResource(Strings.string.diagnostics_common_status_sending)
             DiagnosticsCommandStatus.SENT -> stringResource(Strings.string.diagnostics_common_status_sent)
             DiagnosticsCommandStatus.UNSUPPORTED -> stringResource(Strings.string.diagnostics_common_status_unsupported)
+            DiagnosticsCommandStatus.FAILED -> stringResource(Strings.string.diagnostics_common_status_failed)
         },
         enabled = enabled,
         tone = tone,

@@ -15,10 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +25,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
@@ -47,23 +47,38 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
  */
 enum class DiagnosticsNoticeTone { WAITING, PROGRESS, SUCCESS, ERROR, WARNING }
 
+/**
+ * Уведомление панели; [key] — место в стопке: уведомление с тем же ключом заменяет прежнее на месте (итог действия
+ * сменяет «Отправка…»), с другим — встаёт отдельной строкой (предупреждение о значении).
+ */
 @Immutable
-data class DiagnosticsNotice(val tone: DiagnosticsNoticeTone, val title: String, val subtitle: String? = null)
+data class DiagnosticsNotice(
+    val tone: DiagnosticsNoticeTone,
+    val title: String,
+    val subtitle: String? = null,
+    val key: String = RESULT_KEY,
+)
 
 /**
- * Нижняя панель результата (подогреватель, холостой ход, топливо): уведомление над кнопками действий у большого
- * пальца. Уведомление остаётся до следующего действия; появляется и скрывается плавно, при скрытии показывает
- * прежний текст. [actions] — кнопки `CmpButton` (`Modifier.weight(1f)`), пусто — только уведомление.
+ * Нижняя панель результата (подогреватель, холостой ход, топливо): стопка уведомлений над кнопками действий у
+ * большого пальца — например, предупреждение о значении и итог записи одновременно. Каждое уведомление появляется
+ * и скрывается плавно, при скрытии показывает прежний текст. [actions] — кнопки `CmpButton` (`Modifier.weight(1f)`),
+ * пусто — только уведомления.
  */
 @Composable
 internal fun DiagnosticsResultPanel(
-    notice: DiagnosticsNotice?,
+    notices: ImmutableList<DiagnosticsNotice>,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    var last by remember { mutableStateOf(notice) }
-    SideEffect { if (notice != null) last = notice }
-    val shown = notice ?: last
+    val seen = remember { notices.toMutableStateList() }
+    SideEffect {
+        notices.forEach { notice ->
+            val index = seen.indexOfFirst { it.key == notice.key }
+            if (index < 0) seen.add(notice) else seen[index] = notice
+        }
+    }
+    val slots = seen.map { it.key } + notices.map { it.key }.filterNot { key -> seen.any { it.key == key } }
     CmpColumn(modifier = modifier.fillMaxWidth().background(CmpTheme.colors.backgroundPagePrimary)) {
         CmpDivider()
         CmpColumn(
@@ -75,8 +90,14 @@ internal fun DiagnosticsResultPanel(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CmpColumn(modifier = Modifier.widthIn(max = PanelMaxWidth).fillMaxWidth()) {
-                CmpAnimatedVisibility(visible = notice != null, from = Alignment.Bottom) {
-                    shown?.let { NoticeRow(it, Modifier.padding(bottom = CmpSpacing.space8)) }
+                slots.forEach { slot ->
+                    key(slot) {
+                        val current = notices.firstOrNull { it.key == slot }
+                        val shown = current ?: seen.firstOrNull { it.key == slot }
+                        CmpAnimatedVisibility(visible = current != null, from = Alignment.Bottom) {
+                            shown?.let { NoticeRow(it, Modifier.padding(bottom = CmpSpacing.space8)) }
+                        }
+                    }
                 }
                 CmpRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -145,6 +166,7 @@ private fun NoticeIcon(tone: DiagnosticsNoticeTone, tint: Color) {
     }
 }
 
+private const val RESULT_KEY = "result"
 private val PanelMaxWidth = 720.dp
 private val TextGap = 2.dp
 private val SpinnerSize = 22.dp

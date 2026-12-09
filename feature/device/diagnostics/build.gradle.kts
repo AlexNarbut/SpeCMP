@@ -26,6 +26,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
 
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.collections.immutable)
 
             implementation(libs.koin.core)
             implementation(libs.koin.compose)

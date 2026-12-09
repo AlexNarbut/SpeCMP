@@ -4,9 +4,11 @@
     <string name="diagnostics_common_status_sending">Sending…</string>
     <string name="diagnostics_common_status_sent">Sent</string>
     <string name="diagnostics_common_status_unsupported">Not supported</string>
+    <string name="diagnostics_common_status_failed">Not sent</string>
     <string name="diagnostics_common_error_unsupported">“%1$s” is not supported.</string>
     <string name="diagnostics_common_hint_firmware">Check that the unit firmware is up to date.</string>
     <string name="diagnostics_common_btn_check_firmware">Check firmware</string>
+    <string name="diagnostics_common_error_no_response">The unit did not respond.</string>
     <string name="diagnostics_common_error_failed">Something went wrong</string>
     <string name="diagnostics_common_hint_retry">Please try again</string>
     <string name="diagnostics_climate_title">Climate control</string>

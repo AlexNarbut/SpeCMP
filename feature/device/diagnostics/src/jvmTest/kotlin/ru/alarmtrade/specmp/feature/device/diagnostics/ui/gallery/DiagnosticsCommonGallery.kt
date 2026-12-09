@@ -13,19 +13,19 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandTone
-import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.CommandErrorNotice
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsCommandButton
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsCommandStatus
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsNotice
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsNoticeTone
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsResultPanel
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsScaffold
-import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.UnsupportedCommandNotice
 
 /**
  * Общие компоненты диагностики; PNG — в `build/state-gallery/diagnostics`. Экранные галереи — рядом,
@@ -47,6 +47,13 @@ class DiagnosticsCommonGallery {
             ) {
                 CommandPair(DiagnosticsCommandStatus.IDLE, DiagnosticsCommandStatus.SENDING)
                 CommandPair(DiagnosticsCommandStatus.SENT, DiagnosticsCommandStatus.UNSUPPORTED)
+                CommandErrorNotice(
+                    status = DiagnosticsCommandStatus.UNSUPPORTED,
+                    command = "Отпереть замки дверей",
+                    onOpenFirmware = {},
+                )
+                CommandPair(DiagnosticsCommandStatus.FAILED, DiagnosticsCommandStatus.IDLE)
+                CommandErrorNotice(status = DiagnosticsCommandStatus.FAILED, command = "Запереть", onOpenFirmware = {})
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val icon = rememberVectorPainter(CmpIcons.KeyboardArrowDown.imageVector())
                     DiagnosticsCommandButton(
@@ -67,9 +74,6 @@ class DiagnosticsCommonGallery {
                         enabled = false,
                     )
                 }
-                CmpAnimatedVisibility(visible = true) {
-                    UnsupportedCommandNotice(command = "Отпереть замки дверей", onOpenFirmware = {})
-                }
             }
         }
     }
@@ -82,7 +86,9 @@ class DiagnosticsCommonGallery {
                 onBack = {},
                 bottomBar = {
                     DiagnosticsResultPanel(
-                        notice = DiagnosticsNotice(tone, title = "Команда отправлена", subtitle = "Ждём новый статус"),
+                        notices = persistentListOf(
+                            DiagnosticsNotice(tone, title = "Команда отправлена", subtitle = "Ждём новый статус"),
+                        ),
                     ) {
                         CmpButton(
                             text = "Удалить 50 %",
@@ -108,7 +114,35 @@ class DiagnosticsCommonGallery {
             title = "Обучение холостому ходу",
             onBack = {},
             bottomBar = {
-                DiagnosticsResultPanel(notice = null) {
+                DiagnosticsResultPanel(notices = persistentListOf()) {
+                    CmpButton(
+                        text = "Записать холостой ход",
+                        onClick = {},
+                        type = CmpButtonType.Accent,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+        ) {}
+    }
+
+    @Test
+    fun c04ResultPanelStack() = render("c04_result_panel_stack") {
+        DiagnosticsScaffold(
+            title = "Обучение холостому ходу",
+            onBack = {},
+            bottomBar = {
+                DiagnosticsResultPanel(
+                    notices = persistentListOf(
+                        DiagnosticsNotice(
+                            DiagnosticsNoticeTone.WARNING,
+                            title = "Некорректное значение оборотов",
+                            subtitle = "Допустимо 500–1500 об/мин",
+                            key = "rpm",
+                        ),
+                        DiagnosticsNotice(DiagnosticsNoticeTone.SUCCESS, title = "Холостой ход записан"),
+                    ),
+                ) {
                     CmpButton(
                         text = "Записать холостой ход",
                         onClick = {},

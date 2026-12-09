@@ -4,9 +4,11 @@
     <string name="diagnostics_common_status_sending">Отправка…</string>
     <string name="diagnostics_common_status_sent">Отправлено</string>
     <string name="diagnostics_common_status_unsupported">Нет поддержки</string>
+    <string name="diagnostics_common_status_failed">Не отправлено</string>
     <string name="diagnostics_common_error_unsupported">«%1$s» не поддерживается.</string>
     <string name="diagnostics_common_hint_firmware">Проверьте актуальность прошивки блока.</string>
     <string name="diagnostics_common_btn_check_firmware">Проверить прошивку</string>
+    <string name="diagnostics_common_error_no_response">Блок не ответил.</string>
     <string name="diagnostics_common_error_failed">Произошла ошибка</string>
     <string name="diagnostics_common_hint_retry">Попробуйте ещё раз</string>
     <string name="diagnostics_climate_title">Управление климатом</string>

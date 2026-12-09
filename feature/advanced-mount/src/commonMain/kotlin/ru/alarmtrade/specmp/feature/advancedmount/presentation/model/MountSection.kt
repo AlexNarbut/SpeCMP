@@ -30,12 +30,12 @@ enum class MountSection(val needsCan: Boolean = false, val firmwareDependent: Bo
     DYNAMIC_DEVICES(needsCan = true),
 
     /** Диагностика: команды и телеметрия блока — только по Bluetooth и не у Микробота. */
-    CLIMATE(firmwareDependent = true),
-    CAN_DIAGNOSTICS(firmwareDependent = true),
-    OUTPUTS_DIAGNOSTICS(firmwareDependent = true),
-    HEATER(firmwareDependent = true),
-    IDLE_SPEED(firmwareDependent = true),
-    FUEL_CALIBRATION(firmwareDependent = true),
+    CLIMATE(needsCan = true, firmwareDependent = true),
+    CAN_DIAGNOSTICS(needsCan = true, firmwareDependent = true),
+    OUTPUTS_DIAGNOSTICS(needsCan = true, firmwareDependent = true),
+    HEATER(needsCan = true, firmwareDependent = true),
+    IDLE_SPEED(needsCan = true, firmwareDependent = true),
+    FUEL_CALIBRATION(needsCan = true, firmwareDependent = true),
 
     MOUNT_PASSPORT,
     TECH_REQUESTS,
