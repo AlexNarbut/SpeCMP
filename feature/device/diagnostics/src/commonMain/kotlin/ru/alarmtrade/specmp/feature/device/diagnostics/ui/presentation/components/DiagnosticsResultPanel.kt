@@ -1,5 +1,14 @@
 package ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
@@ -24,14 +33,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
-import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
+import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -94,7 +105,7 @@ internal fun DiagnosticsResultPanel(
                     key(slot) {
                         val current = notices.firstOrNull { it.key == slot }
                         val shown = current ?: seen.firstOrNull { it.key == slot }
-                        CmpAnimatedVisibility(visible = current != null, from = Alignment.Bottom) {
+                        NoticeSlot(visible = current != null) {
                             shown?.let { NoticeRow(it, Modifier.padding(bottom = CmpSpacing.space8)) }
                         }
                     }
@@ -106,6 +117,30 @@ internal fun DiagnosticsResultPanel(
                 )
             }
         }
+    }
+}
+
+// Слот стартует скрытым: иначе уведомление, появившееся вместе со слотом, встаёт без анимации.
+@Composable
+private fun NoticeSlot(visible: Boolean, content: @Composable () -> Unit) {
+    val state = remember { MutableTransitionState(false) }
+    state.targetState = visible
+    val reduce = cmpReduceMotion()
+    val size = tween<IntSize>(REVEAL_MS, easing = CmpMotion.standardEasing)
+    AnimatedVisibility(
+        visibleState = state,
+        enter = if (reduce) {
+            EnterTransition.None
+        } else {
+            expandVertically(size, expandFrom = Alignment.Bottom) + fadeIn(tween(FADE_MS))
+        },
+        exit = if (reduce) {
+            ExitTransition.None
+        } else {
+            shrinkVertically(size, shrinkTowards = Alignment.Bottom) + fadeOut(tween(FADE_MS))
+        },
+    ) {
+        content()
     }
 }
 
@@ -167,6 +202,8 @@ private fun NoticeIcon(tone: DiagnosticsNoticeTone, tint: Color) {
 }
 
 private const val RESULT_KEY = "result"
+private const val REVEAL_MS = 320
+private const val FADE_MS = 220
 private val PanelMaxWidth = 720.dp
 private val TextGap = 2.dp
 private val SpinnerSize = 22.dp

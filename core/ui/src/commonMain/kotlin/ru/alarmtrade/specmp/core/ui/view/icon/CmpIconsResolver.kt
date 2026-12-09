@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.DeveloperBoard
@@ -157,6 +158,7 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
@@ -182,6 +184,7 @@ import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -379,4 +382,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.ChangeHistory -> Icons.Filled.ChangeHistory
     CmpIcons.ToggleOn -> Icons.Filled.ToggleOn
     CmpIcons.ToggleOff -> Icons.Filled.ToggleOff
+    CmpIcons.Whatshot -> Icons.Filled.Whatshot
+    CmpIcons.Stop -> Icons.Filled.Stop
+    CmpIcons.DeleteSweep -> Icons.Filled.DeleteSweep
 }

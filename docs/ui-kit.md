@@ -285,8 +285,8 @@ Lazy-контейнеры (`LazyColumn`, `LazyRow`, `items {}`) и `Canvas` — 
 
 ## Типографика
 
-**Закон: текст — только стилями шкалы.** Размер, межстрочный, вес и шрифт (IBM Plex Sans 400/500/700 и Roboto Mono 500
-из `core/ui/src/commonMain/composeResources/font/`, лицензии OFL — `core/ui/licenses/`) зашиты в 16 стилей
+**Закон: текст — только стилями шкалы.** Размер, межстрочный, вес и шрифт (IBM Plex Sans 400/500/700 и Roboto Mono 500/700
+из `core/ui/src/commonMain/composeResources/font/`, лицензии OFL — `core/ui/licenses/`) зашиты в 17 стилей
 `CmpTextStyle`; своих размеров у текста нет.
 Не хватает стиля — он добавляется в шкалу (`design/design-system/tokens/typography.css` → генератор токенов), а не
 рисуется исключением на экране.
@@ -298,7 +298,7 @@ Lazy-контейнеры (`LazyColumn`, `LazyRow`, `items {}`) и `Canvas` — 
 | Headline | `Headline1` · `Headline2` · `Headline3` | 24/26 · 19/22 · 16/18, Bold | кнопки, табы, значения, топбар, чипы, жирный акцент |
 | Paragraph | `Paragraph1` · `Paragraph2` · `Paragraph3` | 19/25 · 16/21 · 14/18, Medium | основной и вторичный текст |
 | Additional | `Additional0` · `Additional1` · `Additional2` | 14/17 · 12/15 · 10/12, Bold | лейблы, подписи, бейджи |
-| Mono | `Mono1` · `Mono2` | 16/22 · 14/18, Medium, Roboto Mono | машинный текст: строки лога; время строки, мелкие коды |
+| Mono | `Mono0` · `Mono1` · `Mono2` | 24/26 Bold · 16/22 · 14/18 Medium, Roboto Mono | технические имена (выходы CH1, VKEY); машинный текст: строки лога; время строки, мелкие коды |
 
 - `CmpText(text, style = CmpTextStyle.Paragraph2, …, uppercase = false)` — `style` обязателен, параметров `fontSize`,
   `fontWeight`, `lineHeight` нет. Жирность меняется сменой стиля (`Paragraph2` → `Headline3`), а не весом.

@@ -38,7 +38,8 @@ NOT_SEMANTIC = set(M3_ROLES) | {"success", "seed", "shadow"}
 
 TYPE_STYLES = [
     "accent1", "accent2", "accent3", "title1", "title2", "headline1", "headline2", "headline3",
-    "paragraph1", "paragraph2", "paragraph3", "additional0", "additional1", "additional2", "mono1", "mono2",
+    "paragraph1", "paragraph2", "paragraph3", "additional0", "additional1", "additional2", "mono0", "mono1",
+    "mono2",
 ]
 M3_TYPE_ROLES = [
     "display-large", "display-medium", "display-small", "headline-large", "headline-medium", "headline-small",
@@ -175,6 +176,18 @@ def gen_colors(css: str) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+TYPE_WEIGHTS = {"500": "FontWeight.Medium", "700": "FontWeight.Bold"}
+
+
+def type_weight(style: str, root: dict[str, str]) -> str | None:
+    if f"t-{style}-weight" not in root:
+        return None
+    value = resolve(f"t-{style}-weight", root).strip()
+    if value not in TYPE_WEIGHTS:
+        raise TokenError(f"--t-{style}-weight: ожидалось 500 или 700, а не «{value}»")
+    return TYPE_WEIGHTS[value]
+
+
 def gen_type(css: str) -> str:
     root = scopes(css).get(":root") or {}
     if "font-mono" not in root:
@@ -184,8 +197,8 @@ def gen_type(css: str) -> str:
            "import androidx.compose.ui.unit.TextUnit",
            "import androidx.compose.ui.unit.sp\n",
            "/**",
-           " * Размер, межстрочный, вес и шрифт стиля шкалы (typography.css). Вес: `paragraph*`, `mono*` — Medium,",
-           " * остальные — Bold; `mono*` — моноширинный `--font-mono`, остальные — `--font-sans`.",
+           " * Размер, межстрочный, вес и шрифт стиля шкалы (typography.css). Вес: `--t-<стиль>-weight`, без него",
+           " * `paragraph*`, `mono*` — Medium, остальные — Bold; `mono*` — моноширинный `--font-mono`, остальные — `--font-sans`.",
            " */",
            "internal class CmpTypeSpec(",
            "    val size: TextUnit,",
@@ -198,7 +211,7 @@ def gen_type(css: str) -> str:
     for style in TYPE_STYLES:
         size, line = px(f"t-{style}-size", root), px(f"t-{style}-line", root)
         mono = style.startswith("mono")
-        weight = "FontWeight.Medium" if style.startswith("paragraph") or mono else "FontWeight.Bold"
+        weight = type_weight(style, root) or ("FontWeight.Medium" if style.startswith("paragraph") or mono else "FontWeight.Bold")
         out.append(f"    val {style} = CmpTypeSpec({num(size)}.sp, {num(line)}.sp, {weight}{', mono = true' if mono else ''})")
     out.append("}\n")
     out.append("/** Роли Material3 → стиль шкалы (алиасы `--display-large-size` → `--t-*` в typography.css). */")

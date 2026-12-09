@@ -36,6 +36,7 @@
   --t-additional1-size: 12px; --t-additional1-line: 15px;
   --t-additional2-size: 10px; --t-additional2-line: 12px;
   /* ── Mono (500, --font-mono) — машинный текст: строки лога, коды. Предложено для «Лога состояния» ── */
+  --t-mono0-size: 24px;       --t-mono0-line: 26px;   --t-mono0-weight: var(--weight-bold);   /* технические имена: CH1, VKEY */
   --t-mono1-size: 16px;       --t-mono1-line: 22px;   /* текст строки лога */
   --t-mono2-size: 14px;       --t-mono2-line: 18px;   /* время строки, мелкие коды */
 

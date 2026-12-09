@@ -203,4 +203,7 @@ enum class CmpIcons {
     ChangeHistory,
     ToggleOn,
     ToggleOff,
+    Whatshot,
+    Stop,
+    DeleteSweep,
 }
