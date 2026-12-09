@@ -156,6 +156,6 @@ private const val ROW_HEIGHT = 80
 private const val TITLED_ROW_HEIGHT = 114
 private const val LIMIT_STEP = 4
 private val DescriptionMaxWidth = 720.dp
-private val ColumnGap = 20.dp
+private val ColumnGap = CmpSpacing.space20
 private val MinColumnWidth = 340.dp
 private const val MAX_COLUMNS = 3
