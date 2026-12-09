@@ -72,6 +72,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSubsyst
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.supportsCanFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.SystemsOrder
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.icon
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.titleRes
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveRequest
@@ -249,7 +250,7 @@ private fun SystemCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CmpIcon(
-                    icon = CmpIcons.Memory,
+                    icon = row.system.subsystems.map { it.kind }.distinct().singleOrNull()?.icon() ?: CmpIcons.Memory,
                     contentDescription = null,
                     tint = colors.brandPrimaryDefault,
                     modifier = Modifier.size(CmpSize.iconL),

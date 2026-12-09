@@ -17,6 +17,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -49,7 +50,8 @@ private const val DENSE_TABS = 3
 /**
  * Табы-сегменты (kit SegmentedTabs): трек — ступень чернил 5% + рамка, выбранный сегмент залит чернилами, высота 48,
  * подпись Headline3 капсом. [scrollable] — сегменты по ширине текста с прокруткой, а когда помещаются — растянуты
- * на ширину трека; [inset] — отступ трека по бокам.
+ * на ширину трека; выбранный сегмент плавно доезжает к центру (у краёв — к краю), а со стороны, где есть ещё
+ * сегменты, контент затухает. [inset] — отступ трека по бокам.
  */
 @Composable
 fun CmpTabRow(
@@ -81,9 +83,14 @@ fun CmpTabRow(
     }
     if (scrollable) {
         val gap = with(LocalDensity.current) { CmpSpacing.space4.roundToPx() }
+        val scrollState = rememberScrollState()
+        val bounds = remember { CmpTabBounds() }
+        ScrollSelectedTabIntoView(scrollState, bounds, selectedTabIndex)
         Layout(
             content = { segments(null) },
-            modifier = trackModifier.horizontalScroll(rememberScrollState()),
+            modifier = trackModifier
+                .cmpScrollEdgeFade(scrollState, fade = CmpSpacing.space24)
+                .horizontalScroll(scrollState),
         ) { measurables, constraints ->
             val height = constraints.maxHeight
             val natural = measurables.map { it.maxIntrinsicWidth(height) }
@@ -93,6 +100,10 @@ fun CmpTabRow(
                 val share = extra / measurables.size + if (index < extra % measurables.size) 1 else 0
                 val width = natural[index] + share
                 measurable.measure(Constraints.fixedWidth(width).copy(maxHeight = constraints.maxHeight))
+            }
+            bounds.widths = IntArray(placeables.size) { placeables[it].width }
+            bounds.starts = IntArray(placeables.size).also { starts ->
+                for (i in 1 until starts.size) starts[i] = starts[i - 1] + bounds.widths[i - 1] + gap
             }
             val width = placeables.sumOf { it.width } + gaps
             val rowHeight = placeables.maxOfOrNull { it.height } ?: 0

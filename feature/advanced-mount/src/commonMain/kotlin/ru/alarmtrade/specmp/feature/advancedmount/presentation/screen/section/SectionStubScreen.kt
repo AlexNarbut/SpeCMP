@@ -22,13 +22,19 @@ import ru.alarmtrade.specmp.core.localization.resources.advancedmount_extras_tit
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_msg_stub
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_assistant
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_bypass_learning
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_can_diagnostics
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_check_state
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_climate
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_clone
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_community_maps
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_configurator
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_dynamic_devices
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_firmware_update
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_fuel_calibration
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_heater
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_idle_speed
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_mount_passport
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_outputs_diagnostics
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_settings
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_signal_log
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_support_chat
@@ -38,13 +44,19 @@ import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_s
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_voice_firmware
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_assistant
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_bypass_learning
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_can_diagnostics
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_check_state
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_climate
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_clone
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_community_maps
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_configurator
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_dynamic_devices
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_firmware_update
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_fuel_calibration
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_heater
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_idle_speed
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_mount_passport
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_outputs_diagnostics
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_settings
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_signal_log
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_support_chat
@@ -70,13 +82,19 @@ import specmp.feature.advanced_mount.generated.resources.Res
 import specmp.feature.advanced_mount.generated.resources.mount_remote_sync
 import specmp.feature.advanced_mount.generated.resources.mount_section_assistant
 import specmp.feature.advanced_mount.generated.resources.mount_section_bypass_learning
+import specmp.feature.advanced_mount.generated.resources.mount_section_can_diagnostics
 import specmp.feature.advanced_mount.generated.resources.mount_section_check_state
+import specmp.feature.advanced_mount.generated.resources.mount_section_climate
 import specmp.feature.advanced_mount.generated.resources.mount_section_clone
 import specmp.feature.advanced_mount.generated.resources.mount_section_community_maps
 import specmp.feature.advanced_mount.generated.resources.mount_section_configurator
 import specmp.feature.advanced_mount.generated.resources.mount_section_dynamic_devices
 import specmp.feature.advanced_mount.generated.resources.mount_section_firmware_update
+import specmp.feature.advanced_mount.generated.resources.mount_section_fuel_calibration
+import specmp.feature.advanced_mount.generated.resources.mount_section_heater
+import specmp.feature.advanced_mount.generated.resources.mount_section_idle_speed
 import specmp.feature.advanced_mount.generated.resources.mount_section_mount_passport
+import specmp.feature.advanced_mount.generated.resources.mount_section_outputs_diagnostics
 import specmp.feature.advanced_mount.generated.resources.mount_section_settings
 import specmp.feature.advanced_mount.generated.resources.mount_section_signal_log
 import specmp.feature.advanced_mount.generated.resources.mount_section_support_chat
@@ -147,6 +165,42 @@ private val MountSection.res: SectionRes
             Strings.string.advancedmount_sections_title_dynamic_devices,
             Strings.string.advancedmount_sections_subtitle_dynamic_devices,
             Res.drawable.mount_section_dynamic_devices,
+        )
+
+        MountSection.CLIMATE -> SectionRes(
+            Strings.string.advancedmount_sections_title_climate,
+            Strings.string.advancedmount_sections_subtitle_climate,
+            Res.drawable.mount_section_climate,
+        )
+
+        MountSection.CAN_DIAGNOSTICS -> SectionRes(
+            Strings.string.advancedmount_sections_title_can_diagnostics,
+            Strings.string.advancedmount_sections_subtitle_can_diagnostics,
+            Res.drawable.mount_section_can_diagnostics,
+        )
+
+        MountSection.OUTPUTS_DIAGNOSTICS -> SectionRes(
+            Strings.string.advancedmount_sections_title_outputs_diagnostics,
+            Strings.string.advancedmount_sections_subtitle_outputs_diagnostics,
+            Res.drawable.mount_section_outputs_diagnostics,
+        )
+
+        MountSection.HEATER -> SectionRes(
+            Strings.string.advancedmount_sections_title_heater,
+            Strings.string.advancedmount_sections_subtitle_heater,
+            Res.drawable.mount_section_heater,
+        )
+
+        MountSection.IDLE_SPEED -> SectionRes(
+            Strings.string.advancedmount_sections_title_idle_speed,
+            Strings.string.advancedmount_sections_subtitle_idle_speed,
+            Res.drawable.mount_section_idle_speed,
+        )
+
+        MountSection.FUEL_CALIBRATION -> SectionRes(
+            Strings.string.advancedmount_sections_title_fuel_calibration,
+            Strings.string.advancedmount_sections_subtitle_fuel_calibration,
+            Res.drawable.mount_section_fuel_calibration,
         )
 
         MountSection.CHECK_STATE -> SectionRes(

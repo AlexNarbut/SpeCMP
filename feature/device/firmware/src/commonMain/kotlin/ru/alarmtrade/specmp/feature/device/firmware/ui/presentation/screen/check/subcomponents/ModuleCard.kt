@@ -61,8 +61,10 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.components.VersionText
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.FirmwareError
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.icon
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.titleRes
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.CardStatusUi
@@ -121,14 +123,14 @@ private fun cardBorder(highlighted: Boolean): BorderStroke = if (highlighted) {
 }
 
 @Composable
-private fun ModuleIcon(size: Dp, radius: Dp, iconSize: Dp) {
+private fun ModuleIcon(kind: FirmwareModuleKind, size: Dp, radius: Dp, iconSize: Dp) {
     val colors = CmpTheme.colors
     CmpBox(
         modifier = Modifier.size(size).background(colors.brandPrimaryHighlight, RoundedCornerShape(radius)),
         contentAlignment = Alignment.Center,
     ) {
         CmpIcon(
-            icon = CmpIcons.Memory,
+            icon = kind.icon(),
             contentDescription = null,
             modifier = Modifier.size(iconSize),
             tint = colors.brandPrimaryDefault,
@@ -146,9 +148,9 @@ private fun CardHeader(module: ModuleCardUi, onRefresh: () -> Unit, wide: Boolea
         verticalAlignment = if (wide) Alignment.CenterVertically else Alignment.Top,
     ) {
         if (wide) {
-            ModuleIcon(size = CmpSize.iconXxl, radius = CmpRadius.cardMedium, iconSize = CmpSize.iconL)
+            ModuleIcon(module.kind, size = CmpSize.iconXxl, radius = CmpRadius.cardMedium, iconSize = CmpSize.iconL)
         } else {
-            ModuleIcon(size = CmpSize.touchMin, radius = CmpRadius.cardSmall, iconSize = CmpSize.iconL)
+            ModuleIcon(module.kind, size = CmpSize.touchMin, radius = CmpRadius.cardSmall, iconSize = CmpSize.iconL)
         }
         ModuleTitle(
             module,

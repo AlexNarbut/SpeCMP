@@ -104,7 +104,6 @@
     <string name="signallog_common_msg_sent">Лог отправлен в техподдержку</string>
     <string name="signallog_common_msg_queued">Нет сети — отправим, когда появится</string>
     <string name="signallog_common_msg_saved">Файл сохранён</string>
-    <string name="signallog_common_msg_cleared">Лог очищен</string>
     <string name="signallog_common_msg_copied">Строка скопирована</string>
     <string name="signallog_common_msg_empty">Лог пуст</string>
     <string name="signallog_common_error_clear">Не удалось очистить лог</string>

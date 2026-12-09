@@ -60,6 +60,7 @@ class CheckStateViewModel(
         onEachDeviceReady(::onDeviceReady)
         onDeviceLost(::onConnectionLost)
         intent { repeatOnSubscription { poll() } }
+        if (!fastMount) intent { repeatOnSubscription { collectSimBalances() } }
         select { lastSnapshot }
             .flatMapLatest { mark -> if (mark == null) flowOf(null) else staleSecondsSince(mark) }
             .distinctUntilChanged()
@@ -81,6 +82,23 @@ class CheckStateViewModel(
                 }
             }
             .collect { onResponse(it) }
+    }
+
+    // Ответ оператора приходит не на команду, а позже отдельным пакетом; новый заменяет показанный.
+    private suspend fun collectSimBalances() = subIntent {
+        connectedDevice
+            .flatMapLatest { device ->
+                if (device ==
+                    null
+                ) {
+                    emptyFlow()
+                } else {
+                    repository.simBalances().flowOn(dispatchers.io)
+                }
+            }
+            .collect { response ->
+                if (response is Response.Success) reduce { copy(simBalance = response.value) }
+            }
     }
 
     private fun staleSecondsSince(mark: TimeMark): Flow<Int?> = flow {
@@ -156,6 +174,18 @@ class CheckStateViewModel(
             reduce { copy(dialog = null) }
             send(dialog.command)
         }
+    }
+
+    fun onSimSelected(index: Int) {
+        intent {
+            if (currentState.dialog !is CheckStateDialog.SelectSim || currentState.pending != null) return@intent
+            reduce { copy(dialog = null) }
+            execute(StateCommand.SELECT_SIM) { repository.setActiveSim(index) }
+        }
+    }
+
+    fun onSimBalanceDismiss() {
+        intent { reduce { copy(simBalance = null) } }
     }
 
     /** «Повторить» в снэкбаре — без повторного подтверждения: его уже дали. */
@@ -266,7 +296,15 @@ class CheckStateViewModel(
         when (command) {
             StateCommand.PROGRAM_MODE_ON -> enterProgramMode(pin = null)
             StateCommand.PROGRAM_MODE_OFF -> execute(command) { programModeRepository.exit().toReply() }
+            StateCommand.SELECT_SIM -> openSimSheet()
             else -> execute(command) { repository.send(command) }
+        }
+    }
+
+    private fun openSimSheet() {
+        intent {
+            val link = currentState.vehicle?.link ?: return@intent
+            reduce { copy(dialog = CheckStateDialog.SelectSim(count = link.simCount, active = link.activeSim)) }
         }
     }
 

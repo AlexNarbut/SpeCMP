@@ -3,17 +3,21 @@ package ru.alarmtrade.specmp.core.ui.view.button
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 
@@ -64,7 +68,50 @@ class CmpButtonLayoutTest {
         assertTrue(label.left - button.left >= MIN_PADDING + ICON_AND_GAP)
     }
 
-    private fun bounds(width: Dp?, text: String): Pair<DpRect, DpRect> {
+    @Test
+    fun `compact padding is always eight`() {
+        assertEquals(8.dp to 8.dp, buttonPaddingRange(sizePadding = 20.dp, compact = true))
+        assertEquals(20.dp to 12.dp, buttonPaddingRange(sizePadding = 20.dp, compact = false))
+    }
+
+    @Test
+    fun `compact button keeps eight on the sides`() {
+        val (button, label) = bounds(width = null, text = LONG, compact = true, icon = null)
+        assertEquals(COMPACT_PADDING, label.left - button.left)
+    }
+
+    @Test
+    fun `compact two-line label wraps at style size and is not cut`() {
+        val layouts = mutableListOf<TextLayoutResult>()
+        runComposeUiTest {
+            setContent {
+                CmpButton(
+                    text = TWO_WORDS,
+                    onClick = {},
+                    type = CmpButtonType.Tertiary,
+                    size = CmpButtonSize.S,
+                    fullWidth = true,
+                    maxLines = 2,
+                    uppercase = false,
+                    compactPadding = true,
+                    modifier = Modifier.width(COLUMN),
+                )
+            }
+            val node = onNodeWithText(TWO_WORDS, useUnmergedTree = true).fetchSemanticsNode()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        }
+        val layout = layouts.single()
+        assertEquals(2, layout.lineCount)
+        assertFalse(layout.isLineEllipsized(layout.lineCount - 1))
+        assertEquals(HEADLINE3_SIZE, layout.layoutInput.style.fontSize)
+    }
+
+    private fun bounds(
+        width: Dp?,
+        text: String,
+        compact: Boolean = false,
+        icon: CmpIcons? = CmpIcons.Download,
+    ): Pair<DpRect, DpRect> {
         lateinit var result: Pair<DpRect, DpRect>
         runComposeUiTest {
             setContent {
@@ -72,7 +119,8 @@ class CmpButtonLayoutTest {
                     text = text,
                     onClick = {},
                     type = CmpButtonType.Secondary,
-                    icon = CmpIcons.Download,
+                    icon = icon,
+                    compactPadding = compact,
                     modifier = Modifier.testTag(BUTTON).then(width?.let { Modifier.width(it) } ?: Modifier),
                 )
             }
@@ -90,5 +138,9 @@ class CmpButtonLayoutTest {
         val FULL_PADDING = 24.dp
         val MIN_PADDING = 12.dp
         val ICON_AND_GAP = 32.dp
+        val COMPACT_PADDING = 8.dp
+        val COLUMN = 96.dp
+        const val TWO_WORDS = "Все команды"
+        val HEADLINE3_SIZE = 16.sp
     }
 }

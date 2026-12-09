@@ -249,6 +249,28 @@ class DeviceSettingsViewModelTest {
     }
 
     @Test
+    fun `cloud load of a single CAN unit passes its CAN code to the car catalog`() = test {
+        sessionRepository.device = singleCanDevice
+        val vm = viewModel()
+
+        vm.onLoadSourcePick(LoadSourceKind.CLOUD)
+
+        val picker = vm.state.value.configurationPicker
+        assertEquals(ConfigurationPickKind.CLOUD, picker?.kind)
+        assertEquals("2154", picker?.firmwareCanCode)
+    }
+
+    @Test
+    fun `cloud load of a multi CAN unit goes without CAN code`() = test {
+        val vm = viewModel()
+
+        vm.onLoadSourcePick(LoadSourceKind.CLOUD)
+
+        assertEquals(ConfigurationPickKind.CLOUD, vm.state.value.configurationPicker?.kind)
+        assertNull(vm.state.value.configurationPicker?.firmwareCanCode)
+    }
+
+    @Test
     fun `configuration of another model asks before comparing`() = test {
         val vm = viewModel()
         val other = SettingsSource.LocalConfiguration(5, "DX-4GS", "Нива")

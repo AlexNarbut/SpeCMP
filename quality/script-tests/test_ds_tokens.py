@@ -80,6 +80,15 @@ class DsTokensTest(unittest.TestCase):
         self.assertIn("val paragraph1 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Medium)\n", out)
         self.assertIn("val title1 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Bold)\n", out)
 
+    def test_style_weight_overrides_default(self):
+        out = self.gen.gen_type(self.type_css("  --weight-bold: 700;\n  --t-mono0-weight: var(--weight-bold);"))
+        self.assertIn("val mono0 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Bold, mono = true)", out)
+        self.assertIn("val mono1 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Medium, mono = true)", out)
+
+    def test_style_weight_must_be_known(self):
+        with self.assertRaises(self.gen.TokenError):
+            self.gen.gen_type(self.type_css("  --t-mono0-weight: 600;"))
+
     def test_mono_styles_need_mono_font(self):
         with self.assertRaises(self.gen.TokenError):
             self.gen.gen_type(self.type_css(mono_font=False))

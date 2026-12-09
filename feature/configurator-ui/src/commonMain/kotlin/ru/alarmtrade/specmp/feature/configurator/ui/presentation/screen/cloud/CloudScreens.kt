@@ -5,13 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -19,12 +17,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -52,7 +51,6 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_title_empty
 import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_value_order_best
 import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_value_order_new
-import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_attachment
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_close
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_retry
@@ -71,10 +69,10 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpFullScreenDialog
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
-import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
-import ru.alarmtrade.specmp.core.ui.view.image.CmpAsyncImage
+import ru.alarmtrade.specmp.core.ui.view.image.CmpAttachmentKind
+import ru.alarmtrade.specmp.core.ui.view.image.CmpAttachmentTile
 import ru.alarmtrade.specmp.core.ui.view.image.CmpZoomableImage
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSegmentedButton
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -91,6 +89,7 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationOrder
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationSummary
@@ -547,24 +546,28 @@ private fun CardActions(state: CloudCardState, card: CloudConfiguration, actions
 @Composable
 private fun CardDescription(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions) {
     if (card.fullDescriptionHtml.isBlank()) return
+    var overflows by remember(card.fullDescriptionHtml) { mutableStateOf(false) }
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
         CmpHtmlText(
             html = card.fullDescriptionHtml,
             maxLines = if (state.descriptionExpanded) Int.MAX_VALUE else DESCRIPTION_COLLAPSED_LINES,
+            onOverflowChange = { if (!state.descriptionExpanded) overflows = it },
         )
-        CmpButton(
-            text = stringResource(
-                if (state.descriptionExpanded) {
-                    Strings.string.configurator_card_btn_less
-                } else {
-                    Strings.string.configurator_card_btn_more
-                },
-            ),
-            onClick = actions.onDescriptionToggle,
-            type = CmpButtonType.Tertiary,
-            size = CmpButtonSize.S,
-            icon = if (state.descriptionExpanded) CmpIcons.KeyboardArrowUp else CmpIcons.KeyboardArrowDown,
-        )
+        if (state.descriptionExpanded || overflows) {
+            CmpButton(
+                text = stringResource(
+                    if (state.descriptionExpanded) {
+                        Strings.string.configurator_card_btn_less
+                    } else {
+                        Strings.string.configurator_card_btn_more
+                    },
+                ),
+                onClick = actions.onDescriptionToggle,
+                type = CmpButtonType.Tertiary,
+                size = CmpButtonSize.S,
+                icon = if (state.descriptionExpanded) CmpIcons.KeyboardArrowUp else CmpIcons.KeyboardArrowDown,
+            )
+        }
     }
 }
 
@@ -597,52 +600,15 @@ private fun CardAttachments(card: CloudConfiguration, actions: CloudCardActions)
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
         ) {
             card.attachments.forEachIndexed { index, attachment ->
-                AttachmentTile(attachment, index) { actions.onAttachmentOpen(attachment) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AttachmentTile(attachment: ConfigurationAttachment, index: Int, onClick: () -> Unit) {
-    val colors = CmpTheme.colors
-    val shape = RoundedCornerShape(CmpRadius.cardSmall)
-    val label = attachment.title.ifBlank { attachment.url.substringAfterLast('/') }
-    val description = stringResource(Strings.string.configurator_common_a11y_attachment, label)
-    CmpColumn(
-        modifier = Modifier
-            .width(TileWidth)
-            .cmpPressable(onClick = onClick, shape = shape)
-            .testTag(ConfiguratorTestTags.attachment(index)),
-        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-    ) {
-        CmpBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(TILE_ASPECT)
-                .clip(shape)
-                .background(colors.backgroundSurfaceHighlight)
-                .border(CmpBorderWidth.listItem, colors.borderHighlight, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            val preview = attachment.previewUrl
-            if (attachment.isPdf || preview == null) {
-                CmpIcon(
-                    icon = if (attachment.isPdf) CmpIcons.PictureAsPdf else CmpIcons.Image,
-                    contentDescription = description,
-                    tint = if (attachment.isPdf) colors.errorDefault else colors.foregroundOnDarkSecondaryDefault,
-                    modifier = Modifier.size(CmpSize.iconL),
-                )
-            } else {
-                CmpAsyncImage(
-                    model = preview,
-                    contentDescription = description,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                CmpAttachmentTile(
+                    label = attachment.title,
+                    kind = attachment.kind.toTileKind(),
+                    previewUrl = attachment.previewUrl,
+                    onClick = { actions.onAttachmentOpen(attachment) },
+                    modifier = Modifier.testTag(ConfiguratorTestTags.attachment(index)),
                 )
             }
         }
-        CmpText(text = label, style = CmpTextStyle.Paragraph3, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -667,9 +633,13 @@ private fun AttachmentViewer(attachment: ConfigurationAttachment, onClose: () ->
     }
 }
 
+private fun AttachmentKind.toTileKind() = when (this) {
+    AttachmentKind.IMAGE -> CmpAttachmentKind.Image
+    AttachmentKind.PDF -> CmpAttachmentKind.Pdf
+    AttachmentKind.OTHER -> CmpAttachmentKind.Other
+}
+
 private const val DESCRIPTION_COLLAPSED_LINES = 4
 private const val SKELETON_ROWS = 4
-private const val TILE_ASPECT = 4f / 3f
 private const val ALERT_BORDER_ALPHA = 0.3f
 private val CloudSkeletonHeight = CmpSize.rowSection + CmpSize.touchMin
-private val TileWidth = 120.dp

@@ -62,6 +62,9 @@ enum class CmpTextStyle {
     /** 10 — мелкие метки. */
     Additional2,
 
+    /** 24/26, Roboto Mono Bold — технические имена (выходы CH1, VKEY). */
+    Mono0,
+
     /** 16/22, Roboto Mono Medium — машинный текст: строка лога. */
     Mono1,
 

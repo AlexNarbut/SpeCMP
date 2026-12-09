@@ -14,6 +14,7 @@ import ru.alarmtrade.specmp.core.common.AppStartup
 import ru.alarmtrade.specmp.core.common.AppStore
 import ru.alarmtrade.specmp.core.common.AppVersionProvider
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguageStore
+import ru.alarmtrade.specmp.core.common.ServerBaseUrl
 import ru.alarmtrade.specmp.core.common.di.appScopeQualifier
 import ru.alarmtrade.specmp.core.network.monitor.NetworkMonitor
 import ru.alarmtrade.specmp.core.specialist.SilentLocationProvider
@@ -24,8 +25,15 @@ import ru.alarmtrade.specmp.core.specialist.createSpecialistDeviceInformation
 import ru.alarmtrade.specmp.core.specialist.forStore
 import ru.alarmtrade.specmp.core.specialist.withAppVersion
 
+// HTTP/WebSocket-логи SDK выключены во всех сборках: тела ответов (переписка) и query (email) не маскируются.
+private val specialistNetworkConfig = SpecialistConfig.Network(
+    logLevel = NetworkLogLevel.NONE,
+    logWebSocketFrames = false,
+)
+
 /** [AppVersionProvider] добавляет [specialistModules]: версию знает только платформа. */
 val specialistModule = module {
+    single { ServerBaseUrl(specialistNetworkConfig.apiBaseUrl) }
     single {
         val dispatchers: AppDispatchers = get()
         val appVersionProvider: AppVersionProvider = get()
@@ -51,12 +59,7 @@ val specialistModule = module {
         SpecialistApp(
             config = SpecialistConfig(
                 appName = "SpeCMP",
-                // HTTP/WebSocket-логи SDK выключены во всех сборках: тела ответов (переписка) и
-                // query (email) не маскируются.
-                networkConfig = SpecialistConfig.Network(
-                    logLevel = NetworkLogLevel.NONE,
-                    logWebSocketFrames = false,
-                ),
+                networkConfig = specialistNetworkConfig,
                 mainDispatcher = dispatchers.main,
                 backgroundDispatcher = dispatchers.default,
             ),

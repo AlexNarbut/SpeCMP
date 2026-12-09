@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.AssignmentReturn
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
@@ -32,10 +31,12 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.BluetoothSearching
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.ChangeHistory
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.DeveloperBoard
@@ -79,7 +81,6 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Hearing
-import androidx.compose.material.icons.filled.Highlight
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.HourglassTop
@@ -88,9 +89,12 @@ import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.KeyOff
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Layers
@@ -99,11 +103,9 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.LocalParking
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Luggage
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Menu
@@ -115,7 +117,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Outbox
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Person
@@ -139,12 +140,9 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Sell
-import androidx.compose.material.icons.filled.SensorDoor
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsRemote
@@ -153,6 +151,7 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
@@ -161,11 +160,14 @@ import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.ToggleOff
+import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.filled.Visibility
@@ -174,6 +176,7 @@ import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -271,6 +274,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Lightbulb -> Icons.Filled.Lightbulb
     CmpIcons.Moon -> Icons.Filled.NightsStay
     CmpIcons.Sun -> Icons.Filled.WbSunny
+    CmpIcons.BrightnessHigh -> Icons.Filled.BrightnessHigh
     CmpIcons.SystemUpdate -> Icons.Filled.SystemUpdate
     CmpIcons.History -> Icons.Filled.History
     CmpIcons.FolderOpen -> Icons.Filled.FolderOpen
@@ -294,7 +298,6 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.FilterAltOff -> Icons.Filled.FilterAltOff
     CmpIcons.Pin -> Icons.Filled.Pin
     CmpIcons.ContentCopy -> Icons.Filled.ContentCopy
-    CmpIcons.Security -> Icons.Filled.Security
     CmpIcons.SettingsRemote -> Icons.Filled.SettingsRemote
     CmpIcons.PictureAsPdf -> Icons.Filled.PictureAsPdf
     CmpIcons.Groups -> Icons.Filled.Groups
@@ -303,16 +306,27 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.HelpOutline -> Icons.AutoMirrored.Filled.HelpOutline
     CmpIcons.Cable -> Icons.Filled.Cable
     CmpIcons.PhotoLibrary -> Icons.Filled.PhotoLibrary
-    CmpIcons.SensorDoor -> Icons.Filled.SensorDoor
-    CmpIcons.Luggage -> Icons.Filled.Luggage
+    CmpIcons.Trunk -> TrunkIcon
+    CmpIcons.Door -> DoorIcon
+    CmpIcons.Hood -> HoodIcon
+    CmpIcons.Ignition -> IgnitionIcon
+    CmpIcons.BrakePedal -> BrakePedalIcon
+    CmpIcons.Handbrake -> HandbrakeIcon
+    CmpIcons.Gear -> GearIcon
+    CmpIcons.ParkingLights -> ParkingLightsIcon
+    CmpIcons.Shock -> ShockIcon
+    CmpIcons.ExtraSensor -> ExtraSensorIcon
+    CmpIcons.Motion -> MotionIcon
+    CmpIcons.Tilt -> TiltIcon
+    CmpIcons.Armed -> ArmedIcon
+    CmpIcons.Engine -> EngineIcon
+    CmpIcons.Battery -> BatteryIcon
+    CmpIcons.Thermometer -> ThermometerIcon
+    CmpIcons.Gauge -> GaugeIcon
+    CmpIcons.AlarmUnit -> AlarmUnitIcon
+    CmpIcons.Immobilizer -> ImmobilizerIcon
     CmpIcons.Key -> Icons.Filled.Key
     CmpIcons.PauseCircle -> Icons.Filled.PauseCircle
-    CmpIcons.PanTool -> Icons.Filled.PanTool
-    CmpIcons.LocalParking -> Icons.Filled.LocalParking
-    CmpIcons.Highlight -> Icons.Filled.Highlight
-    CmpIcons.Vibration -> Icons.Filled.Vibration
-    CmpIcons.DirectionsWalk -> Icons.AutoMirrored.Filled.DirectionsWalk
-    CmpIcons.ScreenRotation -> Icons.Filled.ScreenRotation
     CmpIcons.SyncProblem -> Icons.Filled.SyncProblem
     CmpIcons.LockOpen -> Icons.Filled.LockOpen
     CmpIcons.GppGood -> Icons.Filled.GppGood
@@ -363,4 +377,15 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.AssignmentReturn -> Icons.AutoMirrored.Filled.AssignmentReturn
     CmpIcons.AddLocationAlt -> Icons.Filled.AddLocationAlt
     CmpIcons.Chat -> Icons.AutoMirrored.Filled.Chat
+    CmpIcons.KeyOff -> Icons.Filled.KeyOff
+    CmpIcons.KeyboardDoubleArrowDown -> Icons.Filled.KeyboardDoubleArrowDown
+    CmpIcons.KeyboardDoubleArrowUp -> Icons.Filled.KeyboardDoubleArrowUp
+    CmpIcons.UnfoldLess -> Icons.Filled.UnfoldLess
+    CmpIcons.UnfoldMore -> Icons.Filled.UnfoldMore
+    CmpIcons.ChangeHistory -> Icons.Filled.ChangeHistory
+    CmpIcons.ToggleOn -> Icons.Filled.ToggleOn
+    CmpIcons.ToggleOff -> Icons.Filled.ToggleOff
+    CmpIcons.Whatshot -> Icons.Filled.Whatshot
+    CmpIcons.Stop -> Icons.Filled.Stop
+    CmpIcons.DeleteSweep -> Icons.Filled.DeleteSweep
 }

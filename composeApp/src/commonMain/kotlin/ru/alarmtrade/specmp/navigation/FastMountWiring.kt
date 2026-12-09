@@ -149,8 +149,8 @@ private fun fastMountSlots(
                     onPick = { source -> (source as? SettingsSource.RemoteConfiguration)?.let { onPick(it.id) } },
                     onOpenFirmwareUpdate = onOpenFirmwareUpdate,
                     onBack = onBack,
-                    vehiclePicker = { catalog, deviceName, onCarPick, onCarBack ->
-                        ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack)
+                    vehiclePicker = { catalog, deviceName, canCode, onCarPick, onCarBack ->
+                        ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack, canCode)
                     },
                     editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
                         ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)

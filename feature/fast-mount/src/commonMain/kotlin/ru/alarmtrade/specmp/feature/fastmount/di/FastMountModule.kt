@@ -1,9 +1,10 @@
 package ru.alarmtrade.specmp.feature.fastmount.di
 
 import org.koin.core.module.dsl.singleOf
-import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import ru.alarmtrade.specmp.core.common.ServerBaseUrl
 import ru.alarmtrade.specmp.feature.fastmount.data.datasource.FastMountDataSource
 import ru.alarmtrade.specmp.feature.fastmount.data.datasource.SpecialistFastMountDataSource
 import ru.alarmtrade.specmp.feature.fastmount.data.repository.SpecialistFastMountRepository
@@ -24,5 +25,15 @@ val fastMountModule = module {
     }
     singleOf(::SpecialistFastMountRepository) bind FastMountRepository::class
 
-    viewModelOf(::FastMountViewModel)
+    viewModel {
+        FastMountViewModel(
+            deviceSession = get(),
+            repository = get(),
+            passports = get(),
+            programMode = get(),
+            disarm = get(),
+            dispatchers = get(),
+            htmlBaseUrl = get<ServerBaseUrl>().value,
+        )
+    }
 }

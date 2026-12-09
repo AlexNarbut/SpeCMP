@@ -143,7 +143,7 @@ internal fun EditorSection(
 
 private fun PassportSection.icon(): CmpIcons = when (this) {
     PassportSection.VEHICLE -> CmpIcons.DirectionsCar
-    PassportSection.EQUIPMENT -> CmpIcons.Memory
+    PassportSection.EQUIPMENT -> CmpIcons.AlarmUnit
     PassportSection.CONFIGURATION -> CmpIcons.Tune
     PassportSection.WORKS -> CmpIcons.Build
     PassportSection.CHECK -> CmpIcons.FactCheck

@@ -22,6 +22,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
+import ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlOverlay
 import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
 import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGallery
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
@@ -29,6 +30,7 @@ import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.FadeContent
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.CardPane
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.VehicleDialogs
+import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.htmlPageOf
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.subcomponents.CatalogList
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.subcomponents.CrumbsBar
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.subcomponents.FilterPanel
@@ -51,16 +53,22 @@ internal fun VehicleSelectContent(
     snackbarHostState: CmpSnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    CmpScaffold(
+    CmpHtmlOverlay(
+        page = state.cardUi.htmlPage,
+        onDismiss = actions.card.onHtmlClose,
+        document = { source -> htmlPageOf(state, source) },
         modifier = modifier,
-        topBar = { TopBar(state = state, wide = layout.isWide, actions = actions) },
-        snackbarHost = { CmpSnackbarHost(hostState = snackbarHostState) },
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            when {
-                state.showTypeChoice -> TypeChoice(wide = layout.isWide, onPick = actions.onTypePick)
-                layout == VehicleLayout.COMPACT -> CompactBody(state = state, actions = actions)
-                else -> WideCatalog(state = state, layout = layout, windowWidth = windowWidth, actions = actions)
+    ) {
+        CmpScaffold(
+            topBar = { TopBar(state = state, wide = layout.isWide, actions = actions) },
+            snackbarHost = { CmpSnackbarHost(hostState = snackbarHostState) },
+        ) { padding ->
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                when {
+                    state.showTypeChoice -> TypeChoice(wide = layout.isWide, onPick = actions.onTypePick)
+                    layout == VehicleLayout.COMPACT -> CompactBody(state = state, actions = actions)
+                    else -> WideCatalog(state = state, layout = layout, windowWidth = windowWidth, actions = actions)
+                }
             }
         }
     }

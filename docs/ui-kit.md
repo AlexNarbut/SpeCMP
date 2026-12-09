@@ -97,11 +97,14 @@ Icon(Icons.Filled.ArrowBack, ...)
 Порядок действий при отсутствии нужной иконки:
 1. Добавить элемент в `CmpIcons` enum.
 2. Добавить ветку в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
+   Своей иконки нет в material-icons, но она общая для фич (например `CmpIcons.Trunk`) — `ImageVector` в `icon/CmpCustomIcons.kt`: viewport 24, контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
+   Свои контурные иконки состояния авто: `Trunk`, `Door`, `Hood`, `Ignition`, `BrakePedal`, `Handbrake`, `Gear`, `ParkingLights`, `Shock`, `ExtraSensor`, `Motion`, `Tilt`, `Armed`, `Engine`, `Battery`, `Thermometer`, `Gauge` — в зонах проверки состояния и карточках ассистента монтажа. Устройства: `AlarmUnit` (базовый блок сигнализации, силуэт `ic_peripheral_base_block` старого Android) и `Immobilizer` (иммобилайзер / Микробот, корпус BT-100 `ic_relay`) — везде, где речь о блоке как предмете (чип типа, USB-устройство в поиске, «Оборудование» паспорта, поле «из блока», модуль/система блока на проверке прошивки по `FirmwareModuleKind`, заявка, «ID устройства», плитка блока не по BLE) и у периферии «Иммобилайзер»; `Memory` остаётся для прошивки, CAN-кода и модели. Material-иконки с тем же смыслом в других местах (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
 3. Брендовые/кастомные иконки — через compose resources и `CmpIcon(painter = ...)`.
+4. Крупная двухтон-иллюстрация устройства — `CmpDeviceIllustration(art = CmpDeviceArt.AlarmUnit | Immobilizer)` (`icon/CmpDeviceIllustration.kt`): те же силуэты, четыре слоя `ImageVector` с чёрной заливкой/штрихом, перекрашенные `tint` из темы — заливка `brandPrimaryHighlight`, средний тон `brandPrimaryDisabled`, контур `brandPrimaryDefault`, детали `foregroundOnDarkSecondaryDefault`; линия 0.75 единицы сетки 24 (2 dp в 64). Размер задаёт вызывающий: 64 в компактной карточке выбора типа, 112 в широкой (`TypeChoice`, без круглой подложки). Макет — `design/features/vehicle-select/icons/*_art.svg`.
 
 **Архитектура:**
 - `CmpIcons` — enum без данных, только имена.
-- `CmpIcons.imageVector()` — `@Composable` расширение, резолвит enum → `ImageVector` из material-icons.
+- `CmpIcons.imageVector()` — `@Composable` расширение, резолвит enum → `ImageVector` из material-icons или из `icon/CmpCustomIcons.kt`.
 - `CmpIcon(icon: CmpIcons)` — вызывает `imageVector()` автоматически.
 - Material-иконки берутся из `compose.materialIconsExtended` (запинен на 1.7.3; для новых иконок при желании можно мигрировать на Material Symbols через vector resources).
 
@@ -139,9 +142,12 @@ commonMain.dependencies {
 | Потребность | Файл |
 |-------------|------|
 | Scaffold (каркас экрана; блюр и градиент под прозрачным топбаром — контент рисуй под топбаром через `contentPadding`; `topBarBlur` OnScroll / Always (обратные списки) / Off) | `scaffold/CmpScaffold.kt` |
+| Появление/скрытие блока, сдвигающего соседей (ошибка в строке, уведомление панели): высота + прозрачность 320 мс, `from` — край раскрытия | `effect/CmpAnimatedVisibility.kt` |
+| Системное «Уменьшить движение» (`cmpReduceMotion()`: Android — анимации отключены, iOS — Reduce Motion, desktop — нет): свои анимации экранов при нём не играют | `effect/CmpReduceMotion.kt` |
 | Живой градиентный фон, стекло, нажатие, рамка | `effect/` (`cmpBackdrop`, `cmpGlassSurface`, `cmpPressable`, `cmpBorder`) |
-| Кнопка: `type` Primary (чернила) / Accent (синяя) / Secondary (ступень + рамка) / Tertiary (без фона) / Danger, `size` S48 / M52 / L52 (по умолчанию) / XL56, `loading`, `icon`, `fullWidth`, `maxLines` (длинные подписи), `uppercase = false` (длинные Tertiary-подписи); `TertiaryDanger` — красный текст без фона; подпись капсом в стиле размера; в тесноте: боковые отступы сужаются до 12dp → подпись уменьшается (autoSize) → иконка скрывается (`maxLines = 1`) → многоточие | `button/CmpButton.kt` |
+| Кнопка: `type` Primary (чернила) / Accent (синяя) / Secondary (ступень + рамка) / Tertiary (без фона) / Danger, `size` S48 / M52 / L52 (по умолчанию) / XL56, `loading`, `icon`, `fullWidth`, `maxLines` (длинные подписи), `uppercase = false` (длинные Tertiary-подписи); `TertiaryDanger` — красный текст без фона; подпись капсом в стиле размера; в тесноте: боковые отступы сужаются до 12dp → подпись уменьшается (autoSize) → иконка скрывается (`maxLines = 1`) → многоточие; `compactPadding = true` — боковые отступы всегда 8dp, высота та же, при `maxLines > 1` подпись не уменьшается, а переносится по словам в размере стиля (узкие колонки, например «Все команды» в колонке 96 Пульта) | `button/CmpButton.kt` |
 | Опасное действие удержанием (сброс, стирание, прошивка) | `button/CmpHoldToConfirmButton.kt` |
+| Кнопка команды на блок: значок, подпись, строка состояния (`CmpCommandStatus` Idle / Sending — повтор заблокирован / Done / Failed), тон значка `CmpCommandTone`, раскладка `CmpCommandLayout` Row 56dp (диагностика) / Tile 104 / Square 72 («Проверка состояния»), прогресс удержания; жест — `onClick` или свой через `modifier` (`onClick = null`); смена цвета 250 мс | `button/CmpCommandButton.kt` |
 | Кнопка с иконкой (`CmpIcons` / `ImageVector` / `Painter`): `variant` Standard 48 / Glass 56 (стекло, топбар), `selected` | `button/CmpIconButton.kt` |
 | Кнопка шага −/+ с автоповтором при удержании | `button/CmpStepButton.kt` |
 | FAB | `button/CmpFloatingActionButton.kt` |
@@ -160,6 +166,7 @@ commonMain.dependencies {
 | Круговой прогресс | `progress/CmpCircularProgressIndicator.kt` |
 | Линейный прогресс | `progress/CmpLinearProgressIndicator.kt` |
 | Скелетон загрузки (пульсирующий блок) | `progress/CmpSkeleton.kt` |
+| Стрелочный тахометр (обороты): шкала 240° 0–6000, зона холостого хода и красная зона, стрелка с перелётом 450 мс (новое значение прерывает поворот, «Уменьшить движение» — без анимации), `null` — загрузка со скелетоном числа, выше max — упор, `marker` — штрих записанного значения; ширина до 340 / 400 dp (`CmpTachometerDefaults`), пропорции 320:262; геометрия — `CmpTachometerGeometry` (тест `CmpTachometerGeometryTest`), галерея — `CmpTachometerGalleryTest` | `progress/CmpTachometer.kt` |
 | Плашка-предупреждение (тон Info/Success/Warning/Error, иконка, заголовок, текст, действие, крестик закрытия `onDismiss`) | `banner/CmpBanner.kt` (`CmpBanner`) |
 | Закреплённая нижняя панель действий (ступень 5%, линия сверху, отступ системной навигации) | `banner/CmpBanner.kt` (`CmpActionBar`) |
 | Блок состояния вместо содержимого (ошибка, пусто, ничего не найдено + действия) | `state/CmpStateBox.kt` |
@@ -174,9 +181,10 @@ commonMain.dependencies {
 | Лист, адаптивный к окну: на телефоне — bottom sheet, от Medium (по ширине всего окна, не панели) — по центру, до 560 dp, радиус `sheet` | `sheet/CmpAdaptiveSheet.kt` |
 | Top bar (прозрачный; `CmpTopAppBar(title: String, subtitle, large)` — заголовок Headline2/Headline1) | `navigation/CmpTopAppBar.kt` |
 | Нижняя навигация | `navigation/CmpNavigationBar.kt` |
-| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи) | `navigation/CmpTab.kt` |
+| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи). `scrollable`: выбранный сегмент доезжает к центру трека (у краёв — к краю; `CmpMotion.STANDARD_MS`, при первом показе и Reduce Motion — без анимации), со стороны скрытых сегментов контент затухает на `CmpSpacing.space24` (появление — `CmpMotion.FAST_MS`); всё влезает — без прокрутки и затухания | `navigation/CmpTab.kt`, `navigation/CmpTabScroll.kt` |
 | Хлебные крошки (путь, свёртка начала в «…») | `navigation/CmpBreadcrumbs.kt` |
 | Иконка | `icon/CmpIcon.kt` |
+| Двухтон-иллюстрация устройства (блок, иммобилайзер) для карточек выбора | `icon/CmpDeviceIllustration.kt` (`CmpDeviceIllustration`), `icon/CmpDeviceArt.kt` (`CmpDeviceArt`) |
 | Каталог иконок (enum) | `icon/CmpIcons.kt` |
 | Резолвер иконок (@Composable) | `icon/CmpIconsResolver.kt` |
 | Изображение (painter) | `image/CmpImage.kt` |
@@ -185,6 +193,7 @@ commonMain.dependencies {
 | Картинка по url с заглушкой на время загрузки и при ошибке | `image/CmpAsyncImage.kt` (`CmpAsyncImageWithPlaceholder`) |
 | Картинка по url с зумом (щипок, двойной тап; состояние снаружи — `CmpZoomState`, `toggle()`) | `image/CmpZoomableImage.kt` |
 | Полноэкранная галерея фото (свайп, зум, «2 / 7», подпись, ←/→ и Esc; на desktop — кнопка «Масштаб») | `image/CmpImageGallery.kt` (`CmpImageGallery`, `CmpGalleryImage`) |
+| Плитка файла-вложения 120 dp (картинка — превью 4:3, PDF и прочее — значок; подпись в две строки). Подпись файла с сервера — `fileLabel(описание, имя, url)` из `core/common` | `image/CmpAttachmentTile.kt` (`CmpAttachmentTile`, `CmpAttachmentKind`) |
 | Диалог | `dialog/CmpDialog.kt` |
 | Полноэкранный диалог | `dialog/CmpFullScreenDialog.kt` |
 | Snackbar (внизу; `showSnackbar(tone = Success/Error/Info)`) | `dialog/CmpSnackbar.kt` |
@@ -192,7 +201,8 @@ commonMain.dependencies {
 | Счётчик-«таблетка» и точка-маркер «есть изменения» | `badge/CmpCountPill.kt` (`CmpCountPill`, `CmpDot`) |
 | Разделитель | `divider/CmpDivider.kt` |
 | Текст | `text/CmpText.kt` |
-| Текст из простого HTML (абзацы, жирный, курсив, списки, ссылки) | `text/CmpHtmlText.kt` |
+| Текст из простого HTML (абзацы, жирный, курсив, списки, ссылки; `style` — по умолчанию `Paragraph1`). Покажет ли он HTML без потерь — `isCmpSimpleHtml(html)` (только его теги, `span`/`font` без цвета, без `<!…>`); длина текста без тегов — `cmpHtmlPlainText`; не влез ли в `maxLines` — `onOverflowChange` («Ещё» только у длинного текста) | `text/CmpHtmlText.kt` |
+| HTML с сервера целиком (картинки, таблицы, iframe) экраном поверх текущего со сдвигом экранов приложения (`CmpPushOverlay`): `CmpHtmlOverlay(page, onDismiss, document = { CmpHtmlPage(title, html, baseUrl) }) { экран под ним }`. Android — `WebView`, iOS — `WKWebView`, desktop — системный браузер (временный файл), экран сразу закрывается. Относительные адреса — от `baseUrl` (`ServerBaseUrl` из `core/common`), цвета — из темы (CSS), ссылки — во внешний браузер, JS включён без мостов, файлы и хранилище выключены. Правило показа: `isCmpSimpleHtml` → `CmpHtmlText`, иначе строка «Подробное описание» → `CmpHtmlOverlay` | `html/CmpHtmlScreen.kt` (`CmpHtmlOverlay`, `CmpHtmlScreen`) |
 | Текст со стилями внутри строки (`AnnotatedString`: подсветка поиска, моноширинный код) | `text/CmpText.kt` (перегрузка) |
 | Box | `layout/CmpBox.kt` |
 | Column | `layout/CmpColumn.kt` |
@@ -282,8 +292,8 @@ Lazy-контейнеры (`LazyColumn`, `LazyRow`, `items {}`) и `Canvas` — 
 
 ## Типографика
 
-**Закон: текст — только стилями шкалы.** Размер, межстрочный, вес и шрифт (IBM Plex Sans 400/500/700 и Roboto Mono 500
-из `core/ui/src/commonMain/composeResources/font/`, лицензии OFL — `core/ui/licenses/`) зашиты в 16 стилей
+**Закон: текст — только стилями шкалы.** Размер, межстрочный, вес и шрифт (IBM Plex Sans 400/500/700 и Roboto Mono 500/700
+из `core/ui/src/commonMain/composeResources/font/`, лицензии OFL — `core/ui/licenses/`) зашиты в 17 стилей
 `CmpTextStyle`; своих размеров у текста нет.
 Не хватает стиля — он добавляется в шкалу (`design/design-system/tokens/typography.css` → генератор токенов), а не
 рисуется исключением на экране.
@@ -295,7 +305,7 @@ Lazy-контейнеры (`LazyColumn`, `LazyRow`, `items {}`) и `Canvas` — 
 | Headline | `Headline1` · `Headline2` · `Headline3` | 24/26 · 19/22 · 16/18, Bold | кнопки, табы, значения, топбар, чипы, жирный акцент |
 | Paragraph | `Paragraph1` · `Paragraph2` · `Paragraph3` | 19/25 · 16/21 · 14/18, Medium | основной и вторичный текст |
 | Additional | `Additional0` · `Additional1` · `Additional2` | 14/17 · 12/15 · 10/12, Bold | лейблы, подписи, бейджи |
-| Mono | `Mono1` · `Mono2` | 16/22 · 14/18, Medium, Roboto Mono | машинный текст: строки лога; время строки, мелкие коды |
+| Mono | `Mono0` · `Mono1` · `Mono2` | 24/26 Bold · 16/22 · 14/18 Medium, Roboto Mono | технические имена (выходы CH1, VKEY); машинный текст: строки лога; время строки, мелкие коды |
 
 - `CmpText(text, style = CmpTextStyle.Paragraph2, …, uppercase = false)` — `style` обязателен, параметров `fontSize`,
   `fontWeight`, `lineHeight` нет. Жирность меняется сменой стиля (`Paragraph2` → `Headline3`), а не весом.
@@ -369,6 +379,7 @@ fun CmpTextField(style: CmpTextFieldStyle = CmpTextFieldStyle.Outlined) {
 | Блюр под топбаром | встроен в `CmpScaffold` | топбар прозрачный; когда контент уезжает под него (контент рисуется под топбаром через `contentPadding` списка), за 80dp прокрутки нарастает лёгкий прогрессивный блюр с тинтом страницы |
 | Стекло | `Modifier.cmpGlassSurface(state, shape)` | блюр `CmpBlur.glass` + градиент 0 → 5% чернил + градиентная рамка 1dp; источник — `rememberCmpBlurState()` + `Modifier.cmpBlurSource(state)` |
 | Полоса блюра у края | `Modifier.cmpEdgeBlur(state, CmpBlurEdge.Top \| Bottom) { alpha }` | для своих панелей вне `CmpScaffold`; `alpha` читается без рекомпозиции |
+| Затухание у краёв прокрутки | `Modifier.cmpScrollEdgeFade(scrollState, fade)` (`navigation/CmpTabScroll.kt`) | горизонтальный ряд с `horizontalScroll`: контент гаснет на ширину `fade` у края, за которым есть ещё прокрутка (появление — `CmpMotion.FAST_MS`, Reduce Motion — сразу); ставится до `horizontalScroll`. Ширина — токеном отступа: у `CmpTabRow` `space24`, у рядов «до краёв экрана» — `space8` |
 
 ## Система тем
 

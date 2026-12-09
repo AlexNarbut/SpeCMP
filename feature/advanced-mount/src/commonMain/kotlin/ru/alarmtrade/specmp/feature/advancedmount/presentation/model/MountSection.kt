@@ -4,10 +4,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceFeature
 
-/** [needsCan] — раздел недоступен, пока у блока заводские CAN-настройки (сначала CAN-прошивка). */
+/**
+ * [needsCan] — раздел недоступен, пока у блока заводские CAN-настройки (сначала CAN-прошивка); [firmwareDependent] —
+ * на плитке оговорка «Работа зависит от версии прошивки блока».
+ */
 @Serializable
 @SerialName("advanced-mount.MountSection")
-enum class MountSection(val needsCan: Boolean = false) {
+enum class MountSection(val needsCan: Boolean = false, val firmwareDependent: Boolean = false) {
     /** Открывается при любом CAN: сам показывает, что закрыто заводским CAN. */
     ASSISTANT,
     FIRMWARE_UPDATE,
@@ -26,6 +29,14 @@ enum class MountSection(val needsCan: Boolean = false) {
     SIGNAL_LOG,
     DYNAMIC_DEVICES(needsCan = true),
 
+    /** Диагностика: команды и телеметрия блока — только по Bluetooth и не у Микробота. */
+    CLIMATE(needsCan = true, firmwareDependent = true),
+    CAN_DIAGNOSTICS(needsCan = true, firmwareDependent = true),
+    OUTPUTS_DIAGNOSTICS(needsCan = true, firmwareDependent = true),
+    HEATER(needsCan = true, firmwareDependent = true),
+    IDLE_SPEED(needsCan = true, firmwareDependent = true),
+    FUEL_CALIBRATION(needsCan = true, firmwareDependent = true),
+
     MOUNT_PASSPORT,
     TECH_REQUESTS,
     SUPPORT_CHAT,
@@ -38,8 +49,9 @@ internal val UnsupportedSections =
     listOf(MountSection.ASSISTANT, MountSection.FIRMWARE_UPDATE, MountSection.SUPPORT_CHAT, MountSection.VEHICLES)
 
 /**
- * `null` — возможности не прочитаны: только [UnsupportedSections]; «Проверка состояния», «Устройства системы» и
- * «Лог состояния» — только по Bluetooth; у Микробота ([microbot]) «Проверки состояния» и «Устройств системы» нет.
+ * `null` — возможности не прочитаны: только [UnsupportedSections]; «Проверка состояния», «Устройства системы»,
+ * разделы диагностики и «Лог состояния» — только по Bluetooth; у Микробота ([microbot]) нет «Проверки состояния»,
+ * «Устройств системы» и диагностики.
  */
 internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean, microbot: Boolean = false): List<MountSection> {
     if (this == null) return UnsupportedSections
@@ -61,7 +73,15 @@ internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean, microbot: Boolea
 
             MountSection.VOICE_FIRMWARE -> DeviceFeature.VOICE_FIRMWARE in this
 
-            MountSection.CHECK_STATE, MountSection.SYSTEM_DEVICES -> bluetooth && !microbot
+            MountSection.CHECK_STATE,
+            MountSection.SYSTEM_DEVICES,
+            MountSection.CLIMATE,
+            MountSection.CAN_DIAGNOSTICS,
+            MountSection.OUTPUTS_DIAGNOSTICS,
+            MountSection.HEATER,
+            MountSection.IDLE_SPEED,
+            MountSection.FUEL_CALIBRATION,
+            -> bluetooth && !microbot
 
             MountSection.SIGNAL_LOG -> bluetooth
 

@@ -44,6 +44,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.LinkInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.PowerInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SirenMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
@@ -200,6 +201,10 @@ class AssistantPortAdaptersTest {
 
         override suspend fun send(command: StateCommand): Response<CommandReply> =
             Response.Error(IllegalStateException())
+
+        override suspend fun setActiveSim(index: Int): Response<CommandReply> = Response.Error(IllegalStateException())
+
+        override fun simBalances(): Flow<Response<SimBalance>> = emptyFlow()
     }
 
     private val vehicle = VehicleState(

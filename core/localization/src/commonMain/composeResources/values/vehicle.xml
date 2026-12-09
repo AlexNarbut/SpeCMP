@@ -95,6 +95,9 @@
     <string name="vehicle_notes_btn_expand">Show all</string>
     <string name="vehicle_notes_btn_expand_count">Show all · notes: %1$d</string>
     <string name="vehicle_notes_btn_collapse">Collapse</string>
+    <string name="vehicle_notes_item_title_details">Full description</string>
+    <string name="vehicle_notes_item_title_details_num">Full description %1$d</string>
+    <string name="vehicle_notes_item_subtitle_details">With images and tables</string>
     <string name="vehicle_card_btn_archive">Firmware for CAN %1$s</string>
     <string name="vehicle_tab_label_features">Features</string>
     <string name="vehicle_tab_label_points">Connection points</string>

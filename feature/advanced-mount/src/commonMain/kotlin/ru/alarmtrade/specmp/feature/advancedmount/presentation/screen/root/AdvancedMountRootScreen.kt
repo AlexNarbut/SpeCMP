@@ -244,12 +244,8 @@ internal fun AdvancedMountRootContent(state: AdvancedMountRootState, actions: Ad
     }
 
     when (state.dialog) {
-        MountDialog.CAN_UPDATE -> WarningDialog(
-            title = stringResource(Strings.string.advancedmount_dialog_title_attention),
-            text = stringResource(Strings.string.advancedmount_dialog_msg_can_update),
-            confirmText = stringResource(Strings.string.advancedmount_common_btn_go_update),
-            onConfirm = actions.onCanUpdateConfirm,
-            dismissText = stringResource(Strings.string.advancedmount_common_btn_cancel),
+        MountDialog.CAN_UPDATE -> CanUpdateDialog(
+            onUpdate = actions.onCanUpdateConfirm,
             onDismiss = actions.onDialogDismiss,
         )
 
@@ -346,7 +342,7 @@ private fun DeviceTile(transport: ConnectionTransport?, size: Dp) {
     ) {
         CmpBox(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CmpIcon(
-                icon = if (transport == ConnectionTransport.BLE) CmpIcons.Sensors else CmpIcons.Memory,
+                icon = if (transport == ConnectionTransport.BLE) CmpIcons.Sensors else CmpIcons.AlarmUnit,
                 contentDescription = null,
                 modifier = Modifier.size(CmpSize.iconL),
                 tint = colors.foregroundOnDarkSecondaryDefault,
@@ -537,6 +533,19 @@ private fun UnsupportedBanner(modelNotInDatabase: Boolean) {
         tone = CmpBannerTone.Error,
         icon = CmpIcons.Warning,
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Заводской CAN: раздел закрыт до обновления прошивки под CAN автомобиля. */
+@Composable
+fun CanUpdateDialog(onUpdate: () -> Unit, onDismiss: () -> Unit) {
+    WarningDialog(
+        title = stringResource(Strings.string.advancedmount_dialog_title_attention),
+        text = stringResource(Strings.string.advancedmount_dialog_msg_can_update),
+        confirmText = stringResource(Strings.string.advancedmount_common_btn_go_update),
+        onConfirm = onUpdate,
+        dismissText = stringResource(Strings.string.advancedmount_common_btn_cancel),
+        onDismiss = onDismiss,
     )
 }
 

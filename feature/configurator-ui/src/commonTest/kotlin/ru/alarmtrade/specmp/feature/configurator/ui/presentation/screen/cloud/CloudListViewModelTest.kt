@@ -76,12 +76,14 @@ class CloudListViewModelTest {
     }
 
     @Test
-    fun `unit model is the initial filter`() = runTest(dispatcher) {
+    fun `unit model is not a default filter, all compatible systems are shown`() = runTest(dispatcher) {
         cloud.list = Response.Success(listOf(newest, best))
-        val vm = viewModel(deviceName = "DX-4GS")
+        val vm = viewModel(deviceName = "FX4GAM")
 
-        assertEquals(listOf(7 to "DX-4GS"), cloud.byCarCalls)
-        assertEquals(listOf(newest), vm.state.value.shown)
+        assertEquals(listOf(7 to "FX4GAM"), cloud.byCarCalls)
+        assertEquals(null, vm.state.value.modelFilter)
+        assertEquals(listOf(best, newest), vm.state.value.shown)
+        assertEquals(listOf("DX-4GS", "DX-9X"), vm.state.value.models.map { it.systemName })
     }
 
     @Test
@@ -123,13 +125,17 @@ class CloudListViewModelTest {
     }
 
     @Test
-    fun `unit model filter shows the full name, the request keeps the system name`() = runTest(dispatcher) {
+    fun `manual model filter narrows the list of a unit and can be cleared`() = runTest(dispatcher) {
         cloud.list = Response.Success(listOf(newest, best))
         val vm = viewModel(deviceName = "DX-9X")
 
+        vm.onModelFilter("DX-4GS")
+        assertEquals(listOf(newest), vm.state.value.shown)
+
+        vm.onModelFilter(null)
+        assertEquals(null, vm.state.value.modelFilterName)
+        assertEquals(listOf(best, newest), vm.state.value.shown)
         assertEquals(listOf(7 to "DX-9X"), cloud.byCarCalls)
-        assertEquals("Pro (DX-9X)", vm.state.value.modelFilterName)
-        assertEquals(listOf(best), vm.state.value.shown)
     }
 
     @Test

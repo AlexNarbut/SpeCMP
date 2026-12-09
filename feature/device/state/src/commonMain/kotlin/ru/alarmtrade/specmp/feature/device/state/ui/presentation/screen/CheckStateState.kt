@@ -7,6 +7,7 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialo
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
@@ -32,6 +33,7 @@ data class CheckStateState(
     val dialog: CheckStateDialog? = null,
     val lastSnapshot: TimeMark? = null,
     val resultSeq: Int = 0,
+    val simBalance: SimBalance? = null,
 ) {
     val loading: Boolean get() = vehicle == null
 
@@ -47,8 +49,14 @@ data class CheckStateState(
     }
 }
 
+/** [tap] — отправка обычным нажатием, без удержания. */
 @Immutable
-data class CommandUi(val command: StateCommand, val primary: Boolean = false, val danger: Boolean = false)
+data class CommandUi(
+    val command: StateCommand,
+    val primary: Boolean = false,
+    val danger: Boolean = false,
+    val tap: Boolean = false,
+)
 
 @Immutable
 sealed interface CommandStatus {
@@ -72,6 +80,9 @@ sealed interface CheckStateDialog {
 
     data class Exit(val service: Boolean, val program: Boolean) : CheckStateDialog
 
+    /** [active] — текущая SIM, с 0. */
+    data class SelectSim(val count: Int, val active: Int) : CheckStateDialog
+
     data object FastBack : CheckStateDialog
 
     data class FastFinish(val notDone: Int, val total: Int) : CheckStateDialog
@@ -83,6 +94,8 @@ internal fun commandsFor(vehicle: VehicleState?, fastMount: Boolean): List<Comma
     val heater = vehicle?.heater
     val service = if (vehicle?.serviceMode == true) StateCommand.SERVICE_MODE_OFF else StateCommand.SERVICE_MODE_ON
     val program = if (vehicle?.programMode == true) StateCommand.PROGRAM_MODE_OFF else StateCommand.PROGRAM_MODE_ON
+    val link = vehicle?.link
+    val gsmSims = if (link != null && link.gsmOn && !fastMount) link.simCount else 0
     return buildList {
         add(CommandUi(StateCommand.ARM, primary = true))
         add(CommandUi(StateCommand.DISARM, primary = true))
@@ -95,5 +108,7 @@ internal fun commandsFor(vehicle: VehicleState?, fastMount: Boolean): List<Comma
         if (!fastMount) add(CommandUi(program))
         add(CommandUi(StateCommand.PANIC, primary = true, danger = true))
         add(CommandUi(StateCommand.LIGHT_WAY))
+        if (gsmSims >= 2) add(CommandUi(StateCommand.SELECT_SIM, tap = true))
+        if (gsmSims >= 1) add(CommandUi(StateCommand.REQUEST_SIM_BALANCE, tap = true))
     }
 }

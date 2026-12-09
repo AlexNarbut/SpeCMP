@@ -32,4 +32,6 @@
     <string name="common_gallery_a11y_prev">Предыдущее фото</string>
     <string name="common_gallery_a11y_next">Следующее фото</string>
     <string name="common_gallery_a11y_zoom">Масштаб</string>
+    <string name="common_html_a11y_back">Назад</string>
+    <string name="common_attachment_a11y_open">Открыть «%1$s»</string>
 </resources>

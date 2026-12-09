@@ -27,11 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -70,18 +72,23 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpFlowRow
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
+import ru.alarmtrade.specmp.core.ui.view.navigation.cmpScrollEdgeFade
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpLinearProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpSkeleton
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
+import ru.alarmtrade.specmp.feature.device.state.domain.model.TirePressure
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneTone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.VehicleMainState
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.VehicleOverlay
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.mainState
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.overlays
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.wheelPressure
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandUi
 import specmp.feature.device.state.generated.resources.Res
@@ -111,9 +118,12 @@ import specmp.feature.device.state.generated.resources.devicestate_vehicle_botto
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_brake
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone_off
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_alarm
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_heater
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_close
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_open
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_open_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_hood
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ignition
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_light
@@ -125,6 +135,8 @@ import specmp.feature.device.state.generated.resources.devicestate_vehicle_senso
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_main_zone
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_main_zone_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_service_mode
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_siren_1
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_siren_2
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_left_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_left_open
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_right_close
@@ -136,15 +148,21 @@ private const val AUTOSTART_FRAME_MILLIS = 500
 private const val LOADING_ALPHA = 0.3f
 private const val SKELETON_METRICS = 4
 private const val CHIPS_SKELETON_FRACTION = 0.7f
-private val CommandsColumnWidth = 120.dp
+private val CommandsColumnWidth = 96.dp
+private val PultGap = CmpSpacing.space8
 private val MetricMinWidth = 88.dp
 private val ChipsRowHeight = 40.dp
 private val ProgressHeight = 6.dp
+private val EdgeFadeWidth = CmpSpacing.space8
 
+/**
+ * Вкладка «Пульт» узкого окна — прямо на фоне экрана, без карточки. Машина заполняет ширину, но не выше колонки
+ * команд; ряды показателей и зон выходят за отступ контента [edgeInset] до краёв экрана.
+ */
 @Composable
-internal fun PultCard(
+internal fun PultPane(
     state: CheckStateState,
-    carWidth: Dp,
+    edgeInset: Dp,
     hold: HoldState,
     onFire: (CommandUi) -> Unit,
     onAllCommands: () -> Unit,
@@ -152,34 +170,31 @@ internal fun PultCard(
 ) {
     val vehicle = state.vehicle
     val progress = holdProgress(hold, HOLD_MILLIS_PULT)
-    SectionCard(modifier = modifier) {
-        CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
-            if (vehicle == null) {
-                CmpRow(horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-                    repeat(SKELETON_METRICS) {
-                        CmpSkeleton(
-                            modifier = Modifier.width(MetricMinWidth).height(CmpSize.iconXxl),
-                            shape = RoundedCornerShape(CmpRadius.cardSmall),
-                        )
-                    }
+    CmpColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+        if (vehicle == null) {
+            CmpRow(horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
+                repeat(SKELETON_METRICS) {
+                    CmpSkeleton(
+                        modifier = Modifier.width(MetricMinWidth).height(CmpSize.iconXxl),
+                        shape = RoundedCornerShape(CmpRadius.cardSmall),
+                    )
                 }
-            } else {
-                MetricStrip(vehicle)
             }
-            CmpRow(horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
-                CmpBox(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                    CmpBox(modifier = Modifier.width(carWidth)) {
-                        VehicleSchematic(
-                            vehicle = vehicle,
-                            modifier = Modifier.fillMaxWidth().alpha(if (vehicle == null) LOADING_ALPHA else 1f),
-                        )
-                        HoldOverlay(hold = hold, progress = progress)
-                    }
+        } else {
+            MetricStrip(vehicle, edgeInset = edgeInset)
+        }
+        PultRow(
+            car = {
+                CmpBox {
+                    VehicleSchematic(
+                        vehicle = vehicle,
+                        modifier = Modifier.alpha(if (vehicle == null) LOADING_ALPHA else 1f),
+                    )
+                    HoldOverlay(hold = hold, progress = progress)
                 }
-                CmpColumn(
-                    modifier = Modifier.width(CommandsColumnWidth),
-                    verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-                ) {
+            },
+            commands = {
+                CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
                     PrimaryCommands(
                         commands = state.commands,
                         status = { state.status(it.command) },
@@ -195,19 +210,56 @@ internal fun PultCard(
                         fullWidth = true,
                         maxLines = 2,
                         uppercase = false,
+                        compactPadding = true,
                     )
                 }
-            }
-            if (vehicle == null) {
-                CmpSkeleton(
-                    modifier = Modifier.fillMaxWidth(CHIPS_SKELETON_FRACTION).height(CmpSize.tag),
-                    shape = RoundedCornerShape(CmpRadius.tags),
-                )
-            } else {
-                ActiveZones(vehicle = vehicle, changed = state.changedZones, tick = state.tick)
-            }
+            },
+        )
+        if (vehicle == null) {
+            CmpSkeleton(
+                modifier = Modifier.fillMaxWidth(CHIPS_SKELETON_FRACTION).height(CmpSize.tag),
+                shape = RoundedCornerShape(CmpRadius.tags),
+            )
+        } else {
+            ActiveZones(vehicle = vehicle, changed = state.changedZones, tick = state.tick, edgeInset = edgeInset)
         }
     }
+}
+
+/** Колонка команд справа; машина — в остатке ширины, высотой не больше колонки, по центру остатка. */
+@Composable
+private fun PultRow(car: @Composable () -> Unit, commands: @Composable () -> Unit) {
+    Layout(contents = listOf(car, commands), modifier = Modifier.fillMaxWidth()) { parts, constraints ->
+        val (carPart, commandsPart) = parts
+        val columnWidth = CommandsColumnWidth.roundToPx()
+        val column = commandsPart.single().measure(Constraints.fixedWidth(columnWidth))
+        val carSpace = (constraints.maxWidth - columnWidth - PultGap.roundToPx()).coerceAtLeast(0)
+        val vehicle = carPart.single().measure(Constraints(maxWidth = carSpace, maxHeight = column.height))
+        layout(constraints.maxWidth, maxOf(column.height, vehicle.height)) {
+            vehicle.place((carSpace - vehicle.width) / 2, 0)
+            column.place(constraints.maxWidth - columnWidth, 0)
+        }
+    }
+}
+
+/** Ряд шире родителя на [inset] с каждой стороны — уходит под отступ контента до краёв экрана. */
+private fun Modifier.bleedHorizontally(inset: Dp): Modifier = layout { measurable, constraints ->
+    val extra = inset.roundToPx()
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = constraints.minWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra),
+    )
+    layout((placeable.width - 2 * extra).coerceAtLeast(0), placeable.height) { placeable.place(-extra, 0) }
+}
+
+@Composable
+private fun Modifier.edgeScroll(inset: Dp): Modifier {
+    val scroll = rememberScrollState()
+    if (inset == 0.dp) return fillMaxWidth().horizontalScroll(scroll)
+    return bleedHorizontally(inset)
+        .fillMaxWidth()
+        .cmpScrollEdgeFade(scroll, EdgeFadeWidth)
+        .horizontalScroll(scroll)
+        .padding(horizontal = inset)
 }
 
 @Composable
@@ -346,7 +398,7 @@ internal fun gsmIcon(level: Int?): DrawableResource = when (level) {
 }
 
 @Composable
-internal fun MetricStrip(vehicle: VehicleState, wrap: Boolean = false) {
+internal fun MetricStrip(vehicle: VehicleState, wrap: Boolean = false, edgeInset: Dp = 0.dp) {
     val colors = CmpTheme.colors
     val row: @Composable (@Composable () -> Unit) -> Unit = { items ->
         if (wrap) {
@@ -357,7 +409,7 @@ internal fun MetricStrip(vehicle: VehicleState, wrap: Boolean = false) {
             ) { items() }
         } else {
             CmpRow(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.edgeScroll(edgeInset),
                 horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
             ) { items() }
         }
@@ -401,11 +453,11 @@ internal fun MetricStrip(vehicle: VehicleState, wrap: Boolean = false) {
 }
 
 @Composable
-internal fun ActiveZones(vehicle: VehicleState, changed: Set<Zone>, tick: Int) {
+internal fun ActiveZones(vehicle: VehicleState, changed: Set<Zone>, tick: Int, edgeInset: Dp = 0.dp) {
     val theme = CmpTheme.colors
     val active = Zone.entries.filter { vehicle.zone(it).tone != ZoneTone.REST || it in changed }
     CmpRow(
-        modifier = Modifier.fillMaxWidth().height(ChipsRowHeight).horizontalScroll(rememberScrollState()),
+        modifier = Modifier.height(ChipsRowHeight).edgeScroll(edgeInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
     ) {
@@ -446,9 +498,9 @@ internal fun ActiveZones(vehicle: VehicleState, changed: Set<Zone>, tick: Int) {
 }
 
 @Composable
-internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modifier) {
+internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modifier, labelRotation: Float = 0f) {
     val layers = vehicleLayers(vehicle)
-    val running = vehicle?.engine?.autostart is Autostart.Running
+    val running = vehicle?.overlays()?.contains(VehicleOverlay.ENGINE_RUNNING) == true
     val frame = if (running) autostartFrame() else 0
     CmpBox(modifier = modifier.aspectRatio(VEHICLE_RATIO)) {
         layers.forEach { layer ->
@@ -461,8 +513,42 @@ internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modif
                 )
             }
         }
+        vehicle?.wheelPressure?.let { WheelPressure(it, labelRotation) }
     }
 }
+
+@Composable
+private fun BoxScope.WheelPressure(tires: TirePressure, labelRotation: Float) {
+    val values = listOf(tires.frontLeft, tires.frontRight, tires.rearLeft, tires.rearRight)
+    Layout(
+        modifier = Modifier.matchParentSize(),
+        content = {
+            values.forEach {
+                CmpText(
+                    text = formatOneDecimal(it),
+                    style = CmpTextStyle.Paragraph2,
+                    color = CmpTheme.colors.foregroundOnDarkPrimaryDefault,
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer { rotationZ = labelRotation },
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(Constraints()) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { index, placeable ->
+                val x = constraints.maxWidth * if (index % 2 == 0) WHEEL_LEFT else WHEEL_RIGHT
+                val y = constraints.maxHeight * if (index < 2) WHEEL_FRONT else WHEEL_REAR
+                placeable.place((x - placeable.width / 2f).roundToInt(), (y - placeable.height / 2f).roundToInt())
+            }
+        }
+    }
+}
+
+private const val WHEEL_LEFT = 0.10f
+private const val WHEEL_RIGHT = 0.90f
+private const val WHEEL_FRONT = 0.25f
+private const val WHEEL_REAR = 0.75f
 
 @Composable
 private fun autostartFrame(): Int {
@@ -535,11 +621,24 @@ private fun mainStateLayer(state: VehicleMainState): Layer = when (state) {
 @Composable
 private fun extraModeLayers(vehicle: VehicleState): List<Layer> {
     val active = layerColor(ZoneTone.ACTIVE)
-    return buildList {
-        if (vehicle.heater?.on == true) add(Layer(Res.drawable.devicestate_vehicle_heater, active))
-        if (vehicle.engine.autostart is Autostart.Running) {
-            add(Layer(Res.drawable.devicestate_vehicle_autostart_rotate_1, active, frame = 0))
-            add(Layer(Res.drawable.devicestate_vehicle_autostart_rotate_2, active, frame = 1))
+    return vehicle.overlays().flatMap { overlay ->
+        when (overlay) {
+            VehicleOverlay.HEATER -> listOf(Layer(Res.drawable.devicestate_vehicle_heater, active))
+
+            VehicleOverlay.ENGINE_RUNNING -> listOf(
+                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_1, active, frame = 0),
+                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_2, active, frame = 1),
+            )
+
+            VehicleOverlay.SIREN_SIGNALS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_1, active))
+
+            VehicleOverlay.SIREN_WARNINGS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_2, active))
+
+            VehicleOverlay.HANDS_FREE_ARMING -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_open, active))
+
+            VehicleOverlay.HANDS_FREE_DISARMING -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_close, active))
+
+            VehicleOverlay.HANDS_FREE_BOTH -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_open_close, active))
         }
     }
 }
@@ -582,7 +681,7 @@ private val ShockSensorLayers = SensorLayers(
 
 private val ExtraSensorLayers = SensorLayers(
     warning = Res.drawable.devicestate_vehicle_ext_sensor_alert_zone,
-    main = Res.drawable.devicestate_vehicle_ext_sensor_main_zone,
+    main = Res.drawable.devicestate_vehicle_ext_sensor_main_zone_alarm,
     warningOff = Res.drawable.devicestate_vehicle_ext_sensor_alert_zone_off,
     mainOff = Res.drawable.devicestate_vehicle_ext_sensor_main_zone_off,
 )
@@ -645,6 +744,7 @@ internal fun HorizontalVehicle(vehicle: VehicleState?, height: Dp, modifier: Mod
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 rotationZ = QUARTER_TURN
             },
+            labelRotation = -QUARTER_TURN,
         )
     }
 }

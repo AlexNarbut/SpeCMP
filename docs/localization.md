@@ -46,6 +46,7 @@ core/localization/src/commonMain/composeResources/
 | `autostart` | `feature/device/autostart` (бесключевой обход, процедура Clone) |
 | `devicestate` | `feature/device/state` (проверка состояния) |
 | `signallog` | `feature/device/signal-log` (лог состояния блока) |
+| `diagnostics` | `feature/device/diagnostics` (диагностика расширенного монтажа: климат, CAN, выходы, подогреватель, холостой ход, топливо) |
 | `peripherals` | `feature/device/peripherals` (устройства системы, приживление устройств) |
 | `fastmount` | `feature/fast-mount` (мастер быстрого монтажа) |
 | `push` | `core/push` (каналы и кнопки push-уведомлений; экран правил — `feature/push-ui`) |

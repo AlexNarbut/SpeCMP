@@ -39,6 +39,7 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountNavGraph
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountRoute
+import ru.alarmtrade.specmp.feature.advancedmount.presentation.screen.root.CanUpdateDialog
 import ru.alarmtrade.specmp.feature.appearance.presentation.navigation.AppearanceEntry
 import ru.alarmtrade.specmp.feature.appearance.presentation.navigation.AppearanceRoute
 import ru.alarmtrade.specmp.feature.appsettings.presentation.navigation.AppSettingsEntry
@@ -60,6 +61,12 @@ import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.Conf
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorRoute
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.bypass.BypassLearningEntry
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.clone.CloneEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.fuel.FuelEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.idlespeed.IdleSpeedEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.navigation.FirmwareBootGraph
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveEntry
@@ -342,6 +349,11 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                             loadOnOpen = load,
                         )
                     },
+                    deviceWriteLock = if (device.can?.isFactory == true) {
+                        { onDismiss -> CanUpdateDialog(onUpdate = onOpenFirmwareUpdate, onDismiss = onDismiss) }
+                    } else {
+                        null
+                    },
                 )
             },
             bypassLearning = { onBack, onOpenClone, onOpenSupportChat ->
@@ -362,6 +374,18 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
             },
             checkState = { onBack -> CheckStateEntry(onBack = onBack) },
             signalLog = { onBack -> SignalLogHome(onBack) },
+            climate = { onBack, onOpenFirmwareUpdate ->
+                ClimateEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
+            canDiagnostics = { onBack, onOpenFirmwareUpdate ->
+                CanEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
+            outputsDiagnostics = { onBack, onOpenFirmwareUpdate ->
+                OutputsEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
+            heater = { onBack -> HeaterEntry(onBack = onBack) },
+            idleSpeed = { onBack -> IdleSpeedEntry(onBack = onBack) },
+            fuelCalibration = { onBack -> FuelEntry(onBack = onBack) },
             systemDevices = { onBack, onOpenPairing ->
                 SystemDevicesEntry(
                     onBack = onBack,
@@ -481,11 +505,12 @@ private fun DeviceVehicles(
 private fun AppConfigurator(
     onExit: () -> Unit,
     deviceEditor: (@Composable (load: SettingsSource, onBack: () -> Unit) -> Unit)? = null,
+    deviceWriteLock: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
 ) {
     ConfiguratorEntry(
         onExit = onExit,
-        vehiclePicker = { catalog, deviceName, onPick, onPickerBack ->
-            ConfiguratorVehicles(catalog, deviceName, onPick, onPickerBack)
+        vehiclePicker = { catalog, deviceName, canCode, onPick, onPickerBack ->
+            ConfiguratorVehicles(catalog, deviceName, onPick, onPickerBack, canCode)
         },
         editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
             ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
@@ -493,6 +518,7 @@ private fun AppConfigurator(
         filePicker = rememberSettingsFilePicker(),
         fileSaver = rememberSettingsFileSaver(),
         deviceEditor = deviceEditor,
+        deviceWriteLock = deviceWriteLock,
     )
 }
 
@@ -536,8 +562,8 @@ private fun DeviceSettingsEditor(
                 onPick = onPick,
                 onOpenFirmwareUpdate = onOpenFirmware,
                 onBack = onPickerBack,
-                vehiclePicker = { catalog, deviceName, onCarPick, onCarBack ->
-                    ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack)
+                vehiclePicker = { catalog, deviceName, canCode, onCarPick, onCarBack ->
+                    ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack, canCode)
                 },
                 editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
                     ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
@@ -559,6 +585,7 @@ internal fun ConfiguratorVehicles(
     deviceName: String?,
     onPick: (CarSummary) -> Unit,
     onBack: () -> Unit,
+    firmwareCanCode: String? = null,
 ) {
     VehicleSelectEntry(
         request = VehicleSelectRequest(
@@ -568,6 +595,7 @@ internal fun ConfiguratorVehicles(
                 ?: VehicleDeviceFilter.Type(VehicleDeviceType.ALARM).takeIf {
                     catalog == VehicleCatalog.WITH_CONFIGURATIONS
                 },
+            firmwareCanCode = firmwareCanCode,
         ),
         onPick = onPick,
         onBack = onBack,

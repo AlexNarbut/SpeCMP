@@ -63,6 +63,11 @@ class AppKoinModulesTest {
                 ),
                 internalDefinition("feature.communitymaps.presentation.screen.map.CommunityMapViewModel", Int::class),
                 internalDefinition(
+                    "feature.device.diagnostics.ui.presentation.screen.climate.ClimateViewModel",
+                    IntRange::class,
+                ),
+                internalDefinition("feature.device.diagnostics.ui.presentation.screen.fuel.FuelViewModel", List::class),
+                internalDefinition(
                     "feature.communitymaps.presentation.screen.request.MapRequestViewModel",
                     Int::class,
                     ImagePicker::class,

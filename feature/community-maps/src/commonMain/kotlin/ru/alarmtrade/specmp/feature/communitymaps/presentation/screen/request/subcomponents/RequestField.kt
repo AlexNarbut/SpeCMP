@@ -231,7 +231,7 @@ private fun footer(model: FieldModel): (@Composable () -> Unit)? {
 private val FieldSource.icon: CmpIcons
     get() = when (this) {
         FieldSource.CATALOG -> CmpIcons.MenuBook
-        FieldSource.BLOCK -> CmpIcons.Memory
+        FieldSource.BLOCK -> CmpIcons.AlarmUnit
         FieldSource.PROFILE -> CmpIcons.Person
     }
 

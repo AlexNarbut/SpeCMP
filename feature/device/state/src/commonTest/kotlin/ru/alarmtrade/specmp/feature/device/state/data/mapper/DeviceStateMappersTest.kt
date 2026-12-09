@@ -9,13 +9,23 @@ import ru.alarmtrade.devices.domain.alarmDevice.state.DeviceState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.AlarmZoneStatus
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.CanState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.CarState
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.DeviceSimInfo
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.EngineStatus as SdkEngineStatus
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.EvState
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.GsmSim
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.HandsFreeStatus
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.HeaterState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.HeaterType
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.SensorStatus
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.ServiceZoneStatus
+import ru.alarmtrade.devices.domain.alarmDevice.state.status.SirenSignalStatus
+import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
 import ru.alarmtrade.specmp.feature.device.state.domain.model.DeviceEventKind
+import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EvCharging
+import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SirenMode
+import ru.alarmtrade.specmp.feature.device.state.domain.model.TirePressure
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
 
 class DeviceStateMappersTest {
@@ -31,6 +41,28 @@ class DeviceStateMappersTest {
         val state = DeviceState.getDefault(77).copy(isValid = true).toVehicleState()
         assertNotNull(state)
         assertEquals(ZoneValue.OFF, state.zones.values.distinct().single())
+    }
+
+    @Test
+    fun `gsm sims map to the link`() {
+        val base = DeviceState.getDefault(77).copy(isValid = true)
+        val gsm = base.alarmDeviceState.gsm.copy(
+            gsmStatus = ServiceZoneStatus.ON,
+            gsmLevel = 2,
+            simInfo = DeviceSimInfo(List(2) { GsmSim("", "", "") }, currentSim = 1),
+        )
+        val link = assertNotNull(
+            base.copy(alarmDeviceState = base.alarmDeviceState.copy(gsm = gsm)).toVehicleState(),
+        ).link
+
+        assertEquals(2, link.simCount)
+        assertEquals(1, link.activeSim)
+        assertEquals(true, link.gsmOn)
+
+        val off = base.copy(
+            alarmDeviceState = base.alarmDeviceState.copy(gsm = gsm.copy(gsmStatus = ServiceZoneStatus.OFF)),
+        )
+        assertEquals(false, assertNotNull(off.toVehicleState()).link.gsmOn)
     }
 
     @Test
@@ -97,5 +129,40 @@ class DeviceStateMappersTest {
         assertEquals(DeviceEventKind.ARMING, DeviceMainEventType.ARMING.toEventKind())
         assertEquals(DeviceEventKind.TRUNK_OPEN, DeviceMainEventType.TRUNK_OPENING.toEventKind())
         assertNull(DeviceMainEventType.POTHOLE_ON_ROAD.toEventKind())
+    }
+
+    private val valid = DeviceState.getDefault(77).copy(isValid = true)
+
+    @Test
+    fun `engine started by key is running without autostart`() {
+        listOf(SdkEngineStatus.START, SdkEngineStatus.READY_AND_START).forEach { status ->
+            val car = valid.carState.copy(engineState = valid.carState.engineState.copy(engineStatus = status))
+            val engine = assertNotNull(valid.copy(carState = car).toVehicleState()).engine
+            assertEquals(EngineStatus.RUNNING, engine.status)
+            assertEquals(Autostart.Disabled, engine.autostart)
+        }
+    }
+
+    @Test
+    fun `siren and hands-free statuses map`() {
+        val device = valid.alarmDeviceState.copy(
+            sirenSignalStatus = SirenSignalStatus.ONLY_WARNING_SIGNALS,
+            handsFreeStatus = HandsFreeStatus.ONLY_DISARMING,
+        )
+        val state = assertNotNull(valid.copy(alarmDeviceState = device).toVehicleState())
+        assertEquals(SirenMode.WARNINGS, state.siren)
+        assertEquals(HandsFreeMode.DISARMING, state.handsFree)
+    }
+
+    @Test
+    fun `tire pressure appears when any wheel reports it`() {
+        val can = CanState.Undef.copy(
+            frontLeftTpms = 2.3f,
+            frontRightTpms = 2.2f,
+            rearLeftTpms = 0f,
+            rearRightTpms = 2.4f,
+        )
+            .toCan()
+        assertEquals(TirePressure(2.3f, 2.2f, 0f, 2.4f, null), assertNotNull(can).tires)
     }
 }

@@ -373,7 +373,7 @@ private fun AttachBlock(device: AttachedDevice?, language: AppLocale, initiallyO
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AttachRow(
-                    CmpIcons.Memory,
+                    CmpIcons.AlarmUnit,
                     stringResource(Strings.string.techrequests_form_label_attach_device),
                     stringResource(Strings.string.techrequests_form_value_attach_device, model, firmware),
                 )

@@ -108,8 +108,11 @@
     <string name="fastmount_mount_format_size">%1$s MB</string>
     <string name="fastmount_mount_btn_open_map">Open map</string>
     <string name="fastmount_mount_title_description">Configuration description</string>
+    <string name="fastmount_mount_item_title_details">Full description</string>
+    <string name="fastmount_mount_item_subtitle_details">With images and tables</string>
     <string name="fastmount_mount_title_photos">Installation details</string>
     <string name="fastmount_mount_format_photos">Photos: %1$d</string>
+    <string name="fastmount_mount_title_documents">Documents</string>
     <string name="fastmount_mount_btn_done">Installation finished</string>
     <string name="fastmount_mount_a11y_close">Close</string>
     <string name="fastmount_mount_a11y_prev_photo">Previous photo</string>

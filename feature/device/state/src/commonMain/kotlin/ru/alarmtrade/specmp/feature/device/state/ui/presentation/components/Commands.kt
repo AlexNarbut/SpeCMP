@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -13,7 +12,6 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,7 +29,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -40,11 +37,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -61,12 +53,15 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_msg_s
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_title_panic
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_title_start
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
-import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandLayout
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandStatus
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpHoldToConfirmButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressScale
@@ -76,11 +71,9 @@ import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
-import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.sheet.CmpBottomSheet
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
-import ru.alarmtrade.specmp.core.ui.view.text.cmpTextLinesHeight
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
@@ -104,6 +97,8 @@ import specmp.feature.device.state.generated.resources.devicestate_cmd_program_m
 import specmp.feature.device.state.generated.resources.devicestate_cmd_program_mode_enable
 import specmp.feature.device.state.generated.resources.devicestate_cmd_service_mode_disable
 import specmp.feature.device.state.generated.resources.devicestate_cmd_service_mode_enable
+import specmp.feature.device.state.generated.resources.devicestate_cmd_sim
+import specmp.feature.device.state.generated.resources.devicestate_cmd_sim_balance
 
 internal const val COMMAND_TAG_PREFIX = "devicestate_cmd_"
 internal const val HOLD_MILLIS_PULT = 1_000L
@@ -212,6 +207,10 @@ internal fun commandPainter(command: StateCommand): Painter = painterResource(
         StateCommand.PANIC -> Res.drawable.devicestate_cmd_beaper
 
         StateCommand.LIGHT_WAY -> Res.drawable.devicestate_cmd_light_way
+
+        StateCommand.SELECT_SIM -> Res.drawable.devicestate_cmd_sim
+
+        StateCommand.REQUEST_SIM_BALANCE -> Res.drawable.devicestate_cmd_sim_balance
     },
 )
 
@@ -220,62 +219,6 @@ private fun modeIcon(command: StateCommand): DrawableResource = when (command) {
     StateCommand.PROGRAM_MODE_ON -> Res.drawable.devicestate_cmd_program_mode_enable
     StateCommand.PROGRAM_MODE_OFF -> Res.drawable.devicestate_cmd_program_mode_disable
     else -> Res.drawable.devicestate_cmd_service_mode_enable
-}
-
-@Composable
-private fun RingIcon(command: StateCommand, progress: Float, sending: Boolean, tint: Color, size: Dp, iconSize: Dp) {
-    CmpBox(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
-        when {
-            sending -> CmpCircularProgressIndicator(
-                modifier = Modifier.size(size),
-                strokeWidth = RingStroke,
-                color = tint,
-            )
-
-            progress > 0f -> CmpCircularProgressIndicator(
-                modifier = Modifier.size(size),
-                progress = progress,
-                strokeWidth = RingStroke,
-                color = tint,
-            )
-        }
-        CmpIcon(
-            painter = commandPainter(command),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(iconSize),
-        )
-    }
-}
-
-private data class CommandLook(val background: Color, val border: Color, val content: Color, val icon: Color)
-
-@Composable
-private fun commandLook(command: CommandUi, status: CommandStatus): CommandLook {
-    val colors = CmpTheme.colors
-    val ink = colors.foregroundOnDarkPrimaryDefault
-    return when ((status as? CommandStatus.Finished)?.outcome) {
-        CommandOutcome.DONE -> CommandLook(
-            background = colors.successHighlight,
-            border = colors.successDefault.copy(alpha = TONE_BORDER_ALPHA),
-            content = ink,
-            icon = colors.successDefault,
-        )
-
-        null -> CommandLook(
-            background = colors.backgroundSurfaceHighlight,
-            border = colors.borderHighlight,
-            content = ink,
-            icon = if (command.danger) colors.errorDefault else colors.brandPrimaryDefault,
-        )
-
-        else -> CommandLook(
-            background = colors.errorHighlight,
-            border = colors.errorDefault.copy(alpha = TONE_BORDER_ALPHA),
-            content = ink,
-            icon = colors.errorDefault,
-        )
-    }
 }
 
 /** [sharedHold] — удержание общее для колонки пульта: прогресс рисует силуэт машины, а не кольцо у значка. */
@@ -292,58 +235,30 @@ internal fun CommandButton(
     val ownHold = remember(command.command) { HoldState() }
     val hold = sharedHold ?: ownHold
     val progress = if (sharedHold == null) holdProgress(ownHold, HOLD_MILLIS) else 0f
-    val sending = status == CommandStatus.Sending
-    val look = commandLook(command, status)
     val label = stringResource(if (compact) command.command.shortLabel else command.command.label)
     val result = (status as? CommandStatus.Finished)?.outcome?.let { stringResource(it.status) }
-    val active = enabled && !sending
+    val active = enabled && status != CommandStatus.Sending
     val shape = RoundedCornerShape(CmpRadius.cardMedium)
-    val size = if (compact) CommandSize.Square else CommandSize.Tile
-    val labelHeight = cmpTextLinesHeight(size.label, size.maxLines)
-    CmpColumn(
+    CmpCommandButton(
+        label = label,
+        icon = commandPainter(command.command),
+        onClick = null,
         modifier = modifier
-            .height(maxOf(size.height, size.padding * 2 + size.ring + CmpSpacing.space4 + labelHeight))
             .commandGesture(command, active, label, hold, shape) { onFire(command) }
-            .background(look.background, shape)
-            .border(CmpBorderWidth.listItem, look.border, shape)
-            .semantics { if (result != null) stateDescription = result }
-            .testTag(COMMAND_TAG_PREFIX + command.command.name.lowercase())
-            .padding(horizontal = CmpSpacing.space8, vertical = size.padding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4, Alignment.CenterVertically),
-    ) {
-        RingIcon(
-            command = command.command,
-            progress = progress,
-            sending = sending,
-            tint = if (active) look.icon else look.icon.copy(alpha = DISABLED_ALPHA),
-            size = size.ring,
-            iconSize = size.icon,
-        )
-        CmpBox(modifier = Modifier.fillMaxWidth().height(labelHeight), contentAlignment = Alignment.Center) {
-            CmpText(
-                text = label,
-                style = size.label,
-                color = look.content,
-                textAlign = TextAlign.Center,
-                maxLines = size.maxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+            .testTag(COMMAND_TAG_PREFIX + command.command.name.lowercase()),
+        status = status.toCmp(),
+        caption = result,
+        enabled = enabled,
+        tone = if (command.danger) CmpCommandTone.Danger else CmpCommandTone.Normal,
+        layout = if (compact) CmpCommandLayout.Square else CmpCommandLayout.Tile,
+        holdProgress = progress,
+    )
 }
 
-/** Квадрат 72 — пульт и низкое окно; плитка — сетка всех команд. */
-private enum class CommandSize(
-    val height: Dp,
-    val ring: Dp,
-    val icon: Dp,
-    val padding: Dp,
-    val label: CmpTextStyle,
-    val maxLines: Int,
-) {
-    Square(72.dp, 40.dp, 34.dp, CmpSpacing.space4, CmpTextStyle.Additional0, 1),
-    Tile(104.dp, 52.dp, CmpSize.iconXl, CmpSpacing.space8, CmpTextStyle.Headline3, 2),
+private fun CommandStatus.toCmp(): CmpCommandStatus = when (this) {
+    CommandStatus.Idle -> CmpCommandStatus.Idle
+    CommandStatus.Sending -> CmpCommandStatus.Sending
+    is CommandStatus.Finished -> if (outcome == CommandOutcome.DONE) CmpCommandStatus.Done else CmpCommandStatus.Failed
 }
 
 @Composable
@@ -356,7 +271,7 @@ private fun Modifier.commandGesture(
     onFire: () -> Unit,
 ): Modifier {
     val source = remember { MutableInteractionSource() }
-    return if (command.danger) {
+    return if (command.danger || command.tap) {
         cmpPressable(onClick = onFire, enabled = active, shape = shape, interactionSource = source)
     } else {
         cmpPressScale(source).holdToFire(
@@ -370,10 +285,6 @@ private fun Modifier.commandGesture(
         )
     }
 }
-
-private val RingStroke = 3.dp
-private const val DISABLED_ALPHA = 0.38f
-private const val TONE_BORDER_ALPHA = 0.3f
 
 @Composable
 internal fun CommandsGrid(

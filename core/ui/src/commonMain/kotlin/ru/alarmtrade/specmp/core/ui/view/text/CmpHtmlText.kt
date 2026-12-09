@@ -17,23 +17,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 
-/** Простой HTML с сервера: абзацы, `<br>`, b/i/u, списки, ссылки; прочие теги отбрасываются, текст остаётся. */
+/**
+ * Простой HTML с сервера: абзацы, `<br>`, b/i/u, списки, ссылки; прочие теги отбрасываются, текст остаётся.
+ * Покажет ли он HTML без потерь — [isCmpSimpleHtml]; иначе — [ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlOverlay].
+ * [onOverflowChange] — не влез ли текст в [maxLines] (для «Ещё» только при длинном тексте).
+ */
 @Composable
 fun CmpHtmlText(
     html: String,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
     color: Color = LocalContentColor.current,
+    style: CmpTextStyle = CmpTextStyle.Paragraph1,
+    onOverflowChange: ((Boolean) -> Unit)? = null,
 ) {
     val linkColor = MaterialTheme.colorScheme.primary
     val text = remember(html, linkColor) { parseSimpleHtml(html, linkColor) }
     Text(
         text = text,
         modifier = modifier,
-        style = MaterialTheme.typography.bodyLarge,
+        style = style.toTextStyle(),
         color = color,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
+        onTextLayout = { layout -> onOverflowChange?.invoke(layout.hasVisualOverflow) },
     )
 }
 
@@ -53,8 +60,32 @@ private val entities = mapOf(
     "&ndash;" to "–",
 )
 
+/**
+ * `true` — [CmpHtmlText] покажет HTML без потерь: только его теги, `span`/`font` без цвета, без комментариев
+ * и служебных `<!…>`. Картинки, таблицы, iframe, заголовки и прочее — `false`.
+ */
+fun isCmpSimpleHtml(html: String): Boolean {
+    if ("<!" in html || "<?" in html) return false
+    return tagRegex.findAll(html).all { match ->
+        val name = match.groupValues[TAG_GROUP].lowercase()
+        when (name) {
+            in simpleTags -> true
+            in neutralTags -> !colorRegex.containsMatchIn(match.groupValues[ATTRIBUTES_GROUP])
+            else -> false
+        }
+    }
+}
+
+/** Текст HTML так, как его покажет [CmpHtmlText], без оформления: длина для «свернуть / показать полностью». */
+fun cmpHtmlPlainText(html: String): String = parseSimpleHtml(html).text
+
 internal fun parseSimpleHtml(html: String, linkColor: Color = Color.Unspecified): AnnotatedString =
     buildAnnotatedString { SimpleHtmlWriter(this, linkColor).write(html) }.trimEnd()
+
+private val colorRegex = Regex("color", RegexOption.IGNORE_CASE)
+private val inlineTags = setOf("b", "strong", "i", "em", "u", "a")
+private val simpleTags = setOf("br", "p", "div", "ul", "ol", "li") + inlineTags
+private val neutralTags = setOf("span", "font")
 
 private const val CLOSING_GROUP = 1
 private const val TAG_GROUP = 2
@@ -126,10 +157,6 @@ private class SimpleHtmlWriter(private val builder: AnnotatedString.Builder, pri
         if (text.isEmpty()) return
         builder.append(text)
         last = text.last()
-    }
-
-    private companion object {
-        val inlineTags = setOf("b", "strong", "i", "em", "u", "a")
     }
 }
 

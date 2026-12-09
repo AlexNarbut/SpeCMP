@@ -29,6 +29,7 @@ import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBrand
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCapability
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeature
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeatureGroup
@@ -80,6 +81,7 @@ class VehicleSelectViewModelTest {
             recentRepository = recent,
             paneWidths = FakePaneWidthStore(),
             dispatchers = testDispatchers(dispatcher),
+            htmlBaseUrl = BASE_URL,
         ).also { viewModels += it }
         val effects = mutableListOf<VehicleSelectEffect>()
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -385,6 +387,57 @@ class VehicleSelectViewModelTest {
     }
 
     @Test
+    fun `full description opens over the card with server base url and closes first on back`() = test {
+        val (vm, effects) = viewModel()
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        assertEquals(BASE_URL, vm.s.htmlBaseUrl)
+
+        vm.onHtmlOpen(HtmlSource.Note(0))
+        runCurrent()
+        assertEquals(HtmlSource.Note(0), vm.s.cardUi.htmlPage)
+
+        vm.onBack(VehicleLayout.EXPANDED)
+        runCurrent()
+
+        assertNull(vm.s.cardUi.htmlPage)
+        assertEquals(FakeCatalog.camrySummary.id, vm.s.selection.carId)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `full description from the capability note closes the note`() = test {
+        val (vm, _) = viewModel()
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onCapabilityNote(CapabilityKind.ENGINE_BLOCK)
+        runCurrent()
+        assertIs<VehicleDialog.CapabilityNote>(vm.s.dialog)
+
+        vm.onHtmlOpen(HtmlSource.Capability(CapabilityKind.ENGINE_BLOCK))
+        runCurrent()
+
+        assertNull(vm.s.dialog)
+        assertEquals(HtmlSource.Capability(CapabilityKind.ENGINE_BLOCK), vm.s.cardUi.htmlPage)
+    }
+
+    @Test
+    fun `full description needs a loaded card and closes on close`() = test {
+        val (vm, _) = viewModel()
+        vm.onHtmlOpen(HtmlSource.Note(0))
+        runCurrent()
+        assertNull(vm.s.cardUi.htmlPage)
+
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onHtmlOpen(HtmlSource.Note(0))
+        runCurrent()
+        vm.onHtmlClose()
+        runCurrent()
+        assertNull(vm.s.cardUi.htmlPage)
+    }
+
+    @Test
     fun `on expanded window back with an open card leaves the screen`() = test {
         val (vm, effects) = viewModel()
         vm.onRecentOpen(FakeCatalog.camrySummary)
@@ -515,7 +568,7 @@ private class FakeCatalog : VehicleCatalogRepository {
 
         fun card(summary: CarSummary) = CarCard(
             summary = summary,
-            engineBlockByCan = null,
+            engineBlockByCan = CarCapability.Supported("<p>По CAN2</p><img src=\"/a.png\">"),
             keylessBypass = null,
             notes = emptyList(),
             features = listOf(
@@ -529,6 +582,8 @@ private class FakeCatalog : VehicleCatalogRepository {
         )
     }
 }
+
+private const val BASE_URL = "https://example.test"
 
 private class FakeRecent : RecentVehiclesRepository {
     private val items = mutableMapOf<VehicleCatalog, List<CarSummary>>()

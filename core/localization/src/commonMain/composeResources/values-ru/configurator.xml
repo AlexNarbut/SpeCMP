@@ -86,5 +86,4 @@
     <string name="configurator_card_btn_write">Записать в блок</string>
     <string name="configurator_card_error">Не удалось загрузить конфигурацию</string>
     <string name="configurator_common_a11y_rating">Оценка %1$d</string>
-    <string name="configurator_common_a11y_attachment">Открыть «%1$s»</string>
 </resources>

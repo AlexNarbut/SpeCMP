@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /**
- * Размер, межстрочный, вес и шрифт стиля шкалы (typography.css). Вес: `paragraph*`, `mono*` — Medium,
- * остальные — Bold; `mono*` — моноширинный `--font-mono`, остальные — `--font-sans`.
+ * Размер, межстрочный, вес и шрифт стиля шкалы (typography.css). Вес: `--t-<стиль>-weight`, без него
+ * `paragraph*`, `mono*` — Medium, остальные — Bold; `mono*` — моноширинный `--font-mono`, остальные — `--font-sans`.
  */
 internal class CmpTypeSpec(
     val size: TextUnit,
@@ -33,6 +33,7 @@ internal object CmpTypeScale {
     val additional0 = CmpTypeSpec(14.sp, 17.sp, FontWeight.Bold)
     val additional1 = CmpTypeSpec(12.sp, 15.sp, FontWeight.Bold)
     val additional2 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Bold)
+    val mono0 = CmpTypeSpec(24.sp, 26.sp, FontWeight.Bold, mono = true)
     val mono1 = CmpTypeSpec(16.sp, 22.sp, FontWeight.Medium, mono = true)
     val mono2 = CmpTypeSpec(14.sp, 18.sp, FontWeight.Medium, mono = true)
 }

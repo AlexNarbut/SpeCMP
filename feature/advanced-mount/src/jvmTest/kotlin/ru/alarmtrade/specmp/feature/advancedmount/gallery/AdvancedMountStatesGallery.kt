@@ -124,6 +124,30 @@ class AdvancedMountStatesGallery {
     )
 
     @Test
+    fun diagnosticsTiles() = render(
+        "12_ble_diagnostics_tiles",
+        alarmReady.copy(
+            device = alarm.copy(can = CanInfo("12.05", "0A1F", isFactory = false)),
+            content = LCEState.Content(
+                MountAccess.Ready(
+                    listOf(
+                        MountSection.CHECK_STATE,
+                        MountSection.CLIMATE,
+                        MountSection.CAN_DIAGNOSTICS,
+                        MountSection.OUTPUTS_DIAGNOSTICS,
+                        MountSection.HEATER,
+                        MountSection.IDLE_SPEED,
+                        MountSection.FUEL_CALIBRATION,
+                        MountSection.SETTINGS,
+                        MountSection.COMMUNITY_MAPS,
+                    ),
+                    unsupported = false,
+                ),
+            ),
+        ),
+    )
+
+    @Test
     fun canUpdateDialog() = render("08_dialog_can_update", alarmReady.copy(dialog = MountDialog.CAN_UPDATE))
 
     @Test
