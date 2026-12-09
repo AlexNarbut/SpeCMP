@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.ChangeHistory
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
@@ -88,9 +89,12 @@ import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.KeyOff
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Layers
@@ -161,8 +165,12 @@ import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.ToggleOff
+import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Vibration
@@ -363,4 +371,12 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.AssignmentReturn -> Icons.AutoMirrored.Filled.AssignmentReturn
     CmpIcons.AddLocationAlt -> Icons.Filled.AddLocationAlt
     CmpIcons.Chat -> Icons.AutoMirrored.Filled.Chat
+    CmpIcons.KeyOff -> Icons.Filled.KeyOff
+    CmpIcons.KeyboardDoubleArrowDown -> Icons.Filled.KeyboardDoubleArrowDown
+    CmpIcons.KeyboardDoubleArrowUp -> Icons.Filled.KeyboardDoubleArrowUp
+    CmpIcons.UnfoldLess -> Icons.Filled.UnfoldLess
+    CmpIcons.UnfoldMore -> Icons.Filled.UnfoldMore
+    CmpIcons.ChangeHistory -> Icons.Filled.ChangeHistory
+    CmpIcons.ToggleOn -> Icons.Filled.ToggleOn
+    CmpIcons.ToggleOff -> Icons.Filled.ToggleOff
 }

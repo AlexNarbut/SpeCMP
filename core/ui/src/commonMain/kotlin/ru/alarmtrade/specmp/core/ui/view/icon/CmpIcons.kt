@@ -195,4 +195,12 @@ enum class CmpIcons {
     AssignmentReturn,
     AddLocationAlt,
     Chat,
+    KeyOff,
+    KeyboardDoubleArrowDown,
+    KeyboardDoubleArrowUp,
+    UnfoldLess,
+    UnfoldMore,
+    ChangeHistory,
+    ToggleOn,
+    ToggleOff,
 }
