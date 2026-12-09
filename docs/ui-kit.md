@@ -163,6 +163,7 @@ commonMain.dependencies {
 | Круговой прогресс | `progress/CmpCircularProgressIndicator.kt` |
 | Линейный прогресс | `progress/CmpLinearProgressIndicator.kt` |
 | Скелетон загрузки (пульсирующий блок) | `progress/CmpSkeleton.kt` |
+| Стрелочный тахометр (обороты): шкала 240° 0–6000, зона холостого хода и красная зона, стрелка с перелётом 450 мс (новое значение прерывает поворот, «Уменьшить движение» — без анимации), `null` — загрузка со скелетоном числа, выше max — упор, `marker` — штрих записанного значения; ширина до 340 / 400 dp (`CmpTachometerDefaults`), пропорции 320:262; геометрия — `CmpTachometerGeometry` (тест `CmpTachometerGeometryTest`), галерея — `CmpTachometerGalleryTest` | `progress/CmpTachometer.kt` |
 | Плашка-предупреждение (тон Info/Success/Warning/Error, иконка, заголовок, текст, действие, крестик закрытия `onDismiss`) | `banner/CmpBanner.kt` (`CmpBanner`) |
 | Закреплённая нижняя панель действий (ступень 5%, линия сверху, отступ системной навигации) | `banner/CmpBanner.kt` (`CmpActionBar`) |
 | Блок состояния вместо содержимого (ошибка, пусто, ничего не найдено + действия) | `state/CmpStateBox.kt` |

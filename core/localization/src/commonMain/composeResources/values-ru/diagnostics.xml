@@ -146,4 +146,22 @@
     <string name="diagnostics_outputs_btn_done">Готово</string>
     <string name="diagnostics_outputs_btn_cancel">Отмена</string>
     <string name="diagnostics_outputs_label_unit_seconds">с</string>
+    <string name="diagnostics_idlespeed_msg_intro">Для корректной работы автозапуска запишите в блок обороты холостого хода. Запустите двигатель, дождитесь ровных оборотов и нажмите «Записать».</string>
+    <string name="diagnostics_idlespeed_title_current">Текущие обороты</string>
+    <string name="diagnostics_idlespeed_status_live">сейчас</string>
+    <string name="diagnostics_idlespeed_label_unit">об/мин</string>
+    <string name="diagnostics_idlespeed_a11y_gauge">Обороты двигателя</string>
+    <string name="diagnostics_idlespeed_format_rpm">%1$d об/мин</string>
+    <string name="diagnostics_idlespeed_label_zone">обычный холостой ход %1$d–%2$d</string>
+    <string name="diagnostics_idlespeed_label_marker">записано в блок: %1$d</string>
+    <string name="diagnostics_idlespeed_btn_write">Записать холостой ход</string>
+    <string name="diagnostics_idlespeed_loading_write">Записываем…</string>
+    <string name="diagnostics_idlespeed_title_confirm">Записать %1$d об/мин как холостой ход?</string>
+    <string name="diagnostics_idlespeed_msg_confirm">Блок запомнит эти обороты как холостой ход и будет опираться на них при автозапуске.</string>
+    <string name="diagnostics_idlespeed_btn_confirm">Записать</string>
+    <string name="diagnostics_idlespeed_btn_cancel">Отмена</string>
+    <string name="diagnostics_idlespeed_msg_written">Холостой ход записан: %1$d об/мин</string>
+    <string name="diagnostics_idlespeed_hint_written">Значение оборотов отправлено в блок</string>
+    <string name="diagnostics_idlespeed_error_rpm">Некорректное значение оборотов</string>
+    <string name="diagnostics_idlespeed_hint_rpm">Запустите двигатель или проверьте подключение</string>
 </resources>
