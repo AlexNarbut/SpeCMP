@@ -92,7 +92,6 @@
     <string name="signallog_common_msg_sent">The log was sent to support</string>
     <string name="signallog_common_msg_queued">No network — will send when it appears</string>
     <string name="signallog_common_msg_saved">File saved</string>
-    <string name="signallog_common_msg_cleared">Log cleared</string>
     <string name="signallog_common_msg_copied">Line copied</string>
     <string name="signallog_common_msg_empty">The log is empty</string>
     <string name="signallog_common_error_clear">Could not clear the log</string>
