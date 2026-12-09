@@ -30,4 +30,6 @@ internal object VehicleTestTags {
     fun capability(kind: String) = "vehicle_cap_$kind"
     fun tab(tab: String) = "vehicle_tab_$tab"
     fun point(index: Int) = "vehicle_point_$index"
+    fun noteDetails(index: Int) = "vehicle_note_details_$index"
+    fun capabilityDetails(kind: String) = "vehicle_cap_details_$kind"
 }

@@ -34,8 +34,12 @@ internal class VehicleSelectViewModel(
     private val recentRepository: RecentVehiclesRepository,
     private val paneWidths: PaneWidthStore,
     private val dispatchers: AppDispatchers,
+    htmlBaseUrl: String,
 ) : BaseViewModel<VehicleSelectState, VehicleSelectEffect>(
-    request.initialState().copy(paneWidthsDp = paneWidths.widthsDp.value.getValueIfSuccess().orEmpty()),
+    request.initialState().copy(
+        paneWidthsDp = paneWidths.widthsDp.value.getValueIfSuccess().orEmpty(),
+        htmlBaseUrl = htmlBaseUrl,
+    ),
 ) {
 
     override suspend fun IntentScope.onStart() {
@@ -254,6 +258,17 @@ internal class VehicleSelectViewModel(
         intent { updateCardUi { copy(viewerOpen = false) } }
     }
 
+    fun onHtmlOpen(source: HtmlSource) {
+        intent {
+            if (currentState.card.content == null) return@intent
+            reduce { copy(dialog = null, cardUi = cardUi.copy(htmlPage = source)) }
+        }
+    }
+
+    fun onHtmlClose() {
+        intent { updateCardUi { copy(htmlPage = null) } }
+    }
+
     fun onNotesToggle() {
         intent { updateCardUi { copy(notesExpanded = !notesExpanded) } }
     }
@@ -328,6 +343,7 @@ internal class VehicleSelectViewModel(
             when {
                 s.dialog != null -> onDialogDismiss()
                 s.filterDraft != null -> onFilterDismiss()
+                s.cardUi.htmlPage != null -> onHtmlClose()
                 s.cardUi.viewerOpen -> onViewerClose()
                 pointOpen -> onPointClose()
                 s.selection.carId != null && layout != VehicleLayout.EXPANDED -> closeCard(layout)

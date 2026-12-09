@@ -196,7 +196,8 @@ commonMain.dependencies {
 | Счётчик-«таблетка» и точка-маркер «есть изменения» | `badge/CmpCountPill.kt` (`CmpCountPill`, `CmpDot`) |
 | Разделитель | `divider/CmpDivider.kt` |
 | Текст | `text/CmpText.kt` |
-| Текст из простого HTML (абзацы, жирный, курсив, списки, ссылки) | `text/CmpHtmlText.kt` |
+| Текст из простого HTML (абзацы, жирный, курсив, списки, ссылки; `style` — по умолчанию `Paragraph1`). Покажет ли он HTML без потерь — `isCmpSimpleHtml(html)` (только его теги, `span`/`font` без цвета, без `<!…>`); длина текста без тегов — `cmpHtmlPlainText` | `text/CmpHtmlText.kt` |
+| HTML с сервера целиком (картинки, таблицы, iframe) на весь экран: Android — `WebView`, iOS — `WKWebView`, desktop — системный браузер (временный файл), экран сразу закрывается. Относительные адреса — от `baseUrl` (`ServerBaseUrl` из `core/common`), цвета — из темы (CSS), ссылки — во внешний браузер, JS включён без мостов, файлы и хранилище выключены | `html/CmpHtmlScreen.kt` (`CmpHtmlScreen`) |
 | Текст со стилями внутри строки (`AnnotatedString`: подсветка поиска, моноширинный код) | `text/CmpText.kt` (перегрузка) |
 | Box | `layout/CmpBox.kt` |
 | Column | `layout/CmpColumn.kt` |

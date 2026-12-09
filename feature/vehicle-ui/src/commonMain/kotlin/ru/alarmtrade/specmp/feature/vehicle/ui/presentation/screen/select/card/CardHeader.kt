@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -28,6 +29,7 @@ import ru.alarmtrade.specmp.core.localization.resources.vehicle_card_label_years
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_btn_collapse
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_btn_expand
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_btn_expand_count
+import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_item_title_details_num
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_notes_title_important
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
@@ -45,6 +47,8 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.core.ui.view.text.cmpHtmlPlainText
+import ru.alarmtrade.specmp.core.ui.view.text.isCmpSimpleHtml
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCapability
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
@@ -55,6 +59,7 @@ import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.PHOTO_RAT
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.model.yearsText
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CapabilityKind
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CardActions
+import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.HtmlSource
 
 private const val NOTE_COLLAPSE_CHARS = 140
 private const val NOTE_COLLAPSED_LINES = 3
@@ -149,6 +154,7 @@ internal fun CardHeader(
                 notes = card.notes,
                 expanded = notesExpanded,
                 onToggle = actions.onNotesToggle,
+                onOpenDetails = { index -> actions.onHtmlOpen(HtmlSource.Note(index)) },
             )
         }
     }
@@ -237,10 +243,20 @@ private fun CanCode(code: String, tile: Boolean, onCopy: () -> Unit, modifier: M
     }
 }
 
+private class NotesSplit(val simple: List<String>, val detailed: List<Int>, val collapsible: Boolean)
+
+private fun splitNotes(notes: List<String>): NotesSplit {
+    val (simple, detailed) = notes.indices.partition { isCmpSimpleHtml(notes[it]) }
+    val simpleNotes = simple.map { notes[it] }
+    val collapsible = simpleNotes.size > 1 ||
+        simpleNotes.firstOrNull()?.let { cmpHtmlPlainText(it).length > NOTE_COLLAPSE_CHARS } == true
+    return NotesSplit(simpleNotes, detailed, collapsible)
+}
+
 @Composable
-private fun Notes(notes: List<String>, expanded: Boolean, onToggle: () -> Unit) {
+private fun Notes(notes: List<String>, expanded: Boolean, onToggle: () -> Unit, onOpenDetails: (Int) -> Unit) {
     val colors = CmpTheme.colors
-    val collapsible = notes.size > 1 || notes.first().length > NOTE_COLLAPSE_CHARS
+    val split = remember(notes) { splitNotes(notes) }
     val shape = RoundedCornerShape(CmpRadius.cardMedium)
     CmpColumn(
         modifier = Modifier
@@ -261,29 +277,48 @@ private fun Notes(notes: List<String>, expanded: Boolean, onToggle: () -> Unit) 
                 color = colors.foregroundOnDarkPrimaryDefault,
             )
         }
-        if (expanded || !collapsible) {
-            notes.forEach { CmpHtmlText(html = it, color = colors.foregroundOnDarkPrimaryDefault) }
-        } else {
-            CmpHtmlText(
-                html = notes.first(),
-                maxLines = NOTE_COLLAPSED_LINES,
-                color = colors.foregroundOnDarkPrimaryDefault,
-            )
-        }
-        if (collapsible) {
-            CmpButton(
-                text = when {
-                    expanded -> stringResource(Strings.string.vehicle_notes_btn_collapse)
-                    notes.size > 1 -> stringResource(Strings.string.vehicle_notes_btn_expand_count, notes.size)
-                    else -> stringResource(Strings.string.vehicle_notes_btn_expand)
+        SimpleNotes(split = split, expanded = expanded, onToggle = onToggle)
+        split.detailed.forEachIndexed { position, index ->
+            HtmlDetailsItem(
+                onClick = { onOpenDetails(index) },
+                title = if (split.detailed.size > 1) {
+                    stringResource(Strings.string.vehicle_notes_item_title_details_num, position + 1)
+                } else {
+                    null
                 },
-                onClick = onToggle,
-                type = CmpButtonType.Tertiary,
-                size = CmpButtonSize.S,
-                maxLines = 2,
-                uppercase = false,
-                modifier = Modifier.testTag(VehicleTestTags.NOTES_TOGGLE),
+                modifier = Modifier.testTag(VehicleTestTags.noteDetails(index)),
             )
         }
+    }
+}
+
+@Composable
+private fun SimpleNotes(split: NotesSplit, expanded: Boolean, onToggle: () -> Unit) {
+    val color = CmpTheme.colors.foregroundOnDarkPrimaryDefault
+    val first = split.simple.firstOrNull() ?: return
+    if (expanded || !split.collapsible) {
+        split.simple.forEach { CmpHtmlText(html = it, color = color, style = CmpTextStyle.Paragraph2) }
+    } else {
+        CmpHtmlText(html = first, maxLines = NOTE_COLLAPSED_LINES, color = color, style = CmpTextStyle.Paragraph2)
+    }
+    if (split.collapsible) {
+        CmpButton(
+            text = when {
+                expanded -> stringResource(Strings.string.vehicle_notes_btn_collapse)
+
+                split.simple.size > 1 -> stringResource(
+                    Strings.string.vehicle_notes_btn_expand_count,
+                    split.simple.size,
+                )
+
+                else -> stringResource(Strings.string.vehicle_notes_btn_expand)
+            },
+            onClick = onToggle,
+            type = CmpButtonType.Tertiary,
+            size = CmpButtonSize.S,
+            maxLines = 2,
+            uppercase = false,
+            modifier = Modifier.testTag(VehicleTestTags.NOTES_TOGGLE),
+        )
     }
 }

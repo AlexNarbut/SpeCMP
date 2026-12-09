@@ -28,6 +28,7 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.FadeContent
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.CardPane
+import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.HtmlPage
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.card.VehicleDialogs
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.subcomponents.CatalogList
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.subcomponents.CrumbsBar
@@ -66,6 +67,9 @@ internal fun VehicleSelectContent(
     }
     state.filterDraft?.let { FilterPanel(draft = it, wide = layout.isWide, actions = actions) }
     state.dialog?.let { VehicleDialogs(dialog = it, wide = layout.isWide, actions = actions.card) }
+    state.cardUi.htmlPage?.let { source ->
+        HtmlPage(state = state, source = source, onDismiss = actions.card.onHtmlClose)
+    }
     val point = state.cardUi.point?.let { index -> state.card.content?.mountPoints?.getOrNull(index) }
     if (state.cardUi.viewerOpen && point != null) {
         val images =

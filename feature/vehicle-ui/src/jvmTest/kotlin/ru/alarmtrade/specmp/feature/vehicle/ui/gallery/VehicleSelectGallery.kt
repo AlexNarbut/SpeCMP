@@ -256,6 +256,19 @@ class VehicleSelectGallery {
     )
 
     @Test
+    fun `21b card notes with rich description`() = render(
+        "21b-card-notes-rich",
+        cardState().copy(
+            card = LCEState.Content(
+                card.copy(
+                    notes =
+                        card.notes + "<p>Распиновка:</p><img src=\"/img/bcm.jpg\"><table><tr><td>17</td></tr></table>",
+                ),
+            ),
+        ),
+    )
+
+    @Test
     fun `22 card points`() = render("22-card-points", cardState(ui = CardUi(tab = CardTab.MOUNT_POINTS)))
 
     @Test
@@ -366,6 +379,8 @@ class VehicleSelectGallery {
             onViewerOpen = {},
             onViewerClose = {},
             onNotesToggle = {},
+            onHtmlOpen = {},
+            onHtmlClose = {},
             onGroupToggle = {},
             onCapabilityNote = {},
             onCopyCanCode = {},

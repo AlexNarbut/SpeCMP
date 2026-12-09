@@ -95,6 +95,9 @@
     <string name="vehicle_notes_btn_expand">Показать полностью</string>
     <string name="vehicle_notes_btn_expand_count">Показать полностью · примечаний: %1$d</string>
     <string name="vehicle_notes_btn_collapse">Свернуть</string>
+    <string name="vehicle_notes_item_title_details">Подробное описание</string>
+    <string name="vehicle_notes_item_title_details_num">Подробное описание %1$d</string>
+    <string name="vehicle_notes_item_subtitle_details">С картинками и таблицами</string>
     <string name="vehicle_card_btn_archive">Прошивки для CAN %1$s</string>
     <string name="vehicle_tab_label_features">Функции</string>
     <string name="vehicle_tab_label_points">Точки подключения</string>

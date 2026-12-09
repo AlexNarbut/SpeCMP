@@ -4,13 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.vehicle_cap_label_engine_block
-import ru.alarmtrade.specmp.core.localization.resources.vehicle_cap_label_keyless
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_common_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_common_btn_close
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_mismatch_btn_confirm
@@ -28,15 +27,16 @@ import ru.alarmtrade.specmp.core.ui.view.sheet.CmpBottomSheet
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.core.ui.view.text.isCmpSimpleHtml
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CapabilityKind
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CardActions
+import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.HtmlSource
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.VehicleDialog
 
 @Composable
 internal fun VehicleDialogs(dialog: VehicleDialog, wide: Boolean, actions: CardActions) {
     when (dialog) {
-        is VehicleDialog.CapabilityNote -> CapabilityNote(dialog, wide, actions.onDialogDismiss)
+        is VehicleDialog.CapabilityNote -> CapabilityNote(dialog, wide, actions.onDialogDismiss, actions.onHtmlOpen)
 
         is VehicleDialog.CanMismatch -> CmpDialog(
             onDismissRequest = actions.onDialogDismiss,
@@ -76,19 +76,30 @@ internal fun VehicleDialogs(dialog: VehicleDialog, wide: Boolean, actions: CardA
 }
 
 @Composable
-private fun CapabilityNote(dialog: VehicleDialog.CapabilityNote, wide: Boolean, onDismiss: () -> Unit) {
-    val title = stringResource(
-        when (dialog.kind) {
-            CapabilityKind.ENGINE_BLOCK -> Strings.string.vehicle_cap_label_engine_block
-            CapabilityKind.KEYLESS_BYPASS -> Strings.string.vehicle_cap_label_keyless
-        },
-    )
+private fun CapabilityNote(
+    dialog: VehicleDialog.CapabilityNote,
+    wide: Boolean,
+    onDismiss: () -> Unit,
+    onOpenDetails: (HtmlSource) -> Unit,
+) {
+    val title = capabilityTitle(dialog.kind)
     val note = dialog.capability.note.orEmpty()
+    val simple = remember(note) { isCmpSimpleHtml(note) }
+    val body: @Composable () -> Unit = {
+        if (simple) {
+            CmpHtmlText(html = note, style = CmpTextStyle.Paragraph2)
+        } else {
+            HtmlDetailsItem(
+                onClick = { onOpenDetails(HtmlSource.Capability(dialog.kind)) },
+                modifier = Modifier.testTag(VehicleTestTags.capabilityDetails(dialog.kind.name.lowercase())),
+            )
+        }
+    }
     if (wide) {
         CmpDialog(
             onDismissRequest = onDismiss,
             title = { CmpText(text = title, style = CmpTextStyle.Headline1) },
-            text = { CmpHtmlText(html = note) },
+            text = body,
             confirmButton = {
                 CmpButton(
                     text = stringResource(Strings.string.vehicle_common_btn_close),
@@ -108,7 +119,7 @@ private fun CapabilityNote(dialog: VehicleDialog.CapabilityNote, wide: Boolean, 
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
             ) {
                 CmpText(text = title, style = CmpTextStyle.Headline1)
-                CmpHtmlText(html = note)
+                body()
                 CmpRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,

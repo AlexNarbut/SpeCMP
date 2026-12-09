@@ -128,6 +128,8 @@ fun VehicleSelectEntry(
                     onViewerOpen = viewModel::onViewerOpen,
                     onViewerClose = viewModel::onViewerClose,
                     onNotesToggle = viewModel::onNotesToggle,
+                    onHtmlOpen = viewModel::onHtmlOpen,
+                    onHtmlClose = viewModel::onHtmlClose,
                     onGroupToggle = viewModel::onGroupToggle,
                     onCapabilityNote = viewModel::onCapabilityNote,
                     onCopyCanCode = viewModel::onCopyCanCode,
