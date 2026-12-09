@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.BluetoothSearching
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Call
@@ -282,6 +283,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Lightbulb -> Icons.Filled.Lightbulb
     CmpIcons.Moon -> Icons.Filled.NightsStay
     CmpIcons.Sun -> Icons.Filled.WbSunny
+    CmpIcons.BrightnessHigh -> Icons.Filled.BrightnessHigh
     CmpIcons.SystemUpdate -> Icons.Filled.SystemUpdate
     CmpIcons.History -> Icons.Filled.History
     CmpIcons.FolderOpen -> Icons.Filled.FolderOpen

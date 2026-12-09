@@ -76,7 +76,7 @@ internal fun FuelLevelPicker(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CmpIcon(
-                    icon = CmpIcons.Sun,
+                    icon = CmpIcons.BrightnessHigh,
                     contentDescription = null,
                     tint = colors.foregroundOnDarkSecondaryDefault,
                     modifier = Modifier.size(HintIcon),

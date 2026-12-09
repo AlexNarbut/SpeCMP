@@ -156,6 +156,7 @@ enum class CmpIcons {
     Lightbulb,
     Moon,
     Sun,
+    BrightnessHigh,
 
     StarBorder,
     RestartAlt,
