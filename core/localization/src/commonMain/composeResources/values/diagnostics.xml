@@ -88,6 +88,48 @@
     <string name="diagnostics_can_btn_send">Send</string>
     <string name="diagnostics_outputs_title">Outputs diagnostics</string>
     <string name="diagnostics_heater_title">Pre-start heater</string>
+    <string name="diagnostics_heater_status_loading">Waiting for the unit to respond</string>
+    <string name="diagnostics_heater_status_off">Off</string>
+    <string name="diagnostics_heater_status_ignition">Running · igniting</string>
+    <string name="diagnostics_heater_status_flame">Running · flame on</string>
+    <string name="diagnostics_heater_hint_loading">Status updates every 1–3 s</string>
+    <string name="diagnostics_heater_hint_off">Values appear after start</string>
+    <string name="diagnostics_heater_hint_ignition">No flame yet — usually up to a minute</string>
+    <string name="diagnostics_heater_hint_flame">Heating, values are updating</string>
+    <string name="diagnostics_heater_label_live">live</string>
+    <string name="diagnostics_heater_label_temperature">temperature</string>
+    <string name="diagnostics_heater_label_scale_max">100 °C</string>
+    <string name="diagnostics_heater_label_celsius">°C</string>
+    <string name="diagnostics_heater_item_phase_off">Off</string>
+    <string name="diagnostics_heater_item_phase_ignition">Ignition</string>
+    <string name="diagnostics_heater_item_phase_flame">Flame</string>
+    <string name="diagnostics_heater_label_voltage">Voltage</string>
+    <string name="diagnostics_heater_label_power">Power</string>
+    <string name="diagnostics_heater_format_voltage">%1$d.%2$d V</string>
+    <string name="diagnostics_heater_format_power">%1$d %</string>
+    <string name="diagnostics_heater_hint_voltage_range">10–15 V</string>
+    <string name="diagnostics_heater_status_voltage_ok">Normal</string>
+    <string name="diagnostics_heater_status_voltage_low">Low — check the battery</string>
+    <string name="diagnostics_heater_hint_power_range">0–100 %</string>
+    <string name="diagnostics_heater_status_fan_on">Fan is running</string>
+    <string name="diagnostics_heater_status_purge">Purge and ignition</string>
+    <string name="diagnostics_heater_value_type_unknown">Unknown type</string>
+    <string name="diagnostics_heater_title_error">Heater error</string>
+    <plurals name="diagnostics_heater_title_errors">
+        <item quantity="one">%1$d heater error</item>
+        <item quantity="other">%1$d heater errors</item>
+    </plurals>
+    <string name="diagnostics_heater_format_error_code">Code %1$d</string>
+    <string name="diagnostics_heater_btn_clear">Clear</string>
+    <string name="diagnostics_heater_btn_start">Start heater</string>
+    <string name="diagnostics_heater_btn_stop">Stop heater</string>
+    <string name="diagnostics_heater_msg_sent">Command sent</string>
+    <string name="diagnostics_heater_hint_wait_status">Waiting for a new status from the unit</string>
+    <string name="diagnostics_heater_msg_cleared">Errors cleared</string>
+    <string name="diagnostics_heater_label_scale_min" translatable="false">0</string>
+    <string name="diagnostics_heater_value_none" translatable="false">—</string>
+    <string name="diagnostics_heater_value_type_webasto" translatable="false">Webasto</string>
+    <string name="diagnostics_heater_value_type_eberspacher" translatable="false">Eberspächer</string>
     <string name="diagnostics_idlespeed_title">Idle speed learning</string>
     <string name="diagnostics_fuel_title">Fuel calibration</string>
     <string-array name="diagnostics_fuel_item_steps">
