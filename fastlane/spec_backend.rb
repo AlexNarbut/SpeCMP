@@ -39,8 +39,12 @@ class SpecBackend
 
     created = ok!(call(:post, "frontend/UpdateChannel/CreateFile",
                        json: { version: version, versionInt: version_int, updateChannelId: channel_id }), "CreateFile")
-    file_id = created.is_a?(Hash) ? created["id"] : created
-    raise "CreateFile не вернул id записи: #{created.inspect}" if file_id.nil?
+    raise "CreateFile ответил #{created.inspect}" unless created == true
+
+    # CreateFile возвращает только true: id новой записи берём из списка версий канала.
+    record = files(channel_id, page_size: 20).find { |f| f["versionInt"].to_s == version_int.to_s }
+    raise "После CreateFile в канале #{channel_id} нет записи versionInt #{version_int}" unless record
+    file_id = record["id"]
 
     File.open(path, "rb") do |io|
       ok!(call(:post, "frontend/Files/UploadUpdateChannelFile",
