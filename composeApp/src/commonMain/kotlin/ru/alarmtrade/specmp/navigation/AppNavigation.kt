@@ -39,6 +39,7 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountNavGraph
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountRoute
+import ru.alarmtrade.specmp.feature.advancedmount.presentation.screen.root.CanUpdateDialog
 import ru.alarmtrade.specmp.feature.appearance.presentation.navigation.AppearanceEntry
 import ru.alarmtrade.specmp.feature.appearance.presentation.navigation.AppearanceRoute
 import ru.alarmtrade.specmp.feature.appsettings.presentation.navigation.AppSettingsEntry
@@ -348,6 +349,11 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                             loadOnOpen = load,
                         )
                     },
+                    deviceWriteLock = if (device.can?.isFactory == true) {
+                        { onDismiss -> CanUpdateDialog(onUpdate = onOpenFirmwareUpdate, onDismiss = onDismiss) }
+                    } else {
+                        null
+                    },
                 )
             },
             bypassLearning = { onBack, onOpenClone, onOpenSupportChat ->
@@ -499,6 +505,7 @@ private fun DeviceVehicles(
 private fun AppConfigurator(
     onExit: () -> Unit,
     deviceEditor: (@Composable (load: SettingsSource, onBack: () -> Unit) -> Unit)? = null,
+    deviceWriteLock: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
 ) {
     ConfiguratorEntry(
         onExit = onExit,
@@ -511,6 +518,7 @@ private fun AppConfigurator(
         filePicker = rememberSettingsFilePicker(),
         fileSaver = rememberSettingsFileSaver(),
         deviceEditor = deviceEditor,
+        deviceWriteLock = deviceWriteLock,
     )
 }
 
