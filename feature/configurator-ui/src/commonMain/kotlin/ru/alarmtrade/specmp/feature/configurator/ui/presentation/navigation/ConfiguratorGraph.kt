@@ -76,10 +76,11 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.VehicleCatalog
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.fullName
 
-/** `deviceName == null` — каталог для всех моделей блока. */
+/** `deviceName == null` — каталог для всех моделей блока; `firmwareCanCode` — только авто под этот CAN. */
 typealias ConfiguratorVehiclePicker = @Composable (
     catalog: VehicleCatalog,
     deviceName: String?,
+    firmwareCanCode: String?,
     onPick: (CarSummary) -> Unit,
     onBack: () -> Unit,
 ) -> Unit
@@ -217,6 +218,7 @@ private fun ConfiguratorGraph(
                     vehiclePicker(
                         VehicleCatalog.WITH_CONFIGURATIONS,
                         (mode as? GraphMode.Pick)?.request?.deviceName,
+                        (mode as? GraphMode.Pick)?.request?.firmwareCanCode,
                         { car -> backStack.navigateSafe(CloudListRoute(car.id, car.fullName())) },
                         back,
                     )

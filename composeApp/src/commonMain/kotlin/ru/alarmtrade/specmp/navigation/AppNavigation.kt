@@ -502,8 +502,8 @@ private fun AppConfigurator(
 ) {
     ConfiguratorEntry(
         onExit = onExit,
-        vehiclePicker = { catalog, deviceName, onPick, onPickerBack ->
-            ConfiguratorVehicles(catalog, deviceName, onPick, onPickerBack)
+        vehiclePicker = { catalog, deviceName, canCode, onPick, onPickerBack ->
+            ConfiguratorVehicles(catalog, deviceName, onPick, onPickerBack, canCode)
         },
         editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
             ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
@@ -554,8 +554,8 @@ private fun DeviceSettingsEditor(
                 onPick = onPick,
                 onOpenFirmwareUpdate = onOpenFirmware,
                 onBack = onPickerBack,
-                vehiclePicker = { catalog, deviceName, onCarPick, onCarBack ->
-                    ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack)
+                vehiclePicker = { catalog, deviceName, canCode, onCarPick, onCarBack ->
+                    ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack, canCode)
                 },
                 editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
                     ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
@@ -577,6 +577,7 @@ internal fun ConfiguratorVehicles(
     deviceName: String?,
     onPick: (CarSummary) -> Unit,
     onBack: () -> Unit,
+    firmwareCanCode: String? = null,
 ) {
     VehicleSelectEntry(
         request = VehicleSelectRequest(
@@ -586,6 +587,7 @@ internal fun ConfiguratorVehicles(
                 ?: VehicleDeviceFilter.Type(VehicleDeviceType.ALARM).takeIf {
                     catalog == VehicleCatalog.WITH_CONFIGURATIONS
                 },
+            firmwareCanCode = firmwareCanCode,
         ),
         onPick = onPick,
         onBack = onBack,
