@@ -1,0 +1,193 @@
+require "fileutils"
+require "tmpdir"
+require "supply"
+require "spaceship"
+
+SCREENSHOT_STORES = %w[google appstore].freeze
+SCREENSHOT_LOCALES = {
+  "ru" => { google: "ru-RU", appstore: "ru" },
+  "en" => { google: "en-US", appstore: "en-US" },
+}.freeze
+SCREENSHOT_SOURCES = {
+  "google-play" => { google: %w[phoneScreenshots] },
+  "google-play-tablet-7in" => { google: %w[sevenInchScreenshots], fallback: "google-play-tablet" },
+  "google-play-tablet-10in" => { google: %w[tenInchScreenshots], fallback: "google-play-tablet" },
+  "app-store" => { appstore: "iphone" },
+  "app-store-ipad" => { appstore: "ipad" },
+}.freeze
+FEATURE_GRAPHIC = "00-feature-graphic.png"
+APP_STORE_BUNDLE_ID = "ru.alarmtrade.specialist"
+APP_STORE_EDITABLE_STATES = [
+  Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::PREPARE_FOR_SUBMISSION,
+  Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::DEVELOPER_REJECTED,
+  Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::REJECTED,
+  Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::METADATA_REJECTED,
+  Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::INVALID_BINARY,
+].freeze
+
+def screenshots_out = File.join(ROOT, "build/fastlane/screenshots")
+
+def selected_screenshot_stores(options)
+  stores = (options[:stores] || SCREENSHOT_STORES.join(",")).to_s.split(",").map(&:strip)
+  unknown = stores - SCREENSHOT_STORES
+  UI.user_error!("Неизвестные сторы: #{unknown.join(', ')}; доступны #{SCREENSHOT_STORES.join(', ')}") unless unknown.empty?
+  stores
+end
+
+# Сторы не принимают PNG с альфа-каналом; через PPM (RGB без альфы) sips пересохраняет пиксели без потерь.
+def opaque_png(src, dst)
+  FileUtils.mkdir_p(File.dirname(dst))
+  Dir.mktmpdir do |tmp|
+    ppm = File.join(tmp, "image.ppm")
+    sh("sips", "-s", "format", "pbm", src, "--out", ppm, log: false)
+    sh("sips", "-s", "format", "png", ppm, "--out", dst, log: false)
+  end
+  UI.user_error!("#{dst}: альфа-канал не убрался") if sh("sips", "-g", "hasAlpha", dst, log: false).include?("hasAlpha: yes")
+end
+
+def source_screenshots(path, source, lang, fallback: nil)
+  dir = File.join(path, source, lang)
+  dir = File.join(path, fallback, lang) if fallback && !Dir.exist?(dir)
+  files = Dir.glob(File.join(dir, "*.png")).reject { |f| File.basename(f) == FEATURE_GRAPHIC }.sort
+  UI.user_error!("Нет PNG в #{dir}") if files.empty?
+  files
+end
+
+def store_locales(store, existing)
+  SCREENSHOT_LOCALES.filter_map do |lang, locales|
+    next [lang, locales[store]] if existing.include?(locales[store])
+    UI.important("#{store}: локализации #{locales[store]} в сторе нет — скриншоты #{lang} пропускаю")
+    nil
+  end
+end
+
+def prepare_google_screenshots(path, locales)
+  base = File.join(screenshots_out, "google")
+  FileUtils.rm_rf(base)
+  SCREENSHOT_SOURCES.each do |source, targets|
+    next unless targets[:google]
+    locales.each do |lang, locale|
+      source_screenshots(path, source, lang, fallback: targets[:fallback]).each do |src|
+        first, *rest = targets[:google].map { |type| File.join(base, locale, "images", type, File.basename(src)) }
+        opaque_png(src, first)
+        rest.each do |dst|
+          FileUtils.mkdir_p(File.dirname(dst))
+          FileUtils.cp(first, dst)
+        end
+      end
+    end
+  end
+  locales.each do |lang, locale|
+    graphic = File.join(path, "google-play", lang, FEATURE_GRAPHIC)
+    opaque_png(graphic, File.join(base, locale, "images", "featureGraphic.png")) if File.exist?(graphic)
+  end
+  base
+end
+
+def prepare_app_store_screenshots(path, locales)
+  base = File.join(screenshots_out, "appstore")
+  FileUtils.rm_rf(base)
+  SCREENSHOT_SOURCES.each do |source, targets|
+    next unless targets[:appstore]
+    locales.each do |lang, locale|
+      source_screenshots(path, source, lang).each do |src|
+        opaque_png(src, File.join(base, locale, "#{targets[:appstore]}-#{File.basename(src)}"))
+      end
+    end
+  end
+  base
+end
+
+def with_play_edit(json_key)
+  package = CredentialsManager::AppfileConfig.try_fetch_value(:package_name)
+  config = FastlaneCore::Configuration.create(Supply::Options.available_options, json_key: json_key, package_name: package)
+  client = Supply::Client.make_from_config(params: config)
+  client.begin_edit(package_name: package)
+  yield client
+ensure
+  client&.abort_current_edit if client&.current_edit
+end
+
+def upload_google_screenshots(path, dry_run: false)
+  json_key = File.expand_path(require_prop("play.jsonKeyPath"), ROOT)
+  # supply грузит скриншоты только в связке с релизом трека: берём текущий production, сам релиз не меняется.
+  languages, version_code = with_play_edit(json_key) do |client|
+    codes = client.tracks("production").flat_map { |t| (t.releases || []).flat_map { |r| r.version_codes || [] } }
+    [client.listings.map(&:language), codes.map(&:to_i).max]
+  end
+  UI.user_error!("В production Google Play нет релизов — не к чему привязать загрузку скриншотов") unless version_code
+  locales = store_locales(:google, languages)
+  return UI.important("Google Play: нет подходящих локализаций") if locales.empty?
+
+  metadata = prepare_google_screenshots(path, locales)
+  return UI.important("dry_run: файлы для Google Play — #{metadata}, загрузка пропущена") if dry_run
+
+  UI.header("Google Play → скриншоты #{locales.map(&:last).join(', ')}")
+  upload_to_play_store(
+    json_key: json_key,
+    track: "production",
+    version_code: version_code,
+    metadata_path: metadata,
+    skip_upload_apk: true,
+    skip_upload_aab: true,
+    skip_upload_metadata: true,
+    skip_upload_changelogs: true,
+    skip_upload_images: false,
+    skip_upload_screenshots: false,
+  )
+end
+
+def app_store_locales(app_version)
+  app = Spaceship::ConnectAPI::App.find(APP_STORE_BUNDLE_ID) || UI.user_error!("В App Store Connect нет #{APP_STORE_BUNDLE_ID}")
+  platform = Spaceship::ConnectAPI::Platform::IOS
+  version = app.get_app_store_versions(filter: { platform: platform, versionString: app_version }).first
+  UI.user_error!("В App Store Connect нет версии #{app_version}") unless version
+  unless APP_STORE_EDITABLE_STATES.include?(version.app_version_state)
+    UI.user_error!("Версия #{app_version} в состоянии #{version.app_version_state} — скриншоты менять нельзя")
+  end
+  # deliver грузит скриншоты в последнюю редактируемую версию, а не в app_version.
+  edit = app.get_edit_app_store_version(platform: platform)
+  UI.user_error!("Редактируемая версия — #{edit&.version_string}, а не #{app_version}") unless edit&.id == version.id
+  version.get_app_store_version_localizations.map(&:locale)
+end
+
+def upload_app_store_screenshots(path, app_version)
+  api_key = app_store_connect_api_key(
+    key_id: require_prop("asc.keyId"),
+    issuer_id: require_prop("asc.issuerId"),
+    key_filepath: File.expand_path(require_prop("asc.keyPath"), ROOT),
+  )
+  locales = store_locales(:appstore, app_store_locales(app_version))
+  return UI.important("App Store: нет подходящих локализаций") if locales.empty?
+
+  screenshots = prepare_app_store_screenshots(path, locales)
+  empty_metadata = File.join(screenshots_out, "appstore-metadata")
+  FileUtils.mkdir_p(empty_metadata)
+  UI.header("App Store #{app_version} → скриншоты #{locales.map(&:last).join(', ')}")
+  upload_to_app_store(
+    api_key: api_key,
+    app_identifier: APP_STORE_BUNDLE_ID,
+    platform: "ios",
+    app_version: app_version,
+    skip_app_version_update: true,
+    skip_binary_upload: true,
+    skip_metadata: true,
+    skip_screenshots: false,
+    metadata_path: empty_metadata,
+    screenshots_path: screenshots,
+    overwrite_screenshots: true,
+    force: true,
+    run_precheck_before_submit: false,
+    submit_for_review: false,
+  )
+end
+
+desc "Скриншоты дизайнера → Google Play (телефон, планшеты 7\" и 10\", картинка для описания) и App Store (iPhone 6.9\", iPad 13\"), " \
+     "заменяя текущие. path:… (по умолчанию design/store/export), stores:google,appstore, app_version:… (по умолчанию из libs.versions.toml)"
+lane :store_screenshots do |options|
+  path = File.expand_path(options[:path] || File.join(ROOT, "design/store/export"))
+  UI.user_error!("Нет папки #{path}") unless File.directory?(path)
+  stores = selected_screenshot_stores(options)
+  upload_google_screenshots(path, dry_run: options[:dry_run].to_s == "true") if stores.include?("google")
+  upload_app_store_screenshots(path, (options[:app_version] || version_name).to_s) if stores.include?("appstore")
+end

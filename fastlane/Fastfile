@@ -5,6 +5,7 @@ require "rbconfig"
 require_relative "spec_backend"
 
 skip_docs
+import "ScreenshotsFastfile"
 
 ROOT = File.expand_path("..", __dir__)
 TOML = File.join(ROOT, "gradle/libs.versions.toml")

@@ -344,6 +344,26 @@ precheck выключен. Если в App Store Connect уже готовитс
 Скриншоты App Store переходят в новую версию из предыдущей. Отправленная на ревью версия блокируется, поэтому новые
 скриншоты заливают до отправки: `release appstore_submit:false` → lane скриншотов (`store_screenshots`) → `appstore_submit`.
 
+`bundle exec fastlane store_screenshots [stores:google,appstore] [path:…] [app_version:X.Y.Z] [dry_run:true]` заменяет
+картинки в сторах готовыми PNG дизайнера из `design/store/export/<площадка>/<ru|en>/`:
+
+| Папка | Куда |
+|---|---|
+| `google-play` | Google Play, телефон; `00-feature-graphic.png` (1024×500) — картинка для описания |
+| `google-play-tablet-7in`, `google-play-tablet-10in` | Google Play, планшеты 7" и 10" (нет папки — берётся `google-play-tablet`) |
+| `app-store` | App Store, iPhone 6.9" |
+| `app-store-ipad` | App Store, iPad 13" |
+
+`mac-app-store` не используется. Lane снимает альфа-канал копий (`sips`, без потерь) в `build/fastlane/screenshots/`
+и грузит только в уже существующие локализации листинга (ru → `ru-RU`/`ru`, en → `en-US`); описания, changelog,
+иконку, сборки и треки не трогает, на ревью не отправляет; `dry_run:true` — только подготовка файлов. App Store:
+версия должна быть редактируемой (Prepare for Submission), прежние наборы скриншотов этих локалей, включая 6.5" и
+5.5", удаляются. Google Play: сервисному аккаунту нужно право «Управление присутствием в магазине», иначе загрузка
+падает с `The caller does not have permission`.
+
+Перед первой отправкой на ревью App Store требует ответов на все вопросы возрастного рейтинга (App Information →
+Age Rating); без них `appstore_submit` падает с `appStoreVersions … is not in valid state`.
+
 Порядок релиза:
 
 1. `bundle exec fastlane bump` (или `type:minor`, `version:X.Y.Z`) и правка `release-notes/ru.txt`, `en.txt`.
