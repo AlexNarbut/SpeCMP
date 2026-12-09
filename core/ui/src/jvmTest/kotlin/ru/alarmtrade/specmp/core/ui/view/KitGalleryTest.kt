@@ -45,6 +45,8 @@ import ru.alarmtrade.specmp.core.ui.view.input.CmpSearchField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSegmentedButton
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpBreadcrumb
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpBreadcrumbs
+import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTabItem
+import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTabRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpSkeleton
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
@@ -74,6 +76,9 @@ class KitGalleryTest {
             title = "Замок зажигания",
         )
     }
+
+    @Test
+    fun `render scrollable tabs`() = render("kit-tabs", TABS_HEIGHT) { TabsGallery() }
 
     @Test
     fun `render command button`() = render("kit-command-button", COMMAND_HEIGHT) { CommandGallery() }
@@ -201,6 +206,23 @@ class KitGalleryTest {
     }
 
     @Composable
+    private fun TabsGallery() {
+        val tabs = listOf("Функции", "Точки", "Схемы", "Карты монтажа", "Инструкции").map { CmpTabItem(it) }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(0, 2, tabs.lastIndex).forEach { selected ->
+                CmpTabRow(selectedTabIndex = selected, tabs = tabs, onTabSelect = {}, scrollable = true)
+            }
+            CmpTabRow(selectedTabIndex = 1, tabs = tabs.take(2), onTabSelect = {}, scrollable = true)
+        }
+    }
+
+    @Composable
     private fun CommandGallery() {
         val icon = rememberVectorPainter(Icons.Filled.Lock)
         Column(
@@ -314,6 +336,7 @@ class KitGalleryTest {
         const val HEIGHT = 560
         const val CATALOG_HEIGHT = 1040
         const val COMMAND_HEIGHT = 720
+        const val TABS_HEIGHT = 360
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }

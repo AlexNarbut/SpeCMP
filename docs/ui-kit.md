@@ -180,7 +180,7 @@ commonMain.dependencies {
 | Лист, адаптивный к окну: на телефоне — bottom sheet, от Medium (по ширине всего окна, не панели) — по центру, до 560 dp, радиус `sheet` | `sheet/CmpAdaptiveSheet.kt` |
 | Top bar (прозрачный; `CmpTopAppBar(title: String, subtitle, large)` — заголовок Headline2/Headline1) | `navigation/CmpTopAppBar.kt` |
 | Нижняя навигация | `navigation/CmpNavigationBar.kt` |
-| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи) | `navigation/CmpTab.kt` |
+| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи). `scrollable`: выбранный сегмент доезжает к центру трека (у краёв — к краю; `CmpMotion.STANDARD_MS`, при первом показе и Reduce Motion — без анимации), со стороны скрытых сегментов контент затухает на `CmpSpacing.space24` (появление — `CmpMotion.FAST_MS`); всё влезает — без прокрутки и затухания | `navigation/CmpTab.kt`, `navigation/CmpTabScroll.kt` |
 | Хлебные крошки (путь, свёртка начала в «…») | `navigation/CmpBreadcrumbs.kt` |
 | Иконка | `icon/CmpIcon.kt` |
 | Каталог иконок (enum) | `icon/CmpIcons.kt` |
