@@ -21,7 +21,7 @@ class SpecialistIdleSpeedRepositoryTest {
     private val repository = SpecialistIdleSpeedRepository(dataSource)
 
     @Test
-    fun `rpm starts polling, skips empty snapshots and stops polling at the end`() = runTest {
+    fun `rpm starts polling once a second, skips empty snapshots and stops polling at the end`() = runTest {
         val failure = IllegalStateException("timeout")
         dataSource.states = flowOf(
             SpecialistResponse.Success(DeviceState.Empty),
@@ -34,7 +34,7 @@ class SpecialistIdleSpeedRepositoryTest {
         assertEquals(Response.Success(780), values[0])
         assertSame(failure, assertIs<Response.Error>(values[1]).exception)
         assertEquals(2, values.size)
-        assertEquals(listOf("start", "stop"), dataSource.calls)
+        assertEquals(listOf("start:1000", "stop"), dataSource.calls)
     }
 
     @Test
@@ -53,7 +53,7 @@ class SpecialistIdleSpeedRepositoryTest {
 
         repository.rpm().first()
 
-        assertEquals(listOf("start", "stop"), dataSource.calls)
+        assertEquals(listOf("start:1000", "stop"), dataSource.calls)
     }
 
     @Test
@@ -62,7 +62,7 @@ class SpecialistIdleSpeedRepositoryTest {
         dataSource.start = SpecialistResponse.Error.General(failure)
 
         assertSame(failure, assertIs<Response.Error>(repository.rpm().toList().single()).exception)
-        assertEquals(listOf("start"), dataSource.calls)
+        assertEquals(listOf("start:1000"), dataSource.calls)
 
         dataSource.start = null
         assertIs<Response.Error>(repository.rpm().toList().single())
@@ -73,7 +73,7 @@ class SpecialistIdleSpeedRepositoryTest {
         dataSource.states = flow { throw IllegalStateException("parse") }
 
         assertIs<Response.Error>(repository.rpm().toList().single())
-        assertEquals(listOf("start", "stop"), dataSource.calls)
+        assertEquals(listOf("start:1000", "stop"), dataSource.calls)
     }
 
     @Test

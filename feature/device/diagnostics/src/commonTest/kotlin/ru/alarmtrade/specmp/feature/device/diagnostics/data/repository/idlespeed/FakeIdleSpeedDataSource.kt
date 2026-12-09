@@ -13,8 +13,8 @@ internal class FakeIdleSpeedDataSource : IdleSpeedDataSource {
     var reply: SpecialistResponse<ControlCommandResponse>? = null
     val calls = mutableListOf<String>()
 
-    override suspend fun startPolling(): SpecialistResponse<Unit>? {
-        calls += "start"
+    override suspend fun startPolling(delayMs: Long): SpecialistResponse<Unit>? {
+        calls += "start:$delayMs"
         return start
     }
 

@@ -24,7 +24,7 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.domain.idlespeed.IdleSpee
 internal class SpecialistIdleSpeedRepository(private val dataSource: IdleSpeedDataSource) : IdleSpeedRepository {
 
     override fun rpm(): Flow<Response<Int>> = flow {
-        when (val started = dataSource.startPolling().toResponseOrUnavailable()) {
+        when (val started = dataSource.startPolling(POLL_PERIOD_MS).toResponseOrUnavailable()) {
             is Response.Error -> emit(started)
 
             // Опрос — ресурс блока: останавливается и при отмене сбора (уход с экрана, потеря связи).
@@ -38,6 +38,10 @@ internal class SpecialistIdleSpeedRepository(private val dataSource: IdleSpeedDa
     override suspend fun saveIdleSpeed(): Response<IdleSpeedSaveResult> =
         dataSource.calibrateIdleSpeed().toResponseOrUnavailable()
             .map { if (it.isSuccess) IdleSpeedSaveResult.SAVED else IdleSpeedSaveResult.REJECTED }
+
+    internal companion object {
+        const val POLL_PERIOD_MS = 1_000L
+    }
 }
 
 private fun toRpmResponse(sdk: SpecialistResponse<DeviceState>): Response<Int>? =
