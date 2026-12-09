@@ -74,11 +74,12 @@ fun CmpTextField(
         .keepFocusOnTap()
     val valueTextStyle = valueStyle.toTextStyle()
     val fieldColors = cmpTextFieldColors(containerColor)
+    val sync = rememberTextFieldSync(value)
 
     when (style) {
         CmpTextFieldStyle.Outlined -> OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = sync.field,
+            onValueChange = { sync.onEdit(it, onValueChange) },
             modifier = fieldModifier,
             label = labelComposable,
             placeholder = placeholderComposable,
@@ -100,8 +101,8 @@ fun CmpTextField(
         )
 
         CmpTextFieldStyle.Filled -> TextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = sync.field,
+            onValueChange = { sync.onEdit(it, onValueChange) },
             modifier = fieldModifier,
             label = labelComposable,
             placeholder = placeholderComposable,
