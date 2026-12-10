@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -42,6 +43,7 @@ import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_labe
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_status_left
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_status_on
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_status_running
+import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_value_not_assigned
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
@@ -69,7 +71,7 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.ou
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputWireItem
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.decimalSeconds
 
-/** Строка выхода: имя, провода, кнопка импульса; пока выход работает — рамка и отметка под именем. */
+/** Строка выхода: имя, функции, провода, кнопка импульса; пока выход работает — рамка и отметка под именем. */
 @Composable
 internal fun OutputCard(
     output: OutputItem,
@@ -104,6 +106,7 @@ internal fun OutputCard(
             ) {
                 CmpColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NameGap)) {
                     CmpText(output.name, style = if (output.technical) CmpTextStyle.Mono0 else CmpTextStyle.Headline1)
+                    output.functions?.let { OutputFunctions(it) }
                     var shownRun by remember { mutableStateOf(row.run) }
                     SideEffect { if (row.run != null) shownRun = row.run }
                     CmpAnimatedVisibility(visible = row.run != null) {
@@ -130,6 +133,20 @@ internal fun OutputCard(
             )
         }
     }
+}
+
+@Composable
+private fun OutputFunctions(functions: List<String>) {
+    val colors = CmpTheme.colors
+    CmpText(
+        text = functions.joinToString().ifEmpty {
+            stringResource(Strings.string.diagnostics_outputs_value_not_assigned)
+        },
+        style = CmpTextStyle.Paragraph2,
+        color = if (functions.isEmpty()) colors.foregroundOnDarkSecondaryDefault else colors.brandPrimaryDefault,
+        maxLines = FUNCTIONS_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -230,6 +247,7 @@ private fun WireRow(wire: OutputWireItem) {
 
 private val RunningBorder = 2.dp
 private const val COLOR_MS = 250
+private const val FUNCTIONS_MAX_LINES = 2
 private val NameGap = 2.dp
 private val MarkGap = 6.dp
 private val MarkDot = 10.dp

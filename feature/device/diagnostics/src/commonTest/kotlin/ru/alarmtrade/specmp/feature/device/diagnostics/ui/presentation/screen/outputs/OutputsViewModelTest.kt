@@ -28,6 +28,7 @@ import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.FakeOutputsDiagnosticsRepository
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.OutputCommandReply
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.OutputPulse
+import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.testOutputs
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsCommandStatus
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
@@ -74,6 +75,23 @@ class OutputsViewModelTest {
         assertEquals(listOf(true, false, true), vm.loaded.map { it.technical })
         assertEquals(OutputPulse.DEFAULT, vm.state.value.pulseTenths)
         assertEquals(false, vm.state.value.unlimited)
+    }
+
+    @Test
+    fun `assigned functions of outputs - as read, channel without settings has none`() = test {
+        repository.outputs = Response.Success(
+            testOutputs.mapIndexed { i, output ->
+                output.copy(functions = listOf(listOf("Сирена", "Выход Бипер"), emptyList(), null)[i])
+            },
+        )
+        val vm = viewModel()
+
+        assertEquals(
+            listOf(listOf("Сирена", "Выход Бипер"), emptyList(), null),
+            vm.loaded.map {
+                it.functions?.toList()
+            },
+        )
     }
 
     @Test

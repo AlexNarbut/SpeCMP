@@ -1,7 +1,16 @@
 package ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs
 
-/** Выход блока: [position] — номер выхода в команде импульса. */
-data class OutputChannel(val position: Int, val name: String, val isWireless: Boolean, val wires: List<OutputWire>)
+/**
+ * Выход блока: [position] — номер выхода в команде импульса; [functions] — назначенные функции из настроек блока
+ * (пусто — не назначено, null — у канала нет пункта в настройках или настройки не прочитаны).
+ */
+data class OutputChannel(
+    val position: Int,
+    val name: String,
+    val isWireless: Boolean,
+    val wires: List<OutputWire>,
+    val functions: List<String>? = null,
+)
 
 /** Провод выхода: [colors] — ARGB (пусто — без цвета; два — основной и полоса), [pin] — если известен. */
 data class OutputWire(val name: String, val colors: List<Int>, val pin: Int?)

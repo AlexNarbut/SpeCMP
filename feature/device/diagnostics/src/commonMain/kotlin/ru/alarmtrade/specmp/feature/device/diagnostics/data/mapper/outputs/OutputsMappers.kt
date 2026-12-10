@@ -7,8 +7,13 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.OutputChan
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.OutputCommandReply
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.OutputWire
 
-internal fun DiagnosticOutput.toDomain(): OutputChannel =
-    OutputChannel(position = position, name = name, isWireless = isWireless, wires = wires.map { it.toDomain() })
+internal fun DiagnosticOutput.toDomain(): OutputChannel = OutputChannel(
+    position = position,
+    name = name,
+    isWireless = isWireless,
+    wires = wires.map { it.toDomain() },
+    functions = functions,
+)
 
 internal fun DiagnosticOutputWire.toDomain(): OutputWire = OutputWire(name = name, colors = colors, pin = pinNumber)
 
