@@ -181,6 +181,17 @@ class PreviewTest(unittest.TestCase):
             self.assertIn(marker, page)
         self.assertNotIn('id="k"', page)
 
+    def test_duotone_icon_is_filled_and_exported_to_drawable(self):
+        data = [{"name": "mount_section_settings", "style": "duotone", "meaning": "плитка раздела",
+                 "variants": [{"title": "A", "svg": '<path opacity=".3" d="M2 2h20v20H2z"/><path d="M6 6h4v4H6z"/>'}]}]
+        self.assertEqual([], pv.validate(data))
+        page = pv.build_html(data, "t", "m", "icons.json", pv.FALLBACK_TOKENS)
+        self.assertIn(pv.WRAP_DUO, page)
+        self.assertNotIn(pv.WRAP, page.split("Плитка раздела")[1].split("Плашка")[0])
+        self.assertIn("экспорт в drawable ✓", page)
+        self.assertIn("to_drawable.py", page)
+        self.assertIn('fill="currentColor" stroke="none"', pv.sheet_svg(data))
+
 
 if __name__ == "__main__":
     unittest.main()

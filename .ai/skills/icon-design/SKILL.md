@@ -1,6 +1,6 @@
 ---
 name: icon-design
-description: Новая иконка SpeCMP в стиле приложения по текстовому описанию («иконка паспорта монтажа», «Bluetooth выключен», список из нескольких) или переработка Material-иконки (`CmpIcons.X`) в наш контурный стиль — 2–3 варианта по правилам `style.md`, HTML-превью на мини-макетах (тулбар, строка списка, командная кнопка, чип, плитка, плашка; светлая и тёмная тема) и экспорт выбранного варианта в `CmpCustomIcons.kt`. Не для иллюстраций, логотипов, картинок сторов и двухтон-иллюстраций устройств (`CmpDeviceIllustration`).
+description: Новая иконка SpeCMP в стиле приложения по текстовому описанию («иконка паспорта монтажа», «Bluetooth выключен», список из нескольких) или переработка Material-иконки (`CmpIcons.X`) в наш контурный стиль — 2–3 варианта по правилам `style.md`, HTML-превью на мини-макетах (тулбар, строка списка, командная кнопка, чип, плитка, плашка; светлая и тёмная тема) и экспорт выбранного варианта в `CmpCustomIcons.kt`; иконки плиток главного экрана и разделов расширенного монтажа — двухтоном в vector drawable (`to_drawable.py`). Не для иллюстраций, логотипов, картинок сторов и двухтон-иллюстраций устройств (`CmpDeviceIllustration`).
 ---
 
 # Иконки в стиле SpeCMP
@@ -10,9 +10,20 @@ description: Новая иконка SpeCMP в стиле приложения �
 
 Файлы скилла: `.agents/skills/icon-design/` — `style.md` (правила стиля и чек-лист — **прочитай до рисования**),
 `templates/icons.example.json` (формат), `templates/preview.html` (страница), `scripts/preview.py` (превью),
-`scripts/to_kotlin.py` (экспорт), `scripts/test_to_kotlin.py` (тесты скриптов). Прогон —
+`scripts/to_kotlin.py` (экспорт контура), `scripts/to_drawable.py` (экспорт двухтона в drawable),
+`scripts/test_*.py` (тесты скриптов). Прогон —
 `.ai-design/icons/<ГГГГ-ММ-ДД>-<slug>/` (не в git): `icons.json`, `index.html`, `sheet.svg`, `sheet.png`.
 `slug` — коротко латиницей по описанию (`passport`, `bluetooth-off`, `material-batch-1`).
+
+## Какой стиль
+
+| Где стоит иконка | Стиль | Куда в коде |
+|---|---|---|
+| Кнопки, тулбар, строки списков, чипы, плашки, поля, мелкие плитки статусов — всё через `CmpIcons` | контур 1.5 (`style.md` → «Сетка и линия») | `outlineIcon` в `CmpCustomIcons*.kt`, `to_kotlin.py` |
+| Плитки меню главного экрана (`feature/main`) и разделов расширенного монтажа (`feature/advanced-mount`) | двухтон (`style.md` → «Двухтон») | vector drawable в `composeResources/drawable` модуля, `to_drawable.py` |
+
+Новая плитка меню/раздела — сразу двухтон, в семье с соседними плитками (тот же предмет, бейдж в углу); в
+`icons.json` у неё `"style": "duotone"`, `name` — имя drawable.
 
 ## 1. Разбор задачи
 
@@ -33,8 +44,8 @@ description: Новая иконка SpeCMP в стиле приложения �
 ## 2. Варианты
 
 Прочитай `style.md` и 3–4 эталона близкого смысла. На иконку — 2–3 варианта, разных **идеей или построением**;
-один — узнаваемый стандарт, остальные — наши интерпретации под смысл в приложении. Двухтон — только как один из
-вариантов и только для крупных мест (плитки разделов).
+один — узнаваемый стандарт, остальные — наши интерпретации под смысл в приложении. Двухтон — только для плиток
+меню и разделов, у них все варианты двухтоном.
 
 Запиши `.ai-design/icons/<прогон>/icons.json` по `templates/icons.example.json`:
 
@@ -95,6 +106,20 @@ python3 -I .agents/skills/icon-design/scripts/to_kotlin.py \
 `:androidApp:assembleDebug :desktopApp:compileKotlin`, `spotlessCheck`, `detektCheck`, `uiAudit`; иконку в общем
 списке своих иконок — в `docs/ui-kit.md` → «Иконки», если она меняет правила (новое семейство, замена Material по
 всему приложению).
+
+### Двухтон плитки → drawable
+
+```bash
+python3 -I .agents/skills/icon-design/scripts/to_drawable.py --icons .ai-design/icons/<прогон>/icons.json \
+    --name mount_section_settings --variant 2 --verify \
+    --out feature/advanced-mount/src/commonMain/composeResources/drawable/mount_section_settings.xml
+```
+
+Пишет Android vector XML (24dp, viewport 24; подложка — `fillAlpha="0.3"`, деталь — полный тон, `evenodd` →
+`fillType="evenOdd"`; `circle`/`rect`/`ellipse`/`polygon` → `pathData`). `--verify` рендерит исходный SVG и XML
+(`rsvg-convert`) и падает, если они расходятся. Замена иконки плитки — тот же путь и имя файла, код не меняется; одна
+иконка на двух экранах — два файла с одинаковым содержимым. Отказ (код 2) — `stroke`, маска, `transform`, свой цвет:
+перерисуй по подсказке. После — сборка и галереи состояний экранов (как для любой правки UI).
 
 ## Правка скилла
 

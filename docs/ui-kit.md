@@ -111,6 +111,8 @@ Icon(Icons.Filled.ArrowBack, ...)
 4. Направленная иконка (стрелка/шеврон «вперёд-назад», отправка, выход, список, чат, «открыть», громкость и т. п.)
    — `outlineIcon(..., autoMirror = true)`: в RTL зеркалится.
 5. Брендовые/многоцветные картинки — через compose resources и `CmpIcon(painter = ...)`.
+   Иконки плиток меню главного экрана и разделов расширенного монтажа — единый двухтон (подложка 0.3 + деталь)
+   в `composeResources/drawable` своих модулей: скилл `icon-design` (`style.md` → «Двухтон», `to_drawable.py`).
 6. Крупная двухтон-иллюстрация устройства — `CmpDeviceIllustration(art = CmpDeviceArt.AlarmUnit | Immobilizer)`
    (`icon/CmpDeviceIllustration.kt`): те же силуэты, четыре слоя `ImageVector` с чёрной заливкой/штрихом, перекрашенные
    `tint` из темы — заливка `brandPrimaryHighlight`, средний тон `brandPrimaryDisabled`, контур `brandPrimaryDefault`,

@@ -23,6 +23,9 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 WRAP = ('viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" '
         'stroke-linecap="round" stroke-linejoin="round"')
+WRAP_DUO = 'viewBox="0 0 24 24" fill="currentColor" stroke="none"'
+STYLES = ("outline", "duotone")
+DRAWABLE = re.compile(r"^[a-z][a-z0-9_]*$")
 BACK = '<path d="M15 5.5L8.5 12L15 18.5"/>'
 CHEVRON = '<path d="M9.5 6L15.5 12L9.5 18"/>'
 DOTS = '<path d="M12 5.5h.01M12 12h.01M12 18.5h.01" stroke-width="2.4"/>'
@@ -45,14 +48,27 @@ FALLBACK_TOKENS = """:root{--background-page-primary:#F3F6FB;--background-surfac
 --success-default:#4CC873;--inverse-surface:#F5F8FF;--inverse-on-surface:#0B1220;--inverse-primary:#2F6BFF}"""
 
 
-def load_to_kotlin():
-    spec = importlib.util.spec_from_file_location("icon_design_to_kotlin", HERE / "to_kotlin.py")
+def load_script(name):
+    spec = importlib.util.spec_from_file_location(f"icon_design_{name}", HERE / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-TK = load_to_kotlin()
+TK = load_script("to_kotlin")
+TD = load_script("to_drawable")
+
+
+def is_duo(icon, variant=None):
+    return ((variant or {}).get("style") or icon.get("style")) == "duotone"
+
+
+def check_drawable(svg_inner):
+    try:
+        _, warnings = TD.to_layers(svg_inner)
+    except TD.ConvertError as e:
+        return False, e.problems
+    return True, warnings
 
 
 def find_repo():
@@ -87,8 +103,10 @@ def validate(data):
             errors.append(f"{where}: ожидался объект")
             continue
         name = icon.get("name")
-        if not name or not TK.IDENT.match(name):
-            errors.append(f"{where}: name — PascalCase, как элемент CmpIcons")
+        if icon.get("style") not in (None, *STYLES):
+            errors.append(f"{where}: style — outline или duotone")
+        if not name or not (TK.IDENT.match(name) or (is_duo(icon) and DRAWABLE.match(name))):
+            errors.append(f"{where}: name — PascalCase, как элемент CmpIcons (у duotone можно имя drawable)")
         if name in names:
             errors.append(f"{where}: повтор name")
         names.add(name)
@@ -150,8 +168,9 @@ def current_inner(cur):
     return f'<g fill="currentColor" stroke="none">{"".join(parts)}</g>'
 
 
-def svg(inner, size, extra=""):
-    return f'<svg class="ic" width="{size}" height="{size}" {WRAP}{extra} aria-hidden="true">{SCOPE(inner)}</svg>'
+def svg(inner, size, extra="", duo=False):
+    wrap = WRAP_DUO if duo else WRAP
+    return f'<svg class="ic" width="{size}" height="{size}" {wrap}{extra} aria-hidden="true">{SCOPE(inner)}</svg>'
 
 
 def esc(s):
@@ -162,23 +181,26 @@ def columns(icon):
     cols = []
     if icon.get("current"):
         cols.append({"kind": "current", "title": "Сейчас", "note": icon.get("material") or "Material",
-                     "inner": current_inner(icon["current"])})
+                     "inner": current_inner(icon["current"]), "duo": False})
     for k, v in enumerate(icon["variants"], 1):
-        ok, notes = TK.check_variant(v["svg"])
+        duo = is_duo(icon, v)
+        ok, notes = check_drawable(v["svg"]) if duo else TK.check_variant(v["svg"])
         cols.append({"kind": "variant", "n": k, "title": v["title"], "note": v.get("note", ""),
-                     "inner": v["svg"], "ok": ok, "notes": notes})
+                     "inner": v["svg"], "ok": ok, "notes": notes, "duo": duo})
     return cols
 
 
 def head_cell(icon, c, icons_arg):
     if c["kind"] == "current":
         return f'<div class="colhead current"><b>{esc(c["title"])}</b><div class="note">{esc(c["note"])}</div></div>'
-    badge = ('<span class="badge ok">экспорт в outlineIcon ✓</span>' if c["ok"]
+    target = "drawable" if c["duo"] else "outlineIcon"
+    badge = (f'<span class="badge ok">экспорт в {target} ✓</span>' if c["ok"]
              else '<span class="badge bad">не экспортируется</span>')
     issues = "".join(f"<li>{esc(n)}</li>" for n in c["notes"])
     issues = f'<ul class="issues">{issues}</ul>' if issues else ""
-    cmd = (f"python3 -I .agents/skills/icon-design/scripts/to_kotlin.py --icons {icons_arg} "
-           f"--name {icon['name']} --variant {c['n']}")
+    script = "to_drawable.py" if c["duo"] else "to_kotlin.py"
+    cmd = (f"python3 -I .agents/skills/icon-design/scripts/{script} --icons {icons_arg} "
+           f"--name {icon['name']} --variant {c['n']}" + (" --verify --out <drawable>.xml" if c["duo"] else ""))
     return (f'<div class="colhead"><b>{c["n"]} · {esc(c["title"])}</b><div class="note">{esc(c["note"])}</div>'
             f'{badge}{issues}<div class="cmd"><code>{esc(cmd)}</code><button type="button">копировать</button></div>'
             f"</div>")
@@ -186,40 +208,44 @@ def head_cell(icon, c, icons_arg):
 
 def mock_rows(icon, c):
     i = c["inner"]
+
+    def ic(size):
+        return svg(i, size, duo=c["duo"])
+
     label = icon.get("label") or icon["name"]
     nav_slot = icon["name"] in NAV_SLOT
-    back = svg(i, 24) if nav_slot else svg(BACK, 24)
-    actions = svg(DOTS, 24) if nav_slot else svg(i, 24)
+    back = ic(24) if nav_slot else svg(BACK, 24)
+    actions = svg(DOTS, 24) if nav_slot else ic(24)
     title = "Заголовок" if nav_slot else label
     return [
         ("Размеры 16 · 24 · 48",
-         f'<div class="sizes">{svg(i, 16)}{svg(i, 24)}{svg(i, 48)}'
-         f'<span class="fill">{svg(i, 24)}</span><span class="ink">{svg(i, 24)}</span></div>'),
+         f'<div class="sizes">{ic(16)}{ic(24)}{ic(48)}'
+         f'<span class="fill">{ic(24)}</span><span class="ink">{ic(24)}</span></div>'),
         ("Тулбар",
          f'<div class="phone"><div class="toolbar"><span class="btn">{back}</span>'
          f'<span class="title">{esc(title)}</span><span class="btn">{actions}</span>'
          f'<span class="btn">{svg(DOTS, 24) if not nav_slot else svg(PERSON, 24)}</span></div></div>'),
         ("Строка списка",
-         f'<div class="phone"><div class="listitem"><span class="circle48">{svg(i, 24)}</span>'
+         f'<div class="phone"><div class="listitem"><span class="circle48">{ic(24)}</span>'
          f'<span class="txt"><div class="t">{esc(label)}</div><div class="s">Подзаголовок строки</div></span>'
          f'<span class="chev">{svg(CHEVRON, 20)}</span></div></div>'),
         ("Командная кнопка",
-         f'<div class="phone"><div class="cmdrow"><div class="cmdtile"><span class="ring">{svg(i, 28)}</span>'
+         f'<div class="phone"><div class="cmdrow"><div class="cmdtile"><span class="ring">{ic(28)}</span>'
          f'<span class="cap">{esc(label)}</span></div>'
-         f'<div class="cmdline">{svg(i, 24)}<span class="cap">{esc(label)}</span></div></div></div>'),
+         f'<div class="cmdline">{ic(24)}<span class="cap">{esc(label)}</span></div></div></div>'),
         ("Чип",
-         f'<div class="phone"><div class="chips"><span class="chip">{svg(i, 18)}<span>{esc(label)}</span></span>'
-         f'<span class="chip sel">{svg(i, 18)}<span>Выбран</span></span></div></div>'),
+         f'<div class="phone"><div class="chips"><span class="chip">{ic(18)}<span>{esc(label)}</span></span>'
+         f'<span class="chip sel">{ic(18)}<span>Выбран</span></span></div></div>'),
         ("Плитка раздела",
-         f'<div class="phone"><div class="tiles"><div class="tile"><span class="sq">{svg(i, 24)}</span>'
-         f'<span class="cap">{esc(label)}</span></div><div class="tile"><span class="sq big">{svg(i, 40)}</span>'
+         f'<div class="phone"><div class="tiles"><div class="tile"><span class="sq">{ic(24)}</span>'
+         f'<span class="cap">{esc(label)}</span></div><div class="tile"><span class="sq big">{ic(40)}</span>'
          f'<span class="cap">Главный экран</span></div></div></div>'),
         ("Плашка / статус",
-         f'<div class="phone"><div class="banner"><span class="ico">{svg(i, 20)}</span><span>'
+         f'<div class="phone"><div class="banner"><span class="ico">{ic(20)}</span><span>'
          f'<div class="t">{esc(label)}</div><div class="s">Текст предупреждения в одну-две строки</div></span></div>'
-         f'<div class="toast">{svg(i, 20)}<span>{esc(label)}</span><b>Ок</b></div>'
+         f'<div class="toast">{ic(20)}<span>{esc(label)}</span><b>Ок</b></div>'
          f'<div class="bottombar"><span class="it">{svg(HOME, 22)}Главная</span>'
-         f'<span class="it on">{svg(i, 22)}{esc(label[:12])}</span><span class="it">{svg(PERSON, 22)}Профиль</span>'
+         f'<span class="it on">{ic(22)}{esc(label[:12])}</span><span class="it">{svg(PERSON, 22)}Профиль</span>'
          f"</div></div>"),
     ]
 
@@ -263,10 +289,11 @@ def sheet_svg(data):
     width = label_w + max_cols * col_w + pad
     out, y = [], pad
 
-    def icon_at(inner, x, yy, size, color):
+    def icon_at(c, x, yy, size, color):
         s = size / 24
-        return (f'<g transform="translate({x} {yy}) scale({s})" color="{color}" fill="none" stroke="currentColor" '
-                f'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{SCOPE(inner)}</g>')
+        paint = ('fill="currentColor" stroke="none"' if c["duo"] else 'fill="none" stroke="currentColor" '
+                 'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"')
+        return f'<g transform="translate({x} {yy}) scale({s})" color="{color}" {paint}>{SCOPE(c["inner"])}</g>'
 
     for icon in data:
         cols = columns(icon)
@@ -280,18 +307,18 @@ def sheet_svg(data):
             for t, theme in enumerate((light, dark)):
                 ty = y + 22 + t * 62
                 out.append(f'<rect x="{x}" y="{ty}" width="{col_w - 14}" height="58" rx="8" fill="{theme["bg"]}"/>')
-                out.append(icon_at(c["inner"], x + 10, ty + 21, 16, theme["ink"]))
-                out.append(icon_at(c["inner"], x + 36, ty + 17, 24, theme["ink"]))
-                out.append(icon_at(c["inner"], x + 70, ty + 5, 48, theme["ink"]))
+                out.append(icon_at(c, x + 10, ty + 21, 16, theme["ink"]))
+                out.append(icon_at(c, x + 36, ty + 17, 24, theme["ink"]))
+                out.append(icon_at(c, x + 70, ty + 5, 48, theme["ink"]))
                 out.append(f'<circle cx="{x + 148}" cy="{ty + 29}" r="20" fill="#2F6BFF"/>')
-                out.append(icon_at(c["inner"], x + 136, ty + 17, 24, "#FFFFFF"))
+                out.append(icon_at(c, x + 136, ty + 17, 24, "#FFFFFF"))
                 out.append(f'<rect x="{x + 176}" y="{ty + 9}" width="40" height="40" rx="10" fill="{theme["hl"]}"/>')
-                out.append(icon_at(c["inner"], x + 184, ty + 17, 24, "#2F6BFF"))
+                out.append(icon_at(c, x + 184, ty + 17, 24, "#2F6BFF"))
             ly = y + 150
             out.append(f'<rect x="{x}" y="{ly}" width="{col_w - 14}" height="40" rx="8" fill="{light["card"]}" '
                        f'stroke="{light["line"]}"/>')
             out.append(f'<circle cx="{x + 22}" cy="{ly + 20}" r="15" fill="{light["hl"]}"/>')
-            out.append(icon_at(c["inner"], x + 13, ly + 11, 18, light["ink"]))
+            out.append(icon_at(c, x + 13, ly + 11, 18, light["ink"]))
             out.append(f'<rect x="{x + 46}" y="{ly + 12}" width="110" height="7" rx="3" fill="#0A1A3A"/>')
             out.append(f'<rect x="{x + 46}" y="{ly + 24}" width="70" height="5" rx="2" fill="#0A1A3A55"/>')
         y += row_h
@@ -347,9 +374,10 @@ def main(argv=None):
         sheet.write_text(sheet_svg(data), encoding="utf-8")
         if render_png(sheet, out_dir / "sheet.png"):
             print(out_dir / "sheet.png")
-    bad = [f'{i["name"]} #{k}' for i in data for k, v in enumerate(i["variants"], 1) if not TK.check_variant(v["svg"])[0]]
+    bad = [f'{i["name"]} #{k}' for i in data for k, v in enumerate(i["variants"], 1)
+           if not (check_drawable(v["svg"]) if is_duo(i, v) else TK.check_variant(v["svg"]))[0]]
     if bad:
-        print("не экспортируются в outlineIcon: " + ", ".join(bad), file=sys.stderr)
+        print("не экспортируются (outlineIcon / drawable): " + ", ".join(bad), file=sys.stderr)
     return 0
 
 
