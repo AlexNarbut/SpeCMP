@@ -38,7 +38,8 @@ Fastlane запускает проверки качества, release-сбор�
    ```
 
 2. Сборка — как в `docs/build.md`: Android SDK, `release.*` и ключ подписи `androidApp/keys/release_key.jks`;
-   для DMG — `mac.signIdentity` и ключи нотаризации; для iOS — Xcode.
+   для DMG — `mac.signIdentity` и ключи нотаризации; для iOS — Xcode с вошедшей учётной записью команды (Xcode →
+   Settings → Accounts): ей подписывается архив и IPA; ключ App Store Connect нужен только для выгрузки.
 3. Ключи выкладки — в `local.properties` (в git не попадает). Файлы ключей держат вне репозитория (например,
    `~/keys/`, права `600`); в `local.properties` — абсолютные пути или пути от корня репозитория. Lane проверяет
    нужные ключи до сборки.
@@ -74,6 +75,7 @@ bundle exec fastlane store_screenshots dry_run:true  # подготовка ка
 | `play_promote [version_code:<код>] [from:internal] [to:production] [rollout:0.2]` | переводит уже загруженную в Google Play сборку между треками без повторной загрузки AAB, changelog — из описания версии; `rollout` действует только для `production` |
 | `play_rollout rollout:<доля или %> [version_code:<код>]` | меняет долю раскатки текущего production-релиза Google Play; `1` или `100` — на всех |
 | `huawei_publish` | собранный huawei APK из папки версии → AppGallery: проверка `versionName`/`versionCode`, загрузка, «что нового», отправка на модерацию |
+| `testflight_upload [groups:external]` | собранный IPA из папки версии → TestFlight с «что нового»; `groups` — сразу внешним тестировщикам этих групп (через запятую), без него — только внутренним |
 | `appstore_submit [version:X.Y.Z] [build_number:<код>] [submit:false]` | версия App Store из билда TestFlight без загрузки бинарника: создаёт или берёт версию, прикрепляет билд, «Что нового», поэтапный выпуск и выпуск сразу после одобрения, отправка на ревью; `submit:false` — всё, кроме отправки |
 | `desktop_upload [dry_run:true]` | собранные DMG/EXE из папки версии → beta-каналы бэкенда спеца |
 | `store_screenshots [stores:google,appstore] [path:…] [app_version:X.Y.Z] [dry_run:true]` | картинки дизайнера → Google Play и App Store |
@@ -84,8 +86,9 @@ bundle exec fastlane store_screenshots dry_run:true  # подготовка ка
 может эта машина (Android — SDK и ключ подписи, desktop на macOS — `mac.signIdentity`, iOS — macOS и
 `xcodebuild`), и пишет, что пропустил; платформа, названная явно и недоступная, — ошибка. Desktop собирается в
 формат текущей ОС: macOS — DMG с нотаризацией, Windows — MSI и EXE, Linux — DEB (канала на бэкенде нет). iOS
-всегда последним: перед ним lane останавливает Gradle- и Kotlin-демоны, иначе `linkReleaseFrameworkIosArm64`
-внутри Xcode падает по памяти.
+всегда последним: lane останавливает Gradle- и Kotlin-демоны, собирает фреймворк `linkReleaseFrameworkIosArm64`
+отдельно с памятью Gradle 14 ГБ (внутри Xcode с 8 ГБ он падает по памяти), снова останавливает демоны — Xcode берёт
+готовый фреймворк.
 
 ### Выкладка в `release`
 
@@ -174,7 +177,9 @@ File-переменными (Protected, Masked), не через репозит�
 |---|---|
 | `The caller does not have permission` при `store_screenshots` | у сервисного аккаунта нет «Управления присутствием в магазине» для приложения; право применяется не сразу |
 | `appStoreVersions … is not in valid state` | не заполнены вопросы возрастного рейтинга (App Store Connect → Информация о приложении → Возрастной рейтинг) или другие обязательные поля версии |
-| `OutOfMemoryError` в `linkReleaseFrameworkIosArm64` | Gradle и Kotlin-демоны держат память; lane останавливает их перед iOS, при ручной сборке — `./gradlew --stop` и `pkill -f KotlinCompileDaemon` |
+| `OutOfMemoryError` в `linkReleaseFrameworkIosArm64` | 8 ГБ Gradle не хватает; lane собирает фреймворк заранее с `-Dorg.gradle.jvmargs=-Xmx14G`, вручную — так же, затем `./gradlew --stop` и `pkill -f KotlinCompileDaemon` |
+| `Cloud signing permission error` / `No signing certificate "iOS Distribution"` при экспорте IPA | экспорт с ключом App Store Connect: облачная подпись ключу не разрешена. Lane подписывает учётной записью Xcode — войти в Xcode → Settings → Accounts |
+| `option '-authenticationKeyID' may only be provided once` | ключ передан и в `xcargs`, и в `export_xcargs`: gym добавляет `xcargs` к экспорту сам |
 | Отказ модерации AppGallery по политике конфиденциальности | ссылка на политику в карточке приложения должна открываться (не 404) |
 | `В канале … уже есть versionInt …` | версия уже выложена на бэкенд спеца; нужен `bump` |
 | Нотаризация DMG падает с configuration cache | lane запускает `notarizeDmg` с `--no-configuration-cache`; вручную — так же |

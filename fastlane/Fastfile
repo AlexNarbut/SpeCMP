@@ -133,17 +133,22 @@ def build_desktop
   end
 end
 
-def asc_auth_xcargs
-  return "" unless local_prop("asc.keyId")
-  "-authenticationKeyID #{local_prop('asc.keyId')} -authenticationKeyIssuerID #{local_prop('asc.issuerId')} " \
-    "-authenticationKeyPath #{File.expand_path(require_prop('asc.keyPath'), ROOT)}"
+IOS_FRAMEWORK_JVMARGS = "-Dorg.gradle.jvmargs=-Xmx14G -XX:+UseG1GC -Dfile.encoding=UTF-8"
+
+def stop_build_daemons
+  gradlew("--stop")
+  sh("pkill -f KotlinCompileDaemon || true")
 end
 
 def build_ios
-  # Gradle-демон и Kotlin-демон держат память, из-за которой падает linkReleaseFrameworkIosArm64 внутри Xcode.
-  gradlew("--stop")
-  sh("pkill -f KotlinCompileDaemon || true")
-  xcargs = "-allowProvisioningUpdates #{asc_auth_xcargs}".strip
+  # Внутри Xcode linkReleaseFrameworkIosArm64 падает по памяти (Gradle 8 ГБ): фреймворк собираем заранее с 14 ГБ,
+  # Xcode берёт готовый. Демоны после — остановить, иначе памяти не хватит уже Xcode.
+  stop_build_daemons
+  gradlew(":composeApp:linkReleaseFrameworkIosArm64", IOS_FRAMEWORK_JVMARGS)
+  stop_build_daemons
+  # Подпись — учётной записью Xcode: с ключом App Store Connect облачная подпись запрещена, а gym добавляет xcargs
+  # и к экспорту (отдельные export_xcargs дублировали бы ключи).
+  xcargs = "-allowProvisioningUpdates"
   ipa = build_app(
     project: File.join(ROOT, "iosApp/iosApp.xcodeproj"),
     scheme: "iosApp",
@@ -152,7 +157,6 @@ def build_ios
     export_method: "app-store",
     export_options: { signingStyle: "automatic", uploadSymbols: true, manageAppVersionAndBuildNumber: false },
     xcargs: xcargs,
-    export_xcargs: xcargs,
     output_directory: File.join(ROOT, "build/release/ios"),
     output_name: "SpeCMP-#{version_name}-#{version_code}.ipa",
   )
@@ -434,14 +438,21 @@ def appstore_submit_version(version:, build_number:, submit:, notes:)
   end
 end
 
-def upload_ios(artifacts, notes)
-  UI.header("iOS → TestFlight")
+def upload_ios(artifacts, notes, groups: nil)
+  UI.header("iOS → TestFlight#{groups ? " (группы: #{groups})" : ''}")
   upload_to_testflight(
     api_key: appstore_api_key,
     ipa: artifacts[:ipa],
     localized_build_info: notes.to_h { |lang, text| [NOTES_LOCALES[lang][:testflight], { whats_new: text }] },
-    distribute_external: false,
+    distribute_external: !groups.nil?,
+    groups: groups,
+    notify_external_testers: !groups.nil?,
   )
+end
+
+def built_ipa
+  Dir.glob(File.join(out_dir, "*.ipa")).first ||
+    UI.user_error!("В #{out_dir} нет IPA — сначала fastlane build platforms:ios")
 end
 
 def spec_backend
@@ -511,6 +522,12 @@ lane :desktop_upload do |options|
   artifacts = built_desktop_artifacts
   UI.user_error!("В #{out_dir} нет DMG или EXE — сначала fastlane build platforms:desktop") if artifacts.empty?
   upload_desktop(artifacts, release_notes, dry_run: options[:dry_run])
+end
+
+desc "Выгрузка уже собранного IPA из build/release/<версия>/ в TestFlight с «что нового» из release-notes. " \
+     "groups:external — сразу внешним тестировщикам этих групп (через запятую); без groups — только внутренним"
+lane :testflight_upload do |options|
+  upload_ios({ ipa: built_ipa }, release_notes, groups: options[:groups]&.to_s)
 end
 
 desc "Выкладка уже собранного huawei APK из build/release/<версия>/ в AppGallery: загрузка, «что нового» по языкам " \
