@@ -1,9 +1,11 @@
 package ru.alarmtrade.specmp.feature.device.autostart.data.repository
 
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformWhile
 import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.specmp.core.common.Response
@@ -54,30 +56,53 @@ internal class SpecialistBypassLearningRepository(private val dataSource: Autost
 
 internal class SpecialistCloneRepository(private val dataSource: AutostartDataSource) : CloneRepository {
 
-    override suspend fun attempts(): Response<Int?> = dataSource.cloneAttempts().toResponseOrUnavailable().map {
-        it.int
+    private val logger = Logger.withTag(this::class.simpleName.orEmpty())
+
+    override suspend fun attempts(): Response<Int?> {
+        val response = dataSource.cloneAttempts().toResponseOrUnavailable().map { it.int }
+        when (response) {
+            is Response.Success -> logger.d { "Clone attempts: ${response.value}" }
+            is Response.Error -> logger.w(response.exception) { "Clone attempts failed: ${response.exception}" }
+        }
+        return response
     }
 
     override fun run(): Flow<Response<CloneEvent>> = flow {
         val source = dataSource.cloneProcedure()
         if (source == null) {
+            logger.w { "Clone procedure unavailable: SDK interactor or device not ready" }
             emit(Response.Error(CloneProcedureException(CloneProcedureFailure.UNKNOWN)))
             return@flow
         }
+        logger.d { "Clone procedure started" }
         // Дошли ли до записи в блок: от этого зависит смысл итога «готово» (см. toEvent).
         var written = false
         val events = safeFlowRun { source.map { it.toResponse() } }
             .transformWhile { response ->
                 when (response) {
                     is Response.Success -> {
-                        val event = response.value.toEvent(written)
+                        val state = response.value
+                        val event = state.toEvent(written)
+                        logger.d {
+                            "Clone SDK state: status=${state.status}, cloneStatus=${state.cloneResult}, " +
+                                "calculatingError=${state.calculatingError}, tips=${state.tips} -> $event"
+                        }
                         written = written || event.isWriting
                         emit(Response.Success(event))
                     }
 
-                    is Response.Error -> emit(Response.Error(response.exception.toCloneError()))
+                    is Response.Error -> {
+                        val error = response.exception.toCloneError()
+                        logger.w(response.exception) { "Clone SDK error: ${response.exception} -> $error" }
+                        emit(Response.Error(error))
+                    }
                 }
                 response is Response.Success
+            }
+            .onEach { response ->
+                if (response is Response.Success && response.value is CloneEvent.Finished) {
+                    logger.d { "Clone procedure finished: ${response.value}" }
+                }
             }
         emitAll(events)
     }

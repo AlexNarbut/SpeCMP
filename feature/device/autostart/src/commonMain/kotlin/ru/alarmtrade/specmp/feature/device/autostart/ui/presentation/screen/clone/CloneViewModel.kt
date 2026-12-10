@@ -103,8 +103,11 @@ class CloneViewModel(
             if (pinCooldown.remainingNow(systemId) > Duration.ZERO) return@intent
             reduce { copy(dialog = CloneDialog.Pin(dialog.pin.copy(sending = true, wrong = false))) }
             launchOnDevice {
-                when (withContext(dispatchers.io) { deviceSession.setServicePin(servicePin) }) {
-                    is Response.Error -> reduce { withPinDialog(dialog.pin) }
+                when (val response = withContext(dispatchers.io) { deviceSession.setServicePin(servicePin) }) {
+                    is Response.Error -> {
+                        logger.w(response.exception) { "Clone: set service PIN failed: ${response.exception}" }
+                        reduce { withPinDialog(dialog.pin) }
+                    }
 
                     is Response.Success -> {
                         reduce { copy(dialog = null) }
@@ -152,6 +155,7 @@ class CloneViewModel(
     fun onExitConfirm() {
         intent {
             if (currentState.locked) return@intent
+            logger.d { "Clone: cancelled by user at ${currentState.phase}" }
             cancelLaunched(PROCEDURE)
             reduce { copy(phase = ClonePhase.Start(), dialog = null) }
         }
@@ -192,10 +196,12 @@ class CloneViewModel(
 
     // SDK отказал до входа в режим программирования: PIN не отправлялся, процедура не начиналась.
     private suspend fun showBlocked(blockers: Set<ProgramModeBlocker>) = subIntent {
+        logger.d { "Clone: program mode blocked: $blockers" }
         reduce { copy(phase = ClonePhase.Start(), dialog = CloneDialog.Blocked(ProgramModeBlockState(blockers))) }
     }
 
     private suspend fun onFailure(failure: CloneProcedureFailure, pinTries: Int) = subIntent {
+        logger.d { "Clone: procedure failure $failure, pinTries=$pinTries, deviceConnected=${currentDevice != null}" }
         when (failure) {
             CloneProcedureFailure.WRONG_PIN -> {
                 currentState.deviceId?.let(pinCooldown::start)
@@ -213,6 +219,7 @@ class CloneViewModel(
 
     // Счётчик попыток — отдельной работой: «Повторить» сразу после итога не ждёт его и не обрывает.
     private suspend fun finish(result: CloneResult) = subIntent {
+        logger.d { "Clone: finished with $result" }
         reduce { copy(phase = ClonePhase.Finished(result)) }
         launchOnDevice { refreshAttempts() }
     }
