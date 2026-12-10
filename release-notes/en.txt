@@ -1,7 +1,5 @@
-Pandora Specialist 10.0.11
+Pandora Specialist 10.0.12
 
-• Diagnostics in advanced installation: climate, CAN, outputs with assigned functions, heater, idle speed, fuel and SIM.
-• State check: vehicle speed, engine running, siren, hands-free and tyre pressure.
-• Configurations: description opens on its own screen, photos and documents are separated.
-• New alarm unit and immobilizer icons.
-• Fixed Clone, USB bootloader switching on desktop and settings comparison.
+• Output diagnostics: each output shows the timer channels it is selected in.
+• Timer channels: wires no longer jump between lines in channel selection.
+• New icons across the app and a unified style for home and advanced installation tiles.
