@@ -943,7 +943,7 @@ function stripItems(d) {
     p.tCabin != null && { icon: "li:cabin", v: p.tCabin + " °C", l: "Салон" },
     p.tOut != null && { icon: "li:out_temp", v: p.tOut + " °C", l: "Снаружи" },
     p.fuel != null && { icon: "li:fuel", v: p.fuel + " %", l: "Топливо" },
-    d.speed != null && { icon: "li:speed", v: d.speed + " км/ч", l: "Скорость", ck: "speed" },
+    d.speed != null && { icon: "li:vehicle_speed", v: d.speed + " км/ч", l: "Скорость", ck: "speed" },
     { icon: l.gsm < 0 ? "li:network_off" : "li:network_" + l.gsm, v: l.gsm < 0 ? "Выкл" : `${l.gsm} из 3`, l: "GSM" },
     { icon: "li:gps", v: l.gps.fix ? "Есть" : "Нет", l: "GPS" },
   ].filter(Boolean);

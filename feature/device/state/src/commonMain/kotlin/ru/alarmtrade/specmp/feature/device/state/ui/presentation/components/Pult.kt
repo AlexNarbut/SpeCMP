@@ -106,6 +106,7 @@ import specmp.feature.device.state.generated.resources.devicestate_ic_network_3
 import specmp.feature.device.state.generated.resources.devicestate_ic_network_off
 import specmp.feature.device.state.generated.resources.devicestate_ic_out_temp
 import specmp.feature.device.state.generated.resources.devicestate_ic_speed
+import specmp.feature.device.state.generated.resources.devicestate_ic_vehicle_speed
 import specmp.feature.device.state.generated.resources.devicestate_ic_voltage
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_on
@@ -370,7 +371,7 @@ private fun stripItems(vehicle: VehicleState): List<StripItem> {
         }
         add(
             StripItem(
-                Res.drawable.devicestate_ic_speed,
+                Res.drawable.devicestate_ic_vehicle_speed,
                 stringResource(Strings.string.devicestate_unit_format_kmh, vehicle.speedKmh),
                 stringResource(Strings.string.devicestate_metric_label_speed),
             ),
