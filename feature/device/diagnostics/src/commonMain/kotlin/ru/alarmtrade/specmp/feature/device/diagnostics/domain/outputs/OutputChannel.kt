@@ -2,7 +2,9 @@ package ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs
 
 /**
  * Выход блока: [position] — номер выхода в команде импульса; [functions] — назначенные функции из настроек блока
- * (пусто — не назначено, null — у канала нет пункта в настройках или настройки не прочитаны).
+ * (пусто — не назначено, null — у канала нет пункта в настройках или настройки не прочитаны);
+ * [timerChannels] — блоки таймерных каналов (1..10), где выход выбран
+ * (пусто — ни в одном, null — настройки не прочитаны).
  */
 data class OutputChannel(
     val position: Int,
@@ -10,6 +12,7 @@ data class OutputChannel(
     val isWireless: Boolean,
     val wires: List<OutputWire>,
     val functions: List<String>? = null,
+    val timerChannels: List<Int>? = null,
 )
 
 /** Провод выхода: [colors] — ARGB (пусто — без цвета; два — основной и полоса), [pin] — если известен. */

@@ -34,7 +34,10 @@ sealed interface OutputsContent {
     data class Loaded(val outputs: ImmutableList<OutputItem>) : OutputsContent
 }
 
-/** [technical] — короткое латинское имя («CH1», «VKEY»); [functions] — null: строки функций нет. */
+/**
+ * [technical] — короткое латинское имя («CH1», «VKEY»); [functions] — null: строки функций нет;
+ * [timerChannels] — блоки таймерных каналов, [timerChannelsText] — они же диапазонами («1–3, 5»), null — строки нет.
+ */
 @Immutable
 data class OutputItem(
     val position: Int,
@@ -43,7 +46,23 @@ data class OutputItem(
     val isWireless: Boolean,
     val wires: ImmutableList<OutputWireItem> = persistentListOf(),
     val functions: ImmutableList<String>? = null,
-)
+    val timerChannels: ImmutableList<Int>? = null,
+) {
+    val timerChannelsText: String? = timerChannels?.takeIf { it.isNotEmpty() }?.let(::timerChannelRanges)
+
+    val notAssigned: Boolean get() = functions?.isEmpty() == true && timerChannels.isNullOrEmpty()
+}
+
+/** Номера по возрастанию, подряд идущие — диапазоном через «–», остальные через «, »: 1, 2, 3, 5 → «1–3, 5». */
+internal fun timerChannelRanges(numbers: List<Int>): String {
+    val sorted = numbers.distinct().sorted()
+    val ranges = mutableListOf<IntRange>()
+    sorted.forEach { n ->
+        val last = ranges.lastOrNull()
+        if (last != null && n == last.last + 1) ranges[ranges.lastIndex] = last.first..n else ranges += n..n
+    }
+    return ranges.joinToString(", ") { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
+}
 
 @Immutable
 data class OutputWireItem(val name: String, val colors: ImmutableList<Int>, val pin: Int?)

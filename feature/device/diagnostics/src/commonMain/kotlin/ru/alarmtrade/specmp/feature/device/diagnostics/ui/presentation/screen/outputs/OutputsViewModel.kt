@@ -216,6 +216,7 @@ internal fun List<OutputChannel>.toContent(deviceName: String?): OutputsContent 
                 wires = channel.wires.map { OutputWireItem(it.name, it.colors.toImmutableList(), it.pin) }
                     .toImmutableList(),
                 functions = channel.functions?.toImmutableList(),
+                timerChannels = channel.timerChannels?.toImmutableList(),
             )
         }.toImmutableList(),
     )

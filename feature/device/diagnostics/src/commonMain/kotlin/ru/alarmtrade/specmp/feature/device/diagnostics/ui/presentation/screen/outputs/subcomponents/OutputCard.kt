@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_btn_off
@@ -39,6 +40,7 @@ import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_btn_
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_item_off
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_item_pulse
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_label_pin
+import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_label_timer_channels
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_label_wireless
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_status_left
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_status_on
@@ -48,11 +50,13 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandTone
 import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
+import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -75,7 +79,8 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.ou
 internal fun isNarrowOutputCard(width: Dp): Boolean = width < NarrowCardWidth
 
 /**
- * Строка выхода: имя, функции, провода, кнопка импульса; пока выход работает — рамка и отметка под именем.
+ * Строка выхода: имя, функции, кнопка импульса, таймерные каналы, провода;
+ * пока выход работает — рамка и отметка под именем.
  * [stacked] — кнопка под именем на всю ширину карточки ([isNarrowOutputCard]).
  */
 @Composable
@@ -119,6 +124,9 @@ internal fun OutputCard(
                     OutputButton(row, idleCaption, onPulse, Modifier.width(buttonWidth))
                 }
             }
+            output.timerChannelsText?.let { text ->
+                TimerChannels(text, count = output.timerChannels.orEmpty().size)
+            }
             if (output.isWireless) {
                 CmpTag(text = stringResource(Strings.string.diagnostics_outputs_label_wireless), uppercase = false)
             } else {
@@ -143,7 +151,7 @@ internal fun OutputCard(
 private fun OutputTitle(output: OutputItem, row: OutputRowState, modifier: Modifier) {
     CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NameGap)) {
         CmpText(output.name, style = if (output.technical) CmpTextStyle.Mono0 else CmpTextStyle.Headline1)
-        output.functions?.let { OutputFunctions(it) }
+        OutputFunctions(output)
         var shownRun by remember { mutableStateOf(row.run) }
         SideEffect { if (row.run != null) shownRun = row.run }
         CmpAnimatedVisibility(visible = row.run != null) {
@@ -153,17 +161,52 @@ private fun OutputTitle(output: OutputItem, row: OutputRowState, modifier: Modif
 }
 
 @Composable
-private fun OutputFunctions(functions: List<String>) {
+private fun OutputFunctions(output: OutputItem) {
     val colors = CmpTheme.colors
-    CmpText(
-        text = functions.joinToString().ifEmpty {
-            stringResource(Strings.string.diagnostics_outputs_value_not_assigned)
-        },
-        style = CmpTextStyle.Paragraph2,
-        color = if (functions.isEmpty()) colors.foregroundOnDarkSecondaryDefault else colors.brandPrimaryDefault,
-        maxLines = FUNCTIONS_MAX_LINES,
-        overflow = TextOverflow.Ellipsis,
-    )
+    val functions = output.functions
+    when {
+        !functions.isNullOrEmpty() -> CmpText(
+            text = functions.joinToString(),
+            style = CmpTextStyle.Paragraph2,
+            color = colors.brandPrimaryDefault,
+            maxLines = FUNCTIONS_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        output.notAssigned -> CmpText(
+            text = stringResource(Strings.string.diagnostics_outputs_value_not_assigned),
+            style = CmpTextStyle.Paragraph2,
+            color = colors.foregroundOnDarkSecondaryDefault,
+            maxLines = FUNCTIONS_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun TimerChannels(text: String, count: Int) {
+    val colors = CmpTheme.colors
+    CmpRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.backgroundSurfaceHighlight, RoundedCornerShape(CmpRadius.tags))
+            .padding(horizontal = CmpSpacing.space12, vertical = TimerPaddingV),
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CmpIcon(
+            icon = CmpIcons.Schedule,
+            contentDescription = null,
+            modifier = Modifier.size(CmpSize.iconS),
+            tint = colors.brandPrimaryDefault,
+        )
+        CmpText(
+            text = pluralStringResource(Strings.plurals.diagnostics_outputs_label_timer_channels, count, text),
+            style = CmpTextStyle.Paragraph2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -271,3 +314,4 @@ private val MarkGap = 6.dp
 private val MarkDot = 10.dp
 private val WireGap = 10.dp
 private val PinPaddingV = 2.dp
+private val TimerPaddingV = 6.dp

@@ -56,6 +56,21 @@ class SpecialistOutputsDiagnosticsRepositoryTest {
     }
 
     @Test
+    fun `timer channels are passed as is - list, empty, absent`() = runTest {
+        dataSource.outputs = SdkResponse.Success(
+            listOf(
+                DiagnosticOutput(0, "CH1", false, emptyList(), timerChannels = listOf(1, 3)),
+                DiagnosticOutput(1, "CH2", false, emptyList(), timerChannels = emptyList()),
+                DiagnosticOutput(11, "R1", true, emptyList()),
+            ),
+        )
+
+        val result = assertIs<Response.Success<List<OutputChannel>>>(repository.outputs()).value
+
+        assertEquals(listOf(listOf(1, 3), emptyList(), null), result.map { it.timerChannels })
+    }
+
+    @Test
     fun `missing interactor is an error`() = runTest {
         dataSource.outputs = null
 

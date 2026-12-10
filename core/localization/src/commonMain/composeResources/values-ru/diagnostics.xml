@@ -224,6 +224,12 @@
     <string name="diagnostics_outputs_item_off">%1$s: выключить</string>
     <string name="diagnostics_outputs_label_pin">Pin %1$d</string>
     <string name="diagnostics_outputs_label_wireless">Беспроводной</string>
+    <plurals name="diagnostics_outputs_label_timer_channels">
+        <item quantity="one">Таймерный канал %1$s</item>
+        <item quantity="few">Таймерные каналы %1$s</item>
+        <item quantity="many">Таймерные каналы %1$s</item>
+        <item quantity="other">Таймерные каналы %1$s</item>
+    </plurals>
     <string name="diagnostics_outputs_value_not_assigned">Не назначено</string>
     <string name="diagnostics_outputs_title_empty">Для этого блока нет описания выходов</string>
     <string name="diagnostics_outputs_msg_empty">Приложение не знает, какие выходы есть у Pandora %1$s и к каким проводам они подключены. Проверить выходы отсюда пока нельзя — пользуйтесь схемой подключения из инструкции к блоку.</string>
