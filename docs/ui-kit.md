@@ -83,30 +83,56 @@ WindowInsets (status bar) обрабатывает `CmpScaffold` через `top
 
 ## Иконки
 
-Иконки добавляются **ТОЛЬКО** через `CmpIcons` enum (`icon/CmpIcons.kt`). Feature-модули **НЕ импортируют** `androidx.compose.material.icons` напрямую.
+Иконки — **ТОЛЬКО** `CmpIcons` (`icon/CmpIcons.kt`) со своими векторами в нашем контурном стиле. Material-иконок в
+проекте нет: зависимости `material-icons-core`/`-extended` не подключены (сборка падает при попытке их разрешить —
+корневой `build.gradle.kts`), пакет `androidx.compose.material.icons` запрещён во всём коде, включая тесты (detekt
+`MaterialIcons`).
 
 ```kotlin
-// ✅ ПРАВИЛЬНО — material-иконка через каталог
+// ✅ ПРАВИЛЬНО
 CmpIcon(icon = CmpIcons.ArrowBack, contentDescription = "Назад")
 
-// ❌ ЗАПРЕЩЕНО — прямой импорт material icons в feature
+// ❌ ЗАПРЕЩЕНО — Material-иконки (detekt MaterialIcons)
 import androidx.compose.material.icons.filled.ArrowBack
 Icon(Icons.Filled.ArrowBack, ...)
 ```
 
 Порядок действий при отсутствии нужной иконки:
-1. Добавить элемент в `CmpIcons` enum.
-2. Добавить ветку в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
-   Своей иконки нет в material-icons, но она общая для фич (например `CmpIcons.Trunk`) — `ImageVector` в `icon/CmpCustomIcons.kt`: viewport 24, контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
-   Свои контурные иконки состояния авто: `Trunk`, `Door`, `Hood`, `Ignition`, `BrakePedal`, `Handbrake`, `Gear`, `ParkingLights`, `Shock`, `ExtraSensor`, `Motion`, `Tilt`, `Armed`, `Engine`, `Battery`, `Thermometer`, `Gauge` — в зонах проверки состояния и карточках ассистента монтажа. Устройства: `AlarmUnit` (базовый блок сигнализации, силуэт `ic_peripheral_base_block` старого Android) и `Immobilizer` (иммобилайзер / Микробот, корпус BT-100 `ic_relay`) — везде, где речь о блоке как предмете (чип типа, USB-устройство в поиске, «Оборудование» паспорта, поле «из блока», модуль/система блока на проверке прошивки по `FirmwareModuleKind`, заявка, «ID устройства», плитка блока не по BLE) и у периферии «Иммобилайзер»; `Memory` остаётся для прошивки, CAN-кода и модели. Material-иконки с тем же смыслом в других местах (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
-3. Брендовые/кастомные иконки — через compose resources и `CmpIcon(painter = ...)`.
-4. Крупная двухтон-иллюстрация устройства — `CmpDeviceIllustration(art = CmpDeviceArt.AlarmUnit | Immobilizer)` (`icon/CmpDeviceIllustration.kt`): те же силуэты, четыре слоя `ImageVector` с чёрной заливкой/штрихом, перекрашенные `tint` из темы — заливка `brandPrimaryHighlight`, средний тон `brandPrimaryDisabled`, контур `brandPrimaryDefault`, детали `foregroundOnDarkSecondaryDefault`; линия 0.75 единицы сетки 24 (2 dp в 64). Размер задаёт вызывающий: 64 в компактной карточке выбора типа, 112 в широкой (`TypeChoice`, без круглой подложки). Макет — `design/features/vehicle-select/icons/*_art.svg`.
+1. Нарисовать её скиллом `icon-design`: 2–3 варианта по `.ai/skills/icon-design/style.md`, превью на мини-макетах
+   (`.ai-design/icons/`, не в git), владелец выбирает, `to_kotlin.py` даёт фрагмент `outlineIcon(...)`. Если в
+   дизайне передали свою иконку/изображение — берётся она: SVG приводится к стилю кита (сетка 24, контур 1.5) и
+   экспортируется тем же `to_kotlin.py`.
+2. Фрагмент `internal val XIcon` — в тематический файл `icon/CmpCustomIcons*.kt`: `Navigation` (стрелки, шевроны,
+   меню, поиск, обновление), `Actions` (команды, правка, сохранение, ссылки, фильтр), `Status` (информация,
+   предупреждения, замки, видимость, время), `Devices` (связь, облако, железо, транспорт), `Media` (фото, видео,
+   документы, карта, тема, общение); иконки состояния авто и устройства — `CmpCustomIcons.kt`. Векторы — viewport 24,
+   контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
+3. Элемент в `CmpIcons` и ветка `CmpIcons.X -> XIcon` в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
+4. Направленная иконка (стрелка/шеврон «вперёд-назад», отправка, выход, список, чат, «открыть», громкость и т. п.)
+   — `outlineIcon(..., autoMirror = true)`: в RTL зеркалится.
+5. Брендовые/многоцветные картинки — через compose resources и `CmpIcon(painter = ...)`.
+   Иконки плиток меню главного экрана и разделов расширенного монтажа — единый двухтон (подложка 0.3 + деталь)
+   в `composeResources/drawable` своих модулей: скилл `icon-design` (`style.md` → «Двухтон», `to_drawable.py`).
+6. Крупная двухтон-иллюстрация устройства — `CmpDeviceIllustration(art = CmpDeviceArt.AlarmUnit | Immobilizer)`
+   (`icon/CmpDeviceIllustration.kt`): те же силуэты, четыре слоя `ImageVector` с чёрной заливкой/штрихом, перекрашенные
+   `tint` из темы — заливка `brandPrimaryHighlight`, средний тон `brandPrimaryDisabled`, контур `brandPrimaryDefault`,
+   детали `foregroundOnDarkSecondaryDefault`; линия 0.75 единицы сетки 24 (2 dp в 64). Размер задаёт вызывающий: 64 в
+   компактной карточке выбора типа, 112 в широкой (`TypeChoice`, без круглой подложки). Макет —
+   `design/features/vehicle-select/icons/*_art.svg`.
+
+Свои контурные иконки состояния авто: `Trunk`, `Door`, `Hood`, `Ignition`, `BrakePedal`, `Handbrake`, `Gear`,
+`ParkingLights`, `Shock`, `ExtraSensor`, `Motion`, `Tilt`, `Armed`, `Engine`, `Battery`, `Thermometer`, `Gauge` — в
+зонах проверки состояния и карточках ассистента монтажа. Устройства: `AlarmUnit` (базовый блок сигнализации, силуэт
+`ic_peripheral_base_block` старого Android) и `Immobilizer` (иммобилайзер / Микробот, корпус BT-100 `ic_relay`) —
+везде, где речь о блоке как предмете (чип типа, USB-устройство в поиске, «Оборудование» паспорта, поле «из блока»,
+модуль/система блока на проверке прошивки по `FirmwareModuleKind`, заявка, «ID устройства», плитка блока не по BLE) и
+у периферии «Иммобилайзер»; `Memory` остаётся для прошивки, CAN-кода и модели. Иконки с похожим смыслом в других местах
+(`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
 
 **Архитектура:**
 - `CmpIcons` — enum без данных, только имена.
-- `CmpIcons.imageVector()` — `@Composable` расширение, резолвит enum → `ImageVector` из material-icons или из `icon/CmpCustomIcons.kt`.
+- `CmpIcons.imageVector()` — `@Composable` расширение, резолвит enum → свой `ImageVector` из `icon/CmpCustomIcons*.kt`.
 - `CmpIcon(icon: CmpIcons)` — вызывает `imageVector()` автоматически.
-- Material-иконки берутся из `compose.materialIconsExtended` (запинен на 1.7.3; для новых иконок при желании можно мигрировать на Material Symbols через vector resources).
 
 ### CmpIconButton — только иконки
 

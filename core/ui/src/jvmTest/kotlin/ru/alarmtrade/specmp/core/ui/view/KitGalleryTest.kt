@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -38,6 +36,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpStepButton
 import ru.alarmtrade.specmp.core.ui.view.chip.CmpChip
 import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
 import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
 import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGalleryContent
 import ru.alarmtrade.specmp.core.ui.view.input.CmpCodeField
@@ -224,7 +223,7 @@ class KitGalleryTest {
 
     @Composable
     private fun CommandGallery() {
-        val icon = rememberVectorPainter(Icons.Filled.Lock)
+        val icon = rememberVectorPainter(CmpIcons.Lock.imageVector())
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -115,6 +115,8 @@ replay_pid*
 /.ai/skills/perf-bench/*.properties
 /.ai-qa/
 /.ai-perf/
+# icon-design: прогоны вариантов иконок (icons.json, превью, PNG)
+/.ai-design/
 
 # Python-кэш скриптов скиллов
 __pycache__/
