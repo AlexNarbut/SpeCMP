@@ -117,4 +117,9 @@
     <string name="deviceselect_common_error_bond_remove_device">The device is paired with another phone. Reset the pairing on the unit and try again.</string>
     <!-- Поиск для быстрого монтажа: устройство не сигнализация -->
     <string name="deviceselect_common_msg_alarms_only">Only for alarm systems</string>
+    <!-- Bluetooth недоступен, но поиск идёт по USB: плашка над поиском и списком -->
+    <string name="deviceselect_banner_title_denied">No Bluetooth access</string>
+    <string name="deviceselect_banner_msg_adapter">Searching over USB only. Turn on Bluetooth to find units over Bluetooth.</string>
+    <string name="deviceselect_banner_msg_location">Searching over USB only. Turn on location to search over Bluetooth.</string>
+    <string name="deviceselect_banner_msg_denied">Searching over USB only. Allow Bluetooth access to find units over Bluetooth.</string>
 </resources>

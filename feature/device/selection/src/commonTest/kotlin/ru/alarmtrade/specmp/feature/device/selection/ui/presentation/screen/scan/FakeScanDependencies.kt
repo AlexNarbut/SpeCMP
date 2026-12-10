@@ -1,12 +1,14 @@
 package ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import ru.alarmtrade.permissions.common.Permission
 import ru.alarmtrade.permissions.common.PermissionState
 import ru.alarmtrade.permissions.common.PermissionsController
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.permissions.DeviceAccessRequirement
 import ru.alarmtrade.specmp.core.permissions.PermissionsProvider
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.DeviceTransport
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDevice
@@ -32,8 +34,13 @@ class FakeDeviceScanRepository(
     override fun scanSerial(): Flow<Response<List<ScannedDevice.Serial>>> = flowOf(Response.Success(serial))
 }
 
-class FakePermissionsController(private val state: PermissionState = PermissionState.Granted) : PermissionsController {
-    override suspend fun providePermission(permission: Permission) = Unit
+class FakePermissionsController(
+    private val state: PermissionState = PermissionState.Granted,
+    private val denial: Exception? = null,
+) : PermissionsController {
+    override suspend fun providePermission(permission: Permission) {
+        denial?.let { throw it }
+    }
     override suspend fun isPermissionGranted(permission: Permission): Boolean = state == PermissionState.Granted
     override suspend fun getPermissionState(permission: Permission): PermissionState = state
     override fun openAppSettings() = Unit
@@ -43,8 +50,14 @@ class FakePermissionsProvider(
     private val controller: PermissionsController = FakePermissionsController(),
     private val blePermissions: List<Permission> = emptyList(),
     private val locationEnabled: Boolean = true,
+    private val requirements: List<DeviceAccessRequirement> = emptyList(),
+    var bluetoothEnabled: Boolean = true,
 ) : PermissionsProvider {
+    val adapterEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override fun adapterChanges(): Flow<Unit> = adapterEvents
     override fun getController(): PermissionsController = controller
+    override fun deviceAccessRequirements(): List<DeviceAccessRequirement> = requirements
+    override fun isBluetoothEnabled(): Boolean = bluetoothEnabled
     override fun getBlePermission(): List<Permission> = blePermissions
     override fun isLocationEnabled(): Boolean = locationEnabled
     override fun openLocationSettings() = Unit

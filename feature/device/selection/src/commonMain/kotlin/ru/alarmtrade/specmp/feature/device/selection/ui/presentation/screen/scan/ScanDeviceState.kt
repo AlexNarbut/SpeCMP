@@ -22,6 +22,15 @@ sealed interface ScanStep {
     data class Connecting(val device: DeviceUiItem) : ScanStep
 }
 
+/** Почему поиск идёт без Bluetooth: есть USB, и вместо заглушки на весь экран — плашка над поиском. */
+sealed interface BluetoothIssue {
+    data class Denied(val canOpenSettings: Boolean) : BluetoothIssue
+
+    data object AdapterOff : BluetoothIssue
+
+    data object LocationOff : BluetoothIssue
+}
+
 sealed interface ScanDeviceDialog {
     data object PhoneBondRemovalRequired : ScanDeviceDialog
 }
@@ -29,6 +38,7 @@ sealed interface ScanDeviceDialog {
 @Immutable
 data class ScanDeviceState(
     val step: ScanStep = ScanStep.PermissionCheck,
+    val bluetoothIssue: BluetoothIssue? = null,
     val requirements: List<DeviceAccessRequirement> = emptyList(),
     val supportedTransports: Set<DeviceTransport> = emptySet(),
     val devices: LCEState<List<DeviceUiItem>, ScanError> = LCEState.None,

@@ -40,6 +40,10 @@ import org.koin.core.parameter.parametersOf
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_adapter_subtitle
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_adapter_title
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_banner_msg_adapter
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_banner_msg_denied
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_banner_msg_location
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_banner_title_denied
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_connect
@@ -80,6 +84,8 @@ import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
+import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
+import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
@@ -163,6 +169,7 @@ internal fun DeviceSelectionScreen(
             onOpenSettings = viewModel::onOpenAppSettings,
             onOpenBluetoothSettings = viewModel::onOpenBluetoothSettings,
             onOpenLocationSettings = viewModel::onOpenLocationSettings,
+            onBluetoothIssueAction = viewModel::onBluetoothIssueAction,
             onSelect = viewModel::onDeviceSelected,
             onConnectSelectedDevice = viewModel::onConnectSelected,
             onCancelConnecting = viewModel::onCancelConnecting,
@@ -208,6 +215,7 @@ internal class DeviceSelectionActions(
     val onOpenSettings: () -> Unit = {},
     val onOpenBluetoothSettings: () -> Unit = {},
     val onOpenLocationSettings: () -> Unit = {},
+    val onBluetoothIssueAction: () -> Unit = {},
     val onSelect: (DeviceUiItem, Boolean) -> Unit = { _, _ -> },
     val onConnectSelectedDevice: () -> Unit = {},
     val onCancelConnecting: () -> Unit = {},
@@ -259,6 +267,99 @@ internal fun DeviceSelectionContent(
 
 @Composable
 private fun StepBody(
+    state: ScanDeviceState,
+    layout: DeviceSelectLayout,
+    padding: PaddingValues,
+    actions: DeviceSelectionActions,
+    onSelect: (DeviceUiItem) -> Unit,
+    initialInfoId: String?,
+) {
+    val issue = state.bluetoothIssue.takeIf { state.step == ScanStep.Scanning }
+    if (issue == null) {
+        StepContent(state, layout, padding, actions, onSelect, initialInfoId)
+        return
+    }
+    val direction = LocalLayoutDirection.current
+    val bannerMaxWidth = when (layout) {
+        DeviceSelectLayout.Compact -> Dp.Infinity
+        DeviceSelectLayout.Stacked -> StackedMaxWidth
+        DeviceSelectLayout.Split -> SplitMaxWidth
+    }
+    CmpColumn(
+        modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BluetoothIssueBanner(
+            issue = issue,
+            onAction = actions.onBluetoothIssueAction,
+            modifier = Modifier
+                .padding(horizontal = CmpSpacing.space16)
+                .padding(top = CmpSpacing.space8)
+                .widthIn(max = bannerMaxWidth)
+                .fillMaxWidth(),
+        )
+        CmpBox(modifier = Modifier.weight(1f)) {
+            StepContent(
+                state = state,
+                layout = layout,
+                padding = PaddingValues(
+                    start = padding.calculateStartPadding(direction),
+                    end = padding.calculateEndPadding(direction),
+                    bottom = padding.calculateBottomPadding(),
+                ),
+                actions = actions,
+                onSelect = onSelect,
+                initialInfoId = initialInfoId,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BluetoothIssueBanner(issue: BluetoothIssue, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    val (title, text, action) = when (issue) {
+        BluetoothIssue.AdapterOff -> Triple(
+            stringResource(Strings.string.deviceselect_adapter_title),
+            stringResource(Strings.string.deviceselect_banner_msg_adapter),
+            stringResource(Strings.string.deviceselect_common_btn_open_bluetooth),
+        )
+
+        BluetoothIssue.LocationOff -> Triple(
+            stringResource(Strings.string.deviceselect_location_title),
+            stringResource(Strings.string.deviceselect_banner_msg_location),
+            stringResource(Strings.string.deviceselect_common_btn_open_location),
+        )
+
+        is BluetoothIssue.Denied -> Triple(
+            stringResource(Strings.string.deviceselect_banner_title_denied),
+            stringResource(Strings.string.deviceselect_banner_msg_denied),
+            stringResource(
+                if (issue.canOpenSettings) {
+                    Strings.string.deviceselect_common_btn_open_settings
+                } else {
+                    Strings.string.deviceselect_common_btn_retry
+                },
+            ),
+        )
+    }
+    val icon = when (issue) {
+        BluetoothIssue.AdapterOff -> CmpIcons.BluetoothDisabled
+        BluetoothIssue.LocationOff -> CmpIcons.LocationOn
+        is BluetoothIssue.Denied -> CmpIcons.Lock
+    }
+    CmpBanner(
+        text = text,
+        modifier = modifier,
+        tone = CmpBannerTone.Warning,
+        title = title,
+        icon = icon,
+        actionLabel = action,
+        onAction = onAction,
+    )
+}
+
+@Composable
+private fun StepContent(
     state: ScanDeviceState,
     layout: DeviceSelectLayout,
     padding: PaddingValues,
