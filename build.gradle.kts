@@ -66,6 +66,12 @@ allprojects {
                 useVersion(kotlinxDatetimeVersion)
                 because("AlarmTrade Specialist SDK 1.1.76 iOS artifacts are built against kotlinx-datetime 0.6.2")
             }
+            if (requested.group.endsWith(".compose.material") && requested.name.startsWith("material-icons")) {
+                throw GradleException(
+                    "${requested.group}:${requested.name} запрещён: иконки — только CmpIcons " +
+                        "(docs/ui-kit.md → «Иконки»)",
+                )
+            }
         }
     }
 }

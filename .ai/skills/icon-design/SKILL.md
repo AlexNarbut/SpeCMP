@@ -86,8 +86,9 @@ python3 -I .agents/skills/icon-design/scripts/to_kotlin.py \
 (`internal val PassportIcon: ImageVector by lazy { outlineIcon("Passport", "…") }` — абсолютные команды, `transform`
 применён, `circle`/`rect`/`line` переведены в path, залитые точки — в штрих 1.5 того же размера) и строки для
 `CmpIcons.kt` / `CmpIconsResolver.kt` (если `CmpIcons.X` уже есть — какую ветку резолвера заменить). Файлы
-приложения скрипт не правит: вставь сам — фрагмент в конец `CmpCustomIcons.kt`, элемент enum рядом со своими
-иконками, ветку резолвера; лишний импорт `Icons.Filled.X` убери. Отказ (код 2) — маска, крупная заливка, opacity,
+приложения скрипт не правит: вставь сам — фрагмент в тематический `CmpCustomIcons*.kt` (`docs/ui-kit.md` →
+«Иконки»), элемент enum рядом со своими иконками, ветку резолвера; направленной иконке (стрелка, отправка, выход) —
+`autoMirror = true`. Material-иконок в проекте нет (detekt `MaterialIcons`). Отказ (код 2) — маска, крупная заливка, opacity,
 наклон/непропорциональный scale у дуг: перерисуй вариант по подсказке, перезапусти превью и экспорт.
 
 После вставки — как для любой правки кода (`docs/build.md`, `docs/code-quality.md`): сборка

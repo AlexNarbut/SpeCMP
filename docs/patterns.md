@@ -396,6 +396,7 @@ internal sealed interface SourceKey {
   | `throw IllegalStateException("…")` | `error("…")` / `check(...)` |
   | `flow.value = x` у `MutableStateFlow` (detekt `StateFlowValueMutation`) | `flow.update { x }` (раздел «Корутины и Flow»); читать `.value` можно, тестовые фейки — исключение |
   | комментарии `FIXME:` и `STOPSHIP:` | закрыть до коммита |
+  | Material-иконки: `androidx.compose.material.icons.*`, `Icons.Filled.X`/`Icons.AutoMirrored…` — импортом, алиасом или полным именем, в т. ч. в тестах (detekt `MaterialIcons`) | `CmpIcons.X` (свой вектор в `core/ui/.../icon/CmpCustomIcons*.kt`); нужной нет — скилл `icon-design`, либо переданная дизайном иконка в стиле кита (`ui-kit.md`, «Иконки») |
 
 - **Исключения.** Generic `catch (e: Exception/Throwable)` допустим только на границах (`core/network`,
   safe*-хелперы `ResponseExt`): везде ловим конкретный тип или оборачиваем вызов в `safeRun`. Если исключение

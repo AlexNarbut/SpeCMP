@@ -273,6 +273,14 @@ ViewModel через несколько composable, эффекты читают 
 | импорт `androidx.lifecycle.ViewModel` вне `core/ui` (`ForbiddenImport`) | наследоваться от `BaseViewModel` ([`patterns.md`](patterns.md), «BaseViewModel») |
 | импорт `androidx.compose.material3.*` вне `core/ui` (`ForbiddenImport`) | компоненты `Cmp*` из `core/ui` ([`ui-kit.md`](ui-kit.md)) |
 | импорт `androidx.compose.runtime.collectAsState` вне `core/ui` (`ForbiddenImport`) | `collectAsStateWithLifecycle()` ([`compose-best-prac.md`](compose-best-prac.md)) |
+| Material-иконки во всём коде, включая тесты и `core/ui`: импорт из `androidx.compose.material.icons` (в т. ч. `*`, алиас), полное имя в выражении, типе, `typealias`, ссылке `::`, свой `package` в этом пакете (`specmp:MaterialIcons`) | `CmpIcons.X` со своим вектором в `CmpCustomIcons*.kt`; новой нет — скилл `icon-design` ([`ui-kit.md`](ui-kit.md), «Иконки») |
+
+Саму зависимость держит корневой `build.gradle.kts`: `allprojects { configurations.configureEach {
+resolutionStrategy.eachDependency } }` роняет разрешение любой конфигурации, где появляется
+`*.compose.material:material-icons-*` — объявленная напрямую (`compose.materialIconsExtended`) или пришедшая
+транзитивно; `material3` их не тянет. Проверка срабатывает в любой сборке (`assembleDebug`, `compileKotlin*`,
+`jvmTest`), отдельной задачи нет. graph-assert и Konsist для этого не годятся: первый видит только рёбра между
+`project(…)`, второй — только Kotlin-код.
 
 `StateFlowValueMutation` не проверяет тестовые source set'ы и модули тестовых дублёров (`**/testing/src/**`): тестовые фейки по [`patterns.md`](patterns.md#корутины-и-flow)
 могут писать `MutableStateFlow.value` напрямую. Правило берёт тип ресивера из Analysis API (Compose `MutableState`
@@ -534,6 +542,7 @@ lookahead конец имени модуля слева — пробел, а н�
 | В полях `domain/model` нет UI-текста (`display*`/`formatted*`, строковые `*Text`) | Konsist `domain-model-ui-text` | ✅ |
 | Текст UI — `stringResource(Strings.string.*)`: строковый литерал с буквами — не в `Text`/`CmpText`/`CmpHtmlText` и не в `text`/`title`/`subtitle`/`label`/`placeholder`/`contentDescription`/`message`/`actionLabel` внутри `@Composable` (кроме `@Preview`); state экрана — `collectAsStateWithLifecycle()` | detekt `HardcodedUiText`, `ForbiddenImport` | ✅ |
 | Свой `CompositionLocal` — только из списка `compose_allowed_composition_locals` | compose-rules `compositionlocal-allowlist` | ✅ |
+| Иконки — только `CmpIcons` со своими векторами: Material-иконок нет ни в коде, ни в зависимостях (`ui-kit.md`, «Иконки») | detekt `MaterialIcons`; запрет `material-icons-*` при разрешении зависимостей (корневой `build.gradle.kts`) | ✅ |
 | Фичи и корни не обходят дизайн-систему: цвета — роли темы, визуальные компоненты — `Cmp*` (`ui-kit.md`) | UI-аудит `hex_color`, `raw_color`, `material_import`, `ui_component_import`, `coil_import` (baseline) | ✅ |
 | Текст — только стилями шкалы `CmpTextStyle`: без своих размеров, межстрочного, `TextStyle`/`TextUnit` вне `core/ui` (`ui-kit.md`, «Типографика») | `CmpText` без параметров размера/веса; detekt `RawTextSize`; UI-аудит `raw_sp`, `bare_text_style`, `text_size_arg`, `text_unit` (строгие, без baseline) | ✅ |
 | Kotlin-токены `core/ui/theme/tokens` совпадают с CSS дизайн-системы (`ui-kit.md`, «Система тем») | pre-commit `ds-tokens` (`scripts/ds-tokens/generate.py --check`) | ✅ |

@@ -149,6 +149,9 @@ specmp:
   ViewModelCallInEffect:
     active: true
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/iosTest/**', '**/testing/src/**']
+  # Иконки — только CmpIcons со своими векторами: androidx.compose.material.icons запрещён везде, включая тесты.
+  MaterialIcons:
+    active: true
 
 complexity:
   LongMethod:

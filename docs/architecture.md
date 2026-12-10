@@ -276,7 +276,7 @@ Feature-модули:
 - Подключаются в composition root (`:composeApp`, фичи прошивки — и `:flasherApp`) для интеграции в UI
 - Тестовые дублёры своих контрактов, нужные другим модулям, держат в `feature/<x>/testing` (`docs/patterns.md`,
   «Тестовые дублёры»)
-- **НЕ импортируют** `androidx.compose.material.icons` напрямую — иконки берутся из `CmpIcons` enum в `core/ui`, либо подключаются как compose resources модуля
+- **НЕ используют** Material-иконки (`androidx.compose.material.icons` запрещён во всём проекте, detekt `MaterialIcons`) — иконки берутся из `CmpIcons` enum в `core/ui`, либо подключаются как compose resources модуля
 - **НЕ объявляют** app-level типы и сервисы (`AppLocale`, глобальные settings, SDK app-контейнеры, root navigation/DI). Такие типы создаются в `core/*` или `composeApp`.
 
 Все feature-модули живут в `feature/*` (каждый — отдельный Gradle-модуль `:feature:<name>`).
