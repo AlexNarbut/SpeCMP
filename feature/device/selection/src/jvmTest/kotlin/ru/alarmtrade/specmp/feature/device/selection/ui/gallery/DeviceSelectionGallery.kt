@@ -10,6 +10,7 @@ import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDevice
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDeviceMode
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.DeviceUiItem
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.toUiItem
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.BluetoothIssue
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.DeviceSelectionActions
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.DeviceSelectionContent
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.ScanDeviceState
@@ -102,6 +103,29 @@ class DeviceSelectionGallery {
 
     @Test
     fun adapterOff() = render("04_bluetooth_off", base.copy(step = ScanStep.AdapterOff))
+
+    @Test
+    fun bluetoothOffUsbScanning() =
+        render("04b_bluetooth_off_usb_scanning", base.copy(bluetoothIssue = BluetoothIssue.AdapterOff))
+
+    @Test
+    fun bluetoothOffUsbList() = render(
+        "04c_bluetooth_off_usb_list",
+        base.copy(
+            bluetoothIssue = BluetoothIssue.AdapterOff,
+            devices = LCEState.Content(devices.filterIsInstance<DeviceUiItem.Usb>()),
+        ),
+    )
+
+    @Test
+    fun deniedUsbList() = render(
+        "04d_denied_usb_list",
+        base.copy(
+            bluetoothIssue = BluetoothIssue.Denied(canOpenSettings = true),
+            devices = LCEState.Content(devices.filterIsInstance<DeviceUiItem.Usb>()),
+            selectedId = "usb-1",
+        ),
+    )
 
     @Test
     fun locationOff() = render("05_location_off", base.copy(step = ScanStep.LocationOff))

@@ -19,7 +19,11 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import ru.alarmtrade.permissions.common.DeniedAlwaysException
+import ru.alarmtrade.permissions.common.Permission
+import ru.alarmtrade.permissions.common.PermissionState
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.permissions.DeviceAccessRequirement
 import ru.alarmtrade.specmp.core.testing.FakeAppForegroundProvider
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
@@ -612,5 +616,102 @@ class ScanDeviceViewModelTest {
 
         assertTrue(viewModel.state.value.step is ScanStep.Connecting)
         assertEquals(scansBefore, scan.bleScanStarts)
+    }
+
+    private val cableUnit = ScannedDevice.Usb(
+        id = "usb-1",
+        name = "Pandora USB",
+        manufacturerName = "Pandora",
+        vendorId = 0x0483,
+        productId = 0x5710,
+        systemId = null,
+        firmwareVersion = null,
+        isBootMode = null,
+    )
+
+    private val androidRequirements = listOf(DeviceAccessRequirement.BLUETOOTH, DeviceAccessRequirement.USB)
+
+    @Test
+    fun `bluetooth off with usb keeps usb search and shows banner`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository(usb = listOf(cableUnit))
+        val viewModel = viewModel(
+            scan = scan,
+            permissions = FakePermissionsProvider(requirements = androidRequirements, bluetoothEnabled = false),
+        )
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(ScanStep.Scanning, state.step)
+        assertEquals(BluetoothIssue.AdapterOff, state.bluetoothIssue)
+        assertEquals(listOf("usb-1"), (state.devices as LCEState.Content).content.map { it.id })
+        assertEquals(0, scan.bleScanStarts)
+    }
+
+    @Test
+    fun `bluetooth off without usb blocks the whole screen`() = runTest(testDispatcher) {
+        val viewModel = viewModel(
+            scan = FakeDeviceScanRepository(transports = setOf(DeviceTransport.BLE)),
+            permissions = FakePermissionsProvider(
+                requirements = listOf(DeviceAccessRequirement.BLUETOOTH),
+                bluetoothEnabled = false,
+            ),
+        )
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        assertEquals(ScanStep.AdapterOff, viewModel.state.value.step)
+        assertEquals(null, viewModel.state.value.bluetoothIssue)
+    }
+
+    @Test
+    fun `denied bluetooth permission with usb keeps usb search`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository(usb = listOf(cableUnit))
+        val viewModel = viewModel(
+            scan = scan,
+            permissions = FakePermissionsProvider(
+                controller = FakePermissionsController(
+                    state = PermissionState.Denied,
+                    denial = DeniedAlwaysException(Permission.BLUETOOTH_SCAN),
+                ),
+                blePermissions = listOf(Permission.BLUETOOTH_SCAN),
+                requirements = androidRequirements,
+            ),
+        )
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(ScanStep.Scanning, state.step)
+        assertEquals(BluetoothIssue.Denied(canOpenSettings = true), state.bluetoothIssue)
+        assertEquals(listOf("usb-1"), (state.devices as LCEState.Content).content.map { it.id })
+        assertEquals(0, scan.bleScanStarts)
+    }
+
+    @Test
+    fun `location off with usb keeps usb search`() = runTest(testDispatcher) {
+        val viewModel = viewModel(
+            scan = FakeDeviceScanRepository(usb = listOf(cableUnit)),
+            permissions = FakePermissionsProvider(requirements = androidRequirements, locationEnabled = false),
+        )
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        assertEquals(ScanStep.Scanning, viewModel.state.value.step)
+        assertEquals(BluetoothIssue.LocationOff, viewModel.state.value.bluetoothIssue)
+    }
+
+    @Test
+    fun `turning bluetooth on removes banner and starts ble search`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository(usb = listOf(cableUnit))
+        val viewModel = viewModel(
+            scan = scan,
+            permissions = FakePermissionsProvider(requirements = androidRequirements),
+        )
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.state.value.bluetoothIssue)
+        assertTrue(scan.bleScanStarts > 0)
     }
 }

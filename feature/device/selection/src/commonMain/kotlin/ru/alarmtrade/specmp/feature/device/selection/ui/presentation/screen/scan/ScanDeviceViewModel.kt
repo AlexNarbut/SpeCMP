@@ -89,8 +89,13 @@ class ScanDeviceViewModel(
         } else {
             flowOf(Response.Success(emptyList()))
         }
+        val ble = if (currentState.bluetoothIssue == null) {
+            scanRepository.scanBluetooth().flowOn(dispatchers.io).onStart { emit(Response.Success(emptyList())) }
+        } else {
+            flowOf(Response.Success(emptyList()))
+        }
         return combine(
-            scanRepository.scanBluetooth().flowOn(dispatchers.io).onStart { emit(Response.Success(emptyList())) },
+            ble,
             scanRepository.scanUsb().flowOn(dispatchers.io).onStart { emit(Response.Success(emptyList())) },
             serial,
         ) { bleResponse, usbResponse, serialResponse -> mergeDevices(bleResponse, usbResponse, serialResponse) }
@@ -112,6 +117,15 @@ class ScanDeviceViewModel(
 
     fun onOpenLocationSettings() {
         permissionsProvider.openLocationSettings()
+    }
+
+    fun onBluetoothIssueAction() {
+        when (val issue = currentState.bluetoothIssue) {
+            BluetoothIssue.AdapterOff -> onOpenBluetoothSettings()
+            BluetoothIssue.LocationOff -> onOpenLocationSettings()
+            is BluetoothIssue.Denied -> if (issue.canOpenSettings) onOpenAppSettings() else onRetry()
+            null -> Unit
+        }
     }
 
     /** Подключение и системный запрос разрешения не трогаем. */
@@ -144,7 +158,16 @@ class ScanDeviceViewModel(
             PermissionResult.Granted -> true
 
             is PermissionResult.Denied -> {
-                reduce { copy(step = ScanStep.Denied(canOpenSettings = result.canOpenSettings)) }
+                reduce {
+                    if (cableAvailable) {
+                        copy(
+                            step = ScanStep.Scanning,
+                            bluetoothIssue = BluetoothIssue.Denied(canOpenSettings = result.canOpenSettings),
+                        )
+                    } else {
+                        copy(step = ScanStep.Denied(canOpenSettings = result.canOpenSettings))
+                    }
+                }
                 false
             }
         }
@@ -154,12 +177,18 @@ class ScanDeviceViewModel(
     // ещё и включённой службы геолокации (иначе скан молча ничего не находит).
     private suspend fun proceedAfterPermission() = subIntent {
         val bluetoothNeeded = currentState.requirements.contains(DeviceAccessRequirement.BLUETOOTH)
-        val step = when {
-            bluetoothNeeded && !permissionsProvider.isBluetoothEnabled() -> ScanStep.AdapterOff
-            bluetoothNeeded && !permissionsProvider.isLocationEnabled() -> ScanStep.LocationOff
-            else -> ScanStep.Scanning
+        val issue = when {
+            bluetoothNeeded && !permissionsProvider.isBluetoothEnabled() -> BluetoothIssue.AdapterOff
+            bluetoothNeeded && !permissionsProvider.isLocationEnabled() -> BluetoothIssue.LocationOff
+            else -> null
         }
-        reduce { copy(step = step) }
+        reduce {
+            when {
+                issue == null || cableAvailable -> copy(step = ScanStep.Scanning, bluetoothIssue = issue)
+                issue == BluetoothIssue.AdapterOff -> copy(step = ScanStep.AdapterOff)
+                else -> copy(step = ScanStep.LocationOff)
+            }
+        }
     }
 
     fun onDeviceSelected(item: DeviceUiItem, isSplit: Boolean) {
@@ -325,6 +354,10 @@ class ScanDeviceViewModel(
         // Экран рисует Error как продолжающийся поиск.
         return if (error != null) LCEState.Error(ScanError.from(error.exception)) else LCEState.Loading
     }
+
+    private val cableAvailable: Boolean
+        get() = DeviceTransport.USB in currentState.supportedTransports ||
+            DeviceTransport.SERIAL in currentState.supportedTransports
 
     private suspend fun closeSession() {
         deviceSession.closeAndAwait().onError { logger.w(it) { "Failed to close device session" } }

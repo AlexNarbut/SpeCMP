@@ -117,4 +117,9 @@
     <string name="deviceselect_common_error_bond_remove_device">Устройство сопряжено с другим телефоном. Сбросьте сопряжение на приборе и повторите.</string>
     <!-- Поиск для быстрого монтажа: устройство не сигнализация -->
     <string name="deviceselect_common_msg_alarms_only">Только для сигнализаций</string>
+    <!-- Bluetooth недоступен, но поиск идёт по USB: плашка над поиском и списком -->
+    <string name="deviceselect_banner_title_denied">Нет доступа к Bluetooth</string>
+    <string name="deviceselect_banner_msg_adapter">Блоки ищутся только по USB. Включите Bluetooth, чтобы найти блок по Bluetooth.</string>
+    <string name="deviceselect_banner_msg_location">Блоки ищутся только по USB. Для поиска по Bluetooth включите геолокацию.</string>
+    <string name="deviceselect_banner_msg_denied">Блоки ищутся только по USB. Разрешите доступ к Bluetooth, чтобы найти блок по Bluetooth.</string>
 </resources>

@@ -6,6 +6,8 @@
 //   permission → (Разрешить) → scanning → list | empty
 //   permission → (Отклонить) → denied
 //   adapterOff → (Включить) → scanning
+//   Есть USB (Android) и Bluetooth недоступен (выключен / нет разрешения / геолокация на Android < 12) —
+//   заглушки на весь экран нет: поиск идёт по USB, над поиском и списком плашка BtIssueBanner (btIssue).
 //   list → (выбор) → connecting        (compact/stacked)
 //   list → (выбор) → detail → connecting (split/master-detail)
 //
@@ -218,6 +220,34 @@ function Hero({ icon, tone = "primary", radar = false }) {
   );
 }
 
+// Плашка «Bluetooth недоступен» над поиском/списком, когда USB есть (как CmpBanner, тон Warning).
+const BT_ISSUES = {
+  adapterOff:  { icon: "bluetooth_disabled", title: "Bluetooth выключен",
+                 text: "Блоки ищутся только по USB. Включите Bluetooth, чтобы найти блок по Bluetooth.", action: "Открыть настройки Bluetooth" },
+  locationOff: { icon: "location_off", title: "Геолокация выключена",
+                 text: "Блоки ищутся только по USB. Для поиска по Bluetooth включите геолокацию.", action: "Открыть настройки геолокации" },
+  denied:      { icon: "lock", title: "Нет доступа к Bluetooth",
+                 text: "Блоки ищутся только по USB. Разрешите доступ к Bluetooth, чтобы найти блок по Bluetooth.", action: "Открыть настройки" },  // доступ можно запросить ещё раз — «Повторить»
+};
+
+function BtIssueBanner({ issue, onAction }) {
+  const b = BT_ISSUES[issue];
+  if (!b) return null;
+  return (
+    <div style={{ padding: "8px 16px 0", maxWidth: 1100, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+      <div role="status" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: 16, borderRadius: "var(--r-card-small-radius)",
+        background: "var(--warning-highlight)", border: "1px solid color-mix(in srgb, var(--warning-default) 40%, transparent)", boxSizing: "border-box" }}>
+        <CmpIcon icon={b.icon} size={24} color="var(--warning-default)" />
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4, textAlign: "left" }}>
+          <CmpText variant="titleSmall">{b.title}</CmpText>
+          <CmpText variant="bodySmall" color="var(--on-surface-variant)">{b.text}</CmpText>
+          <div style={{ marginLeft: -12 }}><CmpTextButtonSafe text={b.action} onClick={onAction} /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Обёртка центрированных состояний (permission/denied/adapterOff/scanning/empty/connecting).
 function CenterState({ children }) {
   return (
@@ -256,7 +286,7 @@ const PERMS = {
 };
 
 // ── Главный экран ─────────────────────────────────────────────────────────────
-function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = false, showBack = true, onBack = () => {}, onConnected }) {
+function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = false, showBack = true, onBack = () => {}, onConnected, btIssue: initialBtIssue = null }) {
   const { useState, useEffect, useRef } = React;
   const [rootRef, mode] = useLayout();
   const firstStep = initialStep || (platform === "desktop" ? "scanning" : "permission");
@@ -264,6 +294,7 @@ function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = fal
   const [selectedId, setSelectedId] = useState(null);
   const [connectingId, setConnectingId] = useState(null);
   const [infoId, setInfoId] = useState(null);
+  const [btIssue, setBtIssue] = useState(platform === "android" ? initialBtIssue : null);
   const scanTimer = useRef(null);
 
   // Сканирование: авто-переход в список (или «пусто») через задержку.
@@ -405,7 +436,7 @@ function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = fal
     );
   } else {
     // step === "list"
-    body = <ListBody mode={mode} platform={platform} tileSize={tileSize} selectedId={selectedId} onSelect={selectDevice} onConnect={connectSelected} onInfo={setInfoId} />;
+    body = <ListBody devices={btIssue ? DEVICES.filter((d) => d.transport === "usb") : DEVICES} mode={mode} platform={platform} tileSize={tileSize} selectedId={selectedId} onSelect={selectDevice} onConnect={connectSelected} onInfo={setInfoId} />;
   }
 
   const infoDev = DEVICES.find((x) => x.id === infoId);
@@ -415,6 +446,7 @@ function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = fal
         title="Выбор устройства"
         navigationIcon={showBack ? <CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={onBack} /> : undefined}
       />
+      {btIssue && ["scanning", "list", "empty"].includes(step) && <BtIssueBanner issue={btIssue} onAction={() => setBtIssue(null)} />}
       {body}
       {infoDev && (
         <DS.CmpDialog open onDismissRequest={() => setInfoId(null)}
@@ -449,12 +481,12 @@ function FixSteps({ platform = "android", empty = false }) {
 }
 
 // Список найденных устройств: compact/stacked — один столбец; split — master-detail.
-function ListBody({ mode, platform, tileSize, selectedId, onSelect, onConnect, onInfo }) {
-  const selected = DEVICES.find((d) => d.id === selectedId) || null;
+function ListBody({ devices = DEVICES, mode, platform, tileSize, selectedId, onSelect, onConnect, onInfo }) {
+  const selected = devices.find((d) => d.id === selectedId) || null;
 
   const listHeader = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-      <CmpText variant="titleMedium">Найдено устройств: {DEVICES.length}</CmpText>
+      <CmpText variant="titleMedium">Найдено устройств: {devices.length}</CmpText>
       <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <CmpCircularProgressIndicator size={16} strokeWidth={2.5} />
         <CmpText variant="labelLarge" color="var(--on-surface-variant)">поиск…</CmpText>
@@ -464,7 +496,7 @@ function ListBody({ mode, platform, tileSize, selectedId, onSelect, onConnect, o
 
   const rows = (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {DEVICES.map((d, i) => (
+      {devices.map((d, i) => (
         <div key={d.id} className="ds-row" style={{ animation: "dsRowIn .28s ease both", animationDelay: `${i * 45}ms` }}>
           <DeviceRow device={d} tileSize={tileSize} selected={mode === "split" && d.id === selectedId} onClick={() => onSelect(d)} onInfo={mode === "split" ? undefined : () => onInfo(d.id)} />
         </div>
