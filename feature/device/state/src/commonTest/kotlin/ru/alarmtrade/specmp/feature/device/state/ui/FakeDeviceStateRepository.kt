@@ -66,6 +66,7 @@ internal fun vehicle(
     serviceMode: Boolean = false,
     programMode: Boolean = false,
     engine: EngineInfo = EngineInfo(EngineStatus.STOPPED, temperature = 20, rpm = null, autostart = Autostart.Disabled),
+    speedKmh: Int = 0,
 ) = VehicleState(
     security = security,
     alarm = false,
@@ -74,7 +75,8 @@ internal fun vehicle(
     zones = zones,
     engine = engine,
     power = PowerInfo(voltage = 12.6f, cabinTemp = 21, outsideTemp = 12, fuelPercent = 64),
-    link = LinkInfo(gsmLevel = 3, gpsFix = true, speedKmh = 0, sms = true, calls = true),
+    speedKmh = speedKmh,
+    link = LinkInfo(gsmLevel = 3, gpsFix = true, sms = true, calls = true),
     event = null,
     can = null,
     ev = null,

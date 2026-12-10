@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import ru.alarmtrade.common.core.types.Coordinates
 import ru.alarmtrade.devices.domain.alarmDevice.event.DeviceMainEventType
 import ru.alarmtrade.devices.domain.alarmDevice.state.DeviceState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.AlarmZoneStatus
@@ -152,6 +153,29 @@ class DeviceStateMappersTest {
         val state = assertNotNull(valid.copy(alarmDeviceState = device).toVehicleState())
         assertEquals(SirenMode.WARNINGS, state.siren)
         assertEquals(HandsFreeMode.DISARMING, state.handsFree)
+    }
+
+    @Test
+    fun `speed is shown without gps fix`() {
+        val gps = valid.alarmDeviceState.gps.copy(coordinates = Coordinates(0f, 0f), speed = 57f)
+        val state =
+            assertNotNull(valid.copy(alarmDeviceState = valid.alarmDeviceState.copy(gps = gps)).toVehicleState())
+        assertEquals(57, state.speedKmh)
+        assertEquals(false, state.link.gpsFix)
+    }
+
+    @Test
+    fun `speed does not depend on gps fix`() {
+        val gps = valid.alarmDeviceState.gps.copy(coordinates = Coordinates(55.7f, 37.6f), speed = 12f)
+        val state =
+            assertNotNull(valid.copy(alarmDeviceState = valid.alarmDeviceState.copy(gps = gps)).toVehicleState())
+        assertEquals(12, state.speedKmh)
+        assertEquals(true, state.link.gpsFix)
+    }
+
+    @Test
+    fun `standing car reports zero speed`() {
+        assertEquals(0, assertNotNull(valid.toVehicleState()).speedKmh)
     }
 
     @Test

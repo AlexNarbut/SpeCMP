@@ -80,6 +80,7 @@ internal fun DeviceState.toVehicleState(): VehicleState? {
             outsideTemp = car.outsideTemp,
             fuelPercent = car.fuel.fuelInPercents.takeIf { it > 0 },
         ),
+        speedKmh = alarmDevice.gps.speed.toInt(),
         link = alarmDevice.toLink(),
         event = lastEvent.event.eventType.toEventKind(),
         can = car.canState.toCan(),
@@ -124,18 +125,14 @@ private fun AutomaticStartState.toAutostart(): Autostart = when (automaticStartS
     AutomaticStartState.AutomaticStartStatus.DISABLED -> Autostart.Disabled
 }
 
-private fun AlarmDeviceState.toLink(): LinkInfo {
-    val gpsFix = gps.coordinates.lat != 0f && gps.coordinates.long != 0f
-    return LinkInfo(
-        gsmLevel = gsm.gsmLevel.coerceIn(0, GSM_LEVEL_MAX).takeIf { gsm.gsmStatus == ServiceZoneStatus.OPEN },
-        gpsFix = gpsFix,
-        speedKmh = gps.speed.toInt().takeIf { gpsFix },
-        sms = gsm.smsEnabled,
-        calls = gsm.callsEnabled,
-        simCount = gsm.simInfo.sims.size,
-        activeSim = gsm.simInfo.currentSim,
-    )
-}
+private fun AlarmDeviceState.toLink(): LinkInfo = LinkInfo(
+    gsmLevel = gsm.gsmLevel.coerceIn(0, GSM_LEVEL_MAX).takeIf { gsm.gsmStatus == ServiceZoneStatus.OPEN },
+    gpsFix = gps.coordinates.lat != 0f && gps.coordinates.long != 0f,
+    sms = gsm.smsEnabled,
+    calls = gsm.callsEnabled,
+    simCount = gsm.simInfo.sims.size,
+    activeSim = gsm.simInfo.currentSim,
+)
 
 internal fun CanState.toCan(): CanInfo? {
     val windows = buildSet {

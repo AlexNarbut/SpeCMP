@@ -74,11 +74,13 @@
     <string name="devicestate_metric_label_cabin">Салон</string>
     <string name="devicestate_metric_label_outside">Снаружи</string>
     <string name="devicestate_metric_label_fuel">Топливо</string>
+    <string name="devicestate_metric_label_speed">Скорость</string>
     <string name="devicestate_metric_label_gsm">GSM</string>
     <string name="devicestate_metric_label_gps">GPS</string>
     <string name="devicestate_metric_format_gsm">%1$d из 3</string>
     <string name="devicestate_metric_value_off">Выкл</string>
     <string name="devicestate_metric_value_no_gps">Нет</string>
+    <string name="devicestate_metric_value_gps_fix">Есть</string>
     <string name="devicestate_unit_format_volt">%1$s В</string>
     <string name="devicestate_unit_format_celsius">%1$d °C</string>
     <string name="devicestate_unit_format_percent">%1$d %</string>
@@ -90,6 +92,7 @@
     <string name="devicestate_unit_label_volt">В</string>
     <string name="devicestate_unit_label_celsius">°C</string>
     <string name="devicestate_unit_label_percent">%</string>
+    <string name="devicestate_unit_label_kmh">км/ч</string>
     <string name="devicestate_engine_title_card">Двигатель и питание</string>
     <string name="devicestate_engine_label_engine">Двигатель</string>
     <string name="devicestate_engine_value_stopped">Заглушен</string>
@@ -104,11 +107,12 @@
     <string name="devicestate_engine_label_cabin_temp">Температура в салоне</string>
     <string name="devicestate_engine_label_outside_temp">Температура снаружи</string>
     <string name="devicestate_engine_label_fuel">Топливо</string>
+    <string name="devicestate_engine_label_speed">Скорость</string>
     <string name="devicestate_link_title_card">Связь</string>
     <string name="devicestate_link_label_gsm">GSM</string>
     <string name="devicestate_link_format_gsm">Сигнал %1$d из 3</string>
     <string name="devicestate_link_label_gps">GPS</string>
-    <string name="devicestate_link_format_gps">Есть · %1$d км/ч</string>
+    <string name="devicestate_link_value_fix">Есть</string>
     <string name="devicestate_link_value_no_fix">Нет фиксации</string>
     <string name="devicestate_link_label_sms">SMS и звонки</string>
     <string name="devicestate_link_value_allowed">Разрешены</string>

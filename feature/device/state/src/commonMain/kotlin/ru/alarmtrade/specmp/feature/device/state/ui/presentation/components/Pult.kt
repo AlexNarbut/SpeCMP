@@ -48,6 +48,8 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label_network
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label_outside
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label_rpm
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label_speed
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_gps_fix
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_no_gps
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_all_commands
@@ -366,6 +368,13 @@ private fun stripItems(vehicle: VehicleState): List<StripItem> {
                 ),
             )
         }
+        add(
+            StripItem(
+                Res.drawable.devicestate_ic_speed,
+                stringResource(Strings.string.devicestate_unit_format_kmh, vehicle.speedKmh),
+                stringResource(Strings.string.devicestate_metric_label_speed),
+            ),
+        )
         val gsm = link.gsmLevel
         add(
             StripItem(
@@ -381,8 +390,13 @@ private fun stripItems(vehicle: VehicleState): List<StripItem> {
         add(
             StripItem(
                 icon = Res.drawable.devicestate_ic_gps,
-                value = link.speedKmh?.let { stringResource(Strings.string.devicestate_unit_format_kmh, it) }
-                    ?: stringResource(Strings.string.devicestate_metric_value_no_gps),
+                value = stringResource(
+                    if (link.gpsFix) {
+                        Strings.string.devicestate_metric_value_gps_fix
+                    } else {
+                        Strings.string.devicestate_metric_value_no_gps
+                    },
+                ),
                 label = stringResource(Strings.string.devicestate_metric_label_gps),
             ),
         )

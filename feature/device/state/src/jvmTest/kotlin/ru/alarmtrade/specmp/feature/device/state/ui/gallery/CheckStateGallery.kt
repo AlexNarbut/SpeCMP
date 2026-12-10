@@ -173,8 +173,15 @@ class CheckStateGallery {
                 ev = EvInfo(EvCharging.SLOW, 78, 96, 24, 312),
                 heater = HeaterInfo(on = false, temperature = 18, voltage = 12.5f, powerPercent = 0, hasErrors = true),
                 camera = CameraInfo(recording = true, minutes = 42),
+                speedKmh = 42,
             ),
         ),
+    )
+
+    @Test
+    fun s23SpeedWithoutGpsFix() = both(
+        "s23_speed_no_gps",
+        state(normal.copy(speedKmh = 57, link = normal.link.copy(gpsFix = false))),
     )
 
     @Test
