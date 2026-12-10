@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="../../styles.css">
 <style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
 @keyframes dgSpin{to{transform:rotate(360deg)}}
+/* Карточка выхода уже 380 dp — кнопка «Импульс» под имя на всю ширину (имя и функции не рвутся). */
+.dg-oc{container-type:inline-size}
+@container (max-width:379px){.dg-oh{flex-direction:column;align-items:stretch}.dg-ob{width:100%!important}}
 @keyframes dgRot{to{transform:rotate(360deg)}}
 @keyframes dgWave{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.06)}}
 @keyframes dgGlow{0%,100%{opacity:.55}50%{opacity:1}}
@@ -232,14 +235,14 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
               </div>
               <div style="display:grid;grid-template-columns:{{ listCols }};gap:12px">
                 <sc-for list="{{ outs }}" as="r" hint-placeholder-count="6">
-                  <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:{{ r.border }}">
-                    <div style="display:flex;align-items:center;gap:12px">
+                  <div class="dg-oc" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:{{ r.border }}">
+                    <div class="dg-oh" style="display:flex;align-items:center;gap:12px">
                       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
                         <span style="font-family:{{ r.font }};font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;overflow-wrap:anywhere">{{ r.name }}</span>
                         <sc-if value="{{ r.hasFn }}" hint-placeholder-val="{{ true }}"><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:{{ r.fnFg }};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ r.fn }}</span></sc-if>
                         <sc-if value="{{ r.running }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--primary)"><span style="width:10px;height:10px;border-radius:5px;background:var(--primary)"></span>{{ r.runTxt }}</span></sc-if>
                       </div>
-                      <div style="width:{{ btnW }};flex:none;display:flex">
+                      <div class="dg-ob" style="width:{{ btnW }};flex:none;display:flex">
                         <sc-for list="{{ r.btns }}" as="b" hint-placeholder-count="1">
                           <button onClick="{{ b.click }}" disabled="{{ b.off }}" aria-label="{{ b.aria }}" style="position:relative;overflow:hidden;flex:1 1 0;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border:{{ b.border }};border-radius:14px;background:{{ b.bg }};transition:background .25s ease,border-color .25s ease;color:var(--on-surface);text-align:left;cursor:pointer;touch-action:manipulation;font-family:var(--font-sans)">
                             <span style="position:absolute;left:0;top:0;bottom:0;width:{{ b.fill }};background:{{ b.fillBg }}"></span>

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +62,7 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.component
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.subcomponents.OutputCard
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.subcomponents.PulseCard
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.subcomponents.PulseTimeSheet
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.subcomponents.isNarrowOutputCard
 
 @Composable
 fun OutputsEntry(onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) {
@@ -255,24 +257,29 @@ private fun OutputsGrid(
         secondsText(state.pulseTenths)
     }
     val rowModifier = if (columns > 1) Modifier.fillMaxWidth().height(IntrinsicSize.Max) else Modifier.fillMaxWidth()
-    CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
-        content.outputs.chunked(columns).forEach { line ->
-            CmpRow(
-                modifier = rowModifier,
-                horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-            ) {
-                line.forEach { output ->
-                    OutputCard(
-                        output = output,
-                        row = state.row(output.position),
-                        idleCaption = idleCaption,
-                        buttonWidth = buttonWidth,
-                        onPulse = { actions.onOutput(output.position) },
-                        onOpenFirmware = actions.onOpenFirmware,
-                        modifier = Modifier.weight(1f).then(if (columns > 1) Modifier.fillMaxHeight() else Modifier),
-                    )
+    val cardHeight = if (columns > 1) Modifier.fillMaxHeight() else Modifier
+    val gap = CmpSpacing.space12
+    // Ширина считается здесь, а не в карточке: строка из двух карточек меряется по IntrinsicSize, а
+    // BoxWithConstraints (SubcomposeLayout) интринсики не поддерживает.
+    BoxWithConstraints(modifier = modifier) {
+        val stacked = isNarrowOutputCard((maxWidth - gap * (columns - 1)) / columns)
+        CmpColumn(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            content.outputs.chunked(columns).forEach { line ->
+                CmpRow(modifier = rowModifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    line.forEach { output ->
+                        OutputCard(
+                            output = output,
+                            row = state.row(output.position),
+                            idleCaption = idleCaption,
+                            buttonWidth = buttonWidth,
+                            stacked = stacked,
+                            onPulse = { actions.onOutput(output.position) },
+                            onOpenFirmware = actions.onOpenFirmware,
+                            modifier = Modifier.weight(1f).then(cardHeight),
+                        )
+                    }
+                    repeat(columns - line.size) { CmpBox(Modifier.weight(1f)) }
                 }
-                repeat(columns - line.size) { CmpBox(Modifier.weight(1f)) }
             }
         }
     }

@@ -66,9 +66,10 @@ class OutputsGallery {
         loaded.outputs.map { it.copy(functions = null) }.toPersistentList(),
     )
 
-    private fun render(name: String, state: OutputsState) = StateGallery.render(outDir, "outputs_$name") {
-        OutputsScreen(state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131)), actions)
-    }
+    private fun render(name: String, state: OutputsState) =
+        StateGallery.render(outDir, "outputs_$name", StateGallery.WithNarrowPhone) {
+            OutputsScreen(state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131)), actions)
+        }
 
     @Test
     fun loading() = render("o00_loading", OutputsState())
@@ -81,6 +82,12 @@ class OutputsGallery {
 
     @Test
     fun o1NoFunctions() = render("o01_no_functions", OutputsState(content = loadedWithoutFunctions))
+
+    @Test
+    fun o1LongNames() = render(
+        "o01_long_names",
+        OutputsState(content = OutputsContent.Loaded(loaded.outputs.sortedBy { it.technical }.toPersistentList())),
+    )
 
     @Test
     fun o2Running() = render(

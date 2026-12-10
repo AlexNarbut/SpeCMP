@@ -71,13 +71,20 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.ou
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputWireItem
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.decimalSeconds
 
-/** Строка выхода: имя, функции, провода, кнопка импульса; пока выход работает — рамка и отметка под именем. */
+/** Уже — кнопка импульса под именем на всю ширину: справа под имя оставалось бы меньше одного слова. */
+internal fun isNarrowOutputCard(width: Dp): Boolean = width < NarrowCardWidth
+
+/**
+ * Строка выхода: имя, функции, провода, кнопка импульса; пока выход работает — рамка и отметка под именем.
+ * [stacked] — кнопка под именем на всю ширину карточки ([isNarrowOutputCard]).
+ */
 @Composable
 internal fun OutputCard(
     output: OutputItem,
     row: OutputRowState,
     idleCaption: String,
     buttonWidth: Dp,
+    stacked: Boolean,
     onPulse: () -> Unit,
     onOpenFirmware: () -> Unit,
     modifier: Modifier = Modifier,
@@ -100,20 +107,17 @@ internal fun OutputCard(
             modifier = Modifier.padding(CmpSpacing.space16),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
         ) {
-            CmpRow(
-                horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CmpColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NameGap)) {
-                    CmpText(output.name, style = if (output.technical) CmpTextStyle.Mono0 else CmpTextStyle.Headline1)
-                    output.functions?.let { OutputFunctions(it) }
-                    var shownRun by remember { mutableStateOf(row.run) }
-                    SideEffect { if (row.run != null) shownRun = row.run }
-                    CmpAnimatedVisibility(visible = row.run != null) {
-                        shownRun?.let { RunningMark(it) }
-                    }
+            if (stacked) {
+                OutputTitle(output, row, Modifier.fillMaxWidth())
+                OutputButton(row, idleCaption, onPulse, Modifier.fillMaxWidth())
+            } else {
+                CmpRow(
+                    horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutputTitle(output, row, Modifier.weight(1f))
+                    OutputButton(row, idleCaption, onPulse, Modifier.width(buttonWidth))
                 }
-                OutputButton(row, idleCaption, onPulse, Modifier.width(buttonWidth))
             }
             if (output.isWireless) {
                 CmpTag(text = stringResource(Strings.string.diagnostics_outputs_label_wireless), uppercase = false)
@@ -131,6 +135,19 @@ internal fun OutputCard(
                 },
                 onOpenFirmware = onOpenFirmware,
             )
+        }
+    }
+}
+
+@Composable
+private fun OutputTitle(output: OutputItem, row: OutputRowState, modifier: Modifier) {
+    CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NameGap)) {
+        CmpText(output.name, style = if (output.technical) CmpTextStyle.Mono0 else CmpTextStyle.Headline1)
+        output.functions?.let { OutputFunctions(it) }
+        var shownRun by remember { mutableStateOf(row.run) }
+        SideEffect { if (row.run != null) shownRun = row.run }
+        CmpAnimatedVisibility(visible = row.run != null) {
+            shownRun?.let { RunningMark(it) }
         }
     }
 }
@@ -246,6 +263,7 @@ private fun WireRow(wire: OutputWireItem) {
 }
 
 private val RunningBorder = 2.dp
+private val NarrowCardWidth = 380.dp
 private const val COLOR_MS = 250
 private const val FUNCTIONS_MAX_LINES = 2
 private val NameGap = 2.dp
