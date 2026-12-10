@@ -13,6 +13,7 @@ internal fun DiagnosticOutput.toDomain(): OutputChannel = OutputChannel(
     isWireless = isWireless,
     wires = wires.map { it.toDomain() },
     functions = functions,
+    timerChannels = timerChannels,
 )
 
 internal fun DiagnosticOutputWire.toDomain(): OutputWire = OutputWire(name = name, colors = colors, pin = pinNumber)

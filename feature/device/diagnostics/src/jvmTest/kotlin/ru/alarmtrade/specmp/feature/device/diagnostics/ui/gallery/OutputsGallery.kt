@@ -17,7 +17,7 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.ou
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsState
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.TimeInput
 
-/** Состояния O1–O5 (O1 — с функциями выходов и без них) «Диагностики выходов» (ТЗ, п. 7.3); PNG — `build/state-gallery/diagnostics/outputs_*`. O6 — общий экран. */
+/** Состояния O1–O5 (O1 — с функциями выходов и без них) и O8 (таймерные каналы) «Диагностики выходов» (ТЗ, п. 7.3); PNG — `build/state-gallery/diagnostics/outputs_*`. O6 — общий экран. */
 class OutputsGallery {
 
     private val outDir = File("build/state-gallery/diagnostics")
@@ -66,10 +66,58 @@ class OutputsGallery {
         loaded.outputs.map { it.copy(functions = null) }.toPersistentList(),
     )
 
-    private fun render(name: String, state: OutputsState) =
-        StateGallery.render(outDir, "outputs_$name", StateGallery.WithNarrowPhone) {
-            OutputsScreen(state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131)), actions)
-        }
+    private val timers = OutputsContent.Loaded(
+        persistentListOf(
+            output(
+                0,
+                "Бипер",
+                wire("Сине-чёрный", 13, BLUE, BLACK),
+                functions = listOf("Выход Бипер"),
+                timers = listOf(2),
+            ),
+            output(
+                1,
+                "CH2",
+                wire("Жёлто-чёрный", 12, YELLOW, BLACK),
+                functions = emptyList(),
+                timers = listOf(1, 2, 3, 5),
+            ),
+            output(
+                2,
+                "Канал ACC",
+                wire("RMD разъём, Оранжевый", 2, ORANGE),
+                functions = listOf("Канал ACC", "Указатели поворота", "Открытие багажника", "Обходчик иммобилайзера"),
+                timers = listOf(1, 3, 5, 7, 9),
+            ),
+            output(3, "CH4", wire("Жёлто-белый", 4, YELLOW, WHITE), functions = emptyList(), timers = (1..10).toList()),
+            output(4, "CH5", wire("Зелёный", 6, GREEN), functions = listOf("Сирена"), timers = emptyList()),
+            output(5, "CH6", wire("Серый", 7, GREY), functions = emptyList(), timers = emptyList()),
+            OutputItem(
+                10,
+                "RF1",
+                technical = true,
+                isWireless = true,
+                functions = persistentListOf(),
+                timerChannels = persistentListOf(),
+            ),
+            OutputItem(
+                11,
+                "RF2",
+                technical = true,
+                isWireless = true,
+                functions = persistentListOf(),
+                timerChannels = persistentListOf(4),
+            ),
+        ),
+    )
+
+    private fun render(
+        name: String,
+        state: OutputsState,
+        windows: List<Pair<Int, Int>> = StateGallery.WithNarrowPhone,
+    ) = StateGallery.render(outDir, "outputs_$name", windows) {
+        OutputsScreen(state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131)), actions)
+    }
 
     @Test
     fun loading() = render("o00_loading", OutputsState())
@@ -142,20 +190,43 @@ class OutputsGallery {
     @Test
     fun unlimitedOn() = render("o07_unlimited_on", OutputsState(content = loaded, unlimited = true))
 
-    private fun output(position: Int, name: String, vararg wires: OutputWireItem, functions: List<String>? = null) =
-        OutputItem(
-            position = position,
-            name = name,
-            technical = name.all { it.isUpperCase() || it.isDigit() },
-            isWireless = false,
-            wires = persistentListOf(*wires),
-            functions = functions?.toPersistentList(),
-        )
+    @Test
+    fun o8TimerChannels() = render("o08_timer_channels", OutputsState(content = timers), TimerWindows)
+
+    @Test
+    fun o8TimerChannelsRunning() = render(
+        "o08_timer_channels_running",
+        OutputsState(
+            content = timers,
+            rows = persistentMapOf(
+                2 to OutputRowState(run = OutputRun.Timed(5, 8)),
+                3 to OutputRowState(run = OutputRun.Unlimited),
+            ),
+        ),
+        TimerWindows,
+    )
+
+    private fun output(
+        position: Int,
+        name: String,
+        vararg wires: OutputWireItem,
+        functions: List<String>? = null,
+        timers: List<Int>? = null,
+    ) = OutputItem(
+        position = position,
+        name = name,
+        technical = name.all { it.isUpperCase() || it.isDigit() },
+        isWireless = false,
+        wires = persistentListOf(*wires),
+        functions = functions?.toPersistentList(),
+        timerChannels = timers?.toPersistentList(),
+    )
 
     private fun wire(name: String, pin: Int?, vararg colors: Int) =
         OutputWireItem(name, persistentListOf(*colors.toTypedArray()), pin)
 
     private companion object {
+        val TimerWindows = listOf(360 to 2100, 412 to 1900, 800 to 1700)
         const val ORANGE = 0xFFF28C28.toInt()
         const val BLACK = 0xFF1C1C1E.toInt()
         const val WHITE = 0xFFF7F7F5.toInt()

@@ -100,10 +100,9 @@ internal fun ChannelRow(
     ) {
         infoButton()
         CmpColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
-            CmpFlowRow(
+            CmpRow(
                 horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
-                itemVerticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (setting.number.isNotEmpty()) {
                     CmpText(
@@ -116,10 +115,19 @@ internal fun ChannelRow(
                     text = title,
                     style = CmpTextStyle.Headline2,
                     color = colors.foregroundOnDarkPrimaryDefault,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 ChannelBadge(setting)
                 if (changed) ChangedChip()
-                channel.wires.forEach { wire -> WireTag(wire) }
+            }
+            if (channel.wires.isNotEmpty()) {
+                CmpFlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+                    verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    channel.wires.forEach { wire -> WireTag(wire) }
+                }
             }
             functionsOf(setting)?.let { functions ->
                 CmpText(

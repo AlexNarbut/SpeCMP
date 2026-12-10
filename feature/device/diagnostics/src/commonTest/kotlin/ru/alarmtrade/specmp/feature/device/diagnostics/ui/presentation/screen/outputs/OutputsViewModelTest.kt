@@ -95,6 +95,19 @@ class OutputsViewModelTest {
     }
 
     @Test
+    fun `timer channels of outputs - as read, not read - none`() = test {
+        repository.outputs = Response.Success(
+            testOutputs.mapIndexed { i, output ->
+                output.copy(timerChannels = listOf(listOf(1, 2, 3, 5), emptyList(), null)[i])
+            },
+        )
+        val vm = viewModel()
+
+        assertEquals(listOf(listOf(1, 2, 3, 5), emptyList(), null), vm.loaded.map { it.timerChannels?.toList() })
+        assertEquals(listOf("1–3, 5", null, null), vm.loaded.map { it.timerChannelsText })
+    }
+
+    @Test
     fun `model without outputs description - empty state with the block name`() = test {
         repository.outputs = Response.Success(emptyList())
         val vm = viewModel()
