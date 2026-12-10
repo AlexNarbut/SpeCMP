@@ -25,7 +25,6 @@ kotlin {
             // api: NavBackStack — в публичном API навигационных хелперов
             api(libs.compose.nav3)
             implementation(libs.compose.material3)
-            implementation(compose.materialIconsExtended)
 
             implementation(libs.coil)
             implementation(libs.coil.network.ktor)

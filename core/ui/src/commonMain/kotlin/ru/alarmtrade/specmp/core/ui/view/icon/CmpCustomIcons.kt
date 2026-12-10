@@ -11,31 +11,35 @@ import androidx.compose.ui.unit.dp
 private const val VIEWPORT = 24f
 private const val LINE = 1.5f
 
-private fun outlineIcon(name: String, vararg paths: String): ImageVector = strokeLayer(name, LINE, *paths)
+internal fun outlineIcon(name: String, vararg paths: String, autoMirror: Boolean = false): ImageVector =
+    strokeLayer(name, LINE, *paths, autoMirror = autoMirror)
 
-internal fun strokeLayer(name: String, line: Float, vararg paths: String): ImageVector = vectorOf(name) {
-    paths.forEach { path ->
-        addPath(
-            pathData = addPathNodes(path),
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = line,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
-        )
+internal fun strokeLayer(name: String, line: Float, vararg paths: String, autoMirror: Boolean = false): ImageVector =
+    vectorOf(name, autoMirror) {
+        paths.forEach { path ->
+            addPath(
+                pathData = addPathNodes(path),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = line,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
     }
-}
 
 internal fun fillLayer(name: String, vararg paths: String): ImageVector = vectorOf(name) {
     paths.forEach { path -> addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black)) }
 }
 
-private fun vectorOf(name: String, block: ImageVector.Builder.() -> Unit): ImageVector = ImageVector.Builder(
-    name = name,
-    defaultWidth = VIEWPORT.dp,
-    defaultHeight = VIEWPORT.dp,
-    viewportWidth = VIEWPORT,
-    viewportHeight = VIEWPORT,
-).apply(block).build()
+private fun vectorOf(name: String, autoMirror: Boolean = false, block: ImageVector.Builder.() -> Unit): ImageVector =
+    ImageVector.Builder(
+        name = name,
+        defaultWidth = VIEWPORT.dp,
+        defaultHeight = VIEWPORT.dp,
+        viewportWidth = VIEWPORT,
+        viewportHeight = VIEWPORT,
+        autoMirror = autoMirror,
+    ).apply(block).build()
 
 internal val TrunkIcon: ImageVector by lazy {
     outlineIcon(
