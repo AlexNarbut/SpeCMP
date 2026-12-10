@@ -17,13 +17,17 @@ import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 /**
  * Галерея состояний: рендерит stateless-экран headless (без окна) в PNG — для визуальной проверки
  * состояний, которые не воспроизвести живым блоком. Лист на состояние: строки — светлая/тёмная тема,
- * колонки — окна Compact 412×915, телефон-ландшафт 915×412, раскладной 690×829, Medium 800×1280, Expanded 1280×800.
+ * колонки — окна Compact 412×915, телефон-ландшафт 915×412, раскладной 690×829, Medium 800×1280, Expanded 1280×800
+ * (свой набор окон — [render] с `windows`, например [WithNarrowPhone]).
  */
 internal object StateGallery {
-    private val windows = listOf(412 to 915, 915 to 412, 690 to 829, 800 to 1280, 1280 to 800)
+    private val Default = listOf(412 to 915, 915 to 412, 690 to 829, 800 to 1280, 1280 to 800)
+
+    /** Плюс узкий телефон 393×852 — для раскладок с порогом по ширине. */
+    val WithNarrowPhone = listOf(393 to 852) + Default
     private const val GAP = 24
 
-    fun render(outDir: File, name: String, content: @Composable () -> Unit) {
+    fun render(outDir: File, name: String, windows: List<Pair<Int, Int>> = Default, content: @Composable () -> Unit) {
         val shots = listOf(false, true).map { dark -> windows.map { (w, h) -> shot(w, h, dark, content) } }
         val width = windows.sumOf { it.first } + GAP * (windows.size + 1)
         val rowHeight = windows.maxOf { it.second }

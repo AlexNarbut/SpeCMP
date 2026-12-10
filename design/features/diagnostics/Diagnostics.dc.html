@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="../../styles.css">
 <style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
 @keyframes dgSpin{to{transform:rotate(360deg)}}
+/* Карточка выхода уже 380 dp — кнопка «Импульс» под имя на всю ширину (имя и функции не рвутся). */
+.dg-oc{container-type:inline-size}
+@container (max-width:379px){.dg-oh{flex-direction:column;align-items:stretch}.dg-ob{width:100%!important}}
 @keyframes dgRot{to{transform:rotate(360deg)}}
 @keyframes dgWave{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.06)}}
 @keyframes dgGlow{0%,100%{opacity:.55}50%{opacity:1}}
@@ -232,13 +235,14 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
               </div>
               <div style="display:grid;grid-template-columns:{{ listCols }};gap:12px">
                 <sc-for list="{{ outs }}" as="r" hint-placeholder-count="6">
-                  <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:{{ r.border }}">
-                    <div style="display:flex;align-items:center;gap:12px">
+                  <div class="dg-oc" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:{{ r.border }}">
+                    <div class="dg-oh" style="display:flex;align-items:center;gap:12px">
                       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
                         <span style="font-family:{{ r.font }};font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700;overflow-wrap:anywhere">{{ r.name }}</span>
+                        <sc-if value="{{ r.hasFn }}" hint-placeholder-val="{{ true }}"><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:{{ r.fnFg }};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ r.fn }}</span></sc-if>
                         <sc-if value="{{ r.running }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--primary)"><span style="width:10px;height:10px;border-radius:5px;background:var(--primary)"></span>{{ r.runTxt }}</span></sc-if>
                       </div>
-                      <div style="width:{{ btnW }};flex:none;display:flex">
+                      <div class="dg-ob" style="width:{{ btnW }};flex:none;display:flex">
                         <sc-for list="{{ r.btns }}" as="b" hint-placeholder-count="1">
                           <button onClick="{{ b.click }}" disabled="{{ b.off }}" aria-label="{{ b.aria }}" style="position:relative;overflow:hidden;flex:1 1 0;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;border:{{ b.border }};border-radius:14px;background:{{ b.bg }};transition:background .25s ease,border-color .25s ease;color:var(--on-surface);text-align:left;cursor:pointer;touch-action:manipulation;font-family:var(--font-sans)">
                             <span style="position:absolute;left:0;top:0;bottom:0;width:{{ b.fill }};background:{{ b.fillBg }}"></span>
@@ -593,16 +597,16 @@ const COL = {
   pink: ['#EC8DB4', 'розовый', 'розово'], brown: ['#7A4A28', 'коричневый', 'коричнево']
 };
 const OUTS = [
-  { id: 'ch1', name: 'CH1', wires: [{ c: ['orange', 'black'], pin: 5 }] },
-  { id: 'ch2', name: 'CH2', wires: [{ c: ['orange', 'grey'], pin: 6 }] },
-  { id: 'ch3', name: 'CH3', wires: [{ c: ['yellow', 'black'], pin: 7 }] },
-  { id: 'ch4', name: 'CH4', wires: [{ c: ['yellow', 'red'], pin: 8 }] },
+  { id: 'ch1', name: 'CH1', fn: ['Сирена', 'Выход Бипер'], wires: [{ c: ['orange', 'black'], pin: 5 }] },
+  { id: 'ch2', name: 'CH2', fn: [], wires: [{ c: ['orange', 'grey'], pin: 6 }] },
+  { id: 'ch3', name: 'CH3', fn: ['Команда 1'], wires: [{ c: ['yellow', 'black'], pin: 7 }] },
+  { id: 'ch4', name: 'CH4', fn: ['Указатели поворота', 'Подсветка салона при снятии с охраны', 'Вежливая подсветка'], wires: [{ c: ['yellow', 'red'], pin: 8 }] },
   { id: 'r1', name: 'R1', wires: [{ c: ['blue'], pin: 1 }, { c: ['blue', 'white'], pin: 2 }] },
   { id: 'r3', name: 'R3', wires: [{ c: ['green', 'black', 'white'] }] },
-  { id: 'vkey', name: 'VKEY', wires: [{ c: ['white', 'green'], pin: 12 }] },
-  { id: 'ps', name: 'PS', wires: [{ c: ['violet'], pin: 3 }] },
-  { id: 'immo', name: 'Блокировка двигателя', wires: [{ c: ['pink', 'black'], pin: 14 }] },
-  { id: 'hood', name: 'Замок капота', wires: [{ c: ['brown', 'white'], pin: 15 }] }
+  { id: 'vkey', name: 'VKEY', fn: ['Обходчик иммобилайзера'], wires: [{ c: ['white', 'green'], pin: 12 }] },
+  { id: 'ps', name: 'PS', fn: [], wires: [{ c: ['violet'], pin: 3 }] },
+  { id: 'immo', name: 'Блокировка двигателя', fn: ['Блокировка двигателя'], wires: [{ c: ['pink', 'black'], pin: 14 }] },
+  { id: 'hood', name: 'Замок капота', fn: ['Замок капота'], wires: [{ c: ['brown', 'white'], pin: 15 }] }
 ];
 const capz = t => t.charAt(0).toUpperCase() + t.slice(1);
 const wireName = cs => capz(cs.length === 1 ? COL[cs[0]][1] : cs.slice(0, -1).map(c => COL[c][2]).join('-') + '-' + COL[cs[cs.length - 1]][1]);
@@ -646,7 +650,7 @@ class Component extends DCLogic {
     const s = {
       screen: p.screen || 'climate', frame: p.frame || 'compact', theme: p.theme || 'light',
       confirm: p.confirm || 'hold', tempCtl: p.tempCtl || 'stepper', unlimited: p.unlimited || 'keep',
-      resp: 'ok', link: 'ok', age: 0, loading: false, model: 'full',
+      resp: 'ok', link: 'ok', age: 0, loading: false, model: 'full', outFn: 'ok',
       cl: { seatHeat: 2, seatVent: 0, wheel: false, glass: false, defrost: false, climate: { on: true, t: 22 }, ac: true, hvbat: false },
       cmd: {}, pending: {}, flash: {}, hold: null, dialog: null, sheet: null,
       tDraft: 22, tStr: '22', tErr: false, pulse: 8, unl: false, run: {}, timeStr: '0,8', timeErr: false,
@@ -894,7 +898,9 @@ class Component extends DCLogic {
         b = mkBtn(o.id, 'Импульс', 'bolt', { full: o.name + ': импульс', cap: unl ? 'без ограничения' : fmtS(s.pulse) + ' с', after: () => this.setState(x => ({ run: { ...x.run, [o.id]: x.unlimited === 'keep' && x.unl ? { inf: true } : { dur: x.pulse, end: Date.now() + x.pulse * 100 } } })) });
       }
       const tech = /^[A-Z0-9]+$/.test(o.name);
+      const fnRead = s.outFn !== 'none' && o.fn != null;
       return { name: o.name, font: tech ? 'var(--font-mono)' : 'var(--font-sans)', btns: [b], ...errOf([b], o.id, 12),
+        hasFn: fnRead, fn: fnRead && o.fn.length ? o.fn.join(', ') : 'Не назначено', fnFg: fnRead && o.fn.length ? 'var(--primary)' : 'var(--on-surface-variant)',
         running: !!run, runTxt: run && run.inf ? 'Выход включён' : 'Выход работает',
         border: run ? '2px solid var(--primary)' : '1px solid var(--border-highlight)',
         wires: o.wires.map(w => ({ sw: swatch(w.c), txt: wireName(w.c), hasPin: w.pin != null, pin: 'Pin ' + w.pin })) };
@@ -1041,6 +1047,7 @@ class Component extends DCLogic {
       grp('Температура', 'tempCtl', [['stepper', 'Степпер'], ['slider', 'Слайдер'], ['field', 'Поле']]),
       grp('«Без ограничения»', 'unlimited', [['keep', 'Есть'], ['drop', 'Нет']]),
       grp('Выходы', 'model', [['full', 'С описанием'], ['none', 'Без описания']]),
+      grp('Функции выходов', 'outFn', [['ok', 'Из настроек блока'], ['none', 'Настройки не прочитаны']]),
       grp('Двигатель', 'engine', [[true, 'Запущен'], [false, 'Заглушен']]),
       grp('Программирование', 'prog', [[false, 'Нет'], [true, 'Да']]),
       grp('Точки сеанса', 'fuelLog', [['keep', 'Показывать'], ['drop', 'Нет']])

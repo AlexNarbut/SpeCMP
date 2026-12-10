@@ -34,7 +34,7 @@ sealed interface OutputsContent {
     data class Loaded(val outputs: ImmutableList<OutputItem>) : OutputsContent
 }
 
-/** [technical] — короткое латинское имя («CH1», «VKEY»). */
+/** [technical] — короткое латинское имя («CH1», «VKEY»); [functions] — null: строки функций нет. */
 @Immutable
 data class OutputItem(
     val position: Int,
@@ -42,6 +42,7 @@ data class OutputItem(
     val technical: Boolean,
     val isWireless: Boolean,
     val wires: ImmutableList<OutputWireItem> = persistentListOf(),
+    val functions: ImmutableList<String>? = null,
 )
 
 @Immutable

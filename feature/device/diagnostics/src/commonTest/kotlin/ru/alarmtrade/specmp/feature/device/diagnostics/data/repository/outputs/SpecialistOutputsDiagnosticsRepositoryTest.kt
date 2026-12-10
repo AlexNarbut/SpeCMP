@@ -41,6 +41,21 @@ class SpecialistOutputsDiagnosticsRepositoryTest {
     }
 
     @Test
+    fun `assigned functions are passed as is - list, empty, absent`() = runTest {
+        dataSource.outputs = SdkResponse.Success(
+            listOf(
+                DiagnosticOutput(0, "CH1", false, emptyList(), functions = listOf("Сирена", "Выход Бипер")),
+                DiagnosticOutput(1, "CH2", false, emptyList(), functions = emptyList()),
+                DiagnosticOutput(11, "R1", true, emptyList()),
+            ),
+        )
+
+        val result = assertIs<Response.Success<List<OutputChannel>>>(repository.outputs()).value
+
+        assertEquals(listOf(listOf("Сирена", "Выход Бипер"), emptyList(), null), result.map { it.functions })
+    }
+
+    @Test
     fun `missing interactor is an error`() = runTest {
         dataSource.outputs = null
 

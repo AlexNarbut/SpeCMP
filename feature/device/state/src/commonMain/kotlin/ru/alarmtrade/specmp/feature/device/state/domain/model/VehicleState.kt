@@ -9,6 +9,7 @@ data class VehicleState(
     val zones: Map<Zone, ZoneValue>,
     val engine: EngineInfo,
     val power: PowerInfo,
+    val speedKmh: Int,
     val link: LinkInfo,
     val event: DeviceEventKind?,
     val can: CanInfo?,
@@ -96,7 +97,6 @@ data class PowerInfo(val voltage: Float, val cabinTemp: Int, val outsideTemp: In
 data class LinkInfo(
     val gsmLevel: Int?,
     val gpsFix: Boolean,
-    val speedKmh: Int?,
     val sms: Boolean,
     val calls: Boolean,
     val simCount: Int = 0,

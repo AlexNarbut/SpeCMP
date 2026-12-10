@@ -86,7 +86,8 @@ function baseData() {
     z: { door_fl: "off", door_fr: "off", door_rl: "off", door_rr: "off", hood: "off", trunk: "off", ign: "off", brake: "off", handbrake: "on", neutral: "on", lights: "off", shock: "off", extra: "off", motion: "off", tilt: "off" },
     engine: { state: "off", auto: "enabled", left: 0, total: 600, rpm: null },
     power: { volt: 12.6, tEngine: 18, tCabin: 21, tOut: 12, fuel: 64 },
-    link: { gsm: 3, gps: { fix: true, speed: 0 }, sms: true },
+    link: { gsm: 3, gps: { fix: true }, sms: true },
+    speed: 0,
     can: { mileage: 84210, range: 410, cons: 7.8, washerLow: false, windows: { fl: "off", fr: "off", rl: "off", rr: "off" }, tires: null },
     ev: null, heater: null, camera: null, siren: { mode: "Сигналы", k: "signals" }, hf: null, hours: null,
   };
@@ -130,7 +131,7 @@ function makeInit(preset, mode) {
     case "S7": Object.assign(d.engine, { state: "on", auto: "running", left: 582, total: 600, rpm: 820 }); d.z.ign = "on"; Object.assign(d.power, { volt: 14.2, tEngine: 64 }); d.event = "Автозапуск двигателя"; break;
     case "S7k": Object.assign(d.engine, { state: "on", auto: "enabled", left: 0, total: 600, rpm: 820 }); d.z.ign = "on"; Object.assign(d.power, { volt: 14.2, tEngine: 64 }); d.hf = { mode: "Снятие", k: "disarming" }; d.event = "Запуск двигателя"; break;
     case "S8": d.power = { volt: 12.4, tEngine: null, tCabin: 20, tOut: null, fuel: null }; d.link = { gsm: -1, gps: { fix: false }, sms: null }; d.can = null; d.siren = null; d.engine.auto = "off"; break;
-    case "S9": maxData(d); break;
+    case "S9": maxData(d); d.speed = 42; o.changed = { speed: 1 }; break;
     case "S10": o.staleMs = 14000; break;
     case "S11": o.cmd = { arm: { st: "sending" } }; o.queue = [{ cmd: "arm", at: 0 }]; break;
     case "S12": o.sheet = "start"; break;
@@ -512,6 +513,7 @@ function EngineCard({ d, tick, changed }) {
     p.tCabin != null && ["Температура в салоне", p.tCabin, "°C"],
     p.tOut != null && ["Температура снаружи", p.tOut, "°C"],
     p.fuel != null && ["Топливо", p.fuel, "%"],
+    d.speed != null && ["Скорость", d.speed, "км/ч", "speed"],
   ].filter(Boolean);
   return (
     <Card title="Двигатель и питание">
@@ -549,7 +551,7 @@ function LinkCard({ d }) {
   return (
     <Card title="Связь" pad="4px 12px 8px">
       <KV label="GSM" value={l.gsm < 0 ? "Выкл" : `Сигнал ${l.gsm} из 3`} tone={l.gsm < 0 ? "rest" : "active"}>{l.gsm >= 0 && <Bars n={l.gsm} />}</KV>
-      <KV label="GPS" value={l.gps.fix ? `Есть · ${l.gps.speed} км/ч` : "Нет фиксации"} tone={l.gps.fix ? "active" : "rest"} />
+      <KV label="GPS" value={l.gps.fix ? "Есть" : "Нет фиксации"} tone={l.gps.fix ? "active" : "rest"} />
       {l.sms != null && <KV label="SMS и звонки" value={l.sms ? "Разрешены" : "Запрещены"} />}
     </Card>
   );
@@ -941,8 +943,9 @@ function stripItems(d) {
     p.tCabin != null && { icon: "li:cabin", v: p.tCabin + " °C", l: "Салон" },
     p.tOut != null && { icon: "li:out_temp", v: p.tOut + " °C", l: "Снаружи" },
     p.fuel != null && { icon: "li:fuel", v: p.fuel + " %", l: "Топливо" },
+    d.speed != null && { icon: "li:vehicle_speed", v: d.speed + " км/ч", l: "Скорость", ck: "speed" },
     { icon: l.gsm < 0 ? "li:network_off" : "li:network_" + l.gsm, v: l.gsm < 0 ? "Выкл" : `${l.gsm} из 3`, l: "GSM" },
-    { icon: "li:gps", v: l.gps.fix ? `${l.gps.speed} км/ч` : "Нет", l: "GPS" },
+    { icon: "li:gps", v: l.gps.fix ? "Есть" : "Нет", l: "GPS" },
   ].filter(Boolean);
 }
 // Ряд до краёв экрана: выходит за отступ контента [edge] и начинается с него же; затухание у края 8 dp.

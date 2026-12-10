@@ -50,7 +50,7 @@ class DiagnosticsCommonGallery {
     private val outDir = File("build/state-gallery/diagnostics")
 
     private fun render(name: String, content: @Composable () -> Unit) =
-        StateGallery.render(outDir, "common_$name", content)
+        StateGallery.render(outDir, "common_$name", content = content)
 
     @Test
     fun c01CommandButtons() = render("c01_command_buttons") {

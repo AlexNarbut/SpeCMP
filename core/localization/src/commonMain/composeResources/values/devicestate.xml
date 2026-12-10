@@ -74,11 +74,13 @@
     <string name="devicestate_metric_label_cabin">Cabin</string>
     <string name="devicestate_metric_label_outside">Outside</string>
     <string name="devicestate_metric_label_fuel">Fuel</string>
+    <string name="devicestate_metric_label_speed">Speed</string>
     <string name="devicestate_metric_label_gsm">GSM</string>
     <string name="devicestate_metric_label_gps">GPS</string>
     <string name="devicestate_metric_format_gsm">%1$d of 3</string>
     <string name="devicestate_metric_value_off">Off</string>
     <string name="devicestate_metric_value_no_gps">None</string>
+    <string name="devicestate_metric_value_gps_fix">Fix</string>
     <string name="devicestate_unit_format_volt">%1$s V</string>
     <string name="devicestate_unit_format_celsius">%1$d °C</string>
     <string name="devicestate_unit_format_percent">%1$d %</string>
@@ -90,6 +92,7 @@
     <string name="devicestate_unit_label_volt">V</string>
     <string name="devicestate_unit_label_celsius">°C</string>
     <string name="devicestate_unit_label_percent">%</string>
+    <string name="devicestate_unit_label_kmh">km/h</string>
     <string name="devicestate_engine_title_card">Engine and power</string>
     <string name="devicestate_engine_label_engine">Engine</string>
     <string name="devicestate_engine_value_stopped">Stopped</string>
@@ -104,11 +107,12 @@
     <string name="devicestate_engine_label_cabin_temp">Cabin temperature</string>
     <string name="devicestate_engine_label_outside_temp">Outside temperature</string>
     <string name="devicestate_engine_label_fuel">Fuel</string>
+    <string name="devicestate_engine_label_speed">Speed</string>
     <string name="devicestate_link_title_card">Connectivity</string>
     <string name="devicestate_link_label_gsm">GSM</string>
     <string name="devicestate_link_format_gsm">Signal %1$d of 3</string>
     <string name="devicestate_link_label_gps">GPS</string>
-    <string name="devicestate_link_format_gps">Fix · %1$d km/h</string>
+    <string name="devicestate_link_value_fix">Fix</string>
     <string name="devicestate_link_value_no_fix">No fix</string>
     <string name="devicestate_link_label_sms">SMS and calls</string>
     <string name="devicestate_link_value_allowed">Allowed</string>

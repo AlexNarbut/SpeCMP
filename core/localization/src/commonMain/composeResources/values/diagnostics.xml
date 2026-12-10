@@ -229,6 +229,7 @@
     <string name="diagnostics_outputs_item_off">%1$s: turn off</string>
     <string name="diagnostics_outputs_label_pin">Pin %1$d</string>
     <string name="diagnostics_outputs_label_wireless">Wireless</string>
+    <string name="diagnostics_outputs_value_not_assigned">Not assigned</string>
     <string name="diagnostics_outputs_title_empty">No outputs description for this unit</string>
     <string name="diagnostics_outputs_msg_empty">The app doesn’t know which outputs Pandora %1$s has and which wires they are connected to. You can’t check the outputs here yet — use the wiring diagram from the unit manual.</string>
     <string name="diagnostics_outputs_msg_empty_unknown">The app doesn’t know which outputs this unit has and which wires they are connected to. You can’t check the outputs here yet — use the wiring diagram from the unit manual.</string>

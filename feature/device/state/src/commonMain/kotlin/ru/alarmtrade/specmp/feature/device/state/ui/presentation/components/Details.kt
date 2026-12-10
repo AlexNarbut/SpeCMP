@@ -30,6 +30,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_label
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_label_fuel
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_label_outside_temp
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_label_rpm
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_label_speed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_label_voltage
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_title_autostart_running
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_engine_title_card
@@ -99,7 +100,6 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_window_closed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_window_open
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_working
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_format_gps
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_format_gsm
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_label_gps
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_label_gsm
@@ -107,6 +107,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_label_s
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_title_card
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_value_allowed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_value_denied
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_value_fix
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_link_value_no_fix
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_celsius
@@ -116,6 +117,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_percent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_volt
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_label_celsius
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_label_kmh
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_label_percent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_label_rpm
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_label_volt
@@ -248,6 +250,13 @@ internal fun EngineCard(vehicle: VehicleState, modifier: Modifier = Modifier) {
                         ),
                     )
                 }
+                add(
+                    Triple(
+                        Strings.string.devicestate_engine_label_speed,
+                        vehicle.speedKmh.toString(),
+                        Strings.string.devicestate_unit_label_kmh,
+                    ),
+                )
             }
             metrics.chunked(2).forEach { row ->
                 CmpRow(
@@ -340,8 +349,13 @@ internal fun LinkCard(vehicle: VehicleState, modifier: Modifier = Modifier) {
         )
         KeyValueRow(
             label = stringResource(Strings.string.devicestate_link_label_gps),
-            value = link.speedKmh?.let { stringResource(Strings.string.devicestate_link_format_gps, it) }
-                ?: stringResource(Strings.string.devicestate_link_value_no_fix),
+            value = stringResource(
+                if (link.gpsFix) {
+                    Strings.string.devicestate_link_value_fix
+                } else {
+                    Strings.string.devicestate_link_value_no_fix
+                },
+            ),
             tone = if (link.gpsFix) ZoneTone.ACTIVE else ZoneTone.REST,
         )
         KeyValueRow(

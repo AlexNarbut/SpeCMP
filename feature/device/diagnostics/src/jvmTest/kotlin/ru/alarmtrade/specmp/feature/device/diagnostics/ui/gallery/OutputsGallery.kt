@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentList
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsCommandStatus
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsDevice
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputItem
@@ -16,7 +17,7 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.ou
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsState
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.TimeInput
 
-/** Состояния O1–O5 «Диагностики выходов» (ТЗ, п. 7.3); PNG — `build/state-gallery/diagnostics/outputs_*`. O6 — общий экран. */
+/** Состояния O1–O5 (O1 — с функциями выходов и без них) «Диагностики выходов» (ТЗ, п. 7.3); PNG — `build/state-gallery/diagnostics/outputs_*`. O6 — общий экран. */
 class OutputsGallery {
 
     private val outDir = File("build/state-gallery/diagnostics")
@@ -37,23 +38,38 @@ class OutputsGallery {
 
     private val loaded = OutputsContent.Loaded(
         persistentListOf(
-            output(0, "CH1", wire("Оранжево-чёрный", 5, ORANGE, BLACK)),
-            output(1, "CH2", wire("Оранжево-серый", 6, ORANGE, GREY)),
-            output(2, "CH3", wire("Жёлто-чёрный", 7, YELLOW, BLACK)),
-            output(3, "CH4", wire("Жёлто-красный", 8, YELLOW, RED)),
+            output(0, "CH1", wire("Оранжево-чёрный", 5, ORANGE, BLACK), functions = listOf("Сирена", "Выход Бипер")),
+            output(1, "CH2", wire("Оранжево-серый", 6, ORANGE, GREY), functions = emptyList()),
+            output(2, "CH3", wire("Жёлто-чёрный", 7, YELLOW, BLACK), functions = listOf("Команда 1")),
+            output(
+                3,
+                "CH4",
+                wire("Жёлто-красный", 8, YELLOW, RED),
+                functions = listOf("Указатели поворота", "Подсветка салона при снятии с охраны", "Вежливая подсветка"),
+            ),
             output(4, "R1", wire("Синий", 1, BLUE), wire("Сине-белый", 2, BLUE, WHITE)),
             output(5, "R3", wire("Зелёно-чёрно-белый", null, GREEN, BLACK, WHITE)),
-            output(6, "VKEY", wire("Бело-зелёный", 12, WHITE, GREEN)),
-            output(7, "PS", wire("Фиолетовый", 3, VIOLET)),
-            output(8, "Блокировка двигателя", wire("Розово-чёрный", 14, PINK, BLACK)),
-            output(9, "Замок капота", wire("Коричнево-белый", 15, BROWN, WHITE)),
+            output(6, "VKEY", wire("Бело-зелёный", 12, WHITE, GREEN), functions = listOf("Обходчик иммобилайзера")),
+            output(7, "PS", wire("Фиолетовый", 3, VIOLET), functions = emptyList()),
+            output(
+                8,
+                "Блокировка двигателя",
+                wire("Розово-чёрный", 14, PINK, BLACK),
+                functions = listOf("Блокировка двигателя"),
+            ),
+            output(9, "Замок капота", wire("Коричнево-белый", 15, BROWN, WHITE), functions = listOf("Замок капота")),
             OutputItem(10, "R5", technical = true, isWireless = true),
         ),
     )
 
-    private fun render(name: String, state: OutputsState) = StateGallery.render(outDir, "outputs_$name") {
-        OutputsScreen(state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131)), actions)
-    }
+    private val loadedWithoutFunctions = OutputsContent.Loaded(
+        loaded.outputs.map { it.copy(functions = null) }.toPersistentList(),
+    )
+
+    private fun render(name: String, state: OutputsState) =
+        StateGallery.render(outDir, "outputs_$name", StateGallery.WithNarrowPhone) {
+            OutputsScreen(state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131)), actions)
+        }
 
     @Test
     fun loading() = render("o00_loading", OutputsState())
@@ -63,6 +79,15 @@ class OutputsGallery {
 
     @Test
     fun o1Normal() = render("o01_normal", OutputsState(content = loaded))
+
+    @Test
+    fun o1NoFunctions() = render("o01_no_functions", OutputsState(content = loadedWithoutFunctions))
+
+    @Test
+    fun o1LongNames() = render(
+        "o01_long_names",
+        OutputsState(content = OutputsContent.Loaded(loaded.outputs.sortedBy { it.technical }.toPersistentList())),
+    )
 
     @Test
     fun o2Running() = render(
@@ -117,13 +142,15 @@ class OutputsGallery {
     @Test
     fun unlimitedOn() = render("o07_unlimited_on", OutputsState(content = loaded, unlimited = true))
 
-    private fun output(position: Int, name: String, vararg wires: OutputWireItem) = OutputItem(
-        position = position,
-        name = name,
-        technical = name.all { it.isUpperCase() || it.isDigit() },
-        isWireless = false,
-        wires = persistentListOf(*wires),
-    )
+    private fun output(position: Int, name: String, vararg wires: OutputWireItem, functions: List<String>? = null) =
+        OutputItem(
+            position = position,
+            name = name,
+            technical = name.all { it.isUpperCase() || it.isDigit() },
+            isWireless = false,
+            wires = persistentListOf(*wires),
+            functions = functions?.toPersistentList(),
+        )
 
     private fun wire(name: String, pin: Int?, vararg colors: Int) =
         OutputWireItem(name, persistentListOf(*colors.toTypedArray()), pin)
