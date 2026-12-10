@@ -702,16 +702,56 @@ class ScanDeviceViewModelTest {
     }
 
     @Test
-    fun `turning bluetooth on removes banner and starts ble search`() = runTest(testDispatcher) {
+    fun `turning bluetooth on in place removes banner and starts ble search`() = runTest(testDispatcher) {
         val scan = FakeDeviceScanRepository(usb = listOf(cableUnit))
-        val viewModel = viewModel(
-            scan = scan,
-            permissions = FakePermissionsProvider(requirements = androidRequirements),
-        )
+        val permissions = FakePermissionsProvider(requirements = androidRequirements, bluetoothEnabled = false)
+        val viewModel = viewModel(scan = scan, permissions = permissions)
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(0, scan.bleScanStarts)
+
+        permissions.bluetoothEnabled = true
+        permissions.adapterEvents.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ScanStep.Scanning, viewModel.state.value.step)
+        assertEquals(null, viewModel.state.value.bluetoothIssue)
+        assertTrue(scan.bleScanStarts > 0)
+    }
+
+    @Test
+    fun `turning bluetooth off in place shows banner and keeps usb`() = runTest(testDispatcher) {
+        val permissions = FakePermissionsProvider(requirements = androidRequirements)
+        val viewModel = viewModel(scan = FakeDeviceScanRepository(usb = listOf(cableUnit)), permissions = permissions)
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
 
-        assertEquals(null, viewModel.state.value.bluetoothIssue)
-        assertTrue(scan.bleScanStarts > 0)
+        permissions.bluetoothEnabled = false
+        permissions.adapterEvents.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(BluetoothIssue.AdapterOff, viewModel.state.value.bluetoothIssue)
+        assertEquals(listOf("usb-1"), (viewModel.state.value.devices as LCEState.Content).content.map { it.id })
+    }
+
+    @Test
+    fun `turning bluetooth on in place leaves full screen stub without usb`() = runTest(testDispatcher) {
+        val permissions = FakePermissionsProvider(
+            requirements = listOf(DeviceAccessRequirement.BLUETOOTH),
+            bluetoothEnabled = false,
+        )
+        val viewModel = viewModel(
+            scan = FakeDeviceScanRepository(transports = setOf(DeviceTransport.BLE)),
+            permissions = permissions,
+        )
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(ScanStep.AdapterOff, viewModel.state.value.step)
+
+        permissions.bluetoothEnabled = true
+        permissions.adapterEvents.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ScanStep.Scanning, viewModel.state.value.step)
     }
 }

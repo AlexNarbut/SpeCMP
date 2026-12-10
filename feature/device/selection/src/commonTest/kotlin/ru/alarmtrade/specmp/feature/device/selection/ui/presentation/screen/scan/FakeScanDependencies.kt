@@ -1,6 +1,7 @@
 package ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import ru.alarmtrade.permissions.common.Permission
@@ -50,8 +51,10 @@ class FakePermissionsProvider(
     private val blePermissions: List<Permission> = emptyList(),
     private val locationEnabled: Boolean = true,
     private val requirements: List<DeviceAccessRequirement> = emptyList(),
-    private val bluetoothEnabled: Boolean = true,
+    var bluetoothEnabled: Boolean = true,
 ) : PermissionsProvider {
+    val adapterEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override fun adapterChanges(): Flow<Unit> = adapterEvents
     override fun getController(): PermissionsController = controller
     override fun deviceAccessRequirements(): List<DeviceAccessRequirement> = requirements
     override fun isBluetoothEnabled(): Boolean = bluetoothEnabled

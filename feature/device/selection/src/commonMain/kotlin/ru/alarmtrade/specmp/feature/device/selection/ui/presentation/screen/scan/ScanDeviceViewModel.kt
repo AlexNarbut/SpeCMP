@@ -74,6 +74,8 @@ class ScanDeviceViewModel(
                     .collect { searchedLong -> reduce { copy(searchedLongEnough = searchedLong) } }
             }
         }
+        // Bluetooth и геолокацию включают и из шторки — без ухода из приложения, возврата не будет.
+        intent { permissionsProvider.adapterChanges().collect { recheckAdapter() } }
         // Возврат в приложение отслеживается всю жизнь VM, а не только пока экран подписан на state.
         intent { foregroundProvider.foregroundReturns.collect { recheckOnForeground() } }
         // Прошлая сессия могла не закрыться (или ещё закрывается после выхода из flow устройства):
@@ -170,6 +172,16 @@ class ScanDeviceViewModel(
                 }
                 false
             }
+        }
+    }
+
+    private suspend fun recheckAdapter() = subIntent {
+        executeWithProceedLock {
+            val step = currentState.step
+            val watched = step == ScanStep.Scanning || step == ScanStep.AdapterOff || step == ScanStep.LocationOff
+            if (!watched || currentState.bluetoothIssue is BluetoothIssue.Denied) return@executeWithProceedLock
+            proceedAfterPermission()
+            reload()
         }
     }
 
