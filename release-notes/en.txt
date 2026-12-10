@@ -1,7 +1,7 @@
-Pandora Specialist 10.0.10
+Pandora Specialist 10.0.11
 
-• Diagnostics in advanced installation: climate, CAN, unit outputs, heater, idle speed with tachometer, fuel and SIM.
-• State check: the vehicle diagram now shows engine running, siren, hands-free and tyre pressure; larger diagram on narrow screens.
-• Configurations: detailed description opens on its own screen, photos and documents are separated.
+• Diagnostics in advanced installation: climate, CAN, outputs with assigned functions, heater, idle speed, fuel and SIM.
+• State check: vehicle speed, engine running, siren, hands-free and tyre pressure.
+• Configurations: description opens on its own screen, photos and documents are separated.
 • New alarm unit and immobilizer icons.
-• Fixed USB bootloader switching on desktop and settings comparison.
+• Fixed Clone, USB bootloader switching on desktop and settings comparison.
