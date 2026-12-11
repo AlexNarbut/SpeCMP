@@ -39,4 +39,7 @@ interface DeviceSessionRepository {
     suspend fun exitBootMode(target: BootModeTarget): Response<Unit>
 
     suspend fun setServicePin(pin: ServicePin): Response<Unit>
+
+    /** Время блока — по местному времени телефона; блок передаёт его брелокам. */
+    suspend fun syncTime(): Response<Unit>
 }

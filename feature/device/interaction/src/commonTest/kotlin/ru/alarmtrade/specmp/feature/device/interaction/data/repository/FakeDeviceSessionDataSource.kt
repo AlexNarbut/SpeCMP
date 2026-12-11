@@ -67,6 +67,8 @@ internal class FakeDeviceSessionDataSource : DeviceSessionDataSource {
     override suspend fun setPcBasePin(request: SetPcBasePinRequest): SpecialistResponse<Unit>? =
         unit("setPcBasePin:${request.pin}")
 
+    override suspend fun syncTime(): SpecialistResponse<Unit>? = unit("syncTime")
+
     private fun unit(call: String): SpecialistResponse<Unit>? {
         calls += call
         return unitResult

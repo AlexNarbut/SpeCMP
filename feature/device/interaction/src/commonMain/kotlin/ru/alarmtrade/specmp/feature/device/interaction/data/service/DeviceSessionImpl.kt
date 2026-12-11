@@ -177,6 +177,7 @@ internal class DeviceSessionImpl(
                     } else if (mode != null) {
                         emit(mode)
                         onModeReached(mode, source = "link READY")
+                        if (mode is DeviceSessionState.Ready && _transport.value == ConnectionTransport.BLE) syncTime()
                     } else {
                         // Связь «готова», а блок не отвечает (сессия SDK не поднялась) — рвём соединение:
                         // связь уйдёт в DISCONNECTED, и BLE-цикл переподключения подключится заново.
@@ -481,6 +482,14 @@ internal class DeviceSessionImpl(
             if (synced is Response.Success) device = readWithRetry { sessionRepository.readDevice() } ?: device
         }
         return device.toSessionState()
+    }
+
+    private fun syncTime() {
+        scope.launch {
+            val response = withTimeoutOrNull(READ_TIMEOUT_MILLIS) { sessionRepository.syncTime() }
+            logStage { "time sync response=${response?.let { it::class.simpleName } ?: "timeout"}" }
+            if (response is Response.Error) logger.w(response.exception) { "Failed to sync device time" }
+        }
     }
 
     private fun AlarmDevice.toSessionState(): DeviceSessionState = when (mode) {

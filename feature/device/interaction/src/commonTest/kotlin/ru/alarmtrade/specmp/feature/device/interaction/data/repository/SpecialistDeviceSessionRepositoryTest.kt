@@ -231,6 +231,19 @@ class SpecialistDeviceSessionRepositoryTest {
         assertEquals(listOf("setPcBasePin:1234", "connect", "disconnect"), dataSource.calls)
     }
 
+    @Test
+    fun `time sync goes to the SDK, its failure and an unavailable interactor are errors`() = runTest {
+        assertEquals(Response.Success(Unit), repository.syncTime())
+
+        val failure = IllegalStateException("no answer")
+        dataSource.unitResult = SpecialistResponse.Error.General(failure)
+        assertSame(failure, assertIs<Response.Error>(repository.syncTime()).exception)
+
+        dataSource.unitResult = null
+        assertIs<Response.Error>(repository.syncTime())
+        assertEquals(listOf("syncTime", "syncTime", "syncTime"), dataSource.calls)
+    }
+
     private fun manufacturer() = BluetoothManufacturerData(
         serialNumber = "SN-1",
         firmwareName = "BLE",
