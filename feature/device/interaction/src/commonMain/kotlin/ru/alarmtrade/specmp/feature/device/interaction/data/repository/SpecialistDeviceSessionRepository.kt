@@ -162,6 +162,8 @@ internal class SpecialistDeviceSessionRepository(private val dataSource: DeviceS
     override suspend fun setServicePin(pin: ServicePin): Response<Unit> =
         dataSource.setPcBasePin(SetPcBasePinRequest(pin.value)).toResponseOrUnavailable()
 
+    override suspend fun syncTime(): Response<Unit> = dataSource.syncTime().toResponseOrUnavailable()
+
     private fun BluetoothManufacturerData.toDomain(): BluetoothManufacturer = BluetoothManufacturer(
         serialNumber = serialNumber,
         firmwareName = firmwareName,

@@ -36,6 +36,7 @@ internal interface DeviceSessionDataSource {
     suspend fun exitAlarmDeviceBootMode(): SpecialistResponse<Unit>?
     suspend fun exitBluetoothModemBootMode(): SpecialistResponse<Unit>?
     suspend fun setPcBasePin(request: SetPcBasePinRequest): SpecialistResponse<Unit>?
+    suspend fun syncTime(): SpecialistResponse<Unit>?
 }
 
 internal class SpecialistDeviceSessionDataSource(
@@ -91,4 +92,6 @@ internal class SpecialistDeviceSessionDataSource(
 
     override suspend fun setPcBasePin(request: SetPcBasePinRequest): SpecialistResponse<Unit>? =
         alarmDevice.resolveOrNull()?.setPcBasePinUseCase?.execute(request)
+
+    override suspend fun syncTime(): SpecialistResponse<Unit>? = alarmDevice.resolveOrNull()?.syncTimeUseCase?.execute()
 }

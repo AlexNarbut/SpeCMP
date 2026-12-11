@@ -1256,6 +1256,87 @@ class DeviceSessionImplTest {
         assertEquals(reads, repository.readCount)
     }
 
+    @Test
+    fun `ble ready syncs the time once, a reconnect syncs it again`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(1, repository.syncTimeCount)
+
+        session.refreshMode()
+        runCurrent()
+        assertEquals(1, repository.syncTimeCount)
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        repository.link.value = DeviceLinkState.READY
+        runCurrent()
+
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(2, repository.syncTimeCount)
+    }
+
+    @Test
+    fun `time is not synced in the bootloaders`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            bluetoothModule = Response.Success(BluetoothModule(BluetoothModuleMode.BOOT, testManufacturer))
+        }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.BluetoothBoot(testManufacturer), session.state.value)
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        repository.bluetoothModule = Response.Success(BluetoothModule(BluetoothModuleMode.MAIN, testManufacturer))
+        repository.readResults = listOf(Response.Success(bootDevice))
+        repository.link.value = DeviceLinkState.READY
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+
+        session.beginFirmwareTransfer()
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        repository.link.value = DeviceLinkState.READY
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+
+        assertEquals(0, repository.syncTimeCount)
+    }
+
+    @Test
+    fun `time is synced over ble only`() = runTest(UnconfinedTestDispatcher()) {
+        listOf(ConnectionTransport.SERIAL, ConnectionTransport.USB).forEach { transport ->
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+            val session = testSession(repository)
+            session.attach(transport)
+            val collector = backgroundScope.launch { session.state.collect {} }
+            runCurrent()
+
+            assertEquals(DeviceSessionState.Ready(testDevice), session.state.value, "$transport")
+            assertEquals(0, repository.syncTimeCount, "$transport")
+            collector.cancel()
+        }
+    }
+
+    @Test
+    fun `failed time sync keeps the session ready and connected`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            syncTimeResult = Response.Error(IllegalStateException("no answer"))
+        }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        assertEquals(1, repository.syncTimeCount)
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(0, repository.disconnectCount)
+        assertEquals(0, repository.reconnectCount)
+        assertEquals(1, repository.readCount)
+    }
+
     private companion object {
         const val PARALLEL_CALLS = 32
     }

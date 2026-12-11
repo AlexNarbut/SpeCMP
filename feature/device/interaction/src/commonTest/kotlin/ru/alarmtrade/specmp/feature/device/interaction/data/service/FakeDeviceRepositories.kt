@@ -163,6 +163,15 @@ internal class FakeDeviceSessionRepository(initial: DeviceLinkState = DeviceLink
         savedPins += pin
         return Response.Success(Unit)
     }
+
+    var syncTimeResult: Response<Unit> = Response.Success(Unit)
+    var syncTimeCount = 0
+        private set
+
+    override suspend fun syncTime(): Response<Unit> {
+        syncTimeCount++
+        return syncTimeResult
+    }
 }
 
 internal class FakeDeviceConnectionRepository : DeviceConnectionRepository {
