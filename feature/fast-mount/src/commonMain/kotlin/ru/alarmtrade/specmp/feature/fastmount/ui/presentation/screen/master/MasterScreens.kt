@@ -164,6 +164,7 @@ internal fun StartingScreen(state: FastMountState, actions: MasterActions) {
                             MainButton(
                                 text = stringResource(Strings.string.fastmount_common_btn_retry),
                                 icon = CmpIcons.Refresh,
+                                outlined = true,
                                 onClick = actions.onStartRetry,
                             )
                         },
@@ -212,6 +213,7 @@ internal fun WritingScreen(state: FastMountState, actions: MasterActions) {
                         MainButton(
                             text = stringResource(Strings.string.fastmount_common_btn_retry),
                             icon = CmpIcons.Refresh,
+                            outlined = true,
                             onClick = actions.onWriteRetry,
                             modifier = Modifier.testTag(FAST_MOUNT_WRITE_RETRY_TAG),
                         )

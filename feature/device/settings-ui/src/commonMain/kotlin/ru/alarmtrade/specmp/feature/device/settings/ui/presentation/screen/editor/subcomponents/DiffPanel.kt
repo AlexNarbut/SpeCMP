@@ -178,6 +178,7 @@ private fun DiffButtons(state: DiffState, actions: TransferActions) {
                 CmpButton(
                     text = stringResource(Strings.string.settings_common_btn_retry),
                     onClick = actions.onDiffRetry,
+                    type = CmpButtonType.Secondary,
                 )
             }
 
@@ -185,6 +186,7 @@ private fun DiffButtons(state: DiffState, actions: TransferActions) {
                 CmpButton(
                     text = stringResource(Strings.string.settings_common_btn_close),
                     onClick = actions.onDiffDismiss,
+                    type = CmpButtonType.Primary,
                 )
             } else {
                 CmpButton(
@@ -197,6 +199,7 @@ private fun DiffButtons(state: DiffState, actions: TransferActions) {
                     text = stringResource(Strings.string.settings_diff_btn_load),
                     onClick = actions.onDiffConfirm,
                     modifier = Modifier.testTag(SettingsTestTags.DIFF_LOAD),
+                    type = CmpButtonType.Accent,
                 )
             }
         }

@@ -199,10 +199,11 @@ private fun Available(stage: AppUpdateStage.Available, state: AppUpdateState, ac
                     text = stringResource(Strings.string.appupdate_release_btn_update),
                     compact = actions.compact,
                     onClick = actions.base.onUpdate,
+                    type = CmpButtonType.Accent,
                     icon = CmpIcons.SystemUpdate,
                     tag = AppUpdateTags.UPDATE,
                 )
-                SaveButton(actions)
+                SaveButton(actions, type = CmpButtonType.Secondary)
             } else {
                 ActionButton(
                     compact = actions.compact,
@@ -214,6 +215,7 @@ private fun Available(stage: AppUpdateStage.Available, state: AppUpdateState, ac
                         },
                     ),
                     onClick = actions.base.onUpdate,
+                    type = CmpButtonType.Accent,
                     icon = CmpIcons.OpenInNew,
                     tag = AppUpdateTags.STORE,
                 )
@@ -282,6 +284,7 @@ private fun Downloaded(stage: AppUpdateStage.Downloaded, state: AppUpdateState, 
             text = stringResource(Strings.string.appupdate_ready_btn_install),
             compact = actions.compact,
             onClick = actions.base.onInstall,
+            type = CmpButtonType.Accent,
             icon = CmpIcons.RestartAlt,
             tag = AppUpdateTags.INSTALL,
         )
@@ -313,7 +316,7 @@ private fun DownloadFailed(stage: AppUpdateStage.DownloadFailed, actions: StageA
                 tone = HeadTone.NEUTRAL,
                 subtitle = stringResource(Strings.string.appupdate_failure_msg_file),
             )
-            Actions { SaveButton(actions, type = CmpButtonType.Primary) }
+            Actions { SaveButton(actions, type = CmpButtonType.Accent) }
         }
 
         AppUpdateFailureReason.INSTALL -> {
@@ -328,10 +331,11 @@ private fun DownloadFailed(stage: AppUpdateStage.DownloadFailed, actions: StageA
                     text = stringResource(Strings.string.appupdate_failure_btn_install),
                     compact = actions.compact,
                     onClick = actions.base.onInstall,
+                    type = CmpButtonType.Accent,
                     icon = CmpIcons.RestartAlt,
                     tag = AppUpdateTags.RETRY,
                 )
-                SaveButton(actions)
+                SaveButton(actions, type = CmpButtonType.Secondary)
             }
         }
 
@@ -353,10 +357,11 @@ private fun DownloadFailed(stage: AppUpdateStage.DownloadFailed, actions: StageA
                     text = stringResource(Strings.string.appupdate_check_btn_retry),
                     compact = actions.compact,
                     onClick = actions.base.onUpdate,
+                    type = CmpButtonType.Secondary,
                     icon = CmpIcons.Refresh,
                     tag = AppUpdateTags.RETRY,
                 )
-                SaveButton(actions)
+                SaveButton(actions, type = CmpButtonType.Secondary)
             }
         }
     }
@@ -370,6 +375,7 @@ private fun CheckError(title: String, text: String, icon: CmpIcons, actions: Sta
             text = stringResource(Strings.string.appupdate_check_btn_retry),
             compact = actions.compact,
             onClick = actions.base.onRetry,
+            type = CmpButtonType.Secondary,
             icon = CmpIcons.Refresh,
             tag = AppUpdateTags.RETRY,
         )
@@ -391,7 +397,7 @@ private fun Recheck(actions: StageActions) {
 }
 
 @Composable
-private fun SaveButton(actions: StageActions, type: CmpButtonType = CmpButtonType.Secondary) {
+private fun SaveButton(actions: StageActions, type: CmpButtonType) {
     ActionButton(
         text = stringResource(Strings.string.appupdate_release_btn_save),
         compact = actions.compact,
@@ -419,7 +425,7 @@ private fun ActionButton(
     compact: Boolean,
     onClick: () -> Unit,
     tag: String,
-    type: CmpButtonType = CmpButtonType.Primary,
+    type: CmpButtonType,
     icon: CmpIcons? = null,
 ) {
     CmpButton(

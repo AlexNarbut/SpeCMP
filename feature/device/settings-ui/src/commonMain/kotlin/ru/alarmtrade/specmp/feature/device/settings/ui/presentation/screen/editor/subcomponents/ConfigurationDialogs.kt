@@ -170,6 +170,7 @@ internal fun ModelMismatchDialog(
                 text = stringResource(Strings.string.settings_mismatch_btn_continue),
                 onClick = onContinue,
                 modifier = Modifier.testTag(SettingsTestTags.MISMATCH_CONTINUE),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {
@@ -200,7 +201,11 @@ internal fun LoadErrorDialog(kind: LoadErrorKind, onOtherSource: () -> Unit, onD
         title = { DialogTitle(text = stringResource(title), onClose = onDismiss) },
         text = { CmpText(text = stringResource(text), style = CmpTextStyle.Paragraph2) },
         confirmButton = {
-            CmpButton(text = stringResource(Strings.string.settings_load_btn_other), onClick = onOtherSource)
+            CmpButton(
+                text = stringResource(Strings.string.settings_load_btn_other),
+                onClick = onOtherSource,
+                type = CmpButtonType.Accent,
+            )
         },
         dismissButton = {
             CmpButton(
@@ -222,7 +227,11 @@ internal fun SaveErrorDialog(onRetry: () -> Unit, onDismiss: () -> Unit) {
             CmpText(text = stringResource(Strings.string.settings_save_error_msg), style = CmpTextStyle.Paragraph2)
         },
         confirmButton = {
-            CmpButton(text = stringResource(Strings.string.settings_common_btn_retry), onClick = onRetry)
+            CmpButton(
+                text = stringResource(Strings.string.settings_common_btn_retry),
+                onClick = onRetry,
+                type = CmpButtonType.Accent,
+            )
         },
         dismissButton = {
             CmpButton(
@@ -251,6 +260,7 @@ internal fun OverwriteDialog(fileName: String, onConfirm: () -> Unit, onDismiss:
                 text = stringResource(Strings.string.settings_overwrite_btn),
                 onClick = onConfirm,
                 modifier = Modifier.testTag(SettingsTestTags.OVERWRITE_CONFIRM),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {
@@ -300,6 +310,7 @@ internal fun ExitSaveDialog(
                     ),
                     onClick = onSave,
                     modifier = Modifier.fillMaxWidth().testTag(SettingsTestTags.EXIT_SAVE),
+                    type = CmpButtonType.Accent,
                 )
                 CmpButton(
                     text = stringResource(Strings.string.settings_exit_btn_dont_save),

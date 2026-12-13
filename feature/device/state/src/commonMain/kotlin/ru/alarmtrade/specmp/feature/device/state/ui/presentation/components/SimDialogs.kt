@@ -18,6 +18,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_title_se
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
 import ru.alarmtrade.specmp.core.ui.view.input.CmpRadioButton
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -83,6 +84,7 @@ private fun SimBalanceDialog(balance: SimBalance, onDismiss: () -> Unit) {
                 text = stringResource(Strings.string.devicestate_sim_btn_ok),
                 onClick = onDismiss,
                 modifier = Modifier.testTag(SIM_BALANCE_OK_TAG),
+                type = CmpButtonType.Accent,
             )
         },
     )

@@ -109,6 +109,7 @@ internal fun NewPassportButton(onNew: () -> Unit, modifier: Modifier = Modifier,
         icon = CmpIcons.Add,
         fullWidth = fullWidth,
         modifier = modifier.testTag(MountPassportTags.NEW),
+        type = CmpButtonType.Accent,
     )
 }
 
@@ -213,6 +214,7 @@ internal fun ListError(error: PassportError, onRetry: () -> Unit, modifier: Modi
             icon = CmpIcons.Refresh,
             size = CmpButtonSize.M,
             modifier = Modifier.testTag(MountPassportTags.RETRY),
+            type = CmpButtonType.Secondary,
         )
     }
 }

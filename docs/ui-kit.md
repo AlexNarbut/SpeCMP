@@ -28,8 +28,9 @@ Text(text = "Hello")
 ```kotlin
 // ✅ ПРАВИЛЬНО — всегда через Cmp* из core/ui
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
-CmpButton(text = "Hello", onClick = { })
+CmpButton(text = "Hello", onClick = { }, type = CmpButtonType.Accent)
 CmpText(text = "Hello", style = CmpTextStyle.Paragraph2)
 ```
 
@@ -171,7 +172,7 @@ commonMain.dependencies {
 | Появление/скрытие блока, сдвигающего соседей (ошибка в строке, уведомление панели): высота + прозрачность 320 мс, `from` — край раскрытия | `effect/CmpAnimatedVisibility.kt` |
 | Системное «Уменьшить движение» (`cmpReduceMotion()`: Android — анимации отключены, iOS — Reduce Motion, desktop — нет): свои анимации экранов при нём не играют | `effect/CmpReduceMotion.kt` |
 | Живой градиентный фон, стекло, нажатие, рамка | `effect/` (`cmpBackdrop`, `cmpGlassSurface`, `cmpPressable`, `cmpBorder`) |
-| Кнопка: `type` Primary (чернила) / Accent (синяя) / Secondary (ступень + рамка) / Tertiary (без фона) / Danger, `size` S48 / M52 / L52 (по умолчанию) / XL56, `loading`, `icon`, `fullWidth`, `maxLines` (длинные подписи), `uppercase = false` (длинные Tertiary-подписи); `TertiaryDanger` — красный текст без фона; подпись капсом в стиле размера; в тесноте: боковые отступы сужаются до 12dp → подпись уменьшается (autoSize) → иконка скрывается (`maxLines = 1`) → многоточие; `compactPadding = true` — боковые отступы всегда 8dp, высота та же, при `maxLines > 1` подпись не уменьшается, а переносится по словам в размере стиля (узкие колонки, например «Все команды» в колонке 96 Пульта) | `button/CmpButton.kt` |
+| Кнопка: `type` обязателен в каждом вызове (без значения по умолчанию) — Accent (синяя, главное действие экрана/флоу и подтверждение диалога) / Primary (чернила, служебные акцентные кнопки, не главное действие) / Secondary (ступень + рамка) / Tertiary (без фона) / Danger; выбор: главное действие и подтверждение диалога — Accent, «Повторить» на экране/в состоянии ошибки — Secondary (в диалоге ошибки — Accent), служебные — Primary, второстепенные — Secondary/Tertiary; `size` S48 / M52 / L52 (по умолчанию) / XL56, `loading`, `icon`, `fullWidth`, `maxLines` (длинные подписи), `uppercase = false` (длинные Tertiary-подписи); `TertiaryDanger` — красный текст без фона; подпись капсом в стиле размера; в тесноте: боковые отступы сужаются до 12dp → подпись уменьшается (autoSize) → иконка скрывается (`maxLines = 1`) → многоточие; `compactPadding = true` — боковые отступы всегда 8dp, высота та же, при `maxLines > 1` подпись не уменьшается, а переносится по словам в размере стиля (узкие колонки, например «Все команды» в колонке 96 Пульта) | `button/CmpButton.kt` |
 | Опасное действие удержанием (сброс, стирание, прошивка) | `button/CmpHoldToConfirmButton.kt` |
 | Кнопка команды на блок: значок, подпись, строка состояния (`CmpCommandStatus` Idle / Sending — повтор заблокирован / Done / Failed), тон значка `CmpCommandTone`, раскладка `CmpCommandLayout` Row 56dp (диагностика) / Tile 104 / Square 72 («Проверка состояния»), прогресс удержания; жест — `onClick` или свой через `modifier` (`onClick = null`); смена цвета 250 мс | `button/CmpCommandButton.kt` |
 | Кнопка с иконкой (`CmpIcons` / `ImageVector` / `Painter`): `variant` Standard 48 / Glass 56 (стекло, топбар), `selected` | `button/CmpIconButton.kt` |

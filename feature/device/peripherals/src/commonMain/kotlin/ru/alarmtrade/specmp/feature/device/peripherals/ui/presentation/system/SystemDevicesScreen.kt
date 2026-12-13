@@ -440,7 +440,11 @@ private fun LazyListScope.tail(state: SystemDevicesState, actions: SystemDevices
                 tone = CmpStateTone.Error,
                 modifier = Modifier.padding(top = CmpSpacing.space32),
             ) {
-                CmpButton(text = stringResource(Strings.string.peripherals_system_btn_retry), onClick = actions.onRetry)
+                CmpButton(
+                    text = stringResource(Strings.string.peripherals_system_btn_retry),
+                    onClick = actions.onRetry,
+                    type = CmpButtonType.Secondary,
+                )
             }
         }
 
@@ -501,6 +505,7 @@ private fun EmptyState(canOpenPairing: Boolean, onOpenPairing: () -> Unit) {
                 onClick = onOpenPairing,
                 icon = CmpIcons.AddLink,
                 modifier = Modifier.testTag(SYSTEM_PAIRING_TAG),
+                type = CmpButtonType.Accent,
             )
         }
     }
@@ -542,6 +547,7 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                     text = stringResource(Strings.string.peripherals_firmware_btn_update),
                     onClick = actions.onFirmwareConfirm,
                     modifier = Modifier.testTag(SYSTEM_FIRMWARE_CONFIRM_TAG),
+                    type = CmpButtonType.Accent,
                 )
             },
             dismissButton = {
@@ -596,6 +602,7 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                 CmpButton(
                     text = stringResource(Strings.string.peripherals_firmware_btn_retry),
                     onClick = actions.onFirmwareConfirm,
+                    type = CmpButtonType.Accent,
                 )
             },
             dismissButton = {

@@ -367,6 +367,7 @@ private fun Failure(phase: PairingPhase, onRetry: () -> Unit, modifier: Modifier
                 text = stringResource(Strings.string.peripherals_pairing_btn_retry),
                 onClick = onRetry,
                 icon = CmpIcons.Refresh,
+                type = CmpButtonType.Secondary,
             )
         }
     }
@@ -710,6 +711,7 @@ private fun Dialogs(state: PairingState, actions: PairingActions) {
                 CmpButton(
                     text = stringResource(Strings.string.peripherals_pairing_btn_ok),
                     onClick = actions.onDialogDismiss,
+                    type = CmpButtonType.Accent,
                 )
             },
         )

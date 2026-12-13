@@ -223,6 +223,7 @@ fun ConfigurationInfoDialog(
                 enabled = !nameBlank,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(ConfigurationTestTags.FORM_SAVE),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {

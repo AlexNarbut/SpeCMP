@@ -61,6 +61,7 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
@@ -480,6 +481,7 @@ private fun WriteBar(state: DeviceSettingsState, actions: DeviceSettingsActions)
                 ),
                 onClick = actions.transfer.onBarAction,
                 modifier = Modifier.widthIn(min = WriteButtonMinWidth).testTag(SettingsTestTags.WRITE),
+                type = CmpButtonType.Accent,
             )
         }
     }

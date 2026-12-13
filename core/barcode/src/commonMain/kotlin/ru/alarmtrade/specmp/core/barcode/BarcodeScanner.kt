@@ -559,6 +559,7 @@ private fun NoCamera(
                     modifier = Modifier.padding(top = 8.dp).heightIn(min = 56.dp).testTag(
                         if (actionIcon == CmpIcons.Settings) BarcodeScannerTags.SETTINGS else BarcodeScannerTags.ALLOW,
                     ),
+                    type = CmpButtonType.Accent,
                 ) {
                     CmpIcon(icon = actionIcon, contentDescription = null)
                     CmpText(

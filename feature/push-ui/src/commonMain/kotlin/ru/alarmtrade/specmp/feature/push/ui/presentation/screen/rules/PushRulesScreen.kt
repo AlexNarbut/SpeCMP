@@ -34,6 +34,7 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
@@ -87,7 +88,11 @@ internal fun PushRulesScreen(
                 tone = CmpStateTone.Error,
                 modifier = modifier,
             ) {
-                CmpButton(text = stringResource(Strings.string.push_rules_btn_retry), onClick = actions.onRetry)
+                CmpButton(
+                    text = stringResource(Strings.string.push_rules_btn_retry),
+                    onClick = actions.onRetry,
+                    type = CmpButtonType.Secondary,
+                )
             }
 
             is LCEState.Content -> state.selected?.let { selected ->
@@ -142,6 +147,7 @@ private fun RulesContent(
                 loading = state.isSaving,
                 fullWidth = true,
                 modifier = Modifier.padding(top = CmpSpacing.space16).testTag("push_rules_save"),
+                type = CmpButtonType.Accent,
             )
         }
     }

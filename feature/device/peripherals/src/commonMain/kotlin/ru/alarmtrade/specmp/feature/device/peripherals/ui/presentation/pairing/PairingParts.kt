@@ -206,6 +206,7 @@ internal fun SlotRow(
                         onClick = onPair,
                         size = CmpButtonSize.S,
                         modifier = Modifier.testTag(PAIRING_PAIR_TAG_PREFIX + slot.slot),
+                        type = CmpButtonType.Accent,
                     )
                 }
             }
@@ -412,6 +413,7 @@ private fun PairingResult(
                 text = stringResource(Strings.string.peripherals_pairing_btn_done),
                 onClick = onClose,
                 fullWidth = true,
+                type = CmpButtonType.Accent,
             )
         } else {
             CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
@@ -420,6 +422,7 @@ private fun PairingResult(
                     onClick = onRetry,
                     icon = CmpIcons.Refresh,
                     fullWidth = true,
+                    type = CmpButtonType.Accent,
                 )
                 CmpButton(
                     text = stringResource(Strings.string.peripherals_pairing_btn_instruction),
@@ -675,6 +678,7 @@ internal fun AddressForm(
             enabled = address.isNotEmpty(),
             icon = CmpIcons.AddLink,
             fullWidth = true,
+            type = CmpButtonType.Accent,
         )
         if (onCancel != null) {
             CmpButton(

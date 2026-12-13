@@ -113,6 +113,7 @@ internal fun MainAvatarCropScreen(image: PickedImage, onConfirm: (ImageCropRect)
                     onClick = { cropState.cropRect()?.let(onConfirm) },
                     enabled = cropState.geometry != null,
                     modifier = Modifier.weight(1f).testTag("main_avatar_crop_done"),
+                    type = CmpButtonType.Accent,
                 )
             }
         }

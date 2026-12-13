@@ -297,6 +297,7 @@ private fun SubmitBar(state: MapRequestState, onSubmit: () -> Unit) {
                 icon = CmpIcons.Send,
                 fullWidth = true,
                 modifier = Modifier.widthIn(max = BodyMaxWidth).testTag(CommunityMapsTags.REQUEST_SUBMIT),
+                type = CmpButtonType.Accent,
             )
         }
     }
@@ -330,6 +331,7 @@ private fun ConfirmDialog(again: Boolean, actions: MapRequestActions) {
                 onClick = actions.onSubmitConfirm,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(CommunityMapsTags.REQUEST_CONFIRM),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {

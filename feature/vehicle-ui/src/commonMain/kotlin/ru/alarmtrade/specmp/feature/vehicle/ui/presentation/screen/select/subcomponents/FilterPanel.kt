@@ -118,5 +118,6 @@ private fun ApplyButton(actions: VehicleSelectActions) {
         text = stringResource(Strings.string.vehicle_filter_btn_apply),
         onClick = actions.onFilterApply,
         modifier = Modifier.testTag(VehicleTestTags.FILTER_APPLY),
+        type = CmpButtonType.Accent,
     )
 }

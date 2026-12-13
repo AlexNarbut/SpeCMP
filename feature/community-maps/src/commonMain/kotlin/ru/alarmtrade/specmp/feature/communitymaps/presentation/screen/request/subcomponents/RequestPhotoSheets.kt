@@ -244,6 +244,7 @@ private fun ColumnScope.CameraDeniedContent(sheet: PhotoSheet.CameraDenied, acti
             icon = CmpIcons.Settings,
             uppercase = false,
             fullWidth = true,
+            type = CmpButtonType.Primary,
         )
     }
     CmpButton(
@@ -384,6 +385,7 @@ private fun ColumnScope.EditorContent(photo: FormPhoto, index: Int, count: Int, 
             uppercase = false,
             fullWidth = true,
             modifier = Modifier.weight(1f).testTag(CommunityMapsTags.PHOTO_NEXT),
+            type = CmpButtonType.Accent,
         )
     }
 }

@@ -43,7 +43,7 @@ internal fun TransferButton(spec: TransferButtonSpec, fullWidth: Boolean, modifi
     CmpButton(
         text = spec.text,
         onClick = spec.onClick,
-        type = if (spec.primary) CmpButtonType.Primary else CmpButtonType.Secondary,
+        type = if (spec.primary) CmpButtonType.Accent else CmpButtonType.Secondary,
         size = if (fullWidth && spec.primary) CmpButtonSize.XL else CmpButtonSize.L,
         icon = spec.icon,
         enabled = spec.enabled,
@@ -129,7 +129,7 @@ private fun retry(actions: PassportTransferActions) = TransferButtonSpec(
     text = stringResource(Strings.string.mountpassport_common_btn_retry),
     onClick = actions.onRetry,
     tag = MountPassportTags.TRANSFER_RETRY,
-    primary = true,
+    primary = false,
     icon = CmpIcons.Refresh,
 )
 

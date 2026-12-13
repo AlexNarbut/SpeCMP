@@ -452,7 +452,7 @@ private fun ColumnScope.CloneHelpButtons(
     val onTicket = { actions.onOpenTechRequest(origin, ticket) }
     // Повтор — только там, где он может помочь, и пока есть попытки.
     if (result is CloneResult.Failed && result.failure.retryable && canStart) {
-        AutostartPrimaryButton(Strings.string.autostart_common_btn_retry, actions.onStart, icon = CmpIcons.Refresh)
+        AutostartSecondaryButton(Strings.string.autostart_common_btn_retry, actions.onStart, icon = CmpIcons.Refresh)
         AutostartSecondaryButton(Strings.string.autostart_common_btn_ticket, onTicket, icon = CmpIcons.Call)
     } else {
         AutostartPrimaryButton(Strings.string.autostart_common_btn_ticket, onTicket, icon = CmpIcons.Call)

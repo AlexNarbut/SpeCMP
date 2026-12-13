@@ -271,6 +271,7 @@ private fun CloudLoadError(
             onClick = onRetry,
             icon = CmpIcons.Refresh,
             modifier = retryModifier,
+            type = CmpButtonType.Secondary,
         )
     }
 }
@@ -508,6 +509,7 @@ private fun CardActions(state: CloudCardState, card: CloudConfiguration, actions
                 size = CmpButtonSize.M,
                 fullWidth = pinned && actions.selectForMount,
                 modifier = Modifier.testTag(ConfiguratorTestTags.CARD_LOAD),
+                type = CmpButtonType.Accent,
             )
         }
         actions.onWrite?.takeIf { state.connectedDeviceName != null }?.let { write ->
@@ -518,6 +520,7 @@ private fun CardActions(state: CloudCardState, card: CloudConfiguration, actions
                 icon = CmpIcons.Upload,
                 size = CmpButtonSize.M,
                 modifier = Modifier.testTag(ConfiguratorTestTags.CARD_WRITE),
+                type = CmpButtonType.Accent,
             )
         }
         actions.onOpenSettings?.let { open ->

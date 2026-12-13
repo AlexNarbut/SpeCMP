@@ -89,7 +89,7 @@ private fun ConfirmDialog(dialog: TechRequestsDialog.Confirm, onConfirm: () -> U
                     },
                 ),
                 onClick = onConfirm,
-                type = if (cancel) CmpButtonType.Danger else CmpButtonType.Primary,
+                type = if (cancel) CmpButtonType.Danger else CmpButtonType.Accent,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(TechRequestsTags.CONFIRM_YES),
             )
@@ -153,6 +153,7 @@ private fun NoDeviceDialog(onConnectDevice: () -> Unit, onDismiss: () -> Unit) {
                 },
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(TechRequestsTags.CONNECT),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {

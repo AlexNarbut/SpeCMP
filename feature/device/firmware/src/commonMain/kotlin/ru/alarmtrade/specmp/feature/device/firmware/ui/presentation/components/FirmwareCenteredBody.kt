@@ -16,6 +16,7 @@ import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_btn_retry
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
@@ -53,6 +54,7 @@ internal fun FirmwareLoadError(icon: CmpIcons, title: String, message: String, o
                 onClick = onRetry,
                 fullWidth = true,
                 icon = CmpIcons.Refresh,
+                type = CmpButtonType.Secondary,
             )
         }
     }

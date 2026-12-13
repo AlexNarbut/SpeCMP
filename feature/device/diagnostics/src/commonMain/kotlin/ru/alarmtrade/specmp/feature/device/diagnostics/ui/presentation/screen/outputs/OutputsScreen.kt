@@ -44,6 +44,7 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpAdaptiveBox
@@ -157,6 +158,7 @@ private fun OutputsContentBody(
             CmpButton(
                 text = stringResource(Strings.string.diagnostics_outputs_btn_retry),
                 onClick = actions.onRetry,
+                type = CmpButtonType.Secondary,
             )
         }
 

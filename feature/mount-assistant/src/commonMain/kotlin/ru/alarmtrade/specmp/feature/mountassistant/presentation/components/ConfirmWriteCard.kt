@@ -216,6 +216,7 @@ private fun ConfirmFooter(entry: JournalEntry.Confirm, callbacks: FeedCallbacks)
             if (entry.pinSkipped) Note(stringResource(Strings.string.mountassistant_confirm_msg_pin_skipped), muted)
             Buttons(
                 primary = Strings.string.mountassistant_confirm_btn_write,
+                primaryType = CmpButtonType.Accent,
                 onPrimary = { callbacks.onWrite(entry.id) },
                 onCancel = { callbacks.onWriteCancel(entry.id) },
             )
@@ -232,6 +233,7 @@ private fun ConfirmFooter(entry: JournalEntry.Confirm, callbacks: FeedCallbacks)
             Note(writeFailureText(entry.failure), colors.foregroundOnDarkPrimaryDefault)
             Buttons(
                 primary = Strings.string.mountassistant_confirm_btn_retry,
+                primaryType = CmpButtonType.Secondary,
                 onPrimary = { callbacks.onWrite(entry.id) },
                 onCancel = { callbacks.onWriteCancel(entry.id) },
             )
@@ -261,19 +263,19 @@ private fun Note(text: String, color: Color) {
 
 /** Две кнопки в строку, а на узкой карточке — друг под другом: капс не помещается в половину ширины. */
 @Composable
-private fun Buttons(primary: StringResource, onPrimary: () -> Unit, onCancel: () -> Unit) {
+private fun Buttons(primary: StringResource, primaryType: CmpButtonType, onPrimary: () -> Unit, onCancel: () -> Unit) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         if (maxWidth >= ButtonMinWidth * 2 + CmpSpacing.space8) {
             CmpRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
             ) {
-                WriteButton(primary, onPrimary, Modifier.weight(1f))
+                WriteButton(primary, primaryType, onPrimary, Modifier.weight(1f))
                 CancelButton(onCancel, Modifier.weight(1f))
             }
         } else {
             CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-                WriteButton(primary, onPrimary, Modifier.fillMaxWidth())
+                WriteButton(primary, primaryType, onPrimary, Modifier.fillMaxWidth())
                 CancelButton(onCancel, Modifier.fillMaxWidth())
             }
         }
@@ -281,8 +283,13 @@ private fun Buttons(primary: StringResource, onPrimary: () -> Unit, onCancel: ()
 }
 
 @Composable
-private fun WriteButton(text: StringResource, onClick: () -> Unit, modifier: Modifier) {
-    CmpButton(text = stringResource(text), onClick = onClick, modifier = modifier.testTag(CONFIRM_WRITE_TAG))
+private fun WriteButton(text: StringResource, type: CmpButtonType, onClick: () -> Unit, modifier: Modifier) {
+    CmpButton(
+        text = stringResource(text),
+        onClick = onClick,
+        modifier = modifier.testTag(CONFIRM_WRITE_TAG),
+        type = type,
+    )
 }
 
 @Composable

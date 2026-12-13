@@ -142,6 +142,7 @@ internal fun MineScreen(state: MineState, actions: MineActions, snackbarHostStat
                                 size = CmpButtonSize.S,
                                 modifier = Modifier.padding(end = CmpSpacing.space16)
                                     .testTag(ConfiguratorTestTags.CREATE),
+                                type = CmpButtonType.Accent,
                             )
                         }
                     },
@@ -270,6 +271,7 @@ private fun MineContent(state: MineState, actions: MineActions, wide: Boolean) {
                 text = stringResource(Strings.string.configurator_common_btn_retry),
                 onClick = actions.onRetry,
                 modifier = Modifier.testTag(ConfiguratorTestTags.RETRY),
+                type = CmpButtonType.Secondary,
             )
         }
 
@@ -460,6 +462,7 @@ private fun MineDetail(state: MineState, actions: MineActions) {
                 icon = CmpIcons.Tune,
                 size = CmpButtonSize.M,
                 modifier = Modifier.testTag(ConfiguratorTestTags.OPEN),
+                type = CmpButtonType.Accent,
             )
             if (state.connectedDeviceName != null) {
                 CmpButton(

@@ -673,7 +673,11 @@ private fun footer(
                     BypassResult.NotSupported -> AutostartPrimaryButton(txt.autostart_common_btn_close, actions.onClose)
 
                     is BypassResult.Error -> {
-                        AutostartPrimaryButton(txt.autostart_common_btn_retry, actions.onStart, icon = CmpIcons.Refresh)
+                        AutostartSecondaryButton(
+                            txt.autostart_common_btn_retry,
+                            actions.onStart,
+                            icon = CmpIcons.Refresh,
+                        )
                         val origin = stringResource(
                             if (step != null) {
                                 txt.autostart_bypass_label_ticket_origin_fast

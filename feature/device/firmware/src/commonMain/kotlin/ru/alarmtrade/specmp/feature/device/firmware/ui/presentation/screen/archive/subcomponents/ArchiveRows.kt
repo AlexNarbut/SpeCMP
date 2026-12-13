@@ -305,6 +305,7 @@ private fun ArchiveVersionDialog(
                         enabled = !busy,
                         loading = busy,
                         size = CmpButtonSize.S,
+                        type = CmpButtonType.Accent,
                     )
                 }
 
@@ -312,6 +313,7 @@ private fun ArchiveVersionDialog(
                     text = stringResource(Strings.string.firmware_archive_btn_select),
                     onClick = onPick,
                     size = CmpButtonSize.S,
+                    type = CmpButtonType.Accent,
                 )
 
                 else -> Unit

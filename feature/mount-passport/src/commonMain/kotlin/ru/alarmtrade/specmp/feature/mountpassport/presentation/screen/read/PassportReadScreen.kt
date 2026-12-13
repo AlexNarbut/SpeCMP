@@ -187,6 +187,7 @@ private fun BottomButtons(state: PassportReadingState, actions: PassportReadActi
                         size = CmpButtonSize.XL,
                         fullWidth = true,
                         uppercase = false,
+                        type = CmpButtonType.Accent,
                     )
                 } else {
                     Secondary(
@@ -250,6 +251,7 @@ private fun Retry(onClick: () -> Unit) {
         size = CmpButtonSize.XL,
         fullWidth = true,
         modifier = Modifier.testTag(MountPassportTags.READ_RETRY),
+        type = CmpButtonType.Secondary,
     )
 }
 

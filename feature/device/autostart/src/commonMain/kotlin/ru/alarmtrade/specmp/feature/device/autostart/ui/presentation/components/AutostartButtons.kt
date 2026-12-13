@@ -24,7 +24,14 @@ internal fun AutostartPrimaryButton(
     modifier: Modifier = Modifier,
     icon: CmpIcons? = null,
 ) {
-    CmpButton(text = stringResource(text), onClick = onClick, icon = icon, fullWidth = true, modifier = modifier)
+    CmpButton(
+        text = stringResource(text),
+        onClick = onClick,
+        icon = icon,
+        fullWidth = true,
+        modifier = modifier,
+        type = CmpButtonType.Accent,
+    )
 }
 
 @Composable
@@ -67,5 +74,6 @@ internal fun StepNextButton(next: AutostartStepNext, onClick: () -> Unit, modifi
         loading = next.busy,
         fullWidth = true,
         modifier = modifier,
+        type = CmpButtonType.Accent,
     )
 }

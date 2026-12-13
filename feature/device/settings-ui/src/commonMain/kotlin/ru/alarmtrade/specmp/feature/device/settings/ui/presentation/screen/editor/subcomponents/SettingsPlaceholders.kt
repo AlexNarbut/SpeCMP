@@ -19,6 +19,7 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_editor_loading_
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
@@ -70,6 +71,7 @@ internal fun MenuError(error: SettingsError, onRetry: () -> Unit) {
                 onClick = onRetry,
                 fullWidth = true,
                 modifier = Modifier.padding(top = CmpSpacing.space12),
+                type = CmpButtonType.Secondary,
             )
         }
     }

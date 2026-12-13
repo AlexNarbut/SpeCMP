@@ -624,6 +624,7 @@ private fun DetailActions(
             icon = CmpIcons.SystemUpdate,
             fullWidth = true,
             modifier = Modifier.testTag(SYSTEM_UPDATE_TAG),
+            type = CmpButtonType.Accent,
         )
         val hint = if (offline) {
             stringResource(Strings.string.peripherals_details_hint_unavailable)

@@ -46,6 +46,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
@@ -288,6 +289,7 @@ private fun FinishLine(id: String, canFinish: Boolean, onFinish: () -> Unit) {
             icon = CmpIcons.Description,
             size = CmpButtonSize.M,
             modifier = Modifier.padding(top = CmpSpacing.space8).testTag(MountPassportTags.finish(id)),
+            type = CmpButtonType.Accent,
         )
     } else {
         val muted = CmpTheme.colors.foregroundOnDarkSecondaryDefault

@@ -12,6 +12,7 @@ import ru.alarmtrade.specmp.core.localization.resources.authstate_root_msg_error
 import ru.alarmtrade.specmp.core.localization.resources.authstate_root_title_error
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
@@ -34,6 +35,7 @@ fun SessionCheckErrorScreen(onRetry: () -> Unit, modifier: Modifier = Modifier) 
                 onClick = onRetry,
                 modifier = Modifier.padding(top = CmpSpacing.space8),
                 icon = CmpIcons.Refresh,
+                type = CmpButtonType.Secondary,
             )
         }
     }

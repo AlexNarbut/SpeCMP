@@ -40,6 +40,7 @@ import ru.alarmtrade.specmp.core.ui.error.message
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
@@ -323,5 +324,6 @@ private fun RetryButton(onRetry: () -> Unit) {
         onClick = onRetry,
         modifier = Modifier.testTag(ProductInfoTags.RETRY),
         icon = CmpIcons.Refresh,
+        type = CmpButtonType.Secondary,
     )
 }

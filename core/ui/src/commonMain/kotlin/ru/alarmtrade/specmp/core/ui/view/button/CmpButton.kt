@@ -43,8 +43,12 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.core.ui.view.text.rememberCmpAutoSize
 import ru.alarmtrade.specmp.core.ui.view.text.toTextStyle
 
-/** Primary — заливка чернилами, Accent — синяя, Secondary — ступень чернил + рамка, Tertiary — без фона,
- * TertiaryDanger — без фона красным (отмена, удаление). */
+/**
+ * Тип обязателен в каждом вызове [CmpButton]. Accent — синяя, главное действие экрана/флоу и подтверждение диалога;
+ * Primary — чернила, служебные акцентные кнопки, не главное действие; Secondary — ступень чернил + рамка
+ * («Повторить» на экране ошибки, второстепенные); Tertiary — без фона; TertiaryDanger — без фона красным
+ * (отмена, удаление).
+ */
 enum class CmpButtonType { Primary, Accent, Secondary, Tertiary, Danger, TertiaryDanger }
 
 /** S 48 · M 52 · L 52 · XL 56 (высоты — CmpSize.button*); подпись S/M — Headline3, L — Headline2, XL — Headline1. */
@@ -81,9 +85,9 @@ private const val LABEL_TRACKING = 0.03f
 fun CmpButton(
     text: String,
     onClick: () -> Unit,
+    type: CmpButtonType,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    type: CmpButtonType = CmpButtonType.Primary,
     size: CmpButtonSize = CmpButtonSize.L,
     loading: Boolean = false,
     icon: CmpIcons? = null,
@@ -146,9 +150,9 @@ fun CmpButton(
 @Composable
 fun CmpButton(
     onClick: () -> Unit,
+    type: CmpButtonType,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    type: CmpButtonType = CmpButtonType.Primary,
     size: CmpButtonSize = CmpButtonSize.L,
     loading: Boolean = false,
     fullWidth: Boolean = false,

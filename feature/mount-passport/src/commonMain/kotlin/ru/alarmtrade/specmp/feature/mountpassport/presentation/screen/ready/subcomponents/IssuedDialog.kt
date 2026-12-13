@@ -14,6 +14,7 @@ import ru.alarmtrade.specmp.core.localization.resources.mountpassport_ready_titl
 import ru.alarmtrade.specmp.core.localization.resources.mountpassport_ready_title_issued
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
@@ -66,6 +67,7 @@ internal fun IssuedDialog(state: PassportReadyState, actions: PassportReadyActio
                     size = CmpButtonSize.M,
                     icon = CmpIcons.Refresh,
                     modifier = Modifier.testTag(MountPassportTags.READY_RETRY),
+                    type = CmpButtonType.Accent,
                 )
             } else {
                 ExportPdfButton(state, actions, CmpButtonSize.M, enabled = issue == DocumentStatus.Ready)

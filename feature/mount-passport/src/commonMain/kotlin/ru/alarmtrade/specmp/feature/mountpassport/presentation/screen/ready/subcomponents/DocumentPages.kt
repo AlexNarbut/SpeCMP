@@ -49,6 +49,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.image.CmpImage
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
@@ -238,6 +239,7 @@ private fun ErrorState(onRetry: () -> Unit) {
                 icon = CmpIcons.Refresh,
                 size = CmpButtonSize.M,
                 modifier = Modifier.testTag(MountPassportTags.READY_RETRY),
+                type = CmpButtonType.Secondary,
             )
         }
     }

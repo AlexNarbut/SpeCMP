@@ -389,6 +389,7 @@ private fun FailedPhotoTile(
             uppercase = false,
             fullWidth = true,
             modifier = Modifier.testTag(CommunityMapsTags.photoRetry(index)),
+            type = CmpButtonType.Secondary,
         )
         CmpButton(
             text = stringResource(Strings.string.communitymaps_photo_btn_delete),

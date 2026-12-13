@@ -112,6 +112,7 @@ fun ServicePinDialog(
                 loading = state.sending,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag("${testTagPrefix}_submit"),
+                type = CmpButtonType.Accent,
             )
         },
     )

@@ -67,6 +67,7 @@ internal fun CanConfirmDialog(command: CanCommand, onConfirm: () -> Unit, onDism
                     text = stringResource(Strings.string.diagnostics_can_btn_send),
                     onClick = onConfirm,
                     modifier = Modifier.weight(1f),
+                    type = CmpButtonType.Accent,
                 )
             }
         },

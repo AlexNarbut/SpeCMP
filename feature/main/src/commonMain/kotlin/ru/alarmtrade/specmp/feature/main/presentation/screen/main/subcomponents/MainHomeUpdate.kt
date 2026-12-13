@@ -48,6 +48,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbar
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarData
@@ -145,6 +146,7 @@ internal fun MainSideUpdateBlock(update: MainAppUpdate, actions: MainAppUpdateAc
                 size = CmpButtonSize.S,
                 icon = CmpIcons.RestartAlt,
                 fullWidth = true,
+                type = CmpButtonType.Accent,
             )
         }
 

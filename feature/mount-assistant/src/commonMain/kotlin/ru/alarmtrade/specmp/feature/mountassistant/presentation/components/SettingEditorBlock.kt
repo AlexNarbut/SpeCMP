@@ -90,6 +90,7 @@ internal fun SettingEditorBlock(
                 modifier = Modifier.testTag(EDITOR_NEXT_TAG),
                 enabled = draft != current,
                 size = CmpButtonSize.S,
+                type = CmpButtonType.Accent,
             )
         }
     }
