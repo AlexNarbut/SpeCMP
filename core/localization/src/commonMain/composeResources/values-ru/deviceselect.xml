@@ -85,7 +85,6 @@
     <string name="deviceselect_common_value_no">нет</string>
     <string name="deviceselect_common_value_unknown">не определён</string>
     <string name="deviceselect_common_btn_close">Закрыть</string>
-    <string name="deviceselect_common_a11y_device_info">Информация об устройстве</string>
     <string name="deviceselect_common_value_mode_normal">Обычный</string>
     <string name="deviceselect_common_format_rssi">%1$d dBm</string>
     <string name="deviceselect_common_value_mode_main">Рабочий</string>
@@ -104,7 +103,6 @@
 
     <!-- Транспорт -->
     <string name="deviceselect_common_value_transport_ble">Bluetooth</string>
-    <string name="deviceselect_common_value_transport_ble_short">BLE</string>
     <string name="deviceselect_common_value_transport_usb">USB</string>
     <string name="deviceselect_common_value_transport_com" translatable="false">COM</string>
 
@@ -122,4 +120,20 @@
     <string name="deviceselect_banner_msg_adapter">Блоки ищутся только по USB. Включите Bluetooth, чтобы найти блок по Bluetooth.</string>
     <string name="deviceselect_banner_msg_location">Блоки ищутся только по USB. Для поиска по Bluetooth включите геолокацию.</string>
     <string name="deviceselect_banner_msg_denied">Блоки ищутся только по USB. Разрешите доступ к Bluetooth, чтобы найти блок по Bluetooth.</string>
+    <!-- Меню «⋮» строки устройства -->
+    <string name="deviceselect_list_a11y_actions">Действия с устройством</string>
+    <string name="deviceselect_list_item_info">Информация</string>
+    <string name="deviceselect_list_item_remove_bond">Удалить контекст</string>
+    <string name="deviceselect_list_msg_bond_removed">Удален контекст устройства</string>
+    <string name="deviceselect_list_error_bond_remove_failed">Не удается удалить контекст для этого устройства!</string>
+    <!-- Подтверждение «Удалить контекст» (меню строки и панель деталей) -->
+    <string name="deviceselect_common_title_remove_bond">Удалить контекст устройства?</string>
+    <string name="deviceselect_common_msg_remove_bond">Телефон забудет сопряжение с «%1$s». Чтобы снова подключиться, переведите устройство в режим сопряжения.</string>
+    <string name="deviceselect_common_btn_remove">Удалить</string>
+    <string name="deviceselect_detail_btn_remove_bond">Удалить контекст</string>
+    <!-- Карточка устройства и группы списка -->
+    <string name="deviceselect_list_title_group_pairing">В режиме сопряжения · %1$d</string>
+    <string name="deviceselect_list_title_group_other">Остальные устройства · %1$d</string>
+    <string name="deviceselect_list_label_bound_other_phone">Привязан к другому телефону</string>
+    <string name="deviceselect_list_a11y_phone_bond">Сопряжено с телефоном</string>
 </resources>

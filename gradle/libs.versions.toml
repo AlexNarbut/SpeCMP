@@ -3,8 +3,8 @@ jna = "5.14.0"
 
 # Версия приложения — единственное место для всех платформ: Android (versionName/versionCode), desktop (packageVersion,
 # version.properties), iOS (сборка Xcode пишет её в Info.plist — iosApp/scripts/set-app-version.sh).
-app-versionName = "10.0.12"
-app-versionCode = "1013"
+app-versionName = "10.0.14"
+app-versionCode = "1015"
 # Приложение прошивки (flasherAndroidApp / flasherDesktopApp) — своя версия.
 flasher-versionName = "0.1.0"
 flasher-versionCode = "1"
@@ -54,8 +54,8 @@ android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 
-alarmtrade-common-specialist = "1.2.43"
-alarmtrade-common = "2.0.147"
+alarmtrade-common-specialist = "1.2.44"
+alarmtrade-common = "2.0.148"
 alarmtrade-permissions = "2.0.136"
 
 [libraries]

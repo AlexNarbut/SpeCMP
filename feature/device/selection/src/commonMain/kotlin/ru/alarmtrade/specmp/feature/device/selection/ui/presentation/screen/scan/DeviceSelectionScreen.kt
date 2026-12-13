@@ -19,12 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,16 +53,20 @@ import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_open_bluetooth
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_open_location
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_open_settings
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_remove
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_bond_remove_device
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_connection_failed
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_pairing_required
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_error_phone_bond_removal_required
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_msg_remove_bond
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_title_phone_bond_removal_required
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_title_remove_bond
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_title_screen
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_connecting_title
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_denied_subtitle
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_denied_title
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_detail_btn_remove_bond
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_detail_msg_empty
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_empty_item_ble
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_empty_item_both
@@ -69,8 +75,12 @@ import ru.alarmtrade.specmp.core.localization.resources.deviceselect_empty_subti
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_empty_title
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_fix_item_android
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_fix_item_ios
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_error_bond_remove_failed
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_label_count
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_loading_searching_short
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_msg_bond_removed
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_title_group_other
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_title_group_pairing
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_location_subtitle
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_location_title
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_scan_loading_searching
@@ -87,6 +97,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
@@ -104,11 +115,13 @@ import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListSectionHeader
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.DeviceTransport
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.DeviceUiItem
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.canRemovePhoneBond
 
 private enum class DeviceSelectLayout { Compact, Stacked, Split }
 
@@ -134,6 +147,8 @@ internal fun DeviceSelectionScreen(
     val connectionFailedText = stringResource(Strings.string.deviceselect_common_error_connection_failed)
     val boundToAnotherPhoneText = stringResource(Strings.string.deviceselect_common_error_bond_remove_device)
     val pairingRequiredText = stringResource(Strings.string.deviceselect_common_error_pairing_required)
+    val bondRemovedText = stringResource(Strings.string.deviceselect_list_msg_bond_removed)
+    val bondRemoveFailedText = stringResource(Strings.string.deviceselect_list_error_bond_remove_failed)
 
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
@@ -151,6 +166,14 @@ internal fun DeviceSelectionScreen(
 
             ScanDeviceEffect.PairingRequired -> scope.launch {
                 snackbarHostState.showSnackbar(pairingRequiredText, tone = CmpSnackbarTone.Info)
+            }
+
+            ScanDeviceEffect.PhoneBondRemoved -> scope.launch {
+                snackbarHostState.showSnackbar(bondRemovedText, tone = CmpSnackbarTone.Success)
+            }
+
+            ScanDeviceEffect.PhoneBondRemovalFailed -> scope.launch {
+                snackbarHostState.showSnackbar(bondRemoveFailedText, tone = CmpSnackbarTone.Error)
             }
         }
     }
@@ -173,16 +196,63 @@ internal fun DeviceSelectionScreen(
             onSelect = viewModel::onDeviceSelected,
             onConnectSelectedDevice = viewModel::onConnectSelected,
             onCancelConnecting = viewModel::onCancelConnecting,
+            onRemovePhoneBond = viewModel::onRemovePhoneBond,
         ),
         snackbarHost = { CmpSnackbarHost(snackbarHostState) },
         showBack = onClose != null,
     )
 
-    when (state.dialog) {
+    when (val dialog = state.dialog) {
         ScanDeviceDialog.PhoneBondRemovalRequired -> PhoneBondRemovalRequiredDialog(viewModel::onDialogDismiss)
+
+        is ScanDeviceDialog.RemovePhoneBondConfirm -> RemovePhoneBondConfirmDialog(
+            deviceName = dialog.device.name,
+            onConfirm = viewModel::onRemovePhoneBondConfirmed,
+            onDismiss = viewModel::onDialogDismiss,
+        )
+
         null -> Unit
     }
 }
+
+@Composable
+internal fun RemovePhoneBondConfirmDialog(deviceName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    CmpDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            CmpText(
+                text = stringResource(Strings.string.deviceselect_common_title_remove_bond),
+                style = CmpTextStyle.Headline1,
+            )
+        },
+        text = {
+            CmpText(
+                text = stringResource(Strings.string.deviceselect_common_msg_remove_bond, deviceName),
+                style = CmpTextStyle.Paragraph2,
+            )
+        },
+        dismissButton = {
+            CmpButton(
+                text = stringResource(Strings.string.deviceselect_common_btn_cancel),
+                onClick = onDismiss,
+                type = CmpButtonType.Tertiary,
+                size = CmpButtonSize.S,
+            )
+        },
+        confirmButton = {
+            CmpButton(
+                text = stringResource(Strings.string.deviceselect_common_btn_remove),
+                onClick = onConfirm,
+                type = CmpButtonType.Danger,
+                size = CmpButtonSize.S,
+                modifier = Modifier.testTag(REMOVE_BOND_CONFIRM_TAG),
+            )
+        },
+    )
+}
+
+internal const val REMOVE_BOND_CONFIRM_TAG = "device_remove_bond_confirm"
+internal const val DETAIL_REMOVE_BOND_TAG = "device_detail_remove_bond"
 
 @Composable
 private fun PhoneBondRemovalRequiredDialog(onDismiss: () -> Unit) {
@@ -219,6 +289,7 @@ internal class DeviceSelectionActions(
     val onSelect: (DeviceUiItem, Boolean) -> Unit = { _, _ -> },
     val onConnectSelectedDevice: () -> Unit = {},
     val onCancelConnecting: () -> Unit = {},
+    val onRemovePhoneBond: (DeviceUiItem) -> Unit = {},
 )
 
 @Composable
@@ -228,6 +299,7 @@ internal fun DeviceSelectionContent(
     snackbarHost: @Composable () -> Unit = {},
     initialInfoId: String? = null,
     showBack: Boolean = true,
+    initialMenuId: String? = null,
 ) {
     CmpScaffold(
         topBar = {
@@ -260,6 +332,7 @@ internal fun DeviceSelectionContent(
                 actions = actions,
                 onSelect = { item -> actions.onSelect(item, layout == DeviceSelectLayout.Split) },
                 initialInfoId = initialInfoId,
+                initialMenuId = initialMenuId,
             )
         }
     }
@@ -273,10 +346,11 @@ private fun StepBody(
     actions: DeviceSelectionActions,
     onSelect: (DeviceUiItem) -> Unit,
     initialInfoId: String?,
+    initialMenuId: String?,
 ) {
     val issue = state.bluetoothIssue.takeIf { state.step == ScanStep.Scanning }
     if (issue == null) {
-        StepContent(state, layout, padding, actions, onSelect, initialInfoId)
+        StepContent(state, layout, padding, actions, onSelect, initialInfoId, initialMenuId)
         return
     }
     val direction = LocalLayoutDirection.current
@@ -310,6 +384,7 @@ private fun StepBody(
                 actions = actions,
                 onSelect = onSelect,
                 initialInfoId = initialInfoId,
+                initialMenuId = initialMenuId,
             )
         }
     }
@@ -366,17 +441,20 @@ private fun StepContent(
     actions: DeviceSelectionActions,
     onSelect: (DeviceUiItem) -> Unit,
     initialInfoId: String?,
+    initialMenuId: String?,
 ) {
-    val devices = (state.devices as? LCEState.Content)?.content.orEmpty()
-    if (state.step == ScanStep.Scanning && devices.isNotEmpty()) {
+    val groups = remember(state.devices) { state.deviceGroups() }
+    if (state.step == ScanStep.Scanning && groups.all.isNotEmpty()) {
         DeviceList(
-            devices = devices,
+            groups = groups,
             selectedId = state.selectedId,
             layout = layout,
             padding = padding,
             onSelect = onSelect,
             onConnectSelectedDevice = actions.onConnectSelectedDevice,
+            onRemovePhoneBond = actions.onRemovePhoneBond,
             initialInfoId = initialInfoId,
+            initialMenuId = initialMenuId,
         )
     } else {
         CmpBox(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -569,24 +647,24 @@ private fun ConnectingBody(device: DeviceUiItem, onCancel: () -> Unit) {
 
 @Composable
 private fun DeviceList(
-    devices: List<DeviceUiItem>,
+    groups: DeviceGroups,
     selectedId: String?,
     layout: DeviceSelectLayout,
     padding: PaddingValues,
     onSelect: (DeviceUiItem) -> Unit,
     onConnectSelectedDevice: () -> Unit,
+    onRemovePhoneBond: (DeviceUiItem) -> Unit,
     initialInfoId: String?,
+    initialMenuId: String?,
 ) {
-    val tileSize = if (layout == DeviceSelectLayout.Compact) CmpSize.iconXl else CmpSize.touchMin
-
     if (layout == DeviceSelectLayout.Split) {
-        SplitList(devices, selectedId, padding, tileSize, onSelect, onConnectSelectedDevice)
+        SplitList(groups, selectedId, padding, onSelect, onConnectSelectedDevice, onRemovePhoneBond)
         return
     }
 
     // Диалог «⋮» — состояние экрана; устройство пропало из списка — диалог закрывается сам.
     var infoId by rememberSaveable { mutableStateOf(initialInfoId) }
-    devices.firstOrNull { it.id == infoId }?.let { info ->
+    groups.all.firstOrNull { it.id == infoId }?.let { info ->
         DeviceInfoDialog(
             item = info,
             onDismiss = { infoId = null },
@@ -620,17 +698,20 @@ private fun DeviceList(
             modifier = Modifier.widthIn(max = if (stacked) StackedMaxWidth else Dp.Infinity).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
         ) {
-            ListHeader(devices.size)
+            ListHeader(groups.all.size)
             CmpColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
             ) {
-                devices.forEach { d ->
-                    key(d.id) {
-                        DeviceRow(d, selected = false, onClick = { onSelect(d) }, tileSize = tileSize, onInfo = {
-                            infoId = d.id
-                        })
-                    }
+                GroupedRows(groups) { d ->
+                    DeviceRow(
+                        item = d,
+                        selected = false,
+                        onClick = { onSelect(d) },
+                        onInfo = { infoId = d.id },
+                        onRemovePhoneBond = { onRemovePhoneBond(d) },
+                        initialMenuExpanded = d.id == initialMenuId,
+                    )
                 }
             }
         }
@@ -639,14 +720,14 @@ private fun DeviceList(
 
 @Composable
 private fun SplitList(
-    devices: List<DeviceUiItem>,
+    groups: DeviceGroups,
     selectedId: String?,
     padding: PaddingValues,
-    tileSize: Dp,
     onSelect: (DeviceUiItem) -> Unit,
     onConnectSelectedDevice: () -> Unit,
+    onRemovePhoneBond: (DeviceUiItem) -> Unit,
 ) {
-    val selected = devices.firstOrNull { it.id == selectedId }
+    val selected = groups.all.firstOrNull { it.id == selectedId }
     CmpRow(
         modifier = Modifier
             .fillMaxSize()
@@ -659,21 +740,41 @@ private fun SplitList(
             modifier = Modifier.weight(1f).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
         ) {
-            ListHeader(devices.size)
+            ListHeader(groups.all.size)
             CmpColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
             ) {
-                // Порядок приходит из скана и меняется между эмитами — строка привязана к устройству, не к позиции.
-                devices.forEach { d ->
-                    key(d.id) { DeviceRow(d, d.id == selectedId, { onSelect(d) }, tileSize, showMode = true) }
+                GroupedRows(groups) { d ->
+                    DeviceRow(
+                        item = d,
+                        selected = d.id == selectedId,
+                        onClick = { onSelect(d) },
+                        onRemovePhoneBond = { onRemovePhoneBond(d) },
+                    )
                 }
             }
         }
         CmpVerticalDivider(modifier = Modifier.fillMaxHeight())
         CmpBox(modifier = Modifier.weight(1f).widthIn(max = DetailMaxWidth).fillMaxHeight()) {
-            DetailPanel(selected, onConnectSelectedDevice)
+            DetailPanel(selected, onConnectSelectedDevice, onRemovePhoneBond = { selected?.let(onRemovePhoneBond) })
         }
+    }
+}
+
+/** Блок, переходящий между группами, остаётся той же строкой: ключи — в одном цикле. */
+@Composable
+private fun GroupedRows(groups: DeviceGroups, row: @Composable (DeviceUiItem) -> Unit) {
+    groups.all.forEachIndexed { index, d ->
+        if (groups.grouped && index == 0) {
+            CmpListSectionHeader(
+                stringResource(Strings.string.deviceselect_list_title_group_pairing, groups.pairing.size),
+            )
+        }
+        if (groups.grouped && index == groups.pairing.size) {
+            CmpListSectionHeader(stringResource(Strings.string.deviceselect_list_title_group_other, groups.others.size))
+        }
+        key(d.id) { row(d) }
     }
 }
 
@@ -694,7 +795,7 @@ private fun ListHeader(count: Int) {
 }
 
 @Composable
-private fun DetailPanel(device: DeviceUiItem?, onConnect: () -> Unit) {
+private fun DetailPanel(device: DeviceUiItem?, onConnect: () -> Unit, onRemovePhoneBond: () -> Unit) {
     val colors = CmpTheme.colors
     if (device == null) {
         CmpColumn(
@@ -757,6 +858,16 @@ private fun DetailPanel(device: DeviceUiItem?, onConnect: () -> Unit) {
                 onClick = onConnect,
                 fullWidth = true,
             )
+            if (device.canRemovePhoneBond) {
+                CmpButton(
+                    text = stringResource(Strings.string.deviceselect_detail_btn_remove_bond),
+                    icon = CmpIcons.LinkOff,
+                    onClick = onRemovePhoneBond,
+                    type = CmpButtonType.TertiaryDanger,
+                    fullWidth = true,
+                    modifier = Modifier.testTag(DETAIL_REMOVE_BOND_TAG),
+                )
+            }
         }
     }
 }

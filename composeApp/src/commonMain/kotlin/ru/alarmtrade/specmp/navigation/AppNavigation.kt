@@ -28,6 +28,8 @@ import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.files.rememberImagePicker
 import ru.alarmtrade.specmp.core.files.rememberTextFilePicker
 import ru.alarmtrade.specmp.core.files.rememberTextFileSaver
+import ru.alarmtrade.specmp.core.specialist.DeviceConnectionType
+import ru.alarmtrade.specmp.core.specialist.supportedConnectionTypes
 import ru.alarmtrade.specmp.core.ui.navigation.cmpBackTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpForwardTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpPredictiveBackTransition
@@ -253,6 +255,7 @@ private fun AuthedNavGraph() {
                 AppSettingsEntry(
                     onBack = { backStack.popSafe() },
                     onPushRules = { backStack.navigateSafe(PushRulesRoute) },
+                    bleTransferAvailable = DeviceConnectionType.BLUETOOTH in supportedConnectionTypes(),
                 )
             }
             entry<AppearanceRoute> { _ -> AppearanceHome(onBack = { backStack.popSafe() }) }

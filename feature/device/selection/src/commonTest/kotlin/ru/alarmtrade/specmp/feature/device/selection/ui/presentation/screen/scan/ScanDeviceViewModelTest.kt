@@ -9,6 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -39,6 +40,7 @@ import ru.alarmtrade.specmp.feature.device.selection.domain.model.DeviceTranspor
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDevice
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDeviceMode
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.DeviceUiItem
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.canRemovePhoneBond
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.toUiItem
 
 class ScanDeviceViewModelTest {
@@ -149,6 +151,27 @@ class ScanDeviceViewModelTest {
         val devices = viewModel.state.value.devices
         assertTrue(devices is LCEState.Content)
         assertEquals(1, devices.content.size)
+    }
+
+    @Test
+    fun `list keeps first seen order when the scan reorders devices`() = runTest(testDispatcher) {
+        fun ble(id: String, rssi: Int, mode: ScannedDeviceMode = ScannedDeviceMode.BASE) =
+            ScannedDevice.Ble(id, id, DeviceKind.ALARM, mode, rssi, hasDeviceBond = false, hasPhoneBond = false)
+        val emits = MutableSharedFlow<Response<List<ScannedDevice.Ble>>>(replay = 1)
+        val viewModel = viewModel(scan = FakeDeviceScanRepository(bleEmits = emits))
+        backgroundScope.launch { viewModel.state.collect {} }
+        fun ids() = (viewModel.state.value.devices as LCEState.Content).content.map { it.id }
+
+        emits.emit(Response.Success(listOf(ble("A", -70), ble("B", -60))))
+        advanceUntilIdle()
+        assertEquals(listOf("A", "B"), ids())
+
+        emits.emit(Response.Success(listOf(ble("C", -40), ble("B", -50, ScannedDeviceMode.PAIRING), ble("A", -90))))
+        advanceUntilIdle()
+        assertEquals(listOf("A", "B", "C"), ids())
+        val groups = viewModel.state.value.deviceGroups()
+        assertEquals(listOf("B"), groups.pairing.map { it.id })
+        assertEquals(listOf("A", "C"), groups.others.map { it.id })
     }
 
     @Test
@@ -574,6 +597,17 @@ class ScanDeviceViewModelTest {
         assertTrue(effects.any { it is ScanDeviceEffect.SessionCreated })
     }
 
+    private val usbUnit = ScannedDevice.Usb(
+        id = "usb-1",
+        name = "DX4G",
+        manufacturerName = "NPO Telemetry",
+        vendorId = 0x0483,
+        productId = 0x5710,
+        systemId = null,
+        firmwareVersion = null,
+        isBootMode = false,
+    )
+
     private fun bleItem(hasDeviceBond: Boolean = false, hasPhoneBond: Boolean? = false) = DeviceUiItem.Ble(
         id = "AA:BB",
         name = "Pandora",
@@ -584,6 +618,141 @@ class ScanDeviceViewModelTest {
         hasDeviceBond = hasDeviceBond,
         hasPhoneBond = hasPhoneBond,
     )
+
+    @Test
+    fun `removing phone bond reports success and restarts the scan`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository()
+        val effects = mutableListOf<ScanDeviceEffect>()
+        val viewModel = viewModel(scan = scan)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.sideEffect.collect { effects += it } }
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.state.collect {} }
+        advanceUntilIdle()
+        val scansBefore = scan.bleScanStarts
+
+        viewModel.onRemovePhoneBond(bleItem(hasPhoneBond = true))
+        advanceUntilIdle()
+        viewModel.onRemovePhoneBondConfirmed()
+        advanceUntilIdle()
+
+        assertEquals(listOf("AA:BB"), scan.removedBonds)
+        assertEquals(listOf<ScanDeviceEffect>(ScanDeviceEffect.PhoneBondRemoved), effects)
+        assertNull(viewModel.state.value.dialog)
+        assertEquals(scansBefore + 1, scan.bleScanStarts)
+    }
+
+    @Test
+    fun `failed phone bond removal reports error and keeps the scan`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository(removeBondResponse = Response.Error(IllegalStateException("bond")))
+        val effects = mutableListOf<ScanDeviceEffect>()
+        val viewModel = viewModel(scan = scan)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.sideEffect.collect { effects += it } }
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.state.collect {} }
+        advanceUntilIdle()
+        val scansBefore = scan.bleScanStarts
+
+        viewModel.onRemovePhoneBond(bleItem(hasPhoneBond = true))
+        advanceUntilIdle()
+        viewModel.onRemovePhoneBondConfirmed()
+        advanceUntilIdle()
+
+        assertEquals(listOf("AA:BB"), scan.removedBonds)
+        assertEquals(listOf<ScanDeviceEffect>(ScanDeviceEffect.PhoneBondRemovalFailed), effects)
+        assertEquals(scansBefore, scan.bleScanStarts)
+    }
+
+    @Test
+    fun `phone bond removal is ignored for devices without known phone bond`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository()
+        val effects = mutableListOf<ScanDeviceEffect>()
+        val viewModel = viewModel(scan = scan)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.sideEffect.collect { effects += it } }
+        advanceUntilIdle()
+
+        viewModel.onRemovePhoneBond(bleItem(hasPhoneBond = false))
+        viewModel.onRemovePhoneBond(bleItem(hasPhoneBond = null))
+        viewModel.onRemovePhoneBond(bleItem(hasPhoneBond = false).copy(restricted = true))
+        viewModel.onRemovePhoneBond(usbUnit.toUiItem())
+        advanceUntilIdle()
+
+        assertTrue(scan.removedBonds.isEmpty())
+        assertTrue(effects.isEmpty())
+        assertNull(viewModel.state.value.dialog)
+    }
+
+    @Test
+    fun `remove bond asks for confirmation first`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository()
+        val viewModel = viewModel(scan = scan)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.state.collect {} }
+        advanceUntilIdle()
+        val item = bleItem(hasPhoneBond = true)
+
+        viewModel.onRemovePhoneBond(item)
+        advanceUntilIdle()
+
+        assertEquals(ScanDeviceDialog.RemovePhoneBondConfirm(item), viewModel.state.value.dialog)
+        assertTrue(scan.removedBonds.isEmpty())
+    }
+
+    @Test
+    fun `cancelled confirmation does not remove the bond`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository()
+        val effects = mutableListOf<ScanDeviceEffect>()
+        val viewModel = viewModel(scan = scan)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.sideEffect.collect { effects += it } }
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        viewModel.onRemovePhoneBond(bleItem(hasPhoneBond = true))
+        viewModel.onDialogDismiss()
+        advanceUntilIdle()
+        viewModel.onRemovePhoneBondConfirmed()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.dialog)
+        assertTrue(scan.removedBonds.isEmpty())
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `remove bond item is offered only for bonded ble devices from the scan`() = runTest(testDispatcher) {
+        val bonded = ScannedDevice.Ble("AA:01", "Bonded", DeviceKind.ALARM, ScannedDeviceMode.BASE, -50, false, true)
+        val notBonded = bonded.copy(id = "AA:02", hasPhoneBond = false)
+        val unknown = bonded.copy(id = "AA:03", hasPhoneBond = null)
+        val tag = bonded.copy(id = "AA:04", kind = DeviceKind.TAG)
+        val tagNotBonded = tag.copy(id = "AA:05", hasPhoneBond = false)
+        val viewModel = viewModel(
+            scan = FakeDeviceScanRepository(
+                ble = listOf(bonded, notBonded, unknown, tag, tagNotBonded),
+                usb = listOf(usbUnit),
+            ),
+            alarmsOnly = true,
+        )
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        val offered = (viewModel.state.value.devices as LCEState.Content).content
+            .filter { it.canRemovePhoneBond }
+            .map { it.id }
+        assertEquals(listOf("AA:01", "AA:04"), offered)
+    }
+
+    @Test
+    fun `restricted device bonded with the phone can remove its bond`() = runTest(testDispatcher) {
+        val scan = FakeDeviceScanRepository()
+        val viewModel = viewModel(scan = scan)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.state.collect {} }
+        advanceUntilIdle()
+        val item = bleItem(hasPhoneBond = true).copy(restricted = true)
+
+        viewModel.onRemovePhoneBond(item)
+        advanceUntilIdle()
+        assertEquals(ScanDeviceDialog.RemovePhoneBondConfirm(item), viewModel.state.value.dialog)
+
+        viewModel.onRemovePhoneBondConfirmed()
+        advanceUntilIdle()
+        assertEquals(listOf(item.id), scan.removedBonds)
+    }
 
     @Test
     fun `returning to the app restarts the scan flow`() = runTest(testDispatcher) {

@@ -10,4 +10,7 @@ interface DeviceScanRepository {
     fun scanUsb(): Flow<Response<List<ScannedDevice.Usb>>>
 
     fun scanSerial(): Flow<Response<List<ScannedDevice.Serial>>>
+
+    /** Снимает сопряжение телефона с BLE-устройством ([ScannedDevice.Ble.id]); только Android. */
+    suspend fun removePhoneBond(id: String): Response<Unit>
 }

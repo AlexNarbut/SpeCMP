@@ -112,6 +112,15 @@ class DsTokensTest(unittest.TestCase):
         css = css.replace("--screen-padding-h: 32px", "--screen-padding-h: 40px")
         self.assertIn("screenPaddingHMedium: Dp = 40.dp", self.gen.gen_dimens(css))
 
+    def test_icon_sizes_include_extra_small_and_skip_legacy_icon_size(self):
+        css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
+        size = self.gen.gen_dimens(css)
+        size = size[size.index("object CmpSize"):size.index("object CmpBlur")]
+        self.assertIn("    val iconXs: Dp = 12.dp", size)
+        self.assertLess(size.index("iconXs"), size.index("iconS:"))
+        self.assertIn("    val iconXxl: Dp = 56.dp", size)
+        self.assertNotIn("iconSize", size)
+
     def test_radius_reads_theme_and_holder_keeps_css_defaults(self):
         css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
         css = css.replace("--r-buttons-radius: 12px", "--r-buttons-radius: 10px")

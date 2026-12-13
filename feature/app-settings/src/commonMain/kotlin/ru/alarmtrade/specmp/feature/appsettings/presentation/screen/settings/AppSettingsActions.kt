@@ -11,4 +11,6 @@ internal class AppSettingsActions(
     val onDialogDismiss: () -> Unit,
     val onConfigurationLanguageSelect: (ConfigurationLanguage) -> Unit,
     val onPushRules: () -> Unit,
+    val onBleSafeTransferChange: (Boolean) -> Unit,
+    val onBleSafeTransferConfirm: () -> Unit,
 )

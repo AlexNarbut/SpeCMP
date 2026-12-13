@@ -190,7 +190,7 @@ private fun FirmwareNote() {
 @Composable
 private fun SectionIconBox(section: MountSection, locked: Boolean, unreadCount: Int) {
     val colors = CmpTheme.colors
-    CmpBox(modifier = Modifier.size(CmpSize.iconXxl)) {
+    CmpBox(modifier = Modifier.size(CmpSize.iconXl)) {
         CmpBox(
             modifier = Modifier.fillMaxSize().background(
                 if (locked) colors.warningHighlight else colors.brandPrimaryHighlight,
@@ -201,7 +201,7 @@ private fun SectionIconBox(section: MountSection, locked: Boolean, unreadCount: 
             CmpIcon(
                 painter = sectionPainter(section),
                 contentDescription = null,
-                modifier = Modifier.size(CmpSize.iconL),
+                modifier = Modifier.size(CmpSize.iconM),
                 tint = if (locked) colors.foregroundOnDarkPrimaryDefault else colors.brandPrimaryDefault,
             )
         }

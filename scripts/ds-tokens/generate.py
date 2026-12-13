@@ -249,7 +249,7 @@ def gen_dimens(css: str) -> str:
     spacing += [(camel(n), n) for n in ("screen-padding-h", "screen-padding-top", "screen-padding-bottom")]
     radius = [(camel(n[2:-7]), n) for n in root if re.fullmatch(r"r-[a-z-]+-radius", n)]
     width = [(camel(n[2:-6]), n) for n in root if re.fullmatch(r"w-[a-z-]+-width", n)]
-    size = [(camel(n), n) for n in root if re.fullmatch(r"icon-(s|m|l|x+l)", n)]
+    size = [(camel(n), n) for n in root if re.fullmatch(r"icon-(x*s|m|l|x+l)", n)]
     size += [(camel(n[2:]), n) for n in root if re.fullmatch(r"h-[a-z-]+", n)]
     size += [("touchMin", "touch-min")]
     blur = [(camel(n[5:]), n) for n in root if re.fullmatch(r"blur-[a-z]+", n)]

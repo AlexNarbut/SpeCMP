@@ -118,6 +118,7 @@ object CmpBorderWidth {
 
 /** Иконки и высоты контролов (зона касания ≥ `touchMin`). */
 object CmpSize {
+    val iconXs: Dp = 12.dp
     val iconS: Dp = 16.dp
     val iconM: Dp = 24.dp
     val iconL: Dp = 32.dp

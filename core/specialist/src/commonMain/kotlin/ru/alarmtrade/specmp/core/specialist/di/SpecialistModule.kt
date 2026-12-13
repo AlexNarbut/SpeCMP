@@ -8,17 +8,19 @@ import ru.alarmtrade.common.core.configuration.ProvideCommon
 import ru.alarmtrade.common.core.configuration.ProvideGeo
 import ru.alarmtrade.specialist.SpecialistApp
 import ru.alarmtrade.specialist.SpecialistConfig
+import ru.alarmtrade.specialist.interactors.appDevice.AppDeviceInformationInteractor
 import ru.alarmtrade.specialist.network.NetworkLogLevel
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.AppStartup
 import ru.alarmtrade.specmp.core.common.AppStore
 import ru.alarmtrade.specmp.core.common.AppVersionProvider
-import ru.alarmtrade.specmp.core.common.ConfigurationLanguageStore
 import ru.alarmtrade.specmp.core.common.ServerBaseUrl
+import ru.alarmtrade.specmp.core.common.SpecialistSettingsStore
 import ru.alarmtrade.specmp.core.common.di.appScopeQualifier
+import ru.alarmtrade.specmp.core.common.settings.AppSettingsFactory
 import ru.alarmtrade.specmp.core.network.monitor.NetworkMonitor
+import ru.alarmtrade.specmp.core.specialist.SdkSpecialistSettingsStore
 import ru.alarmtrade.specmp.core.specialist.SilentLocationProvider
-import ru.alarmtrade.specmp.core.specialist.SpecialistConfigurationLanguageStore
 import ru.alarmtrade.specmp.core.specialist.SpecialistDeviceInformationProvider
 import ru.alarmtrade.specmp.core.specialist.SpecialistInitializer
 import ru.alarmtrade.specmp.core.specialist.createSpecialistDeviceInformation
@@ -32,6 +34,8 @@ private val specialistNetworkConfig = SpecialistConfig.Network(
 )
 
 /** [AppVersionProvider] добавляет [specialistModules]: версию знает только платформа. */
+private const val BLE_TRANSFER_SETTINGS = "bletransfer"
+
 val specialistModule = module {
     single { ServerBaseUrl(specialistNetworkConfig.apiBaseUrl) }
     single {
@@ -89,7 +93,14 @@ val specialistModule = module {
     single { get<SpecialistApp>().mountPassportInteractor }
     single { get<SpecialistApp>().userManualInteractor }
     single { SpecialistInitializer(get(), get(), get(appScopeQualifier)) } bind AppStartup::class
-    single<ConfigurationLanguageStore> { SpecialistConfigurationLanguageStore(get()) }
+    single<SpecialistSettingsStore> {
+        SdkSpecialistSettingsStore(
+            lazy {
+                get<AppDeviceInformationInteractor>()
+            },
+            get<AppSettingsFactory>().create(BLE_TRANSFER_SETTINGS),
+        )
+    }
     single<SpecialistDeviceInformationProvider> {
         val store = getOrNull<AppStore>()
         val version = get<AppVersionProvider>().current()
