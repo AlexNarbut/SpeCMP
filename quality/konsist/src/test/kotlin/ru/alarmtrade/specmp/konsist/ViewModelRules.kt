@@ -54,7 +54,7 @@ internal fun ArchScope.viewModelDependencies() {
                 "разрешённого списка: domain фич (*Repository, *UseCase, доменные сервисы и модели), " +
                 "presentation (аргументы маршрута, порты presentation/platform), core: AppDispatchers " +
                 "(до переноса main-safety в репозитории), AppVersionProvider, " +
-                "AppForegroundProvider, PermissionsProvider, AppLocaleStore, ConfigurationLanguageStore, " +
+                "AppForegroundProvider, PermissionsProvider, AppLocaleStore, SpecialistSettingsStore, " +
                 "PaneWidthStore, TextFilePicker/TextFileSaver/ImagePicker, " +
                 "HtmlPdfRenderer/PdfPageRasterizer/BinaryFileExporter/BinaryFilePicker, " +
                 "CustomThemeStore, AppServicesStarter, " +

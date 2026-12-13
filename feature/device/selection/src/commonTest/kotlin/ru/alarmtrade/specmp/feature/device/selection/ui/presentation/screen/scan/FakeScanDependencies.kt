@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.sca
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import ru.alarmtrade.permissions.common.Permission
@@ -21,17 +22,25 @@ class FakeDeviceScanRepository(
     val transports: Set<DeviceTransport> = setOf(DeviceTransport.BLE, DeviceTransport.USB),
     private val bleResponse: Response<List<ScannedDevice.Ble>> = Response.Success(ble),
     private val usbResponse: Response<List<ScannedDevice.Usb>> = Response.Success(usb),
+    private val removeBondResponse: Response<Unit> = Response.Success(Unit),
+    private val bleEmits: Flow<Response<List<ScannedDevice.Ble>>>? = null,
 ) : DeviceScanRepository {
+    val removedBonds = mutableListOf<String>()
+
     // Число подписок на BLE-поиск (перезапуски поиска).
     var bleScanStarts: Int = 0
         private set
 
     override fun scanBluetooth(): Flow<Response<List<ScannedDevice.Ble>>> = flow {
         bleScanStarts++
-        emit(bleResponse)
+        if (bleEmits != null) emitAll(bleEmits) else emit(bleResponse)
     }
     override fun scanUsb(): Flow<Response<List<ScannedDevice.Usb>>> = flowOf(usbResponse)
     override fun scanSerial(): Flow<Response<List<ScannedDevice.Serial>>> = flowOf(Response.Success(serial))
+    override suspend fun removePhoneBond(id: String): Response<Unit> {
+        removedBonds += id
+        return removeBondResponse
+    }
 }
 
 class FakePermissionsController(

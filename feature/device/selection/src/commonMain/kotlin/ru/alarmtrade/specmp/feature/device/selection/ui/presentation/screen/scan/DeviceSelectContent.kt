@@ -14,9 +14,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,7 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_a11y_device_info
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_close
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_btn_connect
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_format_rssi
@@ -45,7 +49,6 @@ import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_valu
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_value_mode_pairing
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_value_no
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_value_transport_ble
-import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_value_transport_ble_short
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_value_transport_com
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_value_transport_usb
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_common_value_unknown
@@ -64,6 +67,11 @@ import ru.alarmtrade.specmp.core.localization.resources.deviceselect_detail_labe
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_detail_label_vid_pid
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_detail_msg_note_ble
 import ru.alarmtrade.specmp.core.localization.resources.deviceselect_detail_msg_note_serial
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_a11y_actions
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_a11y_phone_bond
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_item_info
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_item_remove_bond
+import ru.alarmtrade.specmp.core.localization.resources.deviceselect_list_label_bound_other_phone
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
@@ -80,18 +88,21 @@ import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBreakpoints
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
-import ru.alarmtrade.specmp.core.ui.view.layout.CmpFlowRow
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
+import ru.alarmtrade.specmp.core.ui.view.menu.CmpDropdownMenu
+import ru.alarmtrade.specmp.core.ui.view.menu.CmpDropdownMenuItem
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItemStatus
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
-import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.DeviceKind
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.DeviceTransport
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDeviceMode
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.DeviceUiItem
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.canRemovePhoneBond
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.isBoundToAnotherPhone
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.restricted
 
 private val LargeTileMinSize = 96.dp
@@ -146,14 +157,6 @@ internal val DeviceUiItem.modeOrNull: ScannedDeviceMode?
 
 internal val DeviceUiItem.notableMode: ScannedDeviceMode?
     get() = modeOrNull?.takeIf { it != ScannedDeviceMode.BASE }
-
-@Composable
-internal fun ModeBadge(mode: ScannedDeviceMode) {
-    CmpTag(
-        text = modeLabel(mode, DeviceTransport.BLE),
-        tone = if (mode == ScannedDeviceMode.BOOT) CmpTagTone.Error else CmpTagTone.Warning,
-    )
-}
 
 /** `hasPhoneBond == null` — платформа не Android: строку не показываем, а BLE-адрес на iOS — это UUID. */
 @Composable
@@ -309,56 +312,56 @@ internal fun DeviceTile(icon: CmpIcons, size: Dp) {
         CmpIcon(
             icon = icon,
             contentDescription = null,
-            modifier = Modifier.size(if (large) CmpSize.iconXxl else CmpSize.iconM),
+            modifier = Modifier.size(if (large) CmpSize.iconXxl else CmpSize.iconS),
             tint = colors.foregroundOnDarkSecondaryDefault,
         )
     }
 }
 
 @Composable
-internal fun TransportChip(transport: DeviceTransport, short: Boolean = false) {
-    CmpTag(
-        text = if (short && transport == DeviceTransport.BLE) {
-            stringResource(Strings.string.deviceselect_common_value_transport_ble_short)
-        } else {
-            transportLabel(transport)
-        },
-        icon = transport.icon(),
-    )
+internal fun TransportChip(transport: DeviceTransport) {
+    CmpTag(text = transportLabel(transport), icon = transport.icon())
 }
 
 private const val RESTRICTED_ALPHA = 0.5f
 
 internal const val DEVICE_ITEM_TAG_PREFIX = "device_item_"
 
+/** Меню «⋮»: «Информация» — у доступных строк вне Split, «Удалить контекст» — при сопряжении с телефоном. */
 @Composable
 internal fun DeviceRow(
     item: DeviceUiItem,
     selected: Boolean,
     onClick: () -> Unit,
-    tileSize: Dp,
-    showMode: Boolean = false,
     onInfo: (() -> Unit)? = null,
+    onRemovePhoneBond: () -> Unit = {},
+    initialMenuExpanded: Boolean = false,
 ) {
     val restricted = item.restricted
+    val infoInMenu = onInfo != null && !restricted
+    // Split убирает «Удалить контекст» в панель деталей, но недоступную строку туда не выбрать.
+    val removeInMenu = item.canRemovePhoneBond && (infoInMenu || restricted)
     CmpListItem(
         title = item.name,
         modifier = Modifier.fillMaxWidth().testTag(DEVICE_ITEM_TAG_PREFIX + item.id),
         selected = selected,
+        status = item.notableMode?.listStatus(),
+        badge = item.transport.icon(),
+        badgeContentDescription = transportLabel(item.transport),
         onClick = if (restricted) null else onClick,
         leading = {
             CmpBox(modifier = Modifier.alpha(if (restricted) RESTRICTED_ALPHA else 1f)) {
-                DeviceTile(icon = item.typeIcon, size = tileSize)
+                DeviceTile(icon = item.typeIcon, size = CmpSize.iconL)
             }
         },
-        below = { DeviceRowMeta(item = item, showMode = showMode, restricted = restricted) },
-        trailing = if (onInfo != null && !restricted) {
+        below = { DeviceRowMeta(item) },
+        trailing = if (infoInMenu || removeInMenu) {
             {
-                CmpIconButton(
-                    onClick = onInfo,
-                    icon = CmpIcons.MoreVert,
-                    contentDescription = stringResource(Strings.string.deviceselect_common_a11y_device_info),
-                    tint = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+                DeviceRowMenu(
+                    item = item,
+                    onInfo = onInfo?.takeIf { infoInMenu },
+                    onRemovePhoneBond = onRemovePhoneBond.takeIf { removeInMenu },
+                    initialExpanded = initialMenuExpanded,
                 )
             }
         } else {
@@ -367,39 +370,138 @@ internal fun DeviceRow(
     )
 }
 
+private fun ScannedDeviceMode.listStatus(): CmpListItemStatus =
+    if (this == ScannedDeviceMode.BOOT) CmpListItemStatus.Error else CmpListItemStatus.Warn
+
+internal const val DEVICE_MENU_TAG_PREFIX = "device_menu_"
+internal const val DEVICE_MENU_REMOVE_BOND_TAG = "device_menu_remove_bond"
+
 @Composable
-private fun DeviceRowMeta(item: DeviceUiItem, showMode: Boolean, restricted: Boolean) {
-    val secondary = CmpTheme.colors.foregroundOnDarkSecondaryDefault
-    CmpFlowRow(
-        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        TransportChip(transport = item.transport, short = true)
-        if (showMode) item.notableMode?.let { ModeBadge(it) }
-        if (restricted) {
-            CmpTag(
-                text = stringResource(Strings.string.deviceselect_common_msg_alarms_only),
-                tone = CmpTagTone.Outline,
-                icon = CmpIcons.Block,
-            )
-        } else {
+private fun DeviceRowMenu(
+    item: DeviceUiItem,
+    onInfo: (() -> Unit)?,
+    onRemovePhoneBond: (() -> Unit)?,
+    initialExpanded: Boolean,
+) {
+    var expanded by remember { mutableStateOf(initialExpanded) }
+    val pick: (() -> Unit) -> () -> Unit = { action ->
+        {
+            expanded = false
+            action()
+        }
+    }
+    CmpBox {
+        CmpIconButton(
+            onClick = { expanded = true },
+            icon = CmpIcons.MoreVert,
+            contentDescription = stringResource(Strings.string.deviceselect_list_a11y_actions),
+            modifier = Modifier.testTag(DEVICE_MENU_TAG_PREFIX + item.id),
+            tint = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+        )
+        CmpDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onInfo != null) {
+                CmpDropdownMenuItem(
+                    text = stringResource(Strings.string.deviceselect_list_item_info),
+                    icon = CmpIcons.Info,
+                    onClick = pick(onInfo),
+                )
+            }
+            if (onRemovePhoneBond != null) {
+                CmpDropdownMenuItem(
+                    text = stringResource(Strings.string.deviceselect_list_item_remove_bond),
+                    icon = CmpIcons.LinkOff,
+                    onClick = pick(onRemovePhoneBond),
+                    modifier = Modifier.testTag(DEVICE_MENU_REMOVE_BOND_TAG),
+                )
+            }
+        }
+    }
+}
+
+/** Строки под именем: режим и сигнал, адрес, пометка (только для сигнализаций / привязан к другому телефону). */
+@Composable
+private fun DeviceRowMeta(item: DeviceUiItem) {
+    val colors = CmpTheme.colors
+    if (!item.restricted) DeviceRowStatusLine(item)
+    CmpText(
+        text = item.address,
+        style = CmpTextStyle.Additional1,
+        color = colors.foregroundOnDarkSecondaryDefault,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    when {
+        item.restricted -> DeviceRowNote(
+            icon = CmpIcons.Block,
+            text = stringResource(Strings.string.deviceselect_common_msg_alarms_only),
+            color = colors.foregroundOnDarkSecondaryDefault,
+        )
+
+        item.isBoundToAnotherPhone -> DeviceRowNote(
+            icon = CmpIcons.LinkOff,
+            text = stringResource(Strings.string.deviceselect_list_label_bound_other_phone),
+            color = colors.warningDefault,
+        )
+    }
+}
+
+@Composable
+private fun DeviceRowStatusLine(item: DeviceUiItem) {
+    val colors = CmpTheme.colors
+    val secondary = colors.foregroundOnDarkSecondaryDefault
+    if (item is DeviceUiItem.Serial) {
+        item.vidPid?.takeIf { it != item.address }?.let { vidPid ->
             CmpText(
-                text = item.address,
-                style = CmpTextStyle.Additional1,
+                text = "${stringResource(Strings.string.deviceselect_detail_label_vid_pid)} $vidPid",
+                style = CmpTextStyle.Additional0,
                 color = secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        return
+    }
+    val mode = item.modeOrNull ?: return
+    CmpRow(
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CmpText(
+            text = modeLabel(mode, item.transport),
+            style = CmpTextStyle.Additional0,
+            modifier = Modifier.weight(1f, fill = false),
+            color = when (mode) {
+                ScannedDeviceMode.PAIRING -> colors.warningDefault
+                ScannedDeviceMode.BOOT -> colors.errorDefault
+                ScannedDeviceMode.BASE -> secondary
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (item is DeviceUiItem.Ble) {
             CmpText(
                 text = stringResource(Strings.string.deviceselect_common_format_rssi, item.rssi),
-                style = CmpTextStyle.Additional0,
+                style = CmpTextStyle.Additional1,
                 color = secondary,
                 maxLines = 1,
             )
+            if (item.hasPhoneBond == true) {
+                CmpIcon(
+                    icon = CmpIcons.Link,
+                    contentDescription = stringResource(Strings.string.deviceselect_list_a11y_phone_bond),
+                    modifier = Modifier.size(CmpSize.iconS),
+                    tint = colors.brandPrimaryDefault,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun DeviceRowNote(icon: CmpIcons, text: String, color: Color) {
+    CmpRow(horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
+        CmpIcon(icon = icon, contentDescription = null, modifier = Modifier.size(CmpSize.iconS), tint = color)
+        CmpText(text = text, style = CmpTextStyle.Additional1, color = color)
     }
 }
 

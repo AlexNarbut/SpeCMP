@@ -12,4 +12,8 @@ sealed interface ScanDeviceEffect {
     data object BoundToAnotherPhone : ScanDeviceEffect
 
     data object PairingRequired : ScanDeviceEffect
+
+    data object PhoneBondRemoved : ScanDeviceEffect
+
+    data object PhoneBondRemovalFailed : ScanDeviceEffect
 }

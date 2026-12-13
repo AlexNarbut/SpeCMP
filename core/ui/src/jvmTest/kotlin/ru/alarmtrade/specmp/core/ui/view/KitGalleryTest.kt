@@ -49,6 +49,9 @@ import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTabRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpSkeleton
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItemStatus
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListSectionHeader
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 
 /**
@@ -78,6 +81,9 @@ class KitGalleryTest {
 
     @Test
     fun `render scrollable tabs`() = render("kit-tabs", TABS_HEIGHT) { TabsGallery() }
+
+    @Test
+    fun `render list item badge and section header`() = render("kit-list-badge", LIST_HEIGHT) { ListBadgeGallery() }
 
     @Test
     fun `render command button`() = render("kit-command-button", COMMAND_HEIGHT) { CommandGallery() }
@@ -222,6 +228,45 @@ class KitGalleryTest {
     }
 
     @Composable
+    private fun ListBadgeGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CmpListSectionHeader("В режиме сопряжения · 1")
+            CmpListItem(
+                title = "Pandora DXL-4970",
+                subtitle = "E8:31:CD:7A:91:0E",
+                status = CmpListItemStatus.Warn,
+                badge = CmpIcons.Bluetooth,
+                badgeContentDescription = "Bluetooth",
+                leading = { Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.surfaceVariant)) },
+                onClick = {},
+            )
+            CmpListSectionHeader("Остальные устройства · 2")
+            CmpListItem(
+                title = "Pandora DX-91 LoRa",
+                subtitle = "3107265",
+                icon = CmpIcons.AlarmUnit,
+                badge = CmpIcons.Usb,
+                badgeContentDescription = "USB",
+                selected = true,
+            )
+            CmpListItem(
+                title = "USB-Serial CH340",
+                subtitle = "/dev/cu.usbserial-1420",
+                status = CmpListItemStatus.Error,
+                icon = CmpIcons.Cable,
+                badge = CmpIcons.Cable,
+                badgeContentDescription = "COM",
+            )
+        }
+    }
+
+    @Composable
     private fun CommandGallery() {
         val icon = rememberVectorPainter(CmpIcons.Lock.imageVector())
         Column(
@@ -336,6 +381,7 @@ class KitGalleryTest {
         const val CATALOG_HEIGHT = 1040
         const val COMMAND_HEIGHT = 720
         const val TABS_HEIGHT = 360
+        const val LIST_HEIGHT = 480
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }

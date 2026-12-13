@@ -13,6 +13,7 @@ import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.toUiI
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.BluetoothIssue
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.DeviceSelectionActions
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.DeviceSelectionContent
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.RemovePhoneBondConfirmDialog
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.ScanDeviceState
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.ScanStep
 
@@ -78,7 +79,59 @@ class DeviceSelectionGallery {
             hasDeviceBond = true,
             hasPhoneBond = true,
         ),
+        ScannedDevice.Ble(
+            "A0:B7:65:04:5C:F2",
+            "Pandora VX-4G GPS",
+            DeviceKind.ALARM,
+            ScannedDeviceMode.BASE,
+            -80,
+            hasDeviceBond = true,
+            hasPhoneBond = false,
+        ),
+        ScannedDevice.Ble(
+            "5C:8A:21:F0:3E:47",
+            "Pandora DX-4GS",
+            DeviceKind.ALARM,
+            ScannedDeviceMode.BASE,
+            -75,
+            hasDeviceBond = false,
+            hasPhoneBond = false,
+        ),
+        ScannedDevice.Serial("/dev/cu.usbserial-1420", "USB-Serial CH340", vendorId = 0x1A86, productId = 0x7523),
     ).map { it.toUiItem() }
+
+    private val iosDevices = listOf(
+        ScannedDevice.Ble(
+            "6F1A2B9C-4D3E-4F21-9A7B-0C5D8E2F1A34",
+            "Pandora DXL-4970",
+            DeviceKind.ALARM,
+            ScannedDeviceMode.PAIRING,
+            -55,
+            hasDeviceBond = false,
+            hasPhoneBond = null,
+        ),
+        ScannedDevice.Ble(
+            "1C3E5A7B-90DF-4E12-8B34-56C7D8E9F012",
+            "Pandora DX-4GS",
+            DeviceKind.ALARM,
+            ScannedDeviceMode.BASE,
+            -75,
+            hasDeviceBond = false,
+            hasPhoneBond = null,
+        ),
+    ).map { it.toUiItem() }
+
+    private val restrictedBondedId = "7A:11:0D:5E:C3:91"
+
+    private val alarmsOnlyDevices = devices + ScannedDevice.Ble(
+        restrictedBondedId,
+        "Pandora BT-760",
+        DeviceKind.TAG,
+        ScannedDeviceMode.BASE,
+        -65,
+        hasDeviceBond = true,
+        hasPhoneBond = true,
+    ).toUiItem()
 
     private val base = ScanDeviceState(
         step = ScanStep.Scanning,
@@ -87,9 +140,9 @@ class DeviceSelectionGallery {
     )
     private val list = base.copy(devices = LCEState.Content(devices))
 
-    private fun render(name: String, state: ScanDeviceState, infoId: String? = null) =
+    private fun render(name: String, state: ScanDeviceState, infoId: String? = null, menuId: String? = null) =
         StateGallery.render(outDir, name) {
-            DeviceSelectionContent(state, DeviceSelectionActions(), initialInfoId = infoId)
+            DeviceSelectionContent(state, DeviceSelectionActions(), initialInfoId = infoId, initialMenuId = menuId)
         }
 
     @Test
@@ -155,20 +208,60 @@ class DeviceSelectionGallery {
     fun infoDialogBle() = render("11_info_dialog_ble", list, infoId = "AC:23:3F:A1:0C:7D")
 
     @Test
+    fun rowMenuBondedBle() = render("11b_row_menu_ble_bonded", list, menuId = "AC:23:3F:A1:0C:7D")
+
+    @Test
+    fun rowMenuUsb() = render("11c_row_menu_usb", list, menuId = "usb-1")
+
+    @Test
+    fun splitBondedBleSelected() = render("09b_split_ble_bonded_selected", list.copy(selectedId = "AC:23:3F:A1:0C:7D"))
+
+    @Test
+    fun removeBondConfirm() = StateGallery.render(outDir, "11d_remove_bond_confirm") {
+        DeviceSelectionContent(list, DeviceSelectionActions())
+        RemovePhoneBondConfirmDialog(deviceName = "Pandora DX-4GS", onConfirm = {}, onDismiss = {})
+    }
+
+    @Test
     fun infoDialogUsb() = render("12_info_dialog_usb", list, infoId = "usb-1")
 
-    /** Быстрый монтаж: только сигнализации, остальные — неактивны с плашкой (макет F1). */
+    private val alarmsOnlyList = list.copy(
+        devices = LCEState.Content(
+            alarmsOnlyDevices.map { item ->
+                if (item is DeviceUiItem.Ble && item.kind != DeviceKind.ALARM) item.copy(restricted = true) else item
+            },
+        ),
+    )
+
+    /** Быстрый монтаж: только сигнализации, остальные — неактивны с пометкой (макет F1). */
     @Test
-    fun alarmsOnly() = render(
-        "14_alarms_only",
+    fun alarmsOnly() = render("14_alarms_only", alarmsOnlyList)
+
+    /** Недоступное устройство, сопряжённое с телефоном: в меню только «Удалить контекст». */
+    @Test
+    fun alarmsOnlyRestrictedMenu() =
+        render("14b_alarms_only_restricted_menu", alarmsOnlyList, menuId = restrictedBondedId)
+
+    /** Каталог карточек: сопряжение группой сверху, остальные — в порядке появления. */
+    @Test
+    fun cardCatalogGroups() = render("15_card_catalog_groups", list)
+
+    /** Никого в сопряжении — список без заголовков групп. */
+    @Test
+    fun noPairingNoHeaders() = render(
+        "16_no_pairing_no_headers",
         list.copy(
             devices = LCEState.Content(
-                devices.map { item ->
-                    if (item is DeviceUiItem.Ble && item.name == "Pandora D-032") item.copy(restricted = true) else item
-                },
+                devices.filterNot { it is DeviceUiItem.Ble && it.mode == ScannedDeviceMode.PAIRING },
             ),
         ),
     )
+
+    @Test
+    fun iosUuid() = render("17_ios_uuid", base.copy(devices = LCEState.Content(iosDevices)))
+
+    @Test
+    fun splitComSelected() = render("18_split_com_selected", list.copy(selectedId = "/dev/cu.usbserial-1420"))
 
     @Test
     fun connecting() = render("13_connecting", list.copy(step = ScanStep.Connecting(devices[2])))

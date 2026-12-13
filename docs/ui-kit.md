@@ -198,7 +198,8 @@ commonMain.dependencies {
 | Блок состояния вместо содержимого (ошибка, пусто, ничего не найдено + действия) | `state/CmpStateBox.kt` |
 | Чип (фильтр, недавнее, тип; выбранный, с «✕», `dropdown` — стрелка выбора) | `chip/CmpChip.kt` |
 | Card (`backgroundSurfaceCard` + рамка, без тени) | `surface/CmpCard.kt` |
-| Строка списка: иконка в круге со статусом, заголовок/подзаголовок, шеврон; `flat` — пункт меню без фона; `leading` — фото/логотип вместо иконки, `below` — кнопка под текстом | `surface/CmpListItem.kt` (`CmpListItem`) |
+| Строка списка: иконка в круге со статусом, заголовок/подзаголовок, шеврон; `flat` — пункт меню без фона; `leading` — фото/логотип вместо иконки, `below` — кнопка под текстом; `status` — точка 12 в правом нижнем углу иконки/`leading`, `badge` (+ `badgeContentDescription`) — нейтральный значок `CmpSize.iconXs` в кружке `iconS` с кольцом цвета страницы в правом верхнем углу (выступ 6dp; транспорт на плитке устройства) | `surface/CmpListItem.kt` (`CmpListItem`) |
+| Заголовок группы в списке строк (Additional0 капсом, 60%, сверху 4 к промежутку списка; счётчик — в тексте фичи) | `surface/CmpListSectionHeader.kt` (`CmpListSectionHeader`) |
 | «Подпись над значением» (ID, серийник, версия; `mono`, `accent`, действие справа) | `surface/CmpListItem.kt` (`CmpInfoRow`) |
 | Тег статуса (`CmpSize.tag` 32, тона Neutral/Outline/Brand/Success/Warning/Error/Info, `maxLines` для узких мест) | `surface/CmpListItem.kt` (`CmpTag`) |
 | Выбираемая карточка | `surface/CmpSelectableCard.kt` |
@@ -423,7 +424,7 @@ fun CmpTextField(style: CmpTextFieldStyle = CmpTextFieldStyle.Outlined) {
 | `--space-16`, `--screen-padding-h` (+ `@media ≥600`) | `CmpSpacing.space16`, `CmpSpacing.screenPaddingH` / `screenPaddingHMedium` |
 | `--r-buttons-radius`, `--r-card-medium-radius` | `CmpRadius.buttons`, `CmpRadius.cardMedium` (9999 — пилюля) |
 | `--w-inputs-width`, `--w-focus-width` | `CmpBorderWidth.inputs`, `CmpBorderWidth.focus` (0 — рамку не рисовать) |
-| `--icon-m`, `--h-button-l`, `--h-input`, `--touch-min` | `CmpSize.iconM`, `CmpSize.buttonL`, `CmpSize.input`, `CmpSize.touchMin` |
+| `--icon-m`, `--icon-xs` (12, значок бейджа), `--h-button-l`, `--h-input`, `--touch-min` | `CmpSize.iconM`, `CmpSize.iconXs`, `CmpSize.buttonL`, `CmpSize.input`, `CmpSize.touchMin` |
 | `--blur-glass`, `--press-scale`, `--motion-standard` | `CmpBlur.glass`, `CmpMotion.PRESS_SCALE`, `CmpMotion.STANDARD_MS` / `standardEasing` |
 | `--t-paragraph2-size/-line` | только через `CmpText(style = CmpTextStyle.Paragraph2)` |
 | `--t-mono1-size/-line`, `--font-mono` | только через `CmpText(style = CmpTextStyle.Mono1)`; стили `mono*` — Medium и шрифт `--font-mono` (Roboto Mono) |

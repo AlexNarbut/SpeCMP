@@ -15,9 +15,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
-import ru.alarmtrade.specmp.core.common.ConfigurationLanguageStore
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.localization.AppLocale
+import ru.alarmtrade.specmp.core.testing.FakeSpecialistSettingsStore
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.push.testing.FakeAppLocaleStore
 import ru.alarmtrade.specmp.feature.push.testing.TestPushRegistration
@@ -29,22 +29,15 @@ class AppSettingsViewModelTest {
     private val push = TestPushRegistration(localeStore = FakeAppLocaleStore(AppLocale.English))
     private val store = push.localeStore
 
-    private val configurationLanguages = object : ConfigurationLanguageStore {
-        var saved: ConfigurationLanguage? = ConfigurationLanguage.RU
-        var saveResponse: Response<Unit> = Response.Success(Unit)
-        override suspend fun current(): ConfigurationLanguage? = saved
-        override suspend fun save(language: ConfigurationLanguage): Response<Unit> {
-            if (saveResponse is Response.Success) saved = language
-            return saveResponse
-        }
-    }
+    private val specialistSettings = FakeSpecialistSettingsStore()
 
     // Экран подписан на state — с этого стартует чтение языка конфигураций (onStart).
-    private fun TestScope.viewModel() = AppSettingsViewModel(
+    private fun TestScope.viewModel(bleTransferAvailable: Boolean = true) = AppSettingsViewModel(
         store,
-        configurationLanguages,
+        specialistSettings,
         push.useCase,
         testDispatchers(dispatcher),
+        bleTransferAvailable,
     ).also { vm -> backgroundScope.launch { vm.state.collect {} } }
 
     @BeforeTest
@@ -119,13 +112,13 @@ class AppSettingsViewModelTest {
 
         vm.onConfigurationLanguageSelect(ConfigurationLanguage.EN)
 
-        assertEquals(ConfigurationLanguage.EN, configurationLanguages.saved)
+        assertEquals(ConfigurationLanguage.EN, specialistSettings.configurationLanguage)
         assertEquals(ConfigurationLanguage.EN, vm.state.value.configurationLanguage)
     }
 
     @Test
     fun `failed configuration language save rolls back with an error`() = runTest(dispatcher) {
-        configurationLanguages.saveResponse = Response.Error(IllegalStateException())
+        specialistSettings.configurationLanguageSaveResponse = Response.Error(IllegalStateException())
         val vm = viewModel()
 
         vm.onConfigurationLanguageSelect(ConfigurationLanguage.EN)
@@ -133,9 +126,76 @@ class AppSettingsViewModelTest {
         assertEquals(ConfigurationLanguage.RU, vm.state.value.configurationLanguage)
         assertTrue(vm.state.value.configurationLanguageError)
 
-        configurationLanguages.saveResponse = Response.Success(Unit)
+        specialistSettings.configurationLanguageSaveResponse = Response.Success(Unit)
         vm.onConfigurationLanguageSelect(ConfigurationLanguage.EN)
         assertEquals(ConfigurationLanguage.EN, vm.state.value.configurationLanguage)
         assertFalse(vm.state.value.configurationLanguageError)
+    }
+
+    @Test
+    fun `safe transfer is off by default and the platform flag reaches the state`() = runTest(dispatcher) {
+        assertFalse(viewModel().state.value.bleSafeTransfer)
+        assertTrue(viewModel().state.value.bleTransferAvailable)
+        assertFalse(viewModel(bleTransferAvailable = false).state.value.bleTransferAvailable)
+    }
+
+    @Test
+    fun `saved safe transfer is restored`() = runTest(dispatcher) {
+        specialistSettings.bleSafeTransfer = true
+
+        assertTrue(viewModel().state.value.bleSafeTransfer)
+    }
+
+    @Test
+    fun `turning safe transfer on asks first and saves only after confirmation`() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.onBleSafeTransferChange(true)
+
+        assertEquals(AppSettingsDialog.BLE_SAFE_TRANSFER_CONFIRM, vm.state.value.dialog)
+        assertFalse(vm.state.value.bleSafeTransfer)
+        assertFalse(specialistSettings.bleSafeTransfer)
+
+        vm.onBleSafeTransferConfirm()
+
+        assertNull(vm.state.value.dialog)
+        assertTrue(vm.state.value.bleSafeTransfer)
+        assertTrue(specialistSettings.bleSafeTransfer)
+    }
+
+    @Test
+    fun `cancelled confirmation keeps safe transfer off`() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.onBleSafeTransferChange(true)
+        vm.onDialogDismiss()
+
+        assertNull(vm.state.value.dialog)
+        assertFalse(vm.state.value.bleSafeTransfer)
+        assertFalse(specialistSettings.bleSafeTransfer)
+    }
+
+    @Test
+    fun `turning safe transfer off is immediate`() = runTest(dispatcher) {
+        specialistSettings.bleSafeTransfer = true
+        val vm = viewModel()
+
+        vm.onBleSafeTransferChange(false)
+
+        assertNull(vm.state.value.dialog)
+        assertFalse(vm.state.value.bleSafeTransfer)
+        assertFalse(specialistSettings.bleSafeTransfer)
+    }
+
+    @Test
+    fun `failed save keeps the previous value`() = runTest(dispatcher) {
+        specialistSettings.bleSafeTransferSaveResponse = Response.Error(IllegalStateException())
+        val vm = viewModel()
+
+        vm.onBleSafeTransferChange(true)
+        vm.onBleSafeTransferConfirm()
+
+        assertFalse(vm.state.value.bleSafeTransfer)
+        assertFalse(specialistSettings.bleSafeTransfer)
     }
 }

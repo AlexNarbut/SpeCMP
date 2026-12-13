@@ -41,7 +41,7 @@
   --w-icon-width: 1px; --w-tags-width: 1px; --w-list-item-width: 1px; --w-focus-width: 3px;
 
   /* ── Icons ── */
-  --icon-s: 16px; --icon-m: 24px; --icon-l: 32px; --icon-xl: 44px; --icon-xxl: 56px;
+  --icon-xs: 12px; --icon-s: 16px; --icon-m: 24px; --icon-l: 32px; --icon-xl: 44px; --icon-xxl: 56px;
 
   /* ── Control heights (all ≥ 48) ── */
   --h-button-s: 48px;

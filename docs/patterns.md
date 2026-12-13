@@ -885,12 +885,12 @@ presentation/screen/<screen>/
 ```kotlin
 internal class AppSettingsViewModel(
     private val localeStore: AppLocaleStore,
-    private val configurationLanguages: ConfigurationLanguageStore,
+    private val specialistSettings: SpecialistSettingsStore,
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<AppSettingsState, Nothing>(AppSettingsState(current = localeStore.current())) {
 
     override suspend fun IntentScope.onStart() {
-        val language = withContext(dispatchers.io) { configurationLanguages.current() }
+        val language = withContext(dispatchers.io) { specialistSettings.configurationLanguage() }
         reduce { copy(configurationLanguage = language) }
     }
 
@@ -943,7 +943,7 @@ internal class AppSettingsViewModel(
 Параметры конструктора VM (и аргументы их дженериков) — только из разрешающего списка (Konsist
 `view-model-dependencies`): domain фич (`*Repository`, `*UseCase`, доменные сервисы и модели), presentation
 (аргументы маршрута, порты `presentation/platform`), `core`: `AppDispatchers` (диспетчер выбирает VM, «Диспетчеры»),
-`AppForegroundProvider`, `PermissionsProvider`, `AppLocaleStore`, `ConfigurationLanguageStore`, `PaneWidthStore`,
+`AppForegroundProvider`, `PermissionsProvider`, `AppLocaleStore`, `SpecialistSettingsStore`, `PaneWidthStore`,
 `TextFilePicker`/`TextFileSaver`/`ImagePicker`/`HtmlPdfRenderer`/`PdfPageRasterizer`/`BinaryFileExporter` (`core/files`), `CustomThemeStore` (`core/ui`, экран «Оформление»), `Clock`/`TimeZoneSource` («Источник времени»); Kotlin: примитивы, коллекции, `TimeSource`; `Logger`. Нельзя: data,
 типы SDK, `Flow`, `CoroutineScope`, функциональные типы. Новый тип в списке — правкой `ArchitectureTest` вместе с этим разделом.
 

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
+import ru.alarmtrade.bluetoothControl.domain.bluetooth.BleTransferConfig
 import ru.alarmtrade.bluetoothControl.domain.bluetooth.ConnectingStatus
 import ru.alarmtrade.bluetoothControl.domain.bluetooth.ConnectionParameters
 import ru.alarmtrade.bluetoothControl.interactors.bluetoothConnector.requests.ConnectToBluetoothDeviceRequest
@@ -18,6 +19,7 @@ import ru.alarmtrade.specialist.interactors.serialConnector.requests.ConnectToSe
 import ru.alarmtrade.specialist.interactors.serialConnector.requests.SerialDeviceType
 import ru.alarmtrade.specialist.interactors.usbConnector.requests.ConnectToUsbDeviceRequest
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.SpecialistSettingsStore
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.safeFlowRun
 import ru.alarmtrade.specmp.core.specialist.sdk.interactorUnavailable
@@ -27,13 +29,22 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceConnec
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DeviceConnectionRepository
 
 /** Недоступный на платформе транспорт не роняет создание репозитория: подключение по нему — [Response.Error]. */
-internal class SpecialistDeviceConnectionRepository(private val dataSource: DeviceConnectionDataSource) :
-    DeviceConnectionRepository {
+internal class SpecialistDeviceConnectionRepository(
+    private val dataSource: DeviceConnectionDataSource,
+    private val specialistSettings: SpecialistSettingsStore,
+) : DeviceConnectionRepository {
 
     override fun connectBle(deviceId: String, timeoutMillis: Long): Flow<Response<DeviceConnectionState>> = flow {
         val request = ConnectToBluetoothDeviceRequest(
             deviceMacAddress = deviceId,
-            connectionParameters = ConnectionParameters(timeout = timeoutMillis),
+            connectionParameters = ConnectionParameters(
+                timeout = timeoutMillis,
+                transferConfig = if (specialistSettings.bleSafeTransfer()) {
+                    BleTransferConfig.Safe
+                } else {
+                    BleTransferConfig.Default
+                },
+            ),
         )
         val connection = dataSource.connectBluetooth(request)
         if (connection == null) {

@@ -33,6 +33,17 @@ class SpecialistDeviceScanRepositoryTest {
         assertTrue(serial is Response.Success && serial.value.isEmpty())
     }
 
+    @Test
+    fun `phone bond removal without bluetooth interactor is an error`() = runTest {
+        val repository = SpecialistDeviceScanRepository(
+            bluetoothConnectorInteractor = { error("BLE not supported on this platform") },
+            usbConnectorInteractor = { error("USB not supported on this platform") },
+            serialConnectorInteractor = { error("COM not supported on this platform") },
+        )
+
+        assertTrue(repository.removePhoneBond("AA:BB:CC:DD:EE:FF") is Response.Error)
+    }
+
     /** Провайдеры-заглушки типов SDK не нужны — конструктор их не вызывает при создании. */
     @Suppress("unused")
     private fun compileGuard(

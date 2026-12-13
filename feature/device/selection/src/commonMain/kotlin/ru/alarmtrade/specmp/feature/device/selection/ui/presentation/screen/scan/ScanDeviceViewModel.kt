@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
@@ -31,8 +32,11 @@ import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDevice
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDeviceMode
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.connectableAdapters
 import ru.alarmtrade.specmp.feature.device.selection.domain.repository.DeviceScanRepository
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.DeviceFirstSeenOrder
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.DeviceUiItem
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.ScanError
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.canRemovePhoneBond
+import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.isBoundToAnotherPhone
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.restricted
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.model.toUiItem
 
@@ -64,6 +68,7 @@ class ScanDeviceViewModel(
         // Поиск перезапускается и без смены шага (Scanning → Scanning при возврате в приложение) — через reload().
         select { step }
             .flatMapLatest { step -> if (step is ScanStep.Scanning) scanDevices() else flowOf(LCEState.None) }
+            .inFirstSeenOrder()
             .flowOn(dispatchers.default)
             .collectIntoState { devices -> copy(devices = devices) }
         // Подсказка «пусто» зависит только от шага: reload() поиска её не сбрасывает.
@@ -101,6 +106,19 @@ class ScanDeviceViewModel(
             scanRepository.scanUsb().flowOn(dispatchers.io).onStart { emit(Response.Success(emptyList())) },
             serial,
         ) { bleResponse, usbResponse, serialResponse -> mergeDevices(bleResponse, usbResponse, serialResponse) }
+    }
+
+    /** Порядок помнится и между перезапусками поиска (возврат в приложение, неудачное подключение). */
+    private fun Flow<LCEState<List<DeviceUiItem>, ScanError>>.inFirstSeenOrder() = flow {
+        var order = DeviceFirstSeenOrder()
+        collect { devices ->
+            if (devices is LCEState.Content) {
+                order = order.with(devices.content)
+                emit(devices.copy(content = order.arrange(devices.content)))
+            } else {
+                emit(devices)
+            }
+        }
     }
 
     private fun emptyHintTimer(): Flow<Boolean> = flow {
@@ -231,6 +249,30 @@ class ScanDeviceViewModel(
         intent { reduce { copy(dialog = null) } }
     }
 
+    fun onRemovePhoneBond(item: DeviceUiItem) {
+        if (!item.canRemovePhoneBond) return
+        intent { reduce { copy(dialog = ScanDeviceDialog.RemovePhoneBondConfirm(item)) } }
+    }
+
+    /** После удаления поиск перезапускается — список получает свежее сопряжение. */
+    fun onRemovePhoneBondConfirmed() {
+        val item = (currentState.dialog as? ScanDeviceDialog.RemovePhoneBondConfirm)?.device ?: return
+        intent { reduce { copy(dialog = null) } }
+        launchReplacing(REMOVE_BOND_KEY) {
+            when (val result = withContext(dispatchers.io) { scanRepository.removePhoneBond(item.id) }) {
+                is Response.Success -> {
+                    postSideEffect(ScanDeviceEffect.PhoneBondRemoved)
+                    reload()
+                }
+
+                is Response.Error -> {
+                    logger.w(result.exception) { "Failed to remove phone bond id=${item.id}" }
+                    postSideEffect(ScanDeviceEffect.PhoneBondRemovalFailed)
+                }
+            }
+        }
+    }
+
     fun onCancelConnecting() {
         cancelLaunched(CONNECT_KEY)
         intent {
@@ -285,7 +327,7 @@ class ScanDeviceViewModel(
      */
     private suspend fun connectBle(item: DeviceUiItem.Ble, scanned: LCEState<List<DeviceUiItem>, ScanError>): Boolean =
         subIntent {
-            if (item.mode != ScannedDeviceMode.BOOT && item.isBoundToAnotherPhone()) {
+            if (item.mode != ScannedDeviceMode.BOOT && item.isBoundToAnotherPhone) {
                 postSideEffect(ScanDeviceEffect.BoundToAnotherPhone)
                 return@subIntent false
             }
@@ -344,9 +386,6 @@ class ScanDeviceViewModel(
     private fun Response<DeviceConnectionState>.isTerminal(): Boolean = this is Response.Error ||
         (this is Response.Success && value != DeviceConnectionState.CONNECTING)
 
-    /** У блока есть контекст (привязка), а телефон с ним не сопряжён. iOS не сообщает о сопряжении — не определить. */
-    private fun DeviceUiItem.Ble.isBoundToAnotherPhone(): Boolean = hasDeviceBond && hasPhoneBond == false
-
     private fun mergeDevices(
         bleResponse: Response<List<ScannedDevice.Ble>>,
         usbResponse: Response<List<ScannedDevice.Usb>>,
@@ -377,6 +416,7 @@ class ScanDeviceViewModel(
 
     private companion object {
         const val CONNECT_KEY = "connect"
+        const val REMOVE_BOND_KEY = "removeBond"
         const val CONNECT_TIMEOUT_MILLIS = 20_000L
 
         const val BLE_CONNECT_ATTEMPTS = 2

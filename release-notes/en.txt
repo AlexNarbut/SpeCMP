@@ -1,5 +1,7 @@
-Pandora Specialist 10.0.12
+Pandora Specialist 10.0.14
 
-• Output diagnostics: each output shows the timer channels it is selected in.
-• Timer channels: wires no longer jump between lines in channel selection.
-• New icons across the app and a unified style for home and advanced installation tiles.
+• Vehicle selection: simplified summary, large "Select" button, car thumbnails in quick install and firmware archive.
+• Device search: new card, units in pairing mode grouped on top.
+• Android: "Remove context" in the device menu.
+• Settings grouped into sections; "Safe Bluetooth transfer" option.
+• Unit time synced on connect; SIM balance fixed.

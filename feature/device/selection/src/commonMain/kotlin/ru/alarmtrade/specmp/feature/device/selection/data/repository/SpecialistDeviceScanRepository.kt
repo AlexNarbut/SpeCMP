@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import ru.alarmtrade.bluetoothControl.domain.bluetooth.scan.ScannedDeviceState
+import ru.alarmtrade.bluetoothControl.interactors.bluetoothConnector.requests.RemoveBluetoothDeviceBondRequest
 import ru.alarmtrade.common.core.PlatformType
 import ru.alarmtrade.common.core.platformType
 import ru.alarmtrade.specialist.domain.bluetooth.scan.BleDeviceScanResult
@@ -19,6 +20,7 @@ import ru.alarmtrade.specmp.core.common.safeFlowRun
 import ru.alarmtrade.specmp.core.specialist.DeviceConnectionType
 import ru.alarmtrade.specmp.core.specialist.sdk.resolveOrNull
 import ru.alarmtrade.specmp.core.specialist.sdk.toResponse
+import ru.alarmtrade.specmp.core.specialist.sdk.toResponseOrUnavailable
 import ru.alarmtrade.specmp.core.specialist.supportedConnectionTypes
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.DeviceKind
 import ru.alarmtrade.specmp.feature.device.selection.domain.model.ScannedDevice
@@ -91,6 +93,11 @@ internal class SpecialistDeviceScanRepository(
             },
         )
     }
+
+    override suspend fun removePhoneBond(id: String): Response<Unit> = bluetoothConnectorInteractor.resolveOrNull()
+        ?.removeBluetoothDeviceBondUseCase
+        ?.execute(RemoveBluetoothDeviceBondRequest(deviceMacAddress = id))
+        .toResponseOrUnavailable()
 
     private fun BleDeviceScanResult.toDomain(): ScannedDevice.Ble = ScannedDevice.Ble(
         id = uuid,
