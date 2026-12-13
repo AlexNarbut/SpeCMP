@@ -41,6 +41,8 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CMP_CAR_PHOTO_RATIO
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -54,12 +56,9 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CapBadge
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CapTileMinHeight
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CarPhoto
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.PHOTO_RATIO
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.model.yearsText
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CapabilityKind
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CardActions
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.HtmlSource
 
 private const val NOTE_COLLAPSE_CHARS = 140
 private const val NOTE_COLLAPSED_LINES = 3
@@ -69,13 +68,7 @@ private val PhotoWidthCompact = 120.dp
 private val CanStripMinHeight = 64.dp
 
 @Composable
-internal fun CardHeader(
-    card: CarCard,
-    wide: Boolean,
-    notesExpanded: Boolean,
-    actions: CardActions,
-    modifier: Modifier = Modifier,
-) {
+internal fun CardHeader(card: CarCard, wide: Boolean, actions: CardActions, modifier: Modifier = Modifier) {
     val summary = card.summary
     val colors = CmpTheme.colors
     CmpColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
@@ -83,9 +76,11 @@ internal fun CardHeader(
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CarPhoto(
+            CmpCarPhoto(
                 url = summary.imageUrl,
-                modifier = Modifier.width(if (wide) PhotoWidthWide else PhotoWidthCompact).aspectRatio(PHOTO_RATIO),
+                modifier = Modifier.width(
+                    if (wide) PhotoWidthWide else PhotoWidthCompact,
+                ).aspectRatio(CMP_CAR_PHOTO_RATIO),
             )
             CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
                 CmpText(
@@ -106,10 +101,7 @@ internal fun CardHeader(
                 )
             }
         }
-        val capabilities = listOfNotNull(
-            card.engineBlockByCan?.let { CapabilityKind.ENGINE_BLOCK to it },
-            card.keylessBypass?.let { CapabilityKind.KEYLESS_BYPASS to it },
-        )
+        val capabilities = card.capabilities()
         if (wide && capabilities.isNotEmpty()) {
             CmpRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -149,24 +141,23 @@ internal fun CardHeader(
                 uppercase = false,
             )
         }
-        if (card.notes.isNotEmpty()) {
-            Notes(
-                notes = card.notes,
-                expanded = notesExpanded,
-                onToggle = actions.onNotesToggle,
-                onOpenDetails = { index -> actions.onHtmlOpen(HtmlSource.Note(index)) },
-            )
-        }
     }
 }
 
+/** Применимые к устройству функции (`null` в карточке — неприменима, строки нет). */
+internal fun CarCard.capabilities(): List<Pair<CapabilityKind, CarCapability>> = listOfNotNull(
+    engineBlockByCan?.let { CapabilityKind.ENGINE_BLOCK to it },
+    keylessBypass?.let { CapabilityKind.KEYLESS_BYPASS to it },
+)
+
 @Composable
-private fun Capability(
+internal fun Capability(
     kind: CapabilityKind,
     capability: CarCapability,
     actions: CardActions,
     tile: Boolean,
     modifier: Modifier = Modifier,
+    flat: Boolean = false,
 ) {
     val (label, tag) = when (kind) {
         CapabilityKind.ENGINE_BLOCK -> Strings.string.vehicle_cap_label_engine_block to "lock"
@@ -177,6 +168,7 @@ private fun Capability(
         capability = capability,
         onNote = { actions.onCapabilityNote(kind) },
         tile = tile,
+        flat = flat,
         modifier = modifier.testTag(VehicleTestTags.capability(tag)),
     )
 }
@@ -187,15 +179,7 @@ private fun CanCode(code: String, tile: Boolean, onCopy: () -> Unit, modifier: M
     val label = stringResource(Strings.string.vehicle_card_label_can).uppercase()
     val codeText = AnnotatedString(code, SpanStyle(fontFamily = FontFamily.Monospace))
     val codeStyle = if (tile) CmpTextStyle.Title1 else CmpTextStyle.Title2
-    val copy: @Composable () -> Unit = {
-        CmpIconButton(
-            onClick = onCopy,
-            icon = CmpIcons.ContentCopy,
-            contentDescription = stringResource(Strings.string.vehicle_card_a11y_copy, code),
-            tint = colors.brandPrimaryDefault,
-            modifier = Modifier.testTag(VehicleTestTags.CAN_COPY),
-        )
-    }
+    val copy: @Composable () -> Unit = { CanCopyButton(code = code, onCopy = onCopy) }
     val shape = RoundedCornerShape(CmpRadius.cardSmall)
     val surface = Modifier
         .background(colors.brandPrimaryHighlight, shape)
@@ -254,12 +238,18 @@ private fun splitNotes(notes: List<String>): NotesSplit {
 }
 
 @Composable
-private fun Notes(notes: List<String>, expanded: Boolean, onToggle: () -> Unit, onOpenDetails: (Int) -> Unit) {
+internal fun Notes(
+    notes: List<String>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenDetails: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = CmpTheme.colors
     val split = remember(notes) { splitNotes(notes) }
     val shape = RoundedCornerShape(CmpRadius.cardMedium)
     CmpColumn(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(colors.warningHighlight, shape)
             .border(CmpBorderWidth.listItem, colors.borderHighlight, shape)
@@ -321,4 +311,15 @@ private fun SimpleNotes(split: NotesSplit, expanded: Boolean, onToggle: () -> Un
             modifier = Modifier.testTag(VehicleTestTags.NOTES_TOGGLE),
         )
     }
+}
+
+@Composable
+internal fun CanCopyButton(code: String, onCopy: () -> Unit) {
+    CmpIconButton(
+        onClick = onCopy,
+        icon = CmpIcons.ContentCopy,
+        contentDescription = stringResource(Strings.string.vehicle_card_a11y_copy, code),
+        tint = CmpTheme.colors.brandPrimaryDefault,
+        modifier = Modifier.testTag(VehicleTestTags.CAN_COPY),
+    )
 }

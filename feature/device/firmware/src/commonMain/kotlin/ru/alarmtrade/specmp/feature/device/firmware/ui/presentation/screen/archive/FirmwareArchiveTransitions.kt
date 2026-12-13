@@ -55,6 +55,7 @@ internal fun FirmwareArchiveState.withSource(
                 input = source.canInput,
                 applied = source.canApplied,
                 carTitle = source.carTitle,
+                carImageUrl = source.carImageUrl,
                 deviceCode = request.deviceCanCode,
                 deviceProfile = request.deviceCanProfile,
                 deviceFactory = request.deviceCanFactory,

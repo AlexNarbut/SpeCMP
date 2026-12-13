@@ -273,6 +273,20 @@ internal class VehicleSelectViewModel(
         intent { updateCardUi { copy(notesExpanded = !notesExpanded) } }
     }
 
+    fun onDetailsOpen() {
+        intent {
+            if (currentState.card.content == null) return@intent
+            updateCardUi { copy(details = true) }
+        }
+    }
+
+    fun onNotesOpen() {
+        intent {
+            if (currentState.card.content?.notes.isNullOrEmpty()) return@intent
+            reduce { copy(dialog = VehicleDialog.Notes) }
+        }
+    }
+
     fun onGroupToggle(group: CarFeatureGroup) {
         intent {
             updateCardUi {
@@ -346,6 +360,7 @@ internal class VehicleSelectViewModel(
                 s.cardUi.htmlPage != null -> onHtmlClose()
                 s.cardUi.viewerOpen -> onViewerClose()
                 pointOpen -> onPointClose()
+                s.selection.carId != null && s.cardUi.details -> updateCardUi { copy(details = false) }
                 s.selection.carId != null && layout != VehicleLayout.EXPANDED -> closeCard(layout)
                 else -> backFromCatalog(layout)
             }

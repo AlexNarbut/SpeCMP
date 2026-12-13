@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -68,7 +69,6 @@ fun CmpTabRow(
         .padding(horizontal = inset, vertical = CmpSpacing.space8)
         .background(colors.backgroundSurfaceUltraHighlight, trackShape)
         .border(CmpBorderWidth.listItem, colors.borderHighlight, trackShape)
-        .padding(CmpSpacing.space4)
     val segments: @Composable (Modifier?) -> Unit = { fillModifier ->
         tabs.forEachIndexed { index, tab ->
             TabSegment(
@@ -82,15 +82,23 @@ fun CmpTabRow(
         }
     }
     if (scrollable) {
-        val gap = with(LocalDensity.current) { CmpSpacing.space4.roundToPx() }
+        val density = LocalDensity.current
+        val gap = with(density) { CmpSpacing.space4.roundToPx() }
+        val edge = with(density) { CmpSpacing.space4.roundToPx() }
         val scrollState = rememberScrollState()
         val bounds = remember { CmpTabBounds() }
-        ScrollSelectedTabIntoView(scrollState, bounds, selectedTabIndex)
+        val fade = CmpSpacing.space24
+        ScrollSelectedTabIntoView(scrollState, bounds, selectedTabIndex, edge, with(density) { fade.roundToPx() })
+        // Отступ — внутри прокрутки, а обрезка — по форме трека: крайние сегменты не прилипают к скруглению, а
+        // уезжающие за край режутся границей трека под затуханием, а не прямоугольником внутри него.
         Layout(
             content = { segments(null) },
             modifier = trackModifier
-                .cmpScrollEdgeFade(scrollState, fade = CmpSpacing.space24)
-                .horizontalScroll(scrollState),
+                .padding(vertical = CmpSpacing.space4)
+                .clip(trackShape)
+                .cmpScrollEdgeFade(scrollState, fade = fade)
+                .horizontalScroll(scrollState)
+                .padding(horizontal = CmpSpacing.space4),
         ) { measurables, constraints ->
             val height = constraints.maxHeight
             val natural = measurables.map { it.maxIntrinsicWidth(height) }
@@ -103,6 +111,7 @@ fun CmpTabRow(
             }
             bounds.widths = IntArray(placeables.size) { placeables[it].width }
             bounds.starts = IntArray(placeables.size).also { starts ->
+                if (starts.isNotEmpty()) starts[0] = edge
                 for (i in 1 until starts.size) starts[i] = starts[i - 1] + bounds.widths[i - 1] + gap
             }
             val width = placeables.sumOf { it.width } + gaps
@@ -116,7 +125,10 @@ fun CmpTabRow(
             }
         }
     } else {
-        Row(modifier = trackModifier, horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
+        Row(
+            modifier = trackModifier.padding(CmpSpacing.space4),
+            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+        ) {
             segments(Modifier.weight(1f))
         }
     }

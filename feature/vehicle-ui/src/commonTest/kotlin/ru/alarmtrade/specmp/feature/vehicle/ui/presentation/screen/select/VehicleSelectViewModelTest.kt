@@ -438,6 +438,70 @@ class VehicleSelectViewModelTest {
     }
 
     @Test
+    fun `pick details open over the summary and back returns to the summary on any width`() = test {
+        val (vm, effects) = viewModel(mode = VehicleSelectMode.PICK)
+        vm.onDetailsOpen()
+        runCurrent()
+        assertEquals(false, vm.s.cardUi.details)
+
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onDetailsOpen()
+        runCurrent()
+        assertTrue(vm.s.cardUi.details)
+
+        vm.onBack(VehicleLayout.EXPANDED)
+        runCurrent()
+
+        assertEquals(false, vm.s.cardUi.details)
+        assertEquals(FakeCatalog.camrySummary.id, vm.s.selection.carId)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `pick details reset when another card opens`() = test {
+        val (vm, _) = viewModel(mode = VehicleSelectMode.PICK)
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onDetailsOpen()
+        runCurrent()
+
+        vm.onCanResultOpen(FakeCatalog.camrySummary.copy(id = 41))
+        advanceUntilIdle()
+
+        assertEquals(false, vm.s.cardUi.details)
+    }
+
+    @Test
+    fun `notes sheet opens only with notes, closes first on back and gives way to the full description`() = test {
+        val (vm, _) = viewModel(mode = VehicleSelectMode.PICK)
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onNotesOpen()
+        runCurrent()
+        assertNull(vm.s.dialog)
+
+        repository.notes = listOf("<p>Пин 6</p>", "<p>Схема</p><img src=\"/a.png\">")
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onNotesOpen()
+        runCurrent()
+        assertEquals(VehicleDialog.Notes, vm.s.dialog)
+
+        vm.onBack(VehicleLayout.COMPACT)
+        runCurrent()
+        assertNull(vm.s.dialog)
+        assertEquals(FakeCatalog.camrySummary.id, vm.s.selection.carId)
+
+        vm.onNotesOpen()
+        runCurrent()
+        vm.onHtmlOpen(HtmlSource.Note(1))
+        runCurrent()
+        assertNull(vm.s.dialog)
+        assertEquals(HtmlSource.Note(1), vm.s.cardUi.htmlPage)
+    }
+
+    @Test
     fun `on expanded window back with an open card leaves the screen`() = test {
         val (vm, effects) = viewModel()
         vm.onRecentOpen(FakeCatalog.camrySummary)
@@ -506,6 +570,7 @@ private class FakeCatalog : VehicleCatalogRepository {
     var failBrands = false
     var failModels = false
     var failure: Throwable = IllegalStateException("server")
+    var notes: List<String> = emptyList()
     val modelGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
 
     override suspend fun brands(query: CatalogQuery): Response<List<CarBrand>> {
@@ -527,7 +592,7 @@ private class FakeCatalog : VehicleCatalogRepository {
         groups: Set<CarFeatureGroup>,
     ): Response<CarCard> {
         cardDevices += device
-        return Response.Success(card(summaryOf(carId)))
+        return Response.Success(card(summaryOf(carId)).copy(notes = notes))
     }
 
     override suspend fun findByCanCode(

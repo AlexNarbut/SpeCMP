@@ -47,6 +47,7 @@ internal fun CapBadge(
     onNote: () -> Unit,
     modifier: Modifier = Modifier,
     tile: Boolean = false,
+    flat: Boolean = false,
 ) {
     val colors = CmpTheme.colors
     val (icon, text) = when (capability) {
@@ -75,11 +76,17 @@ internal fun CapBadge(
     } else {
         Modifier
     }
+    val frame = if (flat) {
+        Modifier
+    } else {
+        Modifier
+            .background(colors.backgroundSurfaceCard, shape)
+            .border(CmpBorderWidth.listItem, colors.borderHighlight, shape)
+    }
     CmpBox(
         modifier = modifier
             .then(clickable)
-            .background(colors.backgroundSurfaceCard, shape)
-            .border(CmpBorderWidth.listItem, colors.borderHighlight, shape)
+            .then(frame)
             .heightIn(min = if (tile) CapTileMinHeight else CapRowMinHeight),
     ) {
         val labels: @Composable () -> Unit = {
@@ -108,7 +115,10 @@ internal fun CapBadge(
             CmpRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = CmpSpacing.space12, vertical = CmpSpacing.space8),
+                    .padding(
+                        horizontal = if (flat) CmpSpacing.space4 else CmpSpacing.space12,
+                        vertical = CmpSpacing.space8,
+                    ),
                 horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -262,6 +262,7 @@ private fun CarSummary.toMountCar(): MountCar = MountCar(
     model = model,
     years = if (years.first == years.last) "${years.first}" else "${years.first}–${years.last}",
     canCode = canCode,
+    imageUrl = imageUrl,
 )
 
 private fun MountChecklist.toCheckState(): CheckStateChecklist = CheckStateChecklist(

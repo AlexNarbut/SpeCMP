@@ -13,6 +13,8 @@ internal object VehicleTestTags {
     const val CARD_PICK = "vehicle_card_pick"
     const val CAN_COPY = "vehicle_can_copy"
     const val NOTES_TOGGLE = "vehicle_notes_toggle"
+    const val NOTES_ROW = "vehicle_notes_row"
+    const val CARD_DETAILS = "vehicle_card_details"
     const val PHOTO_FULL = "vehicle_photo_full"
     const val MANUALS_ALL = "vehicle_manuals_all"
     const val MANUALS_PROPOSE = "vehicle_manuals_propose"

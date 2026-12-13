@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.firmware_archive_a11y_can_clear
@@ -41,6 +42,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.input.CmpTextField
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -56,6 +58,9 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archi
 internal const val ARCHIVE_CAN_INPUT_TAG = "firmware_archive_can_input"
 internal const val ARCHIVE_CAN_VEHICLE_TAG = "firmware_archive_can_vehicle"
 internal const val ARCHIVE_CAN_RESET_TAG = "firmware_archive_can_reset"
+
+private val CarPhotoWidth = 48.dp
+private val CarPhotoHeight = 36.dp
 
 @Composable
 internal fun ArchiveCanFilter(
@@ -139,7 +144,7 @@ private fun CanHelp(filter: CanFilterUi) {
         filter.noUnit || (filter.deviceCode == null && filter.deviceFactory) -> InfoHelp(filter, carTitle)
 
         else -> {
-            carTitle?.let { CarLine(it) }
+            carTitle?.let { CarLine(it, filter.carImageUrl) }
             if (filter.input.isEmpty() && filter.deviceCode != null) {
                 HelpLine(
                     CmpIcons.FilterAltOff,
@@ -153,7 +158,7 @@ private fun CanHelp(filter: CanFilterUi) {
 
 @Composable
 private fun InfoHelp(filter: CanFilterUi, carTitle: String?) {
-    carTitle?.let { CarLine(it) }
+    carTitle?.let { CarLine(it, filter.carImageUrl) }
     val text = when {
         filter.noUnit -> if (filter.input.isEmpty()) Strings.string.firmware_archive_msg_can_pick_vehicle else null
         filter.input.isEmpty() -> Strings.string.firmware_archive_msg_can_factory
@@ -163,17 +168,24 @@ private fun InfoHelp(filter: CanFilterUi, carTitle: String?) {
 }
 
 @Composable
-private fun CarLine(carTitle: String) {
-    HelpLine(
-        CmpIcons.DirectionsCar,
-        carTitle,
-        CmpTheme.colors.brandPrimaryDefault,
-        textColor = CmpTheme.colors.foregroundOnDarkPrimaryDefault,
-    )
+private fun CarLine(carTitle: String, imageUrl: String?) {
+    CmpRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = CmpSpacing.space4),
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CmpCarPhoto(url = imageUrl, modifier = Modifier.size(CarPhotoWidth, CarPhotoHeight))
+        CmpText(
+            text = carTitle,
+            style = CmpTextStyle.Headline3,
+            color = CmpTheme.colors.foregroundOnDarkPrimaryDefault,
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
 
 @Composable
-private fun HelpLine(icon: CmpIcons, text: String, color: Color, textColor: Color = color) {
+private fun HelpLine(icon: CmpIcons, text: String, color: Color) {
     CmpRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = CmpSpacing.space4),
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
@@ -181,8 +193,8 @@ private fun HelpLine(icon: CmpIcons, text: String, color: Color, textColor: Colo
         CmpIcon(icon = icon, contentDescription = null, tint = color, modifier = Modifier.size(CmpSize.iconM))
         CmpText(
             text = text,
-            style = if (textColor != color) CmpTextStyle.Headline3 else CmpTextStyle.Paragraph2,
-            color = textColor,
+            style = CmpTextStyle.Paragraph2,
+            color = color,
             modifier = Modifier.weight(1f),
         )
     }

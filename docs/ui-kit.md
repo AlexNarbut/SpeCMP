@@ -217,7 +217,8 @@ commonMain.dependencies {
 | Изображение (painter) | `image/CmpImage.kt` |
 | Загрузка изображения по url (Coil) | `image/CmpAsyncImage.kt` |
 | Загрузка с кастомным placeholder'ом (Coil) | `image/CmpAsyncImage.kt` |
-| Картинка по url с заглушкой на время загрузки и при ошибке | `image/CmpAsyncImage.kt` (`CmpAsyncImageWithPlaceholder`) |
+| Картинка по url с заглушкой на время загрузки и при ошибке (`error` — своя заглушка ошибки, по умолчанию та же) | `image/CmpAsyncImage.kt` (`CmpAsyncImageWithPlaceholder`) |
+| Фото автомобиля из каталога: рамка (ступень `backgroundSurfaceHighlight` + `borderHighlight`, радиус `cardSmall`), Fit по центру, загрузка — скелетон, нет url / ошибка — силуэт `DirectionsCar` (24 в рамке ниже 48 dp, иначе 32); размер задаёт вызывающий, пропорция `CMP_CAR_PHOTO_RATIO` 4:3 — 48×36 строки вне каталога, 80×60 сводка выбора и итог быстрого монтажа, 120×90 / 160×120 / 200×150 шапки карточки. Галерея — `kit-car-photo` | `image/CmpCarPhoto.kt` (`CmpCarPhoto`) |
 | Картинка по url с зумом (щипок, двойной тап; состояние снаружи — `CmpZoomState`, `toggle()`) | `image/CmpZoomableImage.kt` |
 | Полноэкранная галерея фото (свайп, зум, «2 / 7», подпись, ←/→ и Esc; на desktop — кнопка «Масштаб») | `image/CmpImageGallery.kt` (`CmpImageGallery`, `CmpGalleryImage`) |
 | Плитка файла-вложения 120 dp (картинка — превью 4:3, PDF и прочее — значок; подпись в две строки). Подпись файла с сервера — `fileLabel(описание, имя, url)` из `core/common` | `image/CmpAttachmentTile.kt` (`CmpAttachmentTile`, `CmpAttachmentKind`) |

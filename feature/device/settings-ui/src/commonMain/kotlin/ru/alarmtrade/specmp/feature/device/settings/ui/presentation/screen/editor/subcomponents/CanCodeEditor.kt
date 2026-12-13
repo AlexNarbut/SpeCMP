@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.settings_can_a11y_clear
@@ -39,6 +41,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.input.CmpCodeField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpRadioButton
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
@@ -52,6 +55,9 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.SettingsTest
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.model.SettingsError
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.model.carLabel
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
+
+private val CarPhotoWidth = 48.dp
+private val CarPhotoHeight = 36.dp
 
 private val CardShape: RoundedCornerShape
     @Composable @ReadOnlyComposable
@@ -126,7 +132,7 @@ private fun CarSearchResult(
 ) {
     val colors = CmpTheme.colors
     when (carSearch) {
-        LCEState.None -> value.carId?.let(cars::get)?.let { car -> CarCard(carLabel(car)) }
+        LCEState.None -> value.carId?.let(cars::get)?.let { car -> CarCard(car) }
 
         LCEState.Loading -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
             CmpLinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -149,7 +155,7 @@ private fun CarSearchResult(
         is LCEState.Content -> when (carSearch.content.size) {
             0 -> Warning(stringResource(Strings.string.settings_can_msg_none, value.code))
 
-            1 -> CarCard(carLabel(carSearch.content.single()))
+            1 -> CarCard(carSearch.content.single())
 
             else -> CmpColumn {
                 CmpText(
@@ -187,7 +193,7 @@ private fun CarSearchResult(
 }
 
 @Composable
-private fun CarCard(text: String) {
+private fun CarCard(car: CarSummary) {
     val colors = CmpTheme.colors
     CmpRow(
         modifier = Modifier
@@ -198,11 +204,12 @@ private fun CarCard(text: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
     ) {
-        CmpIcon(icon = CmpIcons.Check, contentDescription = null, tint = colors.brandPrimaryDefault)
+        CmpCarPhoto(url = car.imageUrl, modifier = Modifier.size(CarPhotoWidth, CarPhotoHeight))
         CmpText(
-            text = text,
+            text = carLabel(car),
             style = CmpTextStyle.Headline2,
             color = colors.foregroundOnDarkPrimaryDefault,
+            modifier = Modifier.weight(1f),
         )
     }
 }

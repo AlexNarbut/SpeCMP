@@ -52,6 +52,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpFlowRow
@@ -72,7 +73,6 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.MountPoint
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.UserManualRef
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.BusChip
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CarPhoto
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.model.groupLabel
 
 private const val FEATURE_NAME_WEIGHT = 1.2f
@@ -391,7 +391,7 @@ internal fun UserManualsList(
                 subtitle = manualMeta(manual),
                 titleMaxLines = 2,
                 leading = {
-                    CarPhoto(
+                    CmpCarPhoto(
                         url = manual.previewUrl,
                         radius = CmpRadius.cardSmall,
                         modifier = Modifier.size(ManualThumbWidth, ManualThumbHeight),

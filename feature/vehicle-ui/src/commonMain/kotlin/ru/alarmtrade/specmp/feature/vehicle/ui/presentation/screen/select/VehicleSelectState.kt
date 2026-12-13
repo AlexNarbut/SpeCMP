@@ -54,12 +54,17 @@ internal data class CardUi(
     val htmlPage: HtmlSource? = null,
     val notesExpanded: Boolean = false,
     val collapsedGroups: Set<CarFeatureGroup> = emptySet(),
+    /** Выбор (PICK): открыта полная карточка «Подробнее об автомобиле» поверх сводки. */
+    val details: Boolean = false,
 )
 
 internal sealed interface VehicleDialog {
     data class CapabilityNote(val kind: CapabilityKind, val capability: CarCapability) : VehicleDialog
 
     data class CanMismatch(val car: CarSummary, val firmwareCanCode: String) : VehicleDialog
+
+    /** Все примечания «Важно» сводки выбора. */
+    data object Notes : VehicleDialog
 }
 
 internal enum class CapabilityKind { ENGINE_BLOCK, KEYLESS_BYPASS }

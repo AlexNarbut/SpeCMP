@@ -73,7 +73,14 @@ internal fun VehicleSelectContent(
         }
     }
     state.filterDraft?.let { FilterPanel(draft = it, wide = layout.isWide, actions = actions) }
-    state.dialog?.let { VehicleDialogs(dialog = it, wide = layout.isWide, actions = actions.card) }
+    state.dialog?.let {
+        VehicleDialogs(
+            dialog = it,
+            notes = state.card.content?.notes.orEmpty(),
+            wide = layout.isWide,
+            actions = actions.card,
+        )
+    }
     val point = state.cardUi.point?.let { index -> state.card.content?.mountPoints?.getOrNull(index) }
     if (state.cardUi.viewerOpen && point != null) {
         val images =
