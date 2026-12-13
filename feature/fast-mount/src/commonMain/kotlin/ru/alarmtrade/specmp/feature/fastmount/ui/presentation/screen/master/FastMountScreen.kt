@@ -440,7 +440,7 @@ private fun MasterState.railPosition(): RailPosition = when (screen) {
 private fun FastMountState.railCar(): RailCar? {
     val car = car ?: return null
     val configuration = configuration ?: return null
-    return RailCar(title = car.title, configuration = configuration.name, usb = usb)
+    return RailCar(title = car.title, configuration = configuration.name, imageUrl = car.imageUrl)
 }
 
 @Composable

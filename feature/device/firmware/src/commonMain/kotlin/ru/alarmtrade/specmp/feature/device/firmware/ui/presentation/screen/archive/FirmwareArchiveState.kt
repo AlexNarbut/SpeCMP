@@ -34,6 +34,7 @@ data class CanFilterUi(
     val input: String = "",
     val applied: String? = null,
     val carTitle: String? = null,
+    val carImageUrl: String? = null,
     val canPickVehicle: Boolean = false,
     val deviceCode: String? = null,
     val deviceProfile: String? = null,
@@ -114,6 +115,7 @@ data class ArchiveSource(
     val canInput: String = "",
     val canApplied: String? = null,
     val carTitle: String? = null,
+    val carImageUrl: String? = null,
 ) {
     val canLoadMore: Boolean get() = load is LCEState.Content && hasMore && !loadingMore && moreError == null
 }

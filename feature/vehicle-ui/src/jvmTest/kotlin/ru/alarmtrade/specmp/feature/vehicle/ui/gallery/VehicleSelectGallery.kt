@@ -369,6 +369,72 @@ class VehicleSelectGallery {
         cardState(pick = true).copy(dialog = VehicleDialog.CanMismatch(summary.copy(canCode = "1032"), "2154")),
     )
 
+    private val pickCard = card.copy(keylessBypass = CarCapability.Supported("<p>Нужен модуль обхода.</p>"))
+
+    private fun pickState(car: CarCard = pickCard, ui: CardUi = CardUi(tab = CardTab.FEATURES)) =
+        cardState(ui = ui, pick = true).copy(card = LCEState.Content(car))
+
+    @Test
+    fun `40 pick summary`() = render("40-pick-summary", pickState())
+
+    @Test
+    fun `41 pick details`() = render("41-pick-details", pickState(ui = CardUi(tab = CardTab.FEATURES, details = true)))
+
+    @Test
+    fun `42 pick notes sheet`() = render("42-pick-notes", pickState().copy(dialog = VehicleDialog.Notes))
+
+    @Test
+    fun `42b pick notes sheet with rich description`() = render(
+        "42b-pick-notes-rich",
+        pickState(
+            car = pickCard.copy(notes = pickCard.notes + "<p>Распиновка:</p><img src=\"/img/bcm.jpg\">"),
+        ).copy(dialog = VehicleDialog.Notes),
+    )
+
+    @Test
+    fun `43 pick without notes`() = render("43-pick-no-notes", pickState(car = pickCard.copy(notes = emptyList())))
+
+    @Test
+    fun `44 pick not supported`() = render(
+        "44-pick-not-supported",
+        pickState(car = pickCard.copy(keylessBypass = CarCapability.NotSupported("<p>Нет штатного keyless.</p>"))),
+    )
+
+    @Test
+    fun `45 pick without details`() = render(
+        "45-pick-no-details",
+        pickState(
+            car = pickCard.copy(
+                notes = emptyList(),
+                features = emptyList(),
+                mountPoints = emptyList(),
+                schemes = emptyList(),
+                mountingMaps = emptyList(),
+                userManuals = emptyList(),
+            ),
+        ),
+    )
+
+    @Test
+    fun `46 pick long name`() = render(
+        "46-pick-long-name",
+        pickState(
+            car = pickCard.copy(
+                summary = summary.copy(
+                    brand = "Mercedes-Benz",
+                    model = "GLE-Class Coupe (C167)",
+                    name = "AMG 53 4MATIC+ рестайлинг, без штатного keyless",
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun `47 pick microbot without capabilities`() = render(
+        "47-pick-no-capabilities",
+        pickState(car = pickCard.copy(engineBlockByCan = null, keylessBypass = null)),
+    )
+
     private companion object {
         val manualDate: Instant = Instant.parse("2026-10-26T10:00:00Z")
         fun cardActions(onPropose: ((CarSummary) -> Unit)? = null) = CardActions(
@@ -379,6 +445,8 @@ class VehicleSelectGallery {
             onViewerOpen = {},
             onViewerClose = {},
             onNotesToggle = {},
+            onNotesOpen = {},
+            onDetailsOpen = {},
             onHtmlOpen = {},
             onHtmlClose = {},
             onGroupToggle = {},

@@ -55,6 +55,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.input.hideKeyboardOnScroll
 import ru.alarmtrade.specmp.core.ui.view.scroll.cmpVerticalScrollbar
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
@@ -68,7 +69,6 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarTrim
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.fullName
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.BrandLogo
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CarPhoto
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.FilteredOut
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.LoadFailed
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.PhotoThumbSize
@@ -364,7 +364,7 @@ internal fun ModelRow(
         onClick = onClick,
         selected = selected,
         chevron = !expandable,
-        lead = { CarPhoto(url = model.imageUrl, radius = ThumbRadius, modifier = Modifier.size(PhotoThumbSize)) },
+        lead = { CmpCarPhoto(url = model.imageUrl, radius = ThumbRadius, modifier = Modifier.size(PhotoThumbSize)) },
         trailing = if (expandable) {
             {
                 CmpIcon(
@@ -439,7 +439,7 @@ private fun TrimRow(
         selected = selected,
         dense = true,
         // Своего фото у комплектации нет — фото модели.
-        lead = { CarPhoto(url = imageUrl, radius = ThumbRadius, modifier = Modifier.size(ThumbSize)) },
+        lead = { CmpCarPhoto(url = imageUrl, radius = ThumbRadius, modifier = Modifier.size(ThumbSize)) },
         modifier = Modifier
             .padding(start = if (inline) CmpSpacing.space24 else 0.dp)
             .testTag(VehicleTestTags.trim(trim.id)),
@@ -504,7 +504,7 @@ internal fun LazyListScope.canItems(state: VehicleSelectState, actions: VehicleS
             subtitle = stringResource(Strings.string.vehicle_can_label_result, yearsText(car.years), car.name),
             onClick = { actions.onCanResultOpen(car) },
             selected = state.selection.carId == car.id,
-            lead = { CarPhoto(url = car.imageUrl, radius = ThumbRadius, modifier = Modifier.size(PhotoThumbSize)) },
+            lead = { CmpCarPhoto(url = car.imageUrl, radius = ThumbRadius, modifier = Modifier.size(PhotoThumbSize)) },
             action = if (state.mode.pick) {
                 { PickButton(onClick = { actions.onPick(car.id) }) }
             } else {

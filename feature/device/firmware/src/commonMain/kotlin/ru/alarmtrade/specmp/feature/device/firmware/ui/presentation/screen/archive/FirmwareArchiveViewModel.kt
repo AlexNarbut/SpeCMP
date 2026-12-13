@@ -225,7 +225,7 @@ class FirmwareArchiveViewModel(
     fun onCanResetToDevice() {
         intent {
             val code = args.deviceCanCode ?: return@intent
-            reduceSource { copy(canInput = code, carTitle = null) }
+            reduceSource { copy(canInput = code, carTitle = null, carImageUrl = null) }
             applyCanFilter(code)
         }
     }
@@ -233,7 +233,7 @@ class FirmwareArchiveViewModel(
     fun onCanInput(text: String) {
         intent {
             val code = text.filter(Char::isDigit).take(CAN_CODE_DIGITS)
-            reduceSource { copy(canInput = code, carTitle = null) }
+            reduceSource { copy(canInput = code, carTitle = null, carImageUrl = null) }
             when (code.length) {
                 0 -> applyCanFilter(null)
                 CAN_CODE_DIGITS -> applyCanFilter(code)
@@ -254,10 +254,15 @@ class FirmwareArchiveViewModel(
         }
     }
 
-    fun onVehiclePicked(canCode: String, carTitle: String) {
+    fun onVehiclePicked(canCode: String, carTitle: String, carImageUrl: String? = null) {
         intent {
             val code = canCode.filter(Char::isDigit).take(CAN_CODE_DIGITS)
-            reduce { copy(vehiclePicker = false).withSource(source.copy(canInput = code, carTitle = carTitle), args) }
+            reduce {
+                copy(vehiclePicker = false).withSource(
+                    source.copy(canInput = code, carTitle = carTitle, carImageUrl = carImageUrl),
+                    args,
+                )
+            }
             applyCanFilter(code.ifEmpty { null })
         }
     }

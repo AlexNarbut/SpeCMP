@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
@@ -37,6 +38,32 @@ internal fun cmpTabScrollTarget(tabStart: Int, tabWidth: Int, viewport: Int, max
     return target.coerceIn(0, maxScroll.coerceAtLeast(0))
 }
 
+/**
+ * Как [cmpTabScrollTarget], но левый край вьюпорта ставится на границу таба (начало таба минус [edge]), чтобы слева
+ * не торчал обрезанный кусок подписи; выбранный таб при этом виден целиком и не заходит в правые [margin] (там
+ * затухание). Из подходящих границ берётся ближайшая к центрированию; нет подходящих — центрирование.
+ */
+internal fun cmpTabSnapTarget(
+    starts: IntArray,
+    widths: IntArray,
+    index: Int,
+    viewport: Int,
+    maxScroll: Int,
+    edge: Int,
+    margin: Int,
+): Int {
+    val tabStart = starts[index]
+    val tabEnd = tabStart + widths[index]
+    val centered = cmpTabScrollTarget(tabStart, widths[index], viewport, maxScroll)
+    val contentEnd = maxScroll.coerceAtLeast(0) + viewport
+    val rightGap = margin.coerceAtMost(contentEnd - tabEnd)
+    return starts.asSequence()
+        .map { it - edge }
+        .filter { it in 0..maxScroll.coerceAtLeast(0) && it <= tabStart - edge && tabEnd + rightGap <= it + viewport }
+        .minByOrNull { abs(it - centered) }
+        ?: centered
+}
+
 internal class CmpTabBounds {
     var starts: IntArray = IntArray(0)
     var widths: IntArray = IntArray(0)
@@ -44,7 +71,13 @@ internal class CmpTabBounds {
 }
 
 @Composable
-internal fun ScrollSelectedTabIntoView(scrollState: ScrollState, bounds: CmpTabBounds, selectedTabIndex: Int) {
+internal fun ScrollSelectedTabIntoView(
+    scrollState: ScrollState,
+    bounds: CmpTabBounds,
+    selectedTabIndex: Int,
+    edge: Int = 0,
+    margin: Int = 0,
+) {
     val reduceMotion by rememberUpdatedState(cmpReduceMotion())
     LaunchedEffect(scrollState, bounds, selectedTabIndex) {
         snapshotFlow { scrollState.viewportSize to scrollState.maxValue }
@@ -52,7 +85,7 @@ internal fun ScrollSelectedTabIntoView(scrollState: ScrollState, bounds: CmpTabB
             .collectLatest { (viewport, maxScroll) ->
                 val index = selectedTabIndex
                 if (index !in bounds.starts.indices) return@collectLatest
-                val target = cmpTabScrollTarget(bounds.starts[index], bounds.widths[index], viewport, maxScroll)
+                val target = cmpTabSnapTarget(bounds.starts, bounds.widths, index, viewport, maxScroll, edge, margin)
                 // Первый показ — без анимации: экран открывается уже с видимым выбранным табом, без проезда.
                 if (bounds.positioned && !reduceMotion) {
                     scrollState.animateScrollTo(target, tween(CmpMotion.STANDARD_MS, easing = CmpMotion.standardEasing))

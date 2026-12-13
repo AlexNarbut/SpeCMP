@@ -37,6 +37,8 @@ import ru.alarmtrade.specmp.core.ui.view.chip.CmpChip
 import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhotoPreview
 import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
 import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGalleryContent
 import ru.alarmtrade.specmp.core.ui.view.input.CmpCodeField
@@ -81,6 +83,31 @@ class KitGalleryTest {
 
     @Test
     fun `render command button`() = render("kit-command-button", COMMAND_HEIGHT) { CommandGallery() }
+
+    @Test
+    fun `render car photo`() = render("kit-car-photo", CAR_PHOTO_HEIGHT) { CarPhotoGallery() }
+
+    @Composable
+    private fun CarPhotoGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            CmpCarPhotoPreview.entries.forEach { state ->
+                listOf(listOf(48, 72, 80), listOf(120, 160)).forEach { widths ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        widths.forEach { width ->
+                            CmpCarPhotoPreview(state, Modifier.size(width.dp, (width * 3 / 4).dp))
+                        }
+                    }
+                }
+            }
+            CmpCarPhoto(url = null, modifier = Modifier.size(80.dp, 60.dp))
+        }
+    }
 
     private fun render(name: String, height: Int, content: @Composable () -> Unit) {
         val out = File("build/kit-gallery").apply { mkdirs() }
@@ -334,6 +361,7 @@ class KitGalleryTest {
         const val WIDTH = 480
         const val HEIGHT = 560
         const val CATALOG_HEIGHT = 1040
+        const val CAR_PHOTO_HEIGHT = 640
         const val COMMAND_HEIGHT = 720
         const val TABS_HEIGHT = 360
         const val FRAMES = 10

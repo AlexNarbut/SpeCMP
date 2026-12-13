@@ -43,6 +43,8 @@ internal class CardActions(
     val onViewerOpen: () -> Unit,
     val onViewerClose: () -> Unit,
     val onNotesToggle: () -> Unit,
+    val onNotesOpen: () -> Unit,
+    val onDetailsOpen: () -> Unit,
     val onHtmlOpen: (HtmlSource) -> Unit,
     val onHtmlClose: () -> Unit,
     val onGroupToggle: (CarFeatureGroup) -> Unit,

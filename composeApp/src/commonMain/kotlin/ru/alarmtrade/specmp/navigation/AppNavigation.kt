@@ -605,7 +605,7 @@ internal fun ConfiguratorVehicles(
 @Composable
 internal fun ArchiveVehiclePicker(
     deviceName: String?,
-    onPick: (canCode: String, carTitle: String) -> Unit,
+    onPick: (canCode: String, carTitle: String, carImageUrl: String?) -> Unit,
     onBack: () -> Unit,
 ) {
     VehicleSelectEntry(
@@ -615,7 +615,7 @@ internal fun ArchiveVehiclePicker(
             device = deviceName?.let { VehicleDeviceFilter.Device(it) },
         ),
         onPick = { car ->
-            onPick(car.canCode, car.fullName())
+            onPick(car.canCode, car.fullName(), car.imageUrl)
         },
         onBack = onBack,
     )

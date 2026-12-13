@@ -92,7 +92,10 @@ private const val IMAGE_FADE_MS = 220
 
 private enum class ImagePhase { LOADING, SUCCESS, ERROR }
 
-/** Без субкомпозиции — дёшево в строках списков; проявление только не из memory-кэша, чтобы при скролле не мигали. */
+/**
+ * Без субкомпозиции — дёшево в строках списков; проявление только не из memory-кэша, чтобы при скролле не мигали.
+ * [error] — своя заглушка при ошибке загрузки (по умолчанию — [placeholder]).
+ */
 @Composable
 fun CmpAsyncImageWithPlaceholder(
     model: Any?,
@@ -100,6 +103,7 @@ fun CmpAsyncImageWithPlaceholder(
     placeholder: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
+    error: (@Composable () -> Unit)? = null,
     imageLoader: ImageLoader = cmpImageLoader(),
 ) {
     var phase by remember(model) { mutableStateOf(ImagePhase.LOADING) }
@@ -110,7 +114,10 @@ fun CmpAsyncImageWithPlaceholder(
         label = "imageFade",
     )
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        if (phase != ImagePhase.SUCCESS) placeholder()
+        when {
+            phase == ImagePhase.ERROR && error != null -> error()
+            phase != ImagePhase.SUCCESS -> placeholder()
+        }
         AsyncImage(
             model = model,
             contentDescription = contentDescription,

@@ -87,6 +87,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -111,6 +112,8 @@ private val SubDotSize = 12.dp
 private val DashOn = 4.dp
 private val DashOff = 3.dp
 private val TooltipWidth = 280.dp
+private val RailCarPhotoWidth = 48.dp
+private val RailCarPhotoHeight = 36.dp
 private const val PULSE_MILLIS = 1_600
 private const val RUN_MILLIS = 600
 private const val SPIN_MILLIS = 2_000
@@ -127,7 +130,7 @@ internal fun railWidth(windowWidth: Dp): Dp = when {
 
 internal val CompactRailWidth = 88.dp
 
-internal data class RailCar(val title: String, val configuration: String, val usb: Boolean)
+internal data class RailCar(val title: String, val configuration: String, val imageUrl: String?)
 
 @Composable
 internal fun StepRail(
@@ -555,12 +558,7 @@ private fun RailCarCard(car: RailCar) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
         ) {
-            CmpIcon(
-                icon = if (car.usb) CmpIcons.Usb else CmpIcons.Bluetooth,
-                contentDescription = null,
-                tint = secondary,
-                modifier = Modifier.size(CmpSize.iconM),
-            )
+            CmpCarPhoto(url = car.imageUrl, modifier = Modifier.size(RailCarPhotoWidth, RailCarPhotoHeight))
             CmpColumn(modifier = Modifier.weight(1f)) {
                 CmpText(
                     text = car.title,
