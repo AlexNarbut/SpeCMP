@@ -6,10 +6,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
@@ -51,15 +54,30 @@ class SpecialistMainRepositoryTest {
     )
 
     @Test
-    fun `uploaded avatar url updates the cached profile`() = runTest {
+    fun `profile edited on the account screen reaches main and the cache`() = runTest {
         userCache.profile = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
-        accountRepository.avatarResult = Response.Success(NEW_AVATAR)
+        val edited = AccountProfile(name = "Пётр", email = "ivan@mail.ru", avatarUrl = "$NEW_AVATAR?specmp_v=2")
 
-        val result = repository.uploadAvatar(ByteArray(2), "avatar.jpg", "image/jpeg")
+        val update = async { repository.profileUpdates().first() }
+        runCurrent()
+        accountRepository.profileUpdates.emit(Response.Success(edited))
 
-        assertEquals(Response.Success(NEW_AVATAR), result)
-        assertEquals(NEW_AVATAR, userCache.profile?.avatarUrl)
-        assertEquals(listOf(Triple(2, "avatar.jpg", "image/jpeg")), accountRepository.uploadedAvatars)
+        val expected = MainUserProfile(name = "Пётр", email = "ivan@mail.ru", avatarUrl = "$NEW_AVATAR?specmp_v=2")
+        assertEquals(Response.Success(expected), update.await())
+        assertEquals(expected, userCache.profile)
+    }
+
+    @Test
+    fun `failed account update leaves the cache as is`() = runTest {
+        val cached = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
+        userCache.profile = cached
+
+        val update = async { repository.profileUpdates().first() }
+        runCurrent()
+        accountRepository.profileUpdates.emit(Response.Error(IllegalStateException("broken")))
+
+        assertIs<Response.Error>(update.await())
+        assertEquals(cached, userCache.profile)
     }
 
     @Test
@@ -75,20 +93,6 @@ class SpecialistMainRepositoryTest {
             NEW_AVATAR,
             assertIs<Response.Success<MainUserProfile>>(repository.currentUserProfile()).value.avatarUrl,
         )
-    }
-
-    @Test
-    fun `avatar upload failure keeps the cached profile`() = runTest {
-        val cached = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
-        userCache.profile = cached
-        val failure = IllegalStateException("too large")
-        accountRepository.avatarResult = Response.Error(failure)
-
-        assertSame(
-            failure,
-            assertIs<Response.Error>(repository.uploadAvatar(ByteArray(1), "a.jpg", "image/jpeg")).exception,
-        )
-        assertEquals(cached, userCache.profile)
     }
 
     @Test

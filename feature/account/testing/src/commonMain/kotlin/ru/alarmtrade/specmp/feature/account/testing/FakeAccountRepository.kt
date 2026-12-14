@@ -20,7 +20,7 @@ class FakeAccountRepository(var profile: Response<AccountProfile> = Response.Suc
     var deleteResult: Response<Unit> = Response.Success(Unit)
     var avatarResult: Response<String> = Response.Success("https://example.com/new.jpg")
 
-    /** Пока не завершён — правки и удаление ждут: тест видит состояние «идёт сохранение». */
+    /** Пока не завершён — правки, удаление и загрузка аватара ждут: тест видит состояние «идёт сохранение». */
     var gate: CompletableDeferred<Unit>? = null
 
     /** Пока не завершён — чтение профиля ждёт. */
@@ -66,6 +66,7 @@ class FakeAccountRepository(var profile: Response<AccountProfile> = Response.Suc
 
     override suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String> {
         uploadedAvatars += Triple(bytes.size, fileName, mimeType)
+        gate?.await()
         val result = avatarResult
         val current = profile
         if (result is Response.Success && current is Response.Success) {

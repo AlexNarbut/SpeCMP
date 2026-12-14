@@ -1,4 +1,4 @@
-package ru.alarmtrade.specmp.feature.main.presentation.screen.main.subcomponents
+package ru.alarmtrade.specmp.feature.account.ui.presentation.avatar
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,10 +47,10 @@ import ru.alarmtrade.specmp.core.files.ImageCropRect
 import ru.alarmtrade.specmp.core.files.ImageCropTransform
 import ru.alarmtrade.specmp.core.files.PickedImage
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.main_crop_btn_cancel
-import ru.alarmtrade.specmp.core.localization.resources.main_crop_btn_done
-import ru.alarmtrade.specmp.core.localization.resources.main_crop_label_hint
-import ru.alarmtrade.specmp.core.localization.resources.main_crop_title_screen
+import ru.alarmtrade.specmp.core.localization.resources.account_crop_btn_cancel
+import ru.alarmtrade.specmp.core.localization.resources.account_crop_btn_done
+import ru.alarmtrade.specmp.core.localization.resources.account_crop_label_hint
+import ru.alarmtrade.specmp.core.localization.resources.account_crop_title
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
@@ -66,19 +66,19 @@ private const val MIN_WHEEL_ZOOM = 0.5f
 
 /** Обрезка под круглый аватар: «Отмена» и системный «Назад» закрывают без загрузки. */
 @Composable
-internal fun MainAvatarCropScreen(image: PickedImage, onConfirm: (ImageCropRect) -> Unit, onCancel: () -> Unit) {
+internal fun AvatarCropScreen(image: PickedImage, onConfirm: (ImageCropRect) -> Unit, onCancel: () -> Unit) {
     CmpFullScreenDialog(onDismissRequest = onCancel) {
         val colors = CmpTheme.colors
-        val cropState = remember(image) { MainAvatarCropState() }
+        val cropState = remember(image) { AvatarCropState() }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.backgroundPagePrimary)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .testTag(MAIN_AVATAR_CROP_TAG),
+                .testTag(AVATAR_CROP_TAG),
         ) {
             CmpText(
-                text = stringResource(Strings.string.main_crop_title_screen),
+                text = stringResource(Strings.string.account_crop_title),
                 style = CmpTextStyle.Headline1,
                 color = colors.foregroundOnDarkPrimaryDefault,
                 modifier = Modifier.padding(
@@ -88,12 +88,12 @@ internal fun MainAvatarCropScreen(image: PickedImage, onConfirm: (ImageCropRect)
                 ),
             )
             CmpText(
-                text = stringResource(Strings.string.main_crop_label_hint),
+                text = stringResource(Strings.string.account_crop_label_hint),
                 style = CmpTextStyle.Paragraph3,
                 color = colors.foregroundOnDarkSecondaryDefault,
                 modifier = Modifier.padding(horizontal = CmpSpacing.screenPaddingH, vertical = CmpSpacing.space8),
             )
-            MainAvatarCropArea(
+            AvatarCropArea(
                 image = image,
                 state = cropState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -103,16 +103,16 @@ internal fun MainAvatarCropScreen(image: PickedImage, onConfirm: (ImageCropRect)
                 horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
             ) {
                 CmpButton(
-                    text = stringResource(Strings.string.main_crop_btn_cancel),
+                    text = stringResource(Strings.string.account_crop_btn_cancel),
                     onClick = onCancel,
                     type = CmpButtonType.Secondary,
-                    modifier = Modifier.weight(1f).testTag("main_avatar_crop_cancel"),
+                    modifier = Modifier.weight(1f).testTag("account_avatar_crop_cancel"),
                 )
                 CmpButton(
-                    text = stringResource(Strings.string.main_crop_btn_done),
+                    text = stringResource(Strings.string.account_crop_btn_done),
                     onClick = { cropState.cropRect()?.let(onConfirm) },
                     enabled = cropState.geometry != null,
-                    modifier = Modifier.weight(1f).testTag("main_avatar_crop_done"),
+                    modifier = Modifier.weight(1f).testTag("account_avatar_crop_done"),
                     type = CmpButtonType.Accent,
                 )
             }
@@ -122,7 +122,7 @@ internal fun MainAvatarCropScreen(image: PickedImage, onConfirm: (ImageCropRect)
 
 /** Геометрия зависит от размера области (известен при раскладке), положение — от жестов; «Готово» читает оба. */
 @Stable
-private class MainAvatarCropState {
+private class AvatarCropState {
     var geometry: ImageCropGeometry? by mutableStateOf(null)
     var transform: ImageCropTransform? by mutableStateOf(null)
 
@@ -130,7 +130,7 @@ private class MainAvatarCropState {
 }
 
 @Composable
-private fun MainAvatarCropArea(image: PickedImage, state: MainAvatarCropState, modifier: Modifier = Modifier) {
+private fun AvatarCropArea(image: PickedImage, state: AvatarCropState, modifier: Modifier = Modifier) {
     val colors = CmpTheme.colors
     val strokeWidth = with(LocalDensity.current) { CmpBorderWidth.inputs.toPx() }
     BoxWithConstraints(modifier = modifier.clipToBounds(), contentAlignment = Alignment.Center) {
@@ -206,4 +206,4 @@ private fun MainAvatarCropArea(image: PickedImage, state: MainAvatarCropState, m
 private fun PointerEvent.wheelChange(): PointerInputChange? =
     changes.firstOrNull()?.takeIf { type == PointerEventType.Scroll && it.scrollDelta.y != 0f }
 
-internal const val MAIN_AVATAR_CROP_TAG = "main_avatar_crop"
+internal const val AVATAR_CROP_TAG = "account_avatar_crop"

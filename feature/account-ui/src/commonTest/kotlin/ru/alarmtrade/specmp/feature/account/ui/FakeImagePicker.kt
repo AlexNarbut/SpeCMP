@@ -1,4 +1,4 @@
-package ru.alarmtrade.specmp.feature.main.presentation.screen.main
+package ru.alarmtrade.specmp.feature.account.ui
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig

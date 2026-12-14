@@ -18,6 +18,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import ru.alarmtrade.specmp.core.files.ImagePicker
 import ru.alarmtrade.specmp.core.ui.navigation.cmpBackTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpForwardTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpPredictiveBackTransition
@@ -41,9 +42,9 @@ private val navConfig = SavedStateConfiguration {
     }
 }
 
-/** «Аккаунт» → «Смена пароля»; выход с экрана аккаунта — [onBack]. */
+/** «Аккаунт» → «Смена пароля»; выход — [onBack]. [imagePicker] — смена фото (`rememberImagePicker`). */
 @Composable
-fun AccountNavGraph(onBack: () -> Unit) {
+fun AccountNavGraph(onBack: () -> Unit, imagePicker: ImagePicker) {
     val backStack = rememberNavBackStack(navConfig, AccountRoute)
     var passwordChanged by rememberSaveable { mutableStateOf(false) }
     val back: () -> Unit = { if (!backStack.popSafe()) onBack() }
@@ -65,6 +66,7 @@ fun AccountNavGraph(onBack: () -> Unit) {
                     onChangePassword = { backStack.navigateSafe(AccountPasswordRoute) },
                     passwordChanged = passwordChanged,
                     onPasswordNoticeShow = { passwordChanged = false },
+                    imagePicker = imagePicker,
                 )
             }
             entry<AccountPasswordRoute> {

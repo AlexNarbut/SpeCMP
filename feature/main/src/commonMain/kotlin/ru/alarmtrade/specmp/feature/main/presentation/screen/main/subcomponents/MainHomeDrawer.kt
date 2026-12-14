@@ -36,9 +36,6 @@ import ru.alarmtrade.specmp.core.localization.resources.main_drawer_a11y_avatar_
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_avatar_change
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_logout
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_refresh_profile
-import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_avatar_camera
-import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_avatar_image
-import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_avatar_upload
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_logout_failed
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_profile_refresh
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_app_update_check
@@ -75,11 +72,10 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpSurface
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
-import ru.alarmtrade.specmp.feature.main.presentation.model.MainAvatarError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainProfile
 import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAppUpdateActions
-import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarActions
+import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarControl
 import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainScreenState
 
 @Suppress("LongMethod")
@@ -90,7 +86,7 @@ internal fun MainHomeDrawer(
     onThemeChange: (Boolean) -> Unit,
     onDatabaseSyncClick: () -> Unit,
     appUpdateActions: MainAppUpdateActions,
-    avatarActions: MainAvatarActions,
+    avatar: MainAvatarControl,
     onSettingsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onLogout: () -> Unit,
@@ -141,7 +137,7 @@ internal fun MainHomeDrawer(
                         onThemeChange = onThemeChange,
                         onDatabaseSyncClick = onDatabaseSyncClick,
                         onAppUpdateCheckClick = appUpdateActions.onOpenFromMenu,
-                        avatarActions = avatarActions,
+                        avatar = avatar,
                         onSettingsClick = onSettingsClick,
                         onAppearanceClick = onAppearanceClick,
                         onLogout = onLogout,
@@ -169,7 +165,7 @@ private fun MainDrawerMenu(
     onThemeChange: (Boolean) -> Unit,
     onDatabaseSyncClick: () -> Unit,
     onAppUpdateCheckClick: () -> Unit,
-    avatarActions: MainAvatarActions,
+    avatar: MainAvatarControl,
     onSettingsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onLogout: () -> Unit,
@@ -180,7 +176,7 @@ private fun MainDrawerMenu(
             state = state,
             colors = colors,
             onUserDataRefreshClick = onUserDataRefreshClick,
-            avatarActions = avatarActions,
+            avatar = avatar,
         )
 
         CmpDivider(color = colors.borderHighlight)
@@ -300,23 +296,23 @@ private fun MainDrawerProfileSection(
     state: MainScreenState,
     colors: CmpColors,
     onUserDataRefreshClick: () -> Unit,
-    avatarActions: MainAvatarActions,
+    avatar: MainAvatarControl,
 ) {
     Column {
         MainProfileBlock(
             profile = state.profile,
             isRefreshing = state.isUserDataRefreshing,
-            isAvatarUploading = state.isAvatarUploading,
+            isAvatarUploading = avatar.isUploading,
             colors = colors,
             onRefreshClick = onUserDataRefreshClick,
-            onAvatarClick = avatarActions.onAvatarClick,
+            onAvatarClick = avatar.onClick,
         )
 
-        state.avatarError?.let { error ->
+        avatar.error?.let { error ->
             MainDrawerErrorMessage(
-                text = error.text(),
+                text = error,
                 modifier = Modifier.padding(bottom = CmpSpacing.space12),
-                onDismiss = avatarActions.onErrorDismiss,
+                onDismiss = avatar.onErrorDismiss,
             )
         }
 
@@ -555,13 +551,6 @@ private fun MainDrawerFooter(
 private fun MainError.text(fallback: StringResource): String = when (this) {
     is MainError.Common -> error.message()
     MainError.Failed -> stringResource(fallback)
-}
-
-@Composable
-private fun MainAvatarError.text(): String = when (this) {
-    MainAvatarError.ImageNotRead -> stringResource(Strings.string.main_drawer_error_avatar_image)
-    MainAvatarError.CameraDenied -> stringResource(Strings.string.main_drawer_error_avatar_camera)
-    is MainAvatarError.UploadFailed -> error.text(Strings.string.main_drawer_error_avatar_upload)
 }
 
 @Composable

@@ -11,6 +11,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
+            implementation(project(":core:files"))
+            implementation(project(":core:permissions"))
             implementation(project(":core:localization"))
             implementation(project(":core:ui"))
 

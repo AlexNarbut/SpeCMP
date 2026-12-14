@@ -39,6 +39,7 @@ import ru.alarmtrade.specmp.core.ui.navigation.popSafe
 import ru.alarmtrade.specmp.core.ui.navigation.replaceCurrent
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
+import ru.alarmtrade.specmp.feature.account.ui.presentation.avatar.AvatarChangeHost
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountNavGraph
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountRoute
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.screen.root.CanUpdateDialog
@@ -100,6 +101,7 @@ import ru.alarmtrade.specmp.feature.login.presentation.navigation.LoginNavGraph
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainNavigationTarget
 import ru.alarmtrade.specmp.feature.main.presentation.navigation.MainNavGraph
 import ru.alarmtrade.specmp.feature.main.presentation.navigation.MainRoute
+import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarControl
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportArchiveRoute
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportEditorRoute
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportReadRoute
@@ -199,12 +201,7 @@ private fun AuthedNavGraph() {
         ),
         entryProvider = entryProvider<NavKey> {
             entry<MainRoute> { _ ->
-                MainNavGraph(
-                    onNavigateToFeature = { target ->
-                        navigateFromMain(target, backStack)
-                    },
-                    imagePicker = rememberImagePicker(koinInject()),
-                )
+                MainEntry(onNavigateToFeature = { target -> navigateFromMain(target, backStack) })
             }
             entry<SupportChatRoute> { _ ->
                 SupportChatEntry(
@@ -721,3 +718,17 @@ internal fun NavBackStack<NavKey>.communityMapOpener(): (Int) -> Unit = { id -> 
 
 private fun NavBackStack<NavKey>.carCommunityMapsOpener(): (CarSummary) -> Unit =
     { car -> navigateSafe(CarCommunityMapsRoute.of(car)) }
+
+/** Главный экран: смена аватара в шторке — хост из `feature/account-ui` через слот `MainNavGraph`. */
+@Composable
+private fun MainEntry(onNavigateToFeature: (MainNavigationTarget) -> Unit) {
+    val imagePicker = rememberImagePicker(koinInject())
+    MainNavGraph(
+        onNavigateToFeature = onNavigateToFeature,
+        avatarSlot = { content ->
+            AvatarChangeHost(imagePicker = imagePicker) { photo ->
+                content(MainAvatarControl(photo.onClick, photo.isUploading, photo.error, photo.onErrorDismiss))
+            }
+        },
+    )
+}

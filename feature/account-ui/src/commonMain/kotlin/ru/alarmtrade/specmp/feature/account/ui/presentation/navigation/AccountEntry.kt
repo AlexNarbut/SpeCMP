@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
+import ru.alarmtrade.specmp.core.files.ImagePicker
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.account_main_error_load
 import ru.alarmtrade.specmp.core.localization.resources.account_main_msg_password_changed
@@ -18,6 +19,7 @@ import ru.alarmtrade.specmp.core.localization.resources.common_error_no_connecti
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarTone
 import ru.alarmtrade.specmp.core.ui.view.dialog.rememberCmpSnackbarHostState
+import ru.alarmtrade.specmp.feature.account.ui.presentation.avatar.AvatarChangeHost
 import ru.alarmtrade.specmp.feature.account.ui.presentation.model.AccountFailure
 import ru.alarmtrade.specmp.feature.account.ui.presentation.screen.account.AccountActions
 import ru.alarmtrade.specmp.feature.account.ui.presentation.screen.account.AccountContent
@@ -30,6 +32,7 @@ internal fun AccountEntry(
     onChangePassword: () -> Unit,
     passwordChanged: Boolean,
     onPasswordNoticeShow: () -> Unit,
+    imagePicker: ImagePicker,
 ) {
     val viewModel = koinViewModel<AccountViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -90,5 +93,7 @@ internal fun AccountEntry(
         )
     }
 
-    AccountContent(state = state, actions = actions, snackbarHostState = snackbarHostState)
+    AvatarChangeHost(imagePicker = imagePicker) { photo ->
+        AccountContent(state = state, actions = actions, snackbarHostState = snackbarHostState, photo = photo)
+    }
 }

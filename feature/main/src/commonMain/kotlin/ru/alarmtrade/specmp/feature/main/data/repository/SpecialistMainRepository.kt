@@ -46,11 +46,9 @@ internal class SpecialistMainRepository(
         Response.Success(profile.value.copy(avatarUrl = avatarUrl)).onSuccess { userCache.saveProfile(it) }
     }
 
-    override suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String> {
-        val uploaded = accountRepository.uploadAvatar(bytes, fileName, mimeType)
-        if (uploaded !is Response.Success) return uploaded
-        userCache.profile()?.let { userCache.saveProfile(it.copy(avatarUrl = uploaded.value)) }
-        return uploaded
+    override fun profileUpdates(): Flow<Response<MainUserProfile>> = accountRepository.profileUpdates.map { update ->
+        update.map { MainUserProfile(name = it.name, email = it.email, avatarUrl = it.avatarUrl) }
+            .onSuccess { userCache.saveProfile(it) }
     }
 
     override suspend fun cachedUserProfile(): Response<MainUserProfile?> = safeRun { userCache.profile() }

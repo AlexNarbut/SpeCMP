@@ -19,6 +19,6 @@ interface MainRepository {
     suspend fun currentUserAppFeatures(): Response<MainUserAppFeatures>
     suspend fun currentUserCommercial(): Response<MainUserCommercial>
 
-    /** Успех — URL нового аватара для показа; профиль в кэше уже обновлён. */
-    suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String>
+    /** Профиль после правки на экране «Аккаунт» или смены фото; кэш профиля уже обновлён. */
+    fun profileUpdates(): Flow<Response<MainUserProfile>>
 }
