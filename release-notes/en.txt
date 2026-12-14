@@ -1,7 +1,9 @@
-Pandora Specialist 10.0.14
+Pandora Specialist 10.0.15
 
-• Vehicle selection: simplified summary, large "Select" button, car thumbnails in quick install and firmware archive.
-• Device search: new card, units in pairing mode grouped on top.
-• Android: "Remove context" in the device menu.
-• Settings grouped into sections; "Safe Bluetooth transfer" option.
-• Unit time synced on connect; SIM balance fixed.
+• Account: profile, photo and password change, account deletion — from the side menu.
+• Feedback with star rating.
+• Configurator: action bar, configuration from the unit, "Save" in the editor.
+• Simplified vehicle selection, car thumbnails.
+• Device search: new card; Android — "Remove context".
+• Settings by section; "Secure Bluetooth transfer" — if the connection drops while writing settings.
+• Unit time sync on connection, SIM balance fix.
