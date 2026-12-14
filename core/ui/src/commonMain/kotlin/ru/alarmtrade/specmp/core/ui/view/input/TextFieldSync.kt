@@ -15,8 +15,10 @@ import kotlinx.coroutines.delay
 // курсор по нему; на iOS клавиатура получает этот откат — курсор остаётся перед введённым символом.
 // Поэтому текст и курсор живут в поле, а значение снаружи принимается, только когда оно изменилось.
 @Stable
-internal class TextFieldSync(initial: String) {
-    var field by mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+internal class TextFieldSync(initial: String, selectAll: Boolean = false) {
+    var field by mutableStateOf(
+        TextFieldValue(initial, TextRange(if (selectAll) 0 else initial.length, initial.length)),
+    )
         private set
 
     private var lastExternal = initial
@@ -59,8 +61,8 @@ internal class TextFieldSync(initial: String) {
 }
 
 @Composable
-internal fun rememberTextFieldSync(value: String): TextFieldSync {
-    val sync = remember { TextFieldSync(value) }
+internal fun rememberTextFieldSync(value: String, selectAll: Boolean = false): TextFieldSync {
+    val sync = remember { TextFieldSync(value, selectAll) }
     sync.sync(value)
     val fieldText = sync.field.text
     // Правку, которую вызывающий отклонил (значение не изменилось), откатываем, когда эхо так и не пришло.

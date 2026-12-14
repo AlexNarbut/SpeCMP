@@ -34,6 +34,13 @@ interface DeviceSettingsRepository {
         sizeReference: SettingsSource? = null,
     ): Response<SettingsSource.File>
 
+    /**
+     * Настройки, записанные в подключённом блоке, читаются из устройства заново — мимо сессии [SettingsSource.Device]:
+     * её несохранённые правки не попадают в снимок, а сама сессия не меняется. Снимок `.dxs` открывается моделью
+     * [deviceName] (`fromDevice`); после — `DeviceSettingsSessionController.discardSnapshot`.
+     */
+    suspend fun readDevice(deviceName: String): Response<SettingsSource.File>
+
     /** Нечёткий поиск по названию в открытой сессии [source]; по релевантности, разделы не ищутся. */
     suspend fun search(source: SettingsSource, query: String): Response<List<SettingNameMatch>>
 

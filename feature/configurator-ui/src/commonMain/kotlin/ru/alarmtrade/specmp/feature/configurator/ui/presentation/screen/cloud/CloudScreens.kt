@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -383,11 +384,11 @@ private fun CardBody(
             CardHead(card.summary, state.modelName ?: card.summary.deviceName)
             CardMeta(state, card.summary)
             if (state.canMismatch) CanMismatch(state, actions, fullWidth = pinnedActions)
-            if (!pinnedActions) CardActions(state, card, actions, pinned = false)
+            if (!pinnedActions) InlineCardActions(state, card, actions)
             CardDescription(state, card, actions)
             CardAttachments(card, actions)
         }
-        if (pinnedActions) CmpActionBar { CardActions(state, card, actions, pinned = true) }
+        if (pinnedActions) CmpActionBar { CardActions(state, card, actions) }
     }
 }
 
@@ -487,63 +488,113 @@ private fun CanMismatch(state: CloudCardState, actions: CloudCardActions, fullWi
     }
 }
 
+/** Узкий экран (в CmpActionBar): главная тянется, вторичные — кнопки-иконки; широкий — в ряд с подписями. */
 @Composable
-private fun CardActions(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions, pinned: Boolean) {
+private fun RowScope.CardActions(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions) {
+    val main = cardMainAction(state, card, actions) ?: return
+    val secondary = cardSecondaryActions(state, card, actions)
+    CmpButton(
+        text = stringResource(main.label),
+        onClick = main.onClick,
+        type = CmpButtonType.Accent,
+        enabled = main.enabled,
+        icon = main.icon,
+        size = CmpButtonSize.M,
+        fullWidth = true,
+        modifier = Modifier.weight(1f).testTag(main.tag),
+    )
+    secondary.forEach { action ->
+        CmpButton(
+            icon = action.icon,
+            contentDescription = stringResource(action.label),
+            onClick = action.onClick,
+            type = CmpButtonType.Secondary,
+            enabled = action.enabled,
+            size = CmpButtonSize.M,
+            modifier = Modifier.testTag(action.tag),
+        )
+    }
+}
+
+@Composable
+private fun InlineCardActions(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions) {
+    val main = cardMainAction(state, card, actions) ?: return
     CmpFlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
     ) {
-        actions.onLoad?.let { load ->
+        val secondary = cardSecondaryActions(state, card, actions)
+        (listOf(main) + secondary).forEach { action ->
             CmpButton(
-                text = stringResource(
-                    if (actions.selectForMount) {
-                        Strings.string.configurator_card_btn_select
-                    } else {
-                        Strings.string.configurator_card_btn_load
-                    },
-                ),
-                onClick = { load(card) },
-                enabled = !state.canMismatch,
-                icon = CmpIcons.Download,
+                text = stringResource(action.label),
+                onClick = action.onClick,
+                type = if (action === main) CmpButtonType.Accent else CmpButtonType.Secondary,
+                enabled = action.enabled,
+                icon = action.icon,
                 size = CmpButtonSize.M,
-                fullWidth = pinned && actions.selectForMount,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_LOAD),
-                type = CmpButtonType.Accent,
-            )
-        }
-        actions.onWrite?.takeIf { state.connectedDeviceName != null }?.let { write ->
-            CmpButton(
-                text = stringResource(Strings.string.configurator_card_btn_write),
-                onClick = { write(card) },
-                enabled = !state.canMismatch,
-                icon = CmpIcons.Upload,
-                size = CmpButtonSize.M,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_WRITE),
-                type = CmpButtonType.Accent,
-            )
-        }
-        actions.onOpenSettings?.let { open ->
-            CmpButton(
-                text = stringResource(Strings.string.configurator_card_btn_open),
-                onClick = { open(card) },
-                type = CmpButtonType.Secondary,
-                icon = CmpIcons.Visibility,
-                size = CmpButtonSize.M,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_OPEN),
-            )
-        }
-        if (!actions.selectForMount) {
-            CmpButton(
-                text = stringResource(Strings.string.configurator_card_btn_save_mine),
-                onClick = actions.onSaveRequest,
-                type = CmpButtonType.Secondary,
-                icon = CmpIcons.Inventory2,
-                size = CmpButtonSize.M,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_SAVE_MINE),
+                modifier = Modifier.testTag(action.tag),
             )
         }
     }
+}
+
+private class CardAction(
+    val label: StringResource,
+    val icon: CmpIcons,
+    val tag: String,
+    val enabled: Boolean,
+    val onClick: () -> Unit,
+)
+
+private fun cardMainAction(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions): CardAction? {
+    actions.onLoad?.let { load ->
+        return CardAction(
+            label = if (actions.selectForMount) {
+                Strings.string.configurator_card_btn_select
+            } else {
+                Strings.string.configurator_card_btn_load
+            },
+            icon = CmpIcons.Download,
+            tag = ConfiguratorTestTags.CARD_LOAD,
+            enabled = !state.canMismatch,
+            onClick = { load(card) },
+        )
+    }
+    return actions.onOpenSettings?.let { open ->
+        CardAction(
+            label = Strings.string.configurator_card_btn_open,
+            icon = CmpIcons.Tune,
+            tag = ConfiguratorTestTags.CARD_OPEN,
+            enabled = true,
+            onClick = { open(card) },
+        )
+    }
+}
+
+private fun cardSecondaryActions(
+    state: CloudCardState,
+    card: CloudConfiguration,
+    actions: CloudCardActions,
+): List<CardAction> {
+    if (actions.selectForMount) return emptyList()
+    val write = actions.onWrite?.takeIf { state.connectedDeviceName != null }?.let { write ->
+        CardAction(
+            label = Strings.string.configurator_card_btn_write,
+            icon = CmpIcons.Upload,
+            tag = ConfiguratorTestTags.CARD_WRITE,
+            enabled = !state.canMismatch,
+            onClick = { write(card) },
+        )
+    }
+    val save = CardAction(
+        label = Strings.string.configurator_card_btn_save_mine,
+        icon = CmpIcons.Inventory2,
+        tag = ConfiguratorTestTags.CARD_SAVE_MINE,
+        enabled = true,
+        onClick = actions.onSaveRequest,
+    )
+    return listOfNotNull(write, save)
 }
 
 @Composable

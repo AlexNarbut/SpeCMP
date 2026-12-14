@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,12 +84,14 @@ fun ConfigurationOptionRow(
     subtitle: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     CmpListItem(
         title = title,
         subtitle = subtitle,
         icon = icon,
         onClick = onClick,
+        enabled = enabled,
         flat = true,
         trailing = {},
         modifier = modifier.fillMaxWidth().padding(horizontal = CmpSpacing.space8),
@@ -155,9 +161,13 @@ fun ConfigurationInfoDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     confirmText: String = stringResource(Strings.string.settings_form_btn_save),
+    sourceLine: String? = null,
+    selectName: Boolean = false,
 ) {
     val colors = CmpTheme.colors
     val nameBlank = name.isBlank()
+    val nameFocus = remember { FocusRequester() }
+    LaunchedEffect(nameFocus) { if (selectName) nameFocus.requestFocus() }
     CmpDialog(
         onDismissRequest = onDismiss,
         title = { CmpText(text = title, style = CmpTextStyle.Headline1) },
@@ -173,12 +183,14 @@ fun ConfigurationInfoDialog(
                         color = colors.foregroundOnDarkSecondaryDefault,
                     )
                 }
+                sourceLine?.let { SourceTag(icon = CmpIcons.AlarmUnit, text = it) }
                 CmpTextField(
                     value = name,
                     onValueChange = { onChange(it.take(LocalConfiguration.NAME_MAX_LENGTH), description) },
                     label = stringResource(Strings.string.settings_form_label_name),
                     singleLine = true,
                     isError = nameBlank,
+                    selectInitialText = selectName,
                     supportingText = {
                         CmpText(
                             text = if (nameBlank) {
@@ -193,7 +205,8 @@ fun ConfigurationInfoDialog(
                             style = CmpTextStyle.Paragraph3,
                         )
                     },
-                    modifier = Modifier.fillMaxWidth().testTag(ConfigurationTestTags.FORM_NAME),
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus)
+                        .testTag(ConfigurationTestTags.FORM_NAME),
                 )
                 CmpTextField(
                     value = description,
@@ -241,6 +254,10 @@ object ConfigurationTestTags {
     const val FORM_NAME = "configuration_form_name"
     const val FORM_DESCRIPTION = "configuration_form_description"
     const val FORM_SAVE = "configuration_form_save"
+    const val UNIT_PROGRESS = "configuration_unit_progress"
+    const val UNIT_CANCEL = "configuration_unit_cancel"
+    const val UNIT_RETRY = "configuration_unit_retry"
+    const val UNIT_REPLACE_CONFIRM = "configuration_unit_replace_confirm"
 }
 
 private val BadgePaddingH = 10.dp

@@ -68,5 +68,8 @@ internal class FakeDeviceSettingsRepository(var root: SettingsSection = testSett
 
     override suspend fun search(source: SettingsSource, query: String): Response<List<SettingNameMatch>> = searchResult
 
+    override suspend fun readDevice(deviceName: String): Response<SettingsSource.File> =
+        Response.Error(UnsupportedOperationException())
+
     override suspend fun resetDeviceToFactory(): Response<Unit> = Response.Error(UnsupportedOperationException())
 }

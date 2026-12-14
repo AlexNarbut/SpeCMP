@@ -40,7 +40,6 @@ fun CmpChip(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: CmpIcons? = null,
     selected: Boolean = false,
     onClear: (() -> Unit)? = null,
     clearContentDescription: String? = null,
@@ -69,7 +68,6 @@ fun CmpChip(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                icon?.let { CmpIcon(icon = it, contentDescription = null, modifier = Modifier.size(20.dp)) }
                 CmpText(
                     text = text,
                     style = CmpTextStyle.Headline3,

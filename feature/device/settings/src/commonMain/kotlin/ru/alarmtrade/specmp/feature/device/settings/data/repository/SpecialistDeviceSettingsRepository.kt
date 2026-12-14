@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.feature.device.settings.data.repository
 
 import kotlin.random.Random
 import ru.alarmtrade.common.settings.interaction.model.errors.WrongSettingsSizeException
+import ru.alarmtrade.common.settings.interaction.model.menu.SettingsPath
 import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.specialist.interactors.alarmDeviceSettings.requests.CloseDeviceSettingsRequest
 import ru.alarmtrade.specialist.interactors.alarmDeviceSettings.requests.CopySettingsRequest
@@ -79,8 +80,7 @@ internal class SpecialistDeviceSettingsRepository(private val dataSource: Device
         deviceName: String,
         sizeReference: SettingsSource?,
     ): Response<SettingsSource.File> {
-        val path = "${settingsScratchDirectory()}/snapshot-${Random.nextLong().toULong().toString(16)}.dxs"
-        val snapshot = SettingsSource.File(path, deviceName)
+        val snapshot = newSnapshot(deviceName)
         val request = CopySettingsRequest(
             from = from.toPath(),
             to = snapshot.toPath(),
@@ -88,6 +88,23 @@ internal class SpecialistDeviceSettingsRepository(private val dataSource: Device
             sizeReference = sizeReference?.toPath(),
         )
         return copy(request).map { snapshot }
+    }
+
+    // Байты — прямым чтением блока, без сессии CurrentSessionDevice SDK: открытый редактор блока с его правками не
+    // затрагивается. Источник Bytes копирование не закрывает (приёмника ещё нет) — закрываем сами.
+    override suspend fun readDevice(deviceName: String): Response<SettingsSource.File> {
+        val read = dataSource.readDevice().toResponseOrUnavailable()
+        if (read !is Response.Success) return read as Response.Error
+        val bytes = SettingsPath.Bytes(deviceName, read.value.bytes)
+        val snapshot = newSnapshot(deviceName).copy(fromDevice = true)
+        val copied = copy(CopySettingsRequest(from = bytes, to = snapshot.toPath(), saveChanges = true))
+        dataSource.close(CloseDeviceSettingsRequest(bytes, saveChanges = false))
+        return copied.map { snapshot }
+    }
+
+    private fun newSnapshot(deviceName: String): SettingsSource.File {
+        val path = "${settingsScratchDirectory()}/snapshot-${Random.nextLong().toULong().toString(16)}.dxs"
+        return SettingsSource.File(path, deviceName)
     }
 
     private suspend fun copy(request: CopySettingsRequest): Response<SettingsSection> = dataSource.copy(request)

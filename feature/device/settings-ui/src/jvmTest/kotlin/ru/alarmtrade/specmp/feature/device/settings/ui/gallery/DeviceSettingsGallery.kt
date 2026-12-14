@@ -294,7 +294,8 @@ class DeviceSettingsGallery {
         }, onResetRequest = {
         }, onResetConfirm = {}, onSingleCanUpdate = {}, editor = EditorActions({}, {}, {}, {}, {}, {}, {}),
         transfer = TransferActions(
-            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            {},
         ),
     )
 
@@ -579,5 +580,40 @@ class DeviceSettingsGallery {
             dialog = SettingsDialog.ExitSave,
         ),
         emptyList(),
+    )
+
+    private val cloud = SourceHeader(SourceKind.CLOUD, "Lada Niva Travel — CAN", "DX-9X", true, canSave = false)
+
+    @Test
+    fun cloudEditorClean() = render(
+        "55_editor_cloud_clean",
+        base.copy(
+            header = null,
+            source = cloud,
+            changedIds = emptySet(),
+            sectionChanges = emptyMap(),
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun mineEditorDevice() = render(
+        "56_editor_mine_device",
+        base.copy(
+            header = null,
+            source = SourceHeader(SourceKind.MINE, "Шевроле Нива — без автозапуска", "DX-9X", false, canSave = true),
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun discardChanges() = render(
+        "57_discard_changes",
+        base.copy(header = null, source = cloud, dialog = SettingsDialog.DiscardChanges),
+        listOf(300, 320),
     )
 }

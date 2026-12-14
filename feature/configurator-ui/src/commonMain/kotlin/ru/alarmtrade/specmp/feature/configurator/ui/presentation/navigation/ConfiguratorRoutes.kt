@@ -14,7 +14,13 @@ internal sealed interface SourceKey {
 
     @Serializable
     @SerialName("configurator-ui.SourceKey.File")
-    data class File(val path: String, val deviceName: String, val name: String, val inPlace: Boolean) : SourceKey
+    data class File(
+        val path: String,
+        val deviceName: String,
+        val name: String,
+        val inPlace: Boolean,
+        val fromDevice: Boolean = false,
+    ) : SourceKey
 
     @Serializable
     @SerialName("configurator-ui.SourceKey.Cloud")
@@ -27,7 +33,7 @@ internal sealed interface SourceKey {
 
 internal fun SourceKey.toSource(): SettingsSource = when (this) {
     is SourceKey.Mine -> SettingsSource.LocalConfiguration(id, deviceName, title)
-    is SourceKey.File -> SettingsSource.File(path, deviceName, name, inPlace)
+    is SourceKey.File -> SettingsSource.File(path, deviceName, name, inPlace, fromDevice)
     is SourceKey.Cloud -> SettingsSource.RemoteConfiguration(id, deviceName, title)
     is SourceKey.Defaults -> SettingsSource.Defaults(deviceName)
 }
@@ -36,7 +42,7 @@ internal fun SourceKey.toSource(): SettingsSource = when (this) {
 internal fun SettingsSource.toKey(): SourceKey? = when (this) {
     SettingsSource.Device -> null
     is SettingsSource.LocalConfiguration -> SourceKey.Mine(id, deviceName, title)
-    is SettingsSource.File -> SourceKey.File(path, deviceName, name, inPlace)
+    is SettingsSource.File -> SourceKey.File(path, deviceName, name, inPlace, fromDevice)
     is SettingsSource.RemoteConfiguration -> SourceKey.Cloud(id, deviceName, title)
     is SettingsSource.Defaults -> SourceKey.Defaults(deviceName)
 }
@@ -52,7 +58,7 @@ internal data class ModelsRoute(val file: SourceKey.File? = null) : NavKey
 
 @Serializable
 @SerialName("configurator-ui.EditorRoute")
-internal data class EditorRoute(val source: SourceKey) : NavKey
+internal data class EditorRoute(val source: SourceKey, val savedNotice: Boolean = false) : NavKey
 
 @Serializable
 @SerialName("configurator-ui.CloudCarsRoute")

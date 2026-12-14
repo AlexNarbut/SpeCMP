@@ -42,9 +42,16 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_common_titl
 import ru.alarmtrade.specmp.core.localization.resources.configurator_create_item_cloud
 import ru.alarmtrade.specmp.core.localization.resources.configurator_create_item_file
 import ru.alarmtrade.specmp.core.localization.resources.configurator_create_item_scratch
+import ru.alarmtrade.specmp.core.localization.resources.configurator_create_item_unit
+import ru.alarmtrade.specmp.core.localization.resources.configurator_create_item_unit_none
+import ru.alarmtrade.specmp.core.localization.resources.configurator_create_item_unit_view
 import ru.alarmtrade.specmp.core.localization.resources.configurator_create_subtitle_cloud
 import ru.alarmtrade.specmp.core.localization.resources.configurator_create_subtitle_file
 import ru.alarmtrade.specmp.core.localization.resources.configurator_create_subtitle_scratch
+import ru.alarmtrade.specmp.core.localization.resources.configurator_create_subtitle_unit
+import ru.alarmtrade.specmp.core.localization.resources.configurator_create_subtitle_unit_busy
+import ru.alarmtrade.specmp.core.localization.resources.configurator_create_subtitle_unit_none
+import ru.alarmtrade.specmp.core.localization.resources.configurator_create_subtitle_unit_view
 import ru.alarmtrade.specmp.core.localization.resources.configurator_create_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_delete_msg
 import ru.alarmtrade.specmp.core.localization.resources.configurator_delete_title
@@ -56,8 +63,11 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_empty_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_item_copy
 import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_item_delete
 import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_item_rename
+import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_item_replace_unit
 import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_item_save_file
 import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_item_write
+import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_subtitle_other_model
+import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_subtitle_unit_busy
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_msg_empty_pick
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_placeholder_search
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_title
@@ -65,6 +75,8 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_title_
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_value_all_models
 import ru.alarmtrade.specmp.core.localization.resources.configurator_nothing_msg
 import ru.alarmtrade.specmp.core.localization.resources.configurator_nothing_title
+import ru.alarmtrade.specmp.core.localization.resources.configurator_unit_label_from
+import ru.alarmtrade.specmp.core.localization.resources.configurator_unit_title_form
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
@@ -111,6 +123,9 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.components.Configur
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationOptionRow
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationOptionsPanel
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ModelBadge
+import ru.alarmtrade.specmp.feature.device.presentation.core.components.ReplaceWithUnitDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.components.UnitSettingsProgressDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.components.UnitSettingsReadErrorDialog
 
 @Composable
 internal fun MineScreen(state: MineState, actions: MineActions, snackbarHostState: CmpSnackbarHostState) {
@@ -226,7 +241,6 @@ internal fun ModelFilterChip(
         CmpChip(
             text = selectedName ?: selected ?: stringResource(Strings.string.configurator_mine_value_all_models),
             onClick = { expanded = true },
-            icon = CmpIcons.Memory,
             selected = selected != null,
             onClear = selected?.let { { onSelect(null) } },
             clearContentDescription = clear,
@@ -317,7 +331,7 @@ private fun EmptyState(state: MineState, actions: MineActions) {
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         ) {
             CmpCard(modifier = Modifier.fillMaxWidth().padding(top = CmpSpacing.space4)) {
-                CreateOptions(actions, tagged = false)
+                CreateOptions(state, actions, tagged = false)
             }
         }
     }
@@ -334,8 +348,34 @@ private fun ResetFilterButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.CreateOptions(actions: MineActions, tagged: Boolean) {
+private fun ColumnScope.CreateOptions(state: MineState, actions: MineActions, tagged: Boolean) {
     fun Modifier.tag(tag: String) = if (tagged) testTag(tag) else this
+    state.unitCreate?.let { unit ->
+        val available = unit == UnitAction.AVAILABLE
+        val reason = when (unit) {
+            UnitAction.NO_UNIT -> stringResource(Strings.string.configurator_create_subtitle_unit_none)
+            UnitAction.BUSY -> stringResource(Strings.string.configurator_create_subtitle_unit_busy)
+            UnitAction.AVAILABLE, UnitAction.OTHER_MODEL -> null
+        }
+        ConfigurationOptionRow(
+            icon = CmpIcons.AlarmUnit,
+            title = state.unit?.let {
+                stringResource(Strings.string.configurator_create_item_unit, state.modelName(it.deviceName))
+            } ?: stringResource(Strings.string.configurator_create_item_unit_none),
+            subtitle = reason ?: stringResource(Strings.string.configurator_create_subtitle_unit),
+            onClick = actions.onCreateFromUnit,
+            enabled = available,
+            modifier = Modifier.tag(ConfiguratorTestTags.CREATE_UNIT),
+        )
+        ConfigurationOptionRow(
+            icon = CmpIcons.Tune,
+            title = stringResource(Strings.string.configurator_create_item_unit_view),
+            subtitle = reason ?: stringResource(Strings.string.configurator_create_subtitle_unit_view),
+            onClick = actions.onViewUnit,
+            enabled = available,
+            modifier = Modifier.tag(ConfiguratorTestTags.CREATE_UNIT_VIEW),
+        )
+    }
     ConfigurationOptionRow(
         icon = CmpIcons.Factory,
         title = stringResource(Strings.string.configurator_create_item_scratch),
@@ -464,7 +504,7 @@ private fun MineDetail(state: MineState, actions: MineActions) {
                 modifier = Modifier.testTag(ConfiguratorTestTags.OPEN),
                 type = CmpButtonType.Accent,
             )
-            if (state.connectedDeviceName != null) {
+            if (state.canWrite) {
                 CmpButton(
                     text = stringResource(Strings.string.configurator_menu_item_write),
                     onClick = { actions.onWrite(item) },
@@ -500,6 +540,17 @@ private fun MineDetail(state: MineState, actions: MineActions) {
                 icon = CmpIcons.ContentCopy,
                 size = CmpButtonSize.S,
             )
+            state.unitReplace(item)?.let { replace ->
+                CmpButton(
+                    text = stringResource(Strings.string.configurator_menu_item_replace_unit),
+                    onClick = { actions.onReplaceRequest(item) },
+                    type = CmpButtonType.Tertiary,
+                    icon = CmpIcons.Sync,
+                    size = CmpButtonSize.S,
+                    enabled = replace == UnitAction.AVAILABLE,
+                    modifier = Modifier.testTag(ConfiguratorTestTags.DETAIL_REPLACE_UNIT),
+                )
+            }
             CmpButton(
                 text = stringResource(Strings.string.configurator_menu_item_delete),
                 onClick = { actions.onDeleteRequest(item) },
@@ -519,10 +570,10 @@ private fun MineDialogs(state: MineState, actions: MineActions, wide: Boolean) {
             wide = wide,
             onDismiss = actions.onDialogDismiss,
         ) {
-            CreateOptions(actions, tagged = true)
+            CreateOptions(state, actions, tagged = true)
         }
 
-        is MineDialog.Menu -> ItemMenu(dialog.item, state.connectedDeviceName != null, wide, actions)
+        is MineDialog.Menu -> ItemMenu(dialog.item, state, wide, actions)
 
         is MineDialog.Rename -> ConfigurationInfoDialog(
             title = stringResource(Strings.string.configurator_menu_item_rename),
@@ -564,12 +615,46 @@ private fun MineDialogs(state: MineState, actions: MineActions, wide: Boolean) {
             },
         )
 
+        is MineDialog.UnitReading -> UnitSettingsProgressDialog(
+            deviceName = state.modelName(dialog.deviceName),
+            replacing = dialog.task is UnitTask.Replace,
+            onCancel = actions.onUnitCancel.takeUnless { dialog.task is UnitTask.Replace },
+        )
+
+        is MineDialog.UnitReadError -> UnitSettingsReadErrorDialog(
+            deviceName = state.modelName(dialog.deviceName),
+            onRetry = actions.onUnitRetry,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        is MineDialog.UnitForm -> ConfigurationInfoDialog(
+            title = stringResource(Strings.string.configurator_unit_title_form),
+            name = dialog.name,
+            description = dialog.description,
+            deviceName = null,
+            onChange = actions.onUnitFormChange,
+            onConfirm = actions.onUnitFormSubmit,
+            onDismiss = actions.onDialogDismiss,
+            sourceLine = stringResource(
+                Strings.string.configurator_unit_label_from,
+                state.modelName(dialog.snapshot.deviceName),
+            ),
+            selectName = true,
+        )
+
+        is MineDialog.ReplaceConfirm -> ReplaceWithUnitDialog(
+            name = dialog.item.name,
+            deviceName = state.modelName(dialog.deviceName),
+            onConfirm = actions.onReplaceConfirm,
+            onDismiss = actions.onDialogDismiss,
+        )
+
         null -> Unit
     }
 }
 
 @Composable
-private fun ItemMenu(item: LocalConfiguration, canWrite: Boolean, wide: Boolean, actions: MineActions) {
+private fun ItemMenu(item: LocalConfiguration, state: MineState, wide: Boolean, actions: MineActions) {
     val copyName = stringResource(Strings.string.configurator_common_format_copy_name, item.name)
     ConfigurationOptionsPanel(title = item.name, wide = wide, onDismiss = actions.onDialogDismiss) {
         ConfigurationOptionRow(
@@ -593,13 +678,32 @@ private fun ItemMenu(item: LocalConfiguration, canWrite: Boolean, wide: Boolean,
             onClick = { actions.onExport(item) },
             modifier = Modifier.testTag(ConfiguratorTestTags.MENU_SAVE_FILE),
         )
-        if (canWrite) {
+        if (state.canWrite) {
             ConfigurationOptionRow(
                 icon = CmpIcons.Upload,
                 title = stringResource(Strings.string.configurator_menu_item_write),
                 subtitle = null,
                 onClick = { actions.onWrite(item) },
                 modifier = Modifier.testTag(ConfiguratorTestTags.MENU_WRITE),
+            )
+        }
+        state.unitReplace(item)?.let { replace ->
+            ConfigurationOptionRow(
+                icon = CmpIcons.Sync,
+                title = stringResource(Strings.string.configurator_menu_item_replace_unit),
+                subtitle = when (replace) {
+                    UnitAction.OTHER_MODEL -> stringResource(
+                        Strings.string.configurator_menu_subtitle_other_model,
+                        state.modelName(item.deviceName),
+                    )
+
+                    UnitAction.BUSY -> stringResource(Strings.string.configurator_menu_subtitle_unit_busy)
+
+                    UnitAction.AVAILABLE, UnitAction.NO_UNIT -> null
+                },
+                onClick = { actions.onReplaceRequest(item) },
+                enabled = replace == UnitAction.AVAILABLE,
+                modifier = Modifier.testTag(ConfiguratorTestTags.MENU_REPLACE_UNIT),
             )
         }
         ConfigurationOptionRow(

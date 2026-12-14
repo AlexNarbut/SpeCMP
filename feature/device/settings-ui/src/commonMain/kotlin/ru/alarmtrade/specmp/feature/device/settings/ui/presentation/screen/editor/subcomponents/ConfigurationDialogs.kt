@@ -17,7 +17,6 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_so
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_file
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_save
-import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_save_as
 import ru.alarmtrade.specmp.core.localization.resources.settings_exit_btn_dont_save
 import ru.alarmtrade.specmp.core.localization.resources.settings_exit_msg_save
 import ru.alarmtrade.specmp.core.localization.resources.settings_exit_msg_save_as
@@ -37,6 +36,7 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_load_subtitle_f
 import ru.alarmtrade.specmp.core.localization.resources.settings_load_subtitle_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_load_title
 import ru.alarmtrade.specmp.core.localization.resources.settings_load_title_defaults
+import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_mismatch_btn_continue
 import ru.alarmtrade.specmp.core.localization.resources.settings_mismatch_msg
 import ru.alarmtrade.specmp.core.localization.resources.settings_mismatch_title
@@ -303,12 +303,13 @@ internal fun ExitSaveDialog(
                 CmpButton(
                     text = stringResource(
                         if (saveAs) {
-                            Strings.string.settings_editor_btn_save_as
+                            Strings.string.settings_menu_item_save_mine
                         } else {
                             Strings.string.settings_editor_btn_save
                         },
                     ),
                     onClick = onSave,
+                    icon = if (saveAs) CmpIcons.Inventory2 else null,
                     modifier = Modifier.fillMaxWidth().testTag(SettingsTestTags.EXIT_SAVE),
                     type = CmpButtonType.Accent,
                 )

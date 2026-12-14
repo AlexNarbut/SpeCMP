@@ -92,6 +92,18 @@ internal class SpecialistLocalConfigurationsRepository(
         }
     }
 
+    override suspend fun replaceSettings(
+        target: SettingsSource.LocalConfiguration,
+        from: SettingsSource,
+    ): Response<Unit> = when (val copied = settings.copy(from = from, to = target, saveChanges = true)) {
+        is Response.Error -> copied
+
+        is Response.Success -> {
+            _changes.tryEmit(Response.Success(Unit))
+            Response.Success(Unit)
+        }
+    }
+
     override suspend fun delete(id: Long): Response<Unit> =
         dataSource.delete(LocalConfigurationRequest(id)).toResponseOrUnavailable().also {
             if (it is Response.Success) _changes.tryEmit(Response.Success(Unit))

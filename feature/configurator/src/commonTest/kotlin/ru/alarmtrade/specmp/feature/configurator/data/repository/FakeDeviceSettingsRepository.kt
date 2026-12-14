@@ -45,5 +45,7 @@ internal class FakeDeviceSettingsRepository : DeviceSettingsRepository {
     override suspend fun search(source: SettingsSource, query: String): Response<List<SettingNameMatch>> =
         error("not used")
 
+    override suspend fun readDevice(deviceName: String): Response<SettingsSource.File> = error("not used")
+
     override suspend fun resetDeviceToFactory(): Response<Unit> = error("not used")
 }

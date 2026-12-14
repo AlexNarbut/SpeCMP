@@ -1,6 +1,7 @@
 package ru.alarmtrade.specmp.feature.device.settings.data.repository
 
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
@@ -26,6 +27,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsWrongPinException
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SwitchSetting
+import ru.alarmtrade.specmp.feature.device.settings.domain.model.capabilities
 
 class SpecialistDeviceSettingsRepositoryTest {
     private val dataSource = FakeDeviceSettingsDataSource()
@@ -184,6 +186,52 @@ class SpecialistDeviceSettingsRepositoryTest {
         )
 
         assertSame(sizeError, assertIs<SettingsMismatchException>(error.exception).cause)
+    }
+
+    @Test
+    fun `device read copies the unit bytes into a read only snapshot without the device session`() = runTest {
+        dataSource.item = SpecialistResponse.Success(submenu())
+
+        val snapshot = assertIs<Response.Success<SettingsSource.File>>(repository.readDevice("DX-9X")).value
+
+        assertTrue(snapshot.fromDevice)
+        assertTrue(snapshot.capabilities.isReadOnly)
+        assertEquals("DX-9X", snapshot.deviceName)
+        assertEquals(1, dataSource.deviceReads)
+        val request = dataSource.copyRequests.single()
+        val from = assertIs<SettingsPath.Bytes>(request.from)
+        assertContentEquals(byteArrayOf(1, 2, 3), from.settings)
+        assertEquals("DX-9X", from.deviceName)
+        assertEquals(SettingsPath.File(snapshot.path, "DX-9X"), request.to)
+        assertTrue(request.saveChanges)
+        assertEquals(listOf<SettingsPath>(from), dataSource.closeRequests.map { it.path })
+        assertTrue(dataSource.openRequests.none { it.path == SettingsPath.CurrentSessionDevice })
+    }
+
+    @Test
+    fun `device read error stops before the snapshot`() = runTest {
+        val failure = IllegalStateException("link")
+        dataSource.deviceSettings = SpecialistResponse.Error.General(failure)
+
+        assertIs<Response.Error>(repository.readDevice("DX-9X"))
+
+        assertTrue(dataSource.copyRequests.isEmpty())
+    }
+
+    @Test
+    fun `device read with an unavailable interactor is an error`() = runTest {
+        dataSource.deviceSettings = null
+
+        assertIs<Response.Error>(repository.readDevice("DX-9X"))
+    }
+
+    @Test
+    fun `device snapshot write error is an error and the bytes session is closed`() = runTest {
+        dataSource.item = SpecialistResponse.Error.General(IllegalStateException("disk"))
+
+        assertIs<Response.Error>(repository.readDevice("DX-9X"))
+
+        assertIs<SettingsPath.Bytes>(dataSource.closeRequests.single().path)
     }
 
     @Test

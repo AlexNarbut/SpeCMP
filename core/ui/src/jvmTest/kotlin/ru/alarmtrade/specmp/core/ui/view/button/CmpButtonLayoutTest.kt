@@ -1,18 +1,33 @@
 package ru.alarmtrade.specmp.core.ui.view.button
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import kotlin.test.Test
@@ -106,6 +121,85 @@ class CmpButtonLayoutTest {
         assertEquals(HEADLINE3_SIZE, layout.layoutInput.style.fontSize)
     }
 
+    @Test
+    fun `icon button is a square of the size height`() {
+        val sides = CmpButtonSize.entries.associateWith { size ->
+            lateinit var bounds: DpRect
+            runComposeUiTest {
+                setContent { IconButton(size = size) }
+                bounds = onNodeWithContentDescription(ICON_LABEL).getUnclippedBoundsInRoot()
+            }
+            bounds.width to bounds.height
+        }
+        assertEquals(
+            mapOf(
+                CmpButtonSize.S to (48.dp to 48.dp),
+                CmpButtonSize.M to (52.dp to 52.dp),
+                CmpButtonSize.L to (52.dp to 52.dp),
+                CmpButtonSize.XL to (56.dp to 56.dp),
+            ),
+            sides,
+        )
+    }
+
+    @Test
+    fun `icon button is a labelled button that clicks`() {
+        var clicks = 0
+        runComposeUiTest {
+            setContent { IconButton(onClick = { clicks++ }) }
+            onNodeWithContentDescription(ICON_LABEL)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assertIsEnabled()
+                .performClick()
+        }
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `disabled or loading icon button does not click`() {
+        var clicks = 0
+        runComposeUiTest {
+            var loading by mutableStateOf(false)
+            var enabled by mutableStateOf(false)
+            setContent { IconButton(enabled = enabled, loading = loading, onClick = { clicks++ }) }
+            onNodeWithContentDescription(ICON_LABEL).assertIsNotEnabled().performClick()
+            enabled = true
+            loading = true
+            onNodeWithContentDescription(ICON_LABEL).assertIsNotEnabled().performClick()
+        }
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun `long press shows the label as a tooltip and does not click`() {
+        var clicks = 0
+        runComposeUiTest {
+            setContent { IconButton(onClick = { clicks++ }) }
+            onNodeWithContentDescription(ICON_LABEL).performTouchInput { longClick() }
+            waitForIdle()
+            onNodeWithText(ICON_LABEL).assertExists()
+        }
+        assertEquals(0, clicks)
+    }
+
+    @Composable
+    private fun IconButton(
+        size: CmpButtonSize = CmpButtonSize.M,
+        enabled: Boolean = true,
+        loading: Boolean = false,
+        onClick: () -> Unit = {},
+    ) {
+        CmpButton(
+            icon = CmpIcons.Upload,
+            contentDescription = ICON_LABEL,
+            onClick = onClick,
+            type = CmpButtonType.Secondary,
+            size = size,
+            enabled = enabled,
+            loading = loading,
+        )
+    }
+
     private fun bounds(
         width: Dp?,
         text: String,
@@ -142,5 +236,6 @@ class CmpButtonLayoutTest {
         val COLUMN = 96.dp
         const val TWO_WORDS = "Все команды"
         val HEADLINE3_SIZE = 16.sp
+        const val ICON_LABEL = "Записать в блок"
     }
 }

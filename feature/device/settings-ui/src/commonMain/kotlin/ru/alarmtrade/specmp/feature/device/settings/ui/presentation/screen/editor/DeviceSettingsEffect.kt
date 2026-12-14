@@ -16,9 +16,15 @@ internal sealed interface DeviceSettingsEffect {
 
     data class FileSaved(val name: String) : DeviceSettingsEffect
 
-    data class SavedToMine(val configuration: SettingsSource.LocalConfiguration) : DeviceSettingsEffect
+    /** [switchTo] — сохранён источник «только чтение»: редактор переключается на сохранённую конфигурацию. */
+    data class SavedToMine(val configuration: SettingsSource.LocalConfiguration, val switchTo: Boolean = false) :
+        DeviceSettingsEffect
+
+    data object SavedNotice : DeviceSettingsEffect
 
     data object Saved : DeviceSettingsEffect
+
+    data object ReplacedFromUnit : DeviceSettingsEffect
 
     data class WriteToDevice(val source: SettingsSource) : DeviceSettingsEffect
 

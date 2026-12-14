@@ -6,12 +6,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceOrNull
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.isBoot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.model.ConnectedUnit
 
 /** База VM, работающих с подключённым блоком; контракт — `feature/device/AGENTS.md`. */
 abstract class BaseDeviceViewModel<S : Any, E : Any>(protected val deviceSession: DeviceSession, initialState: S) :
@@ -24,6 +28,12 @@ abstract class BaseDeviceViewModel<S : Any, E : Any>(protected val deviceSession
     protected val connectedDeviceName: Flow<String?> = connectedDevice
         .map { it?.systemName }
         .distinctUntilChanged()
+
+    /** Блок на связи, в том числе в загрузчике (тогда и во время прошивки — «занят»); `null` — блока нет. */
+    protected val connectedUnit: Flow<ConnectedUnit?> =
+        combine(deviceSession.state, deviceSession.firmwareTransfer) { state, transfer ->
+            state.deviceOrNull?.let { ConnectedUnit(it.systemName, busy = transfer || state.isBoot) }
+        }.distinctUntilChanged()
 
     protected val currentDevice: AlarmDevice?
         get() = deviceSession.state.value.readyDevice()

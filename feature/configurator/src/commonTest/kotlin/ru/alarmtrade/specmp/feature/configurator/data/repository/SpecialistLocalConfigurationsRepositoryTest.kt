@@ -88,6 +88,33 @@ class SpecialistLocalConfigurationsRepositoryTest {
     }
 
     @Test
+    fun `replace copies the source into the existing record with saving and signals a change`() = runTest {
+        val changes = collectChanges()
+        val target = SettingsSource.LocalConfiguration(id = 7, deviceName = "DX-9X", title = "Нива")
+        val unit = SettingsSource.File("/tmp/unit.dxs", "DX-9X", fromDevice = true)
+
+        assertEquals(Response.Success(Unit), repository.replaceSettings(target, from = unit))
+
+        assertEquals(listOf(Triple<SettingsSource, SettingsSource, Boolean>(unit, target, true)), settings.copies)
+        assertTrue(dataSource.created.isEmpty())
+        assertTrue(dataSource.deleted.isEmpty())
+        assertEquals(1, changes.size)
+    }
+
+    @Test
+    fun `failed replace keeps the record and does not signal a change`() = runTest {
+        val changes = collectChanges()
+        val failure = IllegalStateException("mismatch")
+        settings.copyResult = Response.Error(failure)
+        val target = SettingsSource.LocalConfiguration(id = 7, deviceName = "DX-9X", title = "Нива")
+
+        assertSame(failure, assertIs<Response.Error>(repository.replaceSettings(target, from)).exception)
+
+        assertTrue(dataSource.deleted.isEmpty())
+        assertTrue(changes.isEmpty())
+    }
+
+    @Test
     fun `failed SDK create does not copy settings`() = runTest {
         dataSource.createResult = SpecialistResponse.Error.Network(NetworkIsNotAvailableException())
 

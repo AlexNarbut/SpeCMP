@@ -173,18 +173,20 @@ commonMain.dependencies {
 | Системное «Уменьшить движение» (`cmpReduceMotion()`: Android — анимации отключены, iOS — Reduce Motion, desktop — нет): свои анимации экранов при нём не играют | `effect/CmpReduceMotion.kt` |
 | Живой градиентный фон, стекло, нажатие, рамка | `effect/` (`cmpBackdrop`, `cmpGlassSurface`, `cmpPressable`, `cmpBorder`) |
 | Кнопка: `type` обязателен в каждом вызове (без значения по умолчанию) — Accent (синяя, главное действие экрана/флоу и подтверждение диалога) / Primary (чернила, служебные акцентные кнопки, не главное действие) / Secondary (ступень + рамка) / Tertiary (без фона) / Danger; выбор: главное действие и подтверждение диалога — Accent, «Повторить» на экране/в состоянии ошибки — Secondary (в диалоге ошибки — Accent), служебные — Primary, второстепенные — Secondary/Tertiary; `size` S48 / M52 / L52 (по умолчанию) / XL56, `loading`, `icon`, `fullWidth`, `maxLines` (длинные подписи), `uppercase = false` (длинные Tertiary-подписи); `TertiaryDanger` — красный текст без фона; подпись капсом в стиле размера; в тесноте: боковые отступы сужаются до 12dp → подпись уменьшается (autoSize) → иконка скрывается (`maxLines = 1`) → многоточие; `compactPadding = true` — боковые отступы всегда 8dp, высота та же, при `maxLines > 1` подпись не уменьшается, а переносится по словам в размере стиля (узкие колонки, например «Все команды» в колонке 96 Пульта) | `button/CmpButton.kt` |
+| Кнопка-иконка в стиле `CmpButton` (`CmpButton(icon, contentDescription, onClick, type, …)`): квадрат со стороной высоты `size` (S48 / M52 / L52 / XL56, не меньше `touchMin`), тот же `type` (обязателен), форма, заливка темы и состояния `enabled`/`loading`; `contentDescription` обязателен — он же подсказка `CmpTooltip`. Панель действий: главная кнопка с подписью тянется (`Modifier.weight(1f)`, `fullWidth`), вторичные — кнопки-иконки (`Secondary`); на широком экране (от `CmpBreakpoints.Medium`) подписи у всех, главная — первой в ряду контента или последней справа в нижней панели | `button/CmpButton.kt` |
+| Подсказка-название над элементом: на телефоне — долгое нажатие (короткое доходит до элемента), на desktop — наведение; заливка чернилами и радиус как у снекбара, текст `Paragraph3`. Material `TooltipBox` фичи напрямую не используют | `tooltip/CmpTooltip.kt` (`CmpTooltip`) |
 | Опасное действие удержанием (сброс, стирание, прошивка) | `button/CmpHoldToConfirmButton.kt` |
 | Кнопка команды на блок: значок, подпись, строка состояния (`CmpCommandStatus` Idle / Sending — повтор заблокирован / Done / Failed), тон значка `CmpCommandTone`, раскладка `CmpCommandLayout` Row 56dp (диагностика) / Tile 104 / Square 72 («Проверка состояния»), прогресс удержания; жест — `onClick` или свой через `modifier` (`onClick = null`); смена цвета 250 мс | `button/CmpCommandButton.kt` |
 | Кнопка с иконкой (`CmpIcons` / `ImageVector` / `Painter`): `variant` Standard 48 / Glass 56 (стекло, топбар), `selected` | `button/CmpIconButton.kt` |
 | Кнопка шага −/+ с автоповтором при удержании | `button/CmpStepButton.kt` |
 | FAB | `button/CmpFloatingActionButton.kt` |
-| Текстовое поле (многострочное — `singleLine = false`, `minLines`/`maxLines`) | `input/CmpTextField.kt` |
+| Текстовое поле (многострочное — `singleLine = false`, `minLines`/`maxLines`; `selectInitialText` — начальный текст выделен) | `input/CmpTextField.kt` |
 | Поле поиска (лупа, «очистить») | `input/CmpSearchField.kt` |
 | Телефон с маской страны (Европа, СНГ; значение — цифры с кодом, логика — `PhoneNumbers` в `core/common`) | `input/CmpPhoneField.kt` |
 | Код по ячейкам 56×72, цифра Title1 (CAN-код; `secure` — PIN точками); тап по ячейке выбирает её — цифра заменяет символ, выделение уходит вправо; вставка из буфера заменяет код целиком | `input/CmpCodeField.kt` |
 | Скрытие клавиатуры: тап вне поля, прокрутка, зона «не снимать фокус» | `input/KeyboardDismiss.kt` |
 | Выпадающий список (поле) | `input/CmpDropdown.kt` |
-| Выпадающее меню у кнопки/чипа | `menu/CmpDropdownMenu.kt` |
+| Выпадающее меню у кнопки/чипа (`CmpDropdownMenuItem.supportingText` — вторая строка, напр. причина недоступности) | `menu/CmpDropdownMenu.kt` |
 | Switch | `input/CmpSwitch.kt` |
 | Checkbox | `input/CmpCheckbox.kt` |
 | Radio button | `input/CmpRadioButton.kt` |
@@ -197,7 +199,7 @@ commonMain.dependencies {
 | Плашка-предупреждение (тон Info/Success/Warning/Error, иконка, заголовок, текст, действие, крестик закрытия `onDismiss`) | `banner/CmpBanner.kt` (`CmpBanner`) |
 | Закреплённая нижняя панель действий (ступень 5%, линия сверху, отступ системной навигации) | `banner/CmpBanner.kt` (`CmpActionBar`) |
 | Блок состояния вместо содержимого (ошибка, пусто, ничего не найдено + действия) | `state/CmpStateBox.kt` |
-| Чип (фильтр, недавнее, тип; выбранный, с «✕», `dropdown` — стрелка выбора) | `chip/CmpChip.kt` |
+| Чип (фильтр, недавнее, тип; только текст, без иконки; выбранный, с «✕», `dropdown` — стрелка выбора; отступы по умолчанию — «Малые» из «Оформления») | `chip/CmpChip.kt` |
 | Card (`backgroundSurfaceCard` + рамка, без тени) | `surface/CmpCard.kt` |
 | Строка списка: иконка в круге со статусом, заголовок/подзаголовок, шеврон; `flat` — пункт меню без фона; `leading` — фото/логотип вместо иконки, `below` — кнопка под текстом; `status` — точка 12 в правом нижнем углу иконки/`leading`, `badge` (+ `badgeContentDescription`) — нейтральный значок `CmpSize.iconXs` в кружке `iconS` с кольцом цвета страницы в правом верхнем углу (выступ 6dp; транспорт на плитке устройства) | `surface/CmpListItem.kt` (`CmpListItem`) |
 | Заголовок группы в списке строк (Additional0 капсом, 60%, сверху 4 к промежутку списка; счётчик — в тексте фичи) | `surface/CmpListSectionHeader.kt` (`CmpListSectionHeader`) |

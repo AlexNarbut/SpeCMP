@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.edit
 
 import androidx.compose.runtime.Immutable
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
+import ru.alarmtrade.specmp.feature.device.presentation.core.model.ConnectedUnit
 import ru.alarmtrade.specmp.feature.device.presentation.core.navigation.ConfigurationPickRequest
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.Setting
@@ -56,8 +57,23 @@ internal data class DeviceSettingsState(
      * повторяется на каждую правку).
      */
     val requestedCarIds: Set<Int> = emptySet(),
+    /** Блок на связи — для «Заменить настройками блока» у «Моих»; `null` — блока нет. */
+    val unit: ConnectedUnit? = null,
+    val isReplacing: Boolean = false,
 ) {
     val changedCount: Int get() = changedIds.size
+
+    /** Пункт «Заменить настройками блока»: только у «Моих» при блоке на связи; `null` — пункта нет. */
+    val unitReplace: UnitReplace?
+        get() {
+            val unit = unit ?: return null
+            return when {
+                source.kind != SourceKind.MINE -> null
+                !unit.isModel(source.deviceName) -> UnitReplace.OTHER_MODEL
+                unit.busy -> UnitReplace.BUSY
+                else -> UnitReplace.AVAILABLE
+            }
+        }
 
     val barAction: BarAction
         get() = when {
@@ -67,10 +83,33 @@ internal data class DeviceSettingsState(
         }
 
     val showWriteToDevice: Boolean
-        get() = source.kind != SourceKind.DEVICE && canWriteToDevice && connectedDeviceName != null
+        get() = source.kind != SourceKind.DEVICE && source.kind != SourceKind.UNIT && canWriteToDevice &&
+            connectedDeviceName != null
+
+    /** Нижняя панель; `null` — панели нет. «Только чтение» ([BarAction.SAVE_AS]) — панель всегда, когда меню есть. */
+    val bar: BarState?
+        get() {
+            if (menu !is LCEState.Content) return null
+            val changed = changedCount > 0
+            val main = when (barAction) {
+                BarAction.WRITE -> BarMain.WRITE.takeIf { changed }
+                BarAction.SAVE -> if (changed) BarMain.SAVE else BarMain.WRITE_TO_DEVICE.takeIf { showWriteToDevice }
+                BarAction.SAVE_AS -> BarMain.SAVE_TO_MINE
+            } ?: return null
+            return BarState(main, writeToDevice = showWriteToDevice && main != BarMain.WRITE_TO_DEVICE, changed)
+        }
 }
 
-internal enum class SourceKind { DEVICE, MINE, FILE, CLOUD, DEFAULTS }
+internal enum class BarMain { WRITE, SAVE, SAVE_TO_MINE, WRITE_TO_DEVICE }
+
+/** [writeToDevice] — вторичная кнопка «Записать в блок»; [changed] — строка «Изменено: N» и «Отменить изменения». */
+@Immutable
+internal data class BarState(val main: BarMain, val writeToDevice: Boolean, val changed: Boolean)
+
+/** [UNIT] — снимок настроек подключённого блока (только просмотр, «Сохранить в мои»); в блок не пишется. */
+internal enum class SourceKind { DEVICE, MINE, FILE, CLOUD, DEFAULTS, UNIT }
+
+internal enum class UnitReplace { AVAILABLE, OTHER_MODEL, BUSY }
 
 @Immutable
 internal data class SourceHeader(
@@ -108,6 +147,7 @@ internal data class SaveForm(
     val description: String,
     val deviceName: String,
     val exitAfter: Boolean = false,
+    val asCopy: Boolean = false,
 )
 
 internal data class PendingExport(val snapshot: SettingsSource.File, val exitAfter: Boolean)
@@ -157,6 +197,15 @@ internal sealed interface SettingsDialog {
     data class OverwriteConfirm(val exitAfter: Boolean) : SettingsDialog
 
     data object ExitSave : SettingsDialog
+
+    data object DiscardChanges : SettingsDialog
+
+    /** «Заменить настройками блока» при несохранённых правках: сначала они отменяются. */
+    data object DiscardBeforeReplace : SettingsDialog
+
+    data object ReplaceConfirm : SettingsDialog
+
+    data object ReplaceReadError : SettingsDialog
 }
 
 internal enum class LoadErrorKind {
@@ -177,6 +226,7 @@ internal sealed interface SaveRetry {
     data class Mine(val form: SaveForm) : SaveRetry
     data object File : SaveRetry
     data class Source(val exitAfter: Boolean) : SaveRetry
+    data object Replace : SaveRetry
 }
 
 internal enum class ExitTarget { BACK, FIRMWARE_UPDATE }
