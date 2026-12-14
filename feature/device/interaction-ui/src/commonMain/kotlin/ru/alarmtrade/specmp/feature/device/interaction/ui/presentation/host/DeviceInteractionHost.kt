@@ -216,6 +216,7 @@ internal fun DeviceStatusContent(
                                 onClick = onExit,
                                 fullWidth = true,
                                 modifier = Modifier.testTag(DEVICE_STATUS_EXIT_TAG),
+                                type = CmpButtonType.Accent,
                             )
                         }
                     }

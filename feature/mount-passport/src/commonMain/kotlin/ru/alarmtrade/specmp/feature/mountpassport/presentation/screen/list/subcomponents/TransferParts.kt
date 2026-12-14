@@ -205,6 +205,7 @@ internal fun PickBottomBar(picked: Int, onExport: () -> Unit, modifier: Modifier
                 .widthIn(max = PickBarMaxWidth)
                 .padding(horizontal = CmpSpacing.space16, vertical = CmpSpacing.space12)
                 .testTag(MountPassportTags.LIST_EXPORT_PICKED),
+            type = CmpButtonType.Accent,
         )
     }
 }
@@ -262,6 +263,7 @@ internal fun BackupReminder(onExportAll: () -> Unit, onLater: () -> Unit, modifi
                 icon = CmpIcons.Inventory2,
                 uppercase = false,
                 modifier = Modifier.testTag(MountPassportTags.BACKUP_EXPORT),
+                type = CmpButtonType.Accent,
             )
         }
     }

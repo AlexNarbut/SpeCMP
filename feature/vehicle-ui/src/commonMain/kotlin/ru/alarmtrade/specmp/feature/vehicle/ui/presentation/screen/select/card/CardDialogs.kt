@@ -78,6 +78,7 @@ internal fun VehicleDialogs(dialog: VehicleDialog, notes: List<String>, wide: Bo
                     text = stringResource(Strings.string.vehicle_mismatch_btn_confirm),
                     onClick = actions.onMismatchConfirm,
                     modifier = Modifier.testTag(VehicleTestTags.MISMATCH_CONFIRM),
+                    type = CmpButtonType.Accent,
                 )
             },
         )
@@ -188,6 +189,7 @@ private fun NoteSheet(
                     text = stringResource(Strings.string.vehicle_common_btn_close),
                     onClick = onDismiss,
                     fullWidth = true,
+                    type = CmpButtonType.Primary,
                 )
             }
         }

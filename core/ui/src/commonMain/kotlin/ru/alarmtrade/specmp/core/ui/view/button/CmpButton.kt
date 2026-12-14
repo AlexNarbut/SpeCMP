@@ -42,9 +42,14 @@ import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.core.ui.view.text.rememberCmpAutoSize
 import ru.alarmtrade.specmp.core.ui.view.text.toTextStyle
+import ru.alarmtrade.specmp.core.ui.view.tooltip.CmpTooltip
 
-/** Primary — заливка чернилами, Accent — синяя, Secondary — ступень чернил + рамка, Tertiary — без фона,
- * TertiaryDanger — без фона красным (отмена, удаление). */
+/**
+ * Тип обязателен в каждом вызове [CmpButton]. Accent — синяя, главное действие экрана/флоу и подтверждение диалога;
+ * Primary — чернила, служебные акцентные кнопки, не главное действие; Secondary — ступень чернил + рамка
+ * («Повторить» на экране ошибки, второстепенные); Tertiary — без фона; TertiaryDanger — без фона красным
+ * (отмена, удаление).
+ */
 enum class CmpButtonType { Primary, Accent, Secondary, Tertiary, Danger, TertiaryDanger }
 
 /** S 48 · M 52 · L 52 · XL 56 (высоты — CmpSize.button*); подпись S/M — Headline3, L — Headline2, XL — Headline1. */
@@ -81,9 +86,9 @@ private const val LABEL_TRACKING = 0.03f
 fun CmpButton(
     text: String,
     onClick: () -> Unit,
+    type: CmpButtonType,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    type: CmpButtonType = CmpButtonType.Primary,
     size: CmpButtonSize = CmpButtonSize.L,
     loading: Boolean = false,
     icon: CmpIcons? = null,
@@ -146,39 +151,98 @@ fun CmpButton(
 @Composable
 fun CmpButton(
     onClick: () -> Unit,
+    type: CmpButtonType,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    type: CmpButtonType = CmpButtonType.Primary,
     size: CmpButtonSize = CmpButtonSize.L,
     loading: Boolean = false,
     fullWidth: Boolean = false,
     compactPadding: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val colors = CmpTheme.colors
-    val shape = RoundedCornerShape(CmpRadius.buttons)
     val style = LocalCmpControlStyle.current
-    val look = buttonLook(type, colors, enabled = enabled, loading = loading)
-        .filled(type, style.buttonFill, colors, active = enabled && !loading)
-    val labelStyle = size.label.toTextStyle().copy(letterSpacing = LABEL_TRACKING.em)
-    Box(
+    ButtonFrame(
+        onClick = onClick,
+        type = type,
+        enabled = enabled,
+        size = size,
+        loading = loading,
         modifier = modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = max(size.height + style.buttonHeight, CmpSize.touchMin))
-            .defaultMinSize(minWidth = MinWidth)
+            .defaultMinSize(minWidth = MinWidth),
+        paddingModifier = buttonHorizontalPadding(size.padding + style.buttonPadding, compactPadding),
+    ) {
+        Row(
+            modifier = Modifier.alpha(if (loading) 0f else 1f),
+            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+/**
+ * Кнопка-иконка: квадрат со стороной высоты [size], та же форма, заливка темы и состояния, что у кнопки с подписью.
+ * [contentDescription] — и подпись для скринридера, и подсказка [CmpTooltip] (долгое нажатие, на desktop — наведение).
+ */
+@Composable
+fun CmpButton(
+    icon: CmpIcons,
+    contentDescription: String,
+    onClick: () -> Unit,
+    type: CmpButtonType,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    size: CmpButtonSize = CmpButtonSize.L,
+    loading: Boolean = false,
+) {
+    val side = max(size.height + LocalCmpControlStyle.current.buttonHeight, CmpSize.touchMin)
+    CmpTooltip(text = contentDescription, modifier = modifier) {
+        ButtonFrame(
+            onClick = onClick,
+            type = type,
+            enabled = enabled,
+            size = size,
+            loading = loading,
+            modifier = Modifier.size(side),
+            paddingModifier = Modifier,
+        ) {
+            CmpIcon(
+                icon = icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(CmpSize.iconM).alpha(if (loading) 0f else 1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ButtonFrame(
+    onClick: () -> Unit,
+    type: CmpButtonType,
+    enabled: Boolean,
+    size: CmpButtonSize,
+    loading: Boolean,
+    modifier: Modifier,
+    paddingModifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = CmpTheme.colors
+    val shape = RoundedCornerShape(CmpRadius.buttons)
+    val look = buttonLook(type, colors, enabled = enabled, loading = loading)
+        .filled(type, LocalCmpControlStyle.current.buttonFill, colors, active = enabled && !loading)
+    val labelStyle = size.label.toTextStyle().copy(letterSpacing = LABEL_TRACKING.em)
+    Box(
+        modifier = modifier
             .cmpPressable(onClick = onClick, enabled = enabled && !loading, shape = shape, role = Role.Button)
             .background(look.container, shape)
             .cmpBorder(look.borderWidth, look.border, shape)
-            .then(buttonHorizontalPadding(size.padding + style.buttonPadding, compactPadding)),
+            .then(paddingModifier),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides look.content, LocalTextStyle provides labelStyle) {
-            Row(
-                modifier = Modifier.alpha(if (loading) 0f else 1f),
-                horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
+            content()
         }
         if (loading) {
             CircularProgressIndicator(

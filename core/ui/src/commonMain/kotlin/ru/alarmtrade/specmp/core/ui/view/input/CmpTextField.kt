@@ -53,6 +53,7 @@ fun CmpTextField(
     shape: Shape = RoundedCornerShape(CmpRadius.inputs),
     valueStyle: CmpTextStyle = CmpTextStyle.Headline2,
     containerColor: Color = Color.Unspecified,
+    selectInitialText: Boolean = false,
 ) {
     val labelComposable: (@Composable () -> Unit)? = label?.let { { Text(text = it) } }
     val placeholderComposable: (@Composable () -> Unit)? = placeholder?.let {
@@ -74,7 +75,7 @@ fun CmpTextField(
         .keepFocusOnTap()
     val valueTextStyle = valueStyle.toTextStyle()
     val fieldColors = cmpTextFieldColors(containerColor)
-    val sync = rememberTextFieldSync(value)
+    val sync = rememberTextFieldSync(value, selectInitialText)
 
     when (style) {
         CmpTextFieldStyle.Outlined -> OutlinedTextField(

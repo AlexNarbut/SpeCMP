@@ -218,6 +218,7 @@ private fun ExitDialog(actions: FirmwareUpdateActions) {
                 onClick = actions.onExitConfirm,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(EXIT_DIALOG_CONFIRM_TAG),
+                type = CmpButtonType.Accent,
             )
         },
     )

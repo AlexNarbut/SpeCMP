@@ -29,6 +29,9 @@ interface LocalConfigurationsRepository {
         description: String,
     ): Response<SettingsSource.LocalConfiguration>
 
+    /** Настройки [target] заменяются настройками [from] с сохранением; название, описание и id остаются. */
+    suspend fun replaceSettings(target: SettingsSource.LocalConfiguration, from: SettingsSource): Response<Unit>
+
     suspend fun delete(id: Long): Response<Unit>
 }
 

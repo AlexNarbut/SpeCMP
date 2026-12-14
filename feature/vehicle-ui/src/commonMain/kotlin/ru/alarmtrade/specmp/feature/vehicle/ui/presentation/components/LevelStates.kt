@@ -57,7 +57,7 @@ internal fun LoadFailed(
         compact = compact,
         modifier = modifier,
     ) {
-        StateAction(text = stringResource(Strings.string.vehicle_common_btn_retry), onClick = onRetry, primary = true)
+        StateAction(text = stringResource(Strings.string.vehicle_common_btn_retry), onClick = onRetry, retry = true)
     }
 }
 
@@ -80,12 +80,12 @@ internal fun FilteredOut(
 }
 
 @Composable
-internal fun StateAction(text: String, onClick: () -> Unit, primary: Boolean = false) {
+internal fun StateAction(text: String, onClick: () -> Unit, retry: Boolean = false) {
     CmpButton(
         text = text,
         onClick = onClick,
-        type = if (primary) CmpButtonType.Primary else CmpButtonType.Secondary,
-        modifier = Modifier.width(StateActionWidth).let { if (primary) it.testTag(VehicleTestTags.RETRY) else it },
+        type = CmpButtonType.Secondary,
+        modifier = Modifier.width(StateActionWidth).let { if (retry) it.testTag(VehicleTestTags.RETRY) else it },
     )
 }
 

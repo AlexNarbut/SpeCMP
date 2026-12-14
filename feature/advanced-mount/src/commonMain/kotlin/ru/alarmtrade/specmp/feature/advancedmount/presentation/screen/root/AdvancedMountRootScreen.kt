@@ -510,7 +510,7 @@ private fun LoadingBlock() {
 
 @Composable
 private fun RefreshButton(text: String, onClick: () -> Unit) {
-    CmpButton(text = text, onClick = onClick, icon = CmpIcons.Refresh, fullWidth = true)
+    CmpButton(text = text, onClick = onClick, icon = CmpIcons.Refresh, fullWidth = true, type = CmpButtonType.Secondary)
 }
 
 @Composable

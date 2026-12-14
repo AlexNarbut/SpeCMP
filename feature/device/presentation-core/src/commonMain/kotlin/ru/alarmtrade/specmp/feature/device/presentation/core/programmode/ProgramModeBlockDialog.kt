@@ -75,6 +75,7 @@ fun ProgramModeBlockDialog(
                     loading = state.disarming,
                     size = CmpButtonSize.S,
                     modifier = Modifier.testTag("${testTagPrefix}_disarm"),
+                    type = CmpButtonType.Accent,
                 )
             } else {
                 CmpButton(
@@ -82,6 +83,7 @@ fun ProgramModeBlockDialog(
                     onClick = onDismiss,
                     size = CmpButtonSize.S,
                     modifier = Modifier.testTag("${testTagPrefix}_ok"),
+                    type = CmpButtonType.Accent,
                 )
             }
         },

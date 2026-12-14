@@ -189,6 +189,7 @@ private fun LanguageCard(state: AppSettingsState, actions: AppSettingsActions) {
             enabled = state.canApply,
             modifier = Modifier.padding(top = CmpSpacing.space8),
             fullWidth = true,
+            type = CmpButtonType.Accent,
         )
     }
 }

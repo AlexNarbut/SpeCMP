@@ -824,6 +824,7 @@ private fun FastDock(parts: Parts, buttonWidth: Dp? = null) {
             size = CmpButtonSize.M,
             fullWidth = true,
             modifier = Modifier.testTag(CHECK_STATE_NEXT_TAG),
+            type = CmpButtonType.Accent,
         )
     }
     val chrome = fastMount.chrome
@@ -944,7 +945,7 @@ private fun ChoiceDialog(
                 modifier = Modifier.widthIn(min = DialogButtonsMinWidth),
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
             ) {
-                CmpButton(text = primary.first, onClick = primary.second, fullWidth = true)
+                CmpButton(text = primary.first, onClick = primary.second, fullWidth = true, type = CmpButtonType.Accent)
                 if (secondary != null) {
                     CmpButton(
                         text = secondary.first,

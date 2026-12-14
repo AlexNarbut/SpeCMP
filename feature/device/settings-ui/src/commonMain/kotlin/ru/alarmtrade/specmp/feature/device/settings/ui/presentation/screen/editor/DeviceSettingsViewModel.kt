@@ -64,7 +64,7 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.repository.VehicleCatalogRepo
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 internal class DeviceSettingsViewModel(
     private val source: SettingsSource,
-    options: SettingsEditorOptions,
+    private val options: SettingsEditorOptions,
     private val repository: DeviceSettingsRepository,
     private val sessions: DeviceSettingsSessionController,
     private val writes: DeviceSettingsWrites,
@@ -86,7 +86,9 @@ internal class DeviceSettingsViewModel(
 
     // Блок перечитывается на каждое (пере)подключение (живёт всю жизнь VM); конфигурация/файл — одно чтение.
     override suspend fun IntentScope.onStart() {
+        if (options.savedNotice) postSideEffect(DeviceSettingsEffect.SavedNotice)
         connectedDeviceName.collectIntoState { copy(connectedDeviceName = it) }
+        connectedUnit.collectIntoState { copy(unit = it) }
         searchResults().collectIntoState { (query, hits) -> copy(searchQuery = query, searchHits = hits) }
         if (followsDevice) onEachDeviceReady(::onDeviceReady) else load()
     }
@@ -128,10 +130,15 @@ internal class DeviceSettingsViewModel(
         requestLoad(pending, closeAfter = false)
     }
 
-    private suspend fun readMenu() = subIntent {
+    /** [discardUnsaved] — сессия закрывается без сохранения: несохранённые правки пропадают, в источник не пишется. */
+    private suspend fun readMenu(discardUnsaved: Boolean = false) = subIntent {
         executeWithProceedLock(needSkipAnother = false) {
             cancelLaunched(REREAD)
             discardPreview()
+            if (discardUnsaved) {
+                withContext(dispatchers.io) { repository.close(source) }
+                    .onError { logger.w(it) { "Failed to discard the settings session" } }
+            }
             reduce { withMenuLoading() }
             when (val response = withContext(dispatchers.io) { repository.open(source, reload = true) }) {
                 is Response.Error -> {
@@ -636,10 +643,27 @@ internal class DeviceSettingsViewModel(
     }
 
     fun onBarAction() {
-        when (currentState.barAction) {
-            BarAction.WRITE -> onWrite()
-            BarAction.SAVE -> onSaveRequest(exitAfter = false)
-            BarAction.SAVE_AS -> onSaveToRequest(exitAfter = false)
+        when (currentState.bar?.main) {
+            BarMain.WRITE -> onWrite()
+            BarMain.SAVE -> onSaveRequest(exitAfter = false)
+            BarMain.SAVE_TO_MINE -> onSaveToMineRequest()
+            BarMain.WRITE_TO_DEVICE -> onWriteToDeviceRequest()
+            null -> Unit
+        }
+    }
+
+    fun onDiscardRequest() {
+        intent {
+            if (currentState.changedCount == 0 || currentRoot() == null) return@intent
+            reduce { copy(dialog = SettingsDialog.DiscardChanges) }
+        }
+    }
+
+    fun onDiscardConfirm() {
+        intent {
+            if (currentState.dialog != SettingsDialog.DiscardChanges) return@intent
+            reduce { copy(dialog = null) }
+            work { readMenu(discardUnsaved = true) }
         }
     }
 
@@ -666,10 +690,10 @@ internal class DeviceSettingsViewModel(
         }
     }
 
-    fun onSaveToMineRequest() {
+    fun onSaveToMineRequest(exitAfter: Boolean = false) {
         intent {
             val deviceName = deviceModel() ?: return@intent
-            val form = SaveForm(source.defaultConfigurationName(), "", deviceName)
+            val form = SaveForm(source.defaultConfigurationName(), "", deviceName, exitAfter)
             reduce { copy(saveForm = form) }
         }
     }
@@ -723,8 +747,9 @@ internal class DeviceSettingsViewModel(
                 }
 
                 is Response.Success -> {
+                    val switchTo = savesAsNew() && !form.exitAfter && !form.asCopy
                     if (savesAsNew()) commit()
-                    postSideEffect(DeviceSettingsEffect.SavedToMine(response.value))
+                    postSideEffect(DeviceSettingsEffect.SavedToMine(response.value, switchTo))
                     if (form.exitAfter) postSideEffect(DeviceSettingsEffect.Exit(ExitTarget.BACK))
                 }
             }
@@ -814,6 +839,7 @@ internal class DeviceSettingsViewModel(
                 is SaveRetry.Mine -> saving { saveToMine(retry.form) }
                 SaveRetry.File -> saving { exportFile(exitAfter = false) }
                 is SaveRetry.Source -> saving { saveSource(retry.exitAfter) }
+                SaveRetry.Replace -> work { replaceFromUnit() }
             }
         }
     }
@@ -823,7 +849,8 @@ internal class DeviceSettingsViewModel(
             reduce { copy(dialog = null) }
             when (currentState.barAction) {
                 BarAction.SAVE -> onSaveRequest(exitAfter = true)
-                else -> onSaveToRequest(exitAfter = true)
+                BarAction.SAVE_AS -> onSaveToMineRequest(exitAfter = true)
+                BarAction.WRITE -> onSaveToRequest(exitAfter = true)
             }
         }
     }
@@ -831,7 +858,9 @@ internal class DeviceSettingsViewModel(
     fun onCopyRequest(name: String) {
         intent {
             val deviceName = deviceModel() ?: return@intent
-            saving { saveToMine(SaveForm(name.take(LocalConfiguration.NAME_MAX_LENGTH), "", deviceName)) }
+            saving {
+                saveToMine(SaveForm(name.take(LocalConfiguration.NAME_MAX_LENGTH), "", deviceName, asCopy = true))
+            }
         }
     }
 
@@ -846,6 +875,85 @@ internal class DeviceSettingsViewModel(
                 postSideEffect(DeviceSettingsEffect.WriteToDevice(source))
             }
         }
+    }
+
+    fun onReplaceFromUnitRequest() {
+        intent {
+            if (currentState.unitReplace != UnitReplace.AVAILABLE || currentRoot() == null) return@intent
+            val dialog = if (currentState.changedCount > 0) {
+                SettingsDialog.DiscardBeforeReplace
+            } else {
+                SettingsDialog.ReplaceConfirm
+            }
+            reduce { copy(dialog = dialog) }
+        }
+    }
+
+    fun onReplaceDiscardConfirm() {
+        intent {
+            if (currentState.dialog != SettingsDialog.DiscardBeforeReplace) return@intent
+            reduce { copy(dialog = null) }
+            work {
+                readMenu(discardUnsaved = true)
+                if (currentRoot() != null) reduce { copy(dialog = SettingsDialog.ReplaceConfirm) }
+            }
+        }
+    }
+
+    fun onReplaceConfirm() {
+        intent {
+            val dialog = currentState.dialog
+            if (dialog != SettingsDialog.ReplaceConfirm && dialog != SettingsDialog.ReplaceReadError) return@intent
+            reduce { copy(dialog = null) }
+            work { replaceFromUnit() }
+        }
+    }
+
+    /**
+     * Настройки блока читаются из устройства заново (не из сессии редактора блока), записываются в эту конфигурацию,
+     * затем меню перечитывается из хранилища; несохранённые правки к этому моменту уже отменены.
+     */
+    private suspend fun replaceFromUnit() = subIntent {
+        val target = source as? SettingsSource.LocalConfiguration ?: return@subIntent
+        if (currentState.unitReplace != UnitReplace.AVAILABLE || currentState.isReplacing) return@subIntent
+        val unit = currentState.unit ?: return@subIntent
+        reduce { copy(isReplacing = true) }
+        val failure = try {
+            replaceWithUnitSettings(target, unit.deviceName)
+        } finally {
+            reduce { copy(isReplacing = false) }
+        }
+        if (failure != null) {
+            reduce { copy(dialog = failure) }
+            return@subIntent
+        }
+        readMenu(discardUnsaved = true)
+        postSideEffect(DeviceSettingsEffect.ReplacedFromUnit)
+    }
+
+    /** `null` — заменено; иначе — диалог ошибки (чтение блока или запись в конфигурацию). */
+    private suspend fun replaceWithUnitSettings(
+        target: SettingsSource.LocalConfiguration,
+        deviceName: String,
+    ): SettingsDialog? {
+        val snapshot = when (val read = withContext(dispatchers.io) { repository.readDevice(deviceName) }) {
+            is Response.Success -> read.value
+
+            is Response.Error -> {
+                logger.w(read.exception) { "Unit settings read failed: ${read.message}" }
+                return SettingsDialog.ReplaceReadError
+            }
+        }
+        val replaced = try {
+            withContext(dispatchers.io) { localConfigurations.replaceSettings(target, from = snapshot) }
+        } finally {
+            sessions.discardSnapshot(snapshot)
+        }
+        if (replaced is Response.Error) {
+            logger.w(replaced.exception) { "Configuration replace failed: ${replaced.message}" }
+            return SettingsDialog.SaveError(SaveRetry.Replace)
+        }
+        return null
     }
 
     /** Источник не умеет сохранять себя: после «как…» правки считаются сохранёнными. */
@@ -979,7 +1087,12 @@ internal class DeviceSettingsViewModel(
         if (followsDevice) launchOnDevice(key, block) else launchReplacing(key, block = block)
 
     override fun onCleared() {
-        sessions.discardSession(source)
+        // Снимок блока принадлежит этому редактору: вместе с сессией удаляется и временный файл.
+        if (source is SettingsSource.File && source.fromDevice) {
+            sessions.discardSnapshot(source)
+        } else {
+            sessions.discardSession(source)
+        }
         listOfNotNull(currentState.previewSnapshot, currentState.pendingExport?.snapshot)
             .forEach(sessions::discardSnapshot)
         super.onCleared()

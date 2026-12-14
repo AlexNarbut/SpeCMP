@@ -91,6 +91,7 @@ internal fun DescriptionDialog(dialog: CheckDialog.Description, onDismiss: () ->
                 text = stringResource(Strings.string.firmware_check_btn_update),
                 onClick = onUpdate,
                 size = CmpButtonSize.S,
+                type = CmpButtonType.Accent,
             )
         },
     )
@@ -131,6 +132,7 @@ internal fun ConfirmBootDialog(dialog: CheckDialog.ConfirmBoot, onDismiss: () ->
                 loading = dialog.sending,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(ENTER_CONFIRM_TAG),
+                type = CmpButtonType.Accent,
             )
         },
     )

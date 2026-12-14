@@ -247,7 +247,6 @@ internal fun FilterChip(count: Int, actions: VehicleSelectActions) {
     CmpChip(
         text = stringResource(Strings.string.vehicle_filter_label_chip, count),
         onClick = actions.onFilterOpen,
-        icon = CmpIcons.FilterAlt,
         selected = true,
         onClear = actions.onFilterClear,
         clearContentDescription = stringResource(Strings.string.vehicle_filter_a11y_clear),

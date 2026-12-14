@@ -122,6 +122,7 @@ internal fun SignalLogActionsBar(state: SignalLogState, actions: SignalLogAction
                     fullWidth = true,
                     uppercase = false,
                     modifier = Modifier.widthIn(max = ShareButtonMaxWidth).testTag(SIGNAL_LOG_SHARE_TAG),
+                    type = CmpButtonType.Accent,
                 )
             }
         }
@@ -257,6 +258,7 @@ private fun ShareForm(state: SignalLogState, actions: SignalLogActions, panel: B
                 fullWidth = true,
                 uppercase = false,
                 modifier = Modifier.testTag(SIGNAL_LOG_SEND_TAG),
+                type = if (form.sendFailed) CmpButtonType.Secondary else CmpButtonType.Accent,
             )
             CmpButton(
                 text = stringResource(Strings.string.signallog_share_btn_save),

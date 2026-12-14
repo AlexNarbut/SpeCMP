@@ -3,12 +3,17 @@ package ru.alarmtrade.specmp.feature.device.settings.domain.model
 sealed interface SettingsSource {
     data object Device : SettingsSource
 
-    /** [inPlace] — путь к самому файлу пользователя (desktop): «Сохранить» его перезаписывает; иначе — «как…». */
+    /**
+     * [inPlace] — путь к самому файлу пользователя (desktop): «Сохранить» его перезаписывает; иначе — «как…».
+     * [fromDevice] — снимок, прочитанный из подключённого блока (`DeviceSettingsRepository.readDevice`):
+     * только просмотр.
+     */
     data class File(
         val path: String,
         val deviceName: String,
         val name: String = path.substringAfterLast('/'),
         val inPlace: Boolean = true,
+        val fromDevice: Boolean = false,
     ) : SettingsSource
 
     data class LocalConfiguration(val id: Long, val deviceName: String, val title: String) : SettingsSource
@@ -34,9 +39,10 @@ val SettingsSource.capabilities: SettingsSourceCapabilities
         )
 
         is SettingsSource.File -> SettingsSourceCapabilities(
-            canSave = inPlace,
+            canSave = inPlace && !fromDevice,
             canResetToFactory = false,
             followsDeviceConnection = false,
+            isReadOnly = fromDevice,
         )
 
         is SettingsSource.LocalConfiguration -> SettingsSourceCapabilities(

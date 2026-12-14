@@ -126,7 +126,7 @@ private fun PauseButton(paused: Boolean, onClick: () -> Unit) {
     CmpButton(
         text = stringResource(if (paused) PauseLabels.second else PauseLabels.first),
         onClick = onClick,
-        type = if (paused) CmpButtonType.Primary else CmpButtonType.Secondary,
+        type = if (paused) CmpButtonType.Accent else CmpButtonType.Secondary,
         size = CmpButtonSize.S,
         icon = if (paused) CmpIcons.PlayArrow else CmpIcons.Pause,
         uppercase = false,

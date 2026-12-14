@@ -22,6 +22,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -35,6 +36,7 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_file_failed
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_file_saved
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_renamed
+import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_replaced
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_saved_mine
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
 import ru.alarmtrade.specmp.core.ui.navigation.cmpBackTransition
@@ -86,13 +88,18 @@ typealias ConfiguratorVehiclePicker = @Composable (
     onBack: () -> Unit,
 ) -> Unit
 
-/** `onWriteToDevice == null` — «Записать в блок» не поддерживается. */
+/**
+ * `onWriteToDevice == null` — «Записать в блок» не поддерживается. `onSwitchToConfiguration` — заменить редактор
+ * сохранённой в «Мои» конфигурацией; `savedNotice` — редактор открыт так после сохранения (тост «Сохранено»).
+ */
 typealias ConfigurationEditor = @Composable (
     source: SettingsSource,
     fileSaver: SettingsFileSaver,
     onOpenConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
+    onSwitchToConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
     onWriteToDevice: ((SettingsSource) -> Unit)?,
     onExit: () -> Unit,
+    savedNotice: Boolean,
 ) -> Unit
 
 private val navConfig = SavedStateConfiguration {
@@ -211,15 +218,19 @@ private fun ConfiguratorGraph(
             entry<MineListRoute> { _ -> Opaque { MineEntry(backStack, mode, writeGate, back) } }
             entry<ModelsRoute> { key -> Opaque { ModelsEntry(key, backStack, back) } }
             entry<EditorRoute> { key ->
-                val full = mode as? GraphMode.Full
+                // Настройки блока смотрят и сохраняют в «Мои», но не записывают обратно в блок.
+                val full = (mode as? GraphMode.Full)?.takeUnless { (key.source as? SourceKey.File)?.fromDevice == true }
                 editor(
                     key.source.toSource(),
                     mode.fileSaver,
                     { opened -> opened.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) } },
+                    // Сохранённая из «только чтение» встаёт на место исходной: «назад» ведёт туда же, куда вёл из неё.
+                    { saved -> saved.toKey()?.let { backStack.replaceCurrent(EditorRoute(it, savedNotice = true)) } },
                     full?.deviceEditor?.let {
                         { source -> source.toKey()?.let(writeGate::open) }
                     },
                     back,
+                    key.savedNotice,
                 )
             }
             entry<CloudCarsRoute> { _ ->
@@ -253,6 +264,21 @@ private fun ConfiguratorGraph(
 @Composable
 private fun Opaque(content: @Composable () -> Unit) {
     CmpBox(modifier = Modifier.fillMaxSize().background(CmpTheme.colors.backgroundPagePrimary)) { content() }
+}
+
+private suspend fun CmpSnackbarHostState.offerOpen(
+    message: StringResource,
+    configuration: SettingsSource.LocalConfiguration,
+    backStack: NavBackStack<NavKey>,
+) {
+    val result = showSnackbar(
+        getString(message),
+        actionLabel = getString(Strings.string.configurator_common_btn_open),
+        duration = CmpSnackbarDuration.Long,
+    )
+    if (result == CmpSnackbarResult.ActionPerformed) {
+        configuration.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) }
+    }
 }
 
 @Composable
@@ -289,16 +315,12 @@ private fun MineEntry(
             when (effect) {
                 is MineEffect.Message -> snackbarHostState.showSnackbar(getString(effect.message.text()))
 
-                is MineEffect.Copied -> {
-                    val result = snackbarHostState.showSnackbar(
-                        getString(Strings.string.configurator_common_msg_copied),
-                        actionLabel = getString(Strings.string.configurator_common_btn_open),
-                        duration = CmpSnackbarDuration.Long,
+                is MineEffect.Copied ->
+                    snackbarHostState.offerOpen(
+                        Strings.string.configurator_common_msg_copied,
+                        effect.configuration,
+                        backStack,
                     )
-                    if (result == CmpSnackbarResult.ActionPerformed) {
-                        effect.configuration.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) }
-                    }
-                }
 
                 // Системное «Сохранить как» живёт в композиции (launcher), поэтому сохраняет UI, а результат уходит
                 // во VM — как в редакторе настроек.
@@ -308,6 +330,18 @@ private fun MineEntry(
                 is MineEffect.FileSaved -> snackbarHostState.showSnackbar(
                     getString(Strings.string.configurator_common_msg_file_saved, effect.name),
                 )
+
+                is MineEffect.CreatedFromUnit ->
+                    effect.configuration.toKey()?.let { backStack.navigateSafe(EditorRoute(it, savedNotice = true)) }
+
+                is MineEffect.OpenUnit -> effect.snapshot.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) }
+
+                is MineEffect.Replaced ->
+                    snackbarHostState.offerOpen(
+                        Strings.string.configurator_common_msg_replaced,
+                        effect.configuration,
+                        backStack,
+                    )
             }
         }
     }
@@ -315,7 +349,7 @@ private fun MineEntry(
         mineActions(viewModel, backStack, mode, filePicker, writeGate, onBack)
     }
     MineScreen(
-        state = if (full?.deviceEditor == null) state.copy(connectedDeviceName = null) else state,
+        state = state.copy(writeSupported = full?.deviceEditor != null),
         actions = actions,
         snackbarHostState = snackbarHostState,
     )
@@ -375,6 +409,14 @@ private fun mineActions(
         onDeleteConfirm = viewModel::onDeleteConfirm,
         onDialogDismiss = viewModel::onDialogDismiss,
         onListWidthChange = viewModel::onListWidthChange,
+        onCreateFromUnit = viewModel::onCreateFromUnit,
+        onViewUnit = viewModel::onViewUnit,
+        onUnitCancel = viewModel::onUnitCancel,
+        onUnitRetry = viewModel::onUnitRetry,
+        onUnitFormChange = viewModel::onUnitFormChange,
+        onUnitFormSubmit = viewModel::onUnitFormSubmit,
+        onReplaceRequest = viewModel::onReplaceRequest,
+        onReplaceConfirm = viewModel::onReplaceConfirm,
     )
 }
 

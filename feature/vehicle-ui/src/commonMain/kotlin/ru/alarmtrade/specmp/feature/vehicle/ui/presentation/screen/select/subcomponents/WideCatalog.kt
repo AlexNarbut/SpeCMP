@@ -174,7 +174,6 @@ private fun TopSearch(state: VehicleSelectState, actions: VehicleSelectActions) 
                         CmpChip(
                             text = car.fullName(),
                             onClick = { actions.onRecentOpen(car) },
-                            icon = CmpIcons.DirectionsCar,
                             onClear = { actions.onRecentRemove(car) },
                             clearContentDescription = stringResource(Strings.string.vehicle_catalog_a11y_recent_remove),
                             modifier = Modifier.testTag(VehicleTestTags.recent(car.id)),

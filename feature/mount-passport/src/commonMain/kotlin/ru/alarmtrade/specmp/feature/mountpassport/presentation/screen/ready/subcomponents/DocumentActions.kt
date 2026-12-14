@@ -48,6 +48,7 @@ internal fun ReadyBottomBar(state: PassportReadyState, actions: PassportReadyAct
                     icon = CmpIcons.Refresh,
                     size = CmpButtonSize.XL,
                     fullWidth = true,
+                    type = CmpButtonType.Secondary,
                 )
             } else {
                 val enabled = state.document == DocumentStatus.Ready
@@ -88,6 +89,7 @@ internal fun ExportPdfButton(
         loading = state.busy != null,
         uppercase = false,
         modifier = modifier.testTag(MountPassportTags.READY_EXPORT_PDF),
+        type = CmpButtonType.Accent,
     )
 }
 

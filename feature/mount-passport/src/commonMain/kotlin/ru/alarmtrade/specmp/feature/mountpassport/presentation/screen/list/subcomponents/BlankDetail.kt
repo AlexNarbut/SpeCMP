@@ -25,6 +25,7 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
@@ -68,6 +69,7 @@ internal fun BlankDetail(
                         text = stringResource(Strings.string.mountpassport_list_btn_finish),
                         onClick = onFinish,
                         icon = CmpIcons.Description,
+                        type = CmpButtonType.Accent,
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,29 +37,27 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_so
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_defaults
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_file
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_mine
-import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_save
-import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_save_as
-import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_write
-import ru.alarmtrade.specmp.core.localization.resources.settings_editor_label_changed
+import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_unit
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_label_crumb_all
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_label_device
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_label_single_can
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_title_screen
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_copy
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_load_from
+import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_replace_unit
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_reset
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_file
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_file_as
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_to
-import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_write_device
+import ru.alarmtrade.specmp.core.localization.resources.settings_menu_subtitle_other_model
+import ru.alarmtrade.specmp.core.localization.resources.settings_menu_subtitle_unit_busy
 import ru.alarmtrade.specmp.core.localization.resources.settings_source_title_defaults
+import ru.alarmtrade.specmp.core.localization.resources.settings_source_title_unit
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
-import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
-import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
@@ -83,7 +80,10 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ReadOnlyBadge
+import ru.alarmtrade.specmp.feature.device.presentation.core.components.ReplaceWithUnitDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.SourceTag
+import ru.alarmtrade.specmp.feature.device.presentation.core.components.UnitSettingsProgressDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.components.UnitSettingsReadErrorDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.findNode
@@ -93,6 +93,8 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.components.S
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.components.settingsLayoutOf
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.DescriptionDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.DiffPanel
+import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.DiscardChangesDialog
+import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.EditorActionBar
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.EditorPanel
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.ExitDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.ExitSaveDialog
@@ -129,7 +131,17 @@ internal fun DeviceSettingsContent(
         val topBarInPage = ready && !layout.isWide
         CmpScaffold(
             topBar = { if (!topBarInPage) TopBar(state, showActions = ready, actions) },
-            bottomBar = { WriteBar(state, actions) },
+            bottomBar = {
+                state.bar?.let { bar ->
+                    EditorActionBar(
+                        bar = bar,
+                        changedCount = state.changedCount,
+                        readOnly = state.barAction == BarAction.SAVE_AS,
+                        wide = layout.isWide,
+                        actions = actions.transfer,
+                    )
+                }
+            },
             snackbarHost = { CmpSnackbarHost(hostState = snackbarHostState) },
             contentWindowInsets = if (topBarInPage) {
                 WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
@@ -259,7 +271,12 @@ private fun ConfigurationTopBar(state: DeviceSettingsState, showActions: Boolean
         actions = actions,
         title = {
             CmpText(
-                text = source.title.ifEmpty { stringResource(Strings.string.settings_source_title_defaults) },
+                text = when {
+                    source.kind == SourceKind.UNIT ->
+                        stringResource(Strings.string.settings_source_title_unit, source.deviceName)
+
+                    else -> source.title.ifEmpty { stringResource(Strings.string.settings_source_title_defaults) }
+                },
                 style = CmpTextStyle.Headline2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -277,6 +294,8 @@ private fun ConfigurationTopBar(state: DeviceSettingsState, showActions: Boolean
                     SourceKind.FILE -> CmpIcons.Description to Strings.string.settings_common_value_source_file
 
                     SourceKind.CLOUD -> CmpIcons.Cloud to Strings.string.settings_common_value_source_cloud
+
+                    SourceKind.UNIT -> CmpIcons.AlarmUnit to Strings.string.settings_common_value_source_unit
 
                     SourceKind.DEFAULTS, SourceKind.DEVICE ->
                         CmpIcons.Factory to
@@ -373,15 +392,23 @@ private fun MoreMenu(state: DeviceSettingsState, actions: DeviceSettingsActions)
                     item(Strings.string.settings_menu_item_copy, CmpIcons.ContentCopy, SettingsTestTags.MENU_COPY) {
                         transfer.onCopy(copyName)
                     }
+                    state.unitReplace?.let { replace ->
+                        ReplaceFromUnitItem(replace, state.source.deviceName) {
+                            expanded = false
+                            transfer.onReplaceFromUnitRequest()
+                        }
+                    }
                 }
 
                 SourceKind.FILE -> {
-                    item(
-                        Strings.string.settings_menu_item_save_mine,
-                        CmpIcons.Inventory2,
-                        SettingsTestTags.MENU_SAVE_MINE,
-                    ) {
-                        transfer.onSaveToMine()
+                    if (state.barAction != BarAction.SAVE_AS) {
+                        item(
+                            Strings.string.settings_menu_item_save_mine,
+                            CmpIcons.Inventory2,
+                            SettingsTestTags.MENU_SAVE_MINE,
+                        ) {
+                            transfer.onSaveToMine()
+                        }
                     }
                     item(
                         Strings.string.settings_menu_item_save_file_as,
@@ -392,14 +419,7 @@ private fun MoreMenu(state: DeviceSettingsState, actions: DeviceSettingsActions)
                     }
                 }
 
-                SourceKind.CLOUD, SourceKind.DEFAULTS -> {
-                    item(
-                        Strings.string.settings_menu_item_save_mine,
-                        CmpIcons.Inventory2,
-                        SettingsTestTags.MENU_SAVE_MINE,
-                    ) {
-                        transfer.onSaveToMine()
-                    }
+                SourceKind.CLOUD, SourceKind.DEFAULTS, SourceKind.UNIT -> {
                     item(
                         Strings.string.settings_menu_item_save_file,
                         CmpIcons.Description,
@@ -409,17 +429,24 @@ private fun MoreMenu(state: DeviceSettingsState, actions: DeviceSettingsActions)
                     }
                 }
             }
-            if (state.showWriteToDevice) {
-                item(
-                    Strings.string.settings_menu_item_write_device,
-                    CmpIcons.Upload,
-                    SettingsTestTags.MENU_WRITE_DEVICE,
-                ) {
-                    transfer.onWriteToDevice()
-                }
-            }
         }
     }
+}
+
+@Composable
+private fun ReplaceFromUnitItem(replace: UnitReplace, deviceName: String, onClick: () -> Unit) {
+    CmpDropdownMenuItem(
+        text = stringResource(Strings.string.settings_menu_item_replace_unit),
+        icon = CmpIcons.Sync,
+        onClick = onClick,
+        enabled = replace == UnitReplace.AVAILABLE,
+        supportingText = when (replace) {
+            UnitReplace.AVAILABLE -> null
+            UnitReplace.OTHER_MODEL -> stringResource(Strings.string.settings_menu_subtitle_other_model, deviceName)
+            UnitReplace.BUSY -> stringResource(Strings.string.settings_menu_subtitle_unit_busy)
+        },
+        modifier = Modifier.testTag(SettingsTestTags.MENU_REPLACE_UNIT),
+    )
 }
 
 @Composable
@@ -449,40 +476,6 @@ private fun Crumbs(
         modifier = Modifier.fillMaxWidth().padding(horizontal = CmpSpacing.space8),
     )
     CmpDivider()
-}
-
-@Composable
-private fun WriteBar(state: DeviceSettingsState, actions: DeviceSettingsActions) {
-    if (state.changedCount == 0 || state.menu !is LCEState.Content) return
-    val colors = CmpTheme.colors
-    CmpColumn(modifier = Modifier.fillMaxWidth().background(colors.backgroundSurfaceCard)) {
-        CmpDivider()
-        CmpRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = CmpSpacing.space16, vertical = CmpSpacing.space12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-        ) {
-            CmpDot()
-            CmpText(
-                text = stringResource(Strings.string.settings_editor_label_changed, state.changedCount),
-                style = CmpTextStyle.Headline2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            CmpButton(
-                text = stringResource(
-                    when (state.barAction) {
-                        BarAction.WRITE -> Strings.string.settings_editor_btn_write
-                        BarAction.SAVE -> Strings.string.settings_editor_btn_save
-                        BarAction.SAVE_AS -> Strings.string.settings_editor_btn_save_as
-                    },
-                ),
-                onClick = actions.transfer.onBarAction,
-                modifier = Modifier.widthIn(min = WriteButtonMinWidth).testTag(SettingsTestTags.WRITE),
-            )
-        }
-    }
 }
 
 @Suppress("CyclomaticComplexMethod") // плоский when по диалогам экрана
@@ -568,6 +561,31 @@ private fun Dialogs(state: DeviceSettingsState, wide: Boolean, actions: DeviceSe
             onDismiss = actions.onDialogDismiss,
         )
 
+        SettingsDialog.DiscardChanges -> DiscardChangesDialog(
+            changed = state.changedCount,
+            onConfirm = transfer.onDiscardConfirm,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        SettingsDialog.DiscardBeforeReplace -> DiscardChangesDialog(
+            changed = state.changedCount,
+            onConfirm = transfer.onReplaceDiscardConfirm,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        SettingsDialog.ReplaceConfirm -> ReplaceWithUnitDialog(
+            name = state.source.title,
+            deviceName = state.unit?.deviceName ?: deviceName,
+            onConfirm = transfer.onReplaceConfirm,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        SettingsDialog.ReplaceReadError -> UnitSettingsReadErrorDialog(
+            deviceName = state.unit?.deviceName ?: deviceName,
+            onRetry = transfer.onReplaceConfirm,
+            onDismiss = actions.onDialogDismiss,
+        )
+
         SettingsDialog.ExitSave -> ExitSaveDialog(
             changed = state.changedCount,
             saveAs = state.barAction != BarAction.SAVE,
@@ -581,10 +599,12 @@ private fun Dialogs(state: DeviceSettingsState, wide: Boolean, actions: DeviceSe
     if (state.isWriting) WriteProgressDialog()
     if (state.isResetting) ResetProgressDialog()
     if (state.isApplying || state.isSaving) TransferProgressDialog(applying = state.isApplying)
+    if (state.isReplacing) {
+        UnitSettingsProgressDialog(deviceName = state.unit?.deviceName ?: deviceName, replacing = true, onCancel = null)
+    }
 }
 
 private val TreeMinWidth = 180.dp
-private val WriteButtonMinWidth = 160.dp
 private val TreeMaxWidth = 480.dp
 private const val TREE_MAX_FRACTION = 0.5f
 

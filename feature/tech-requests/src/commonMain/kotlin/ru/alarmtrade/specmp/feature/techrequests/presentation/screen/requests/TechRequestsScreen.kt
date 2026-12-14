@@ -58,6 +58,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpFloatingActionButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
@@ -176,6 +177,7 @@ private fun TopBar(state: State<TechRequestsState>, layout: TechRequestsLayout, 
                     size = CmpButtonSize.S,
                     icon = CmpIcons.Add,
                     modifier = Modifier.padding(end = CmpSpacing.space8).testTag(TechRequestsTags.CREATE),
+                    type = CmpButtonType.Accent,
                 )
             }
         },

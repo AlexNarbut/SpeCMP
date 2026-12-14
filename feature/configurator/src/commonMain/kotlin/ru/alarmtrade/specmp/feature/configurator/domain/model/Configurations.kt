@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.configurator.domain.model
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 data class LocalConfiguration(
@@ -15,6 +16,15 @@ data class LocalConfiguration(
         const val DESCRIPTION_MAX_LENGTH = 500
     }
 }
+
+/** Название по умолчанию конфигурации из настроек блока: «модель · дд.мм.гггг». */
+fun unitConfigurationName(deviceName: String, date: LocalDate): String {
+    val day = date.dayOfMonth.toString().padStart(DATE_PART_DIGITS, '0')
+    val month = date.monthNumber.toString().padStart(DATE_PART_DIGITS, '0')
+    return "$deviceName · $day.$month.${date.year}".take(LocalConfiguration.NAME_MAX_LENGTH)
+}
+
+private const val DATE_PART_DIGITS = 2
 
 data class ConfigurationCar(val id: Int, val brand: String, val model: String, val trim: String) {
     val title: String get() = listOf(brand, model, trim).filter { it.isNotBlank() }.joinToString(" ")

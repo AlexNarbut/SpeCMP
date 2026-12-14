@@ -28,4 +28,12 @@ internal class MineActions(
     val onDeleteConfirm: () -> Unit,
     val onDialogDismiss: () -> Unit,
     val onListWidthChange: (Int) -> Unit,
+    val onCreateFromUnit: () -> Unit,
+    val onViewUnit: () -> Unit,
+    val onUnitCancel: () -> Unit,
+    val onUnitRetry: () -> Unit,
+    val onUnitFormChange: (String, String) -> Unit,
+    val onUnitFormSubmit: () -> Unit,
+    val onReplaceRequest: (LocalConfiguration) -> Unit,
+    val onReplaceConfirm: () -> Unit,
 )

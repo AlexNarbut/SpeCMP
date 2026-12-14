@@ -258,7 +258,7 @@ private fun StatusBlock(module: ModuleCardUi, onDescription: () -> Unit, onUpdat
 
         is CardStatusUi.Failed -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
             FailedBlock(status.error, onRefresh)
-            EnterBootButton(module.id, onUpdate)
+            EnterBootButton(module.id, onUpdate, type = CmpButtonType.Tertiary)
         }
     }
 }
@@ -378,6 +378,7 @@ private fun UpdateAvailableBlock(
                     onClick = onUpdate,
                     size = CmpButtonSize.S,
                     modifier = mod.testTag(moduleUpdateTag(moduleId)),
+                    type = CmpButtonType.Accent,
                 )
             }
             if (maxWidth < StackedButtonsBelow) {
@@ -440,12 +441,7 @@ private fun NotFoundStatus(canCode: String?, wide: Boolean) {
 }
 
 @Composable
-private fun BootButton(
-    moduleId: Long,
-    text: String,
-    onUpdate: () -> Unit,
-    type: CmpButtonType = CmpButtonType.Tertiary,
-) {
+private fun BootButton(moduleId: Long, text: String, onUpdate: () -> Unit, type: CmpButtonType) {
     CmpButton(
         text = text,
         onClick = onUpdate,
@@ -456,12 +452,12 @@ private fun BootButton(
 }
 
 @Composable
-private fun ReinstallButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButtonType = CmpButtonType.Tertiary) {
+private fun ReinstallButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButtonType) {
     BootButton(moduleId, stringResource(Strings.string.firmware_check_btn_reinstall), onUpdate, type)
 }
 
 @Composable
-private fun EnterBootButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButtonType = CmpButtonType.Tertiary) {
+private fun EnterBootButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButtonType) {
     BootButton(moduleId, stringResource(Strings.string.firmware_check_btn_enter_boot), onUpdate, type)
 }
 
@@ -469,7 +465,7 @@ private fun EnterBootButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButto
 private fun ActualBlock(moduleId: Long, status: CardStatusUi.Actual, onUpdate: () -> Unit) {
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         ActualStatus(status.version, wide = false)
-        ReinstallButton(moduleId, onUpdate)
+        ReinstallButton(moduleId, onUpdate, type = CmpButtonType.Tertiary)
     }
 }
 
@@ -477,7 +473,7 @@ private fun ActualBlock(moduleId: Long, status: CardStatusUi.Actual, onUpdate: (
 private fun NotFoundBlock(moduleId: Long, status: CardStatusUi.NotFound, onUpdate: () -> Unit) {
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         NotFoundStatus(status.canCode, wide = false)
-        EnterBootButton(moduleId, onUpdate)
+        EnterBootButton(moduleId, onUpdate, type = CmpButtonType.Tertiary)
     }
 }
 
@@ -632,6 +628,7 @@ private fun WideUpdateBlock(
                 onClick = onUpdate,
                 icon = CmpIcons.SystemUpdate,
                 modifier = Modifier.widthIn(min = WideUpdateMinWidth).testTag(moduleUpdateTag(module.id)),
+                type = CmpButtonType.Accent,
             )
         }
     }

@@ -114,6 +114,7 @@ internal fun ModelsScreen(
                         text = stringResource(Strings.string.configurator_common_btn_retry),
                         onClick = onRetry,
                         modifier = Modifier.testTag(ConfiguratorTestTags.RETRY),
+                        type = CmpButtonType.Secondary,
                     )
                 }
 
@@ -141,6 +142,7 @@ internal fun ModelsScreen(
                     text = stringResource(Strings.string.configurator_common_btn_other_model),
                     onClick = onDialogDismiss,
                     size = CmpButtonSize.S,
+                    type = CmpButtonType.Accent,
                 )
             },
             dismissButton = {

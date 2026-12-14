@@ -18,9 +18,13 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.DeviceModel
+import ru.alarmtrade.specmp.core.common.time.TimeZoneSource
 import ru.alarmtrade.specmp.core.testing.FakePaneWidthStore
+import ru.alarmtrade.specmp.core.testing.FixedClock
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.configurator.testing.FakeLocalConfigurationsRepository
@@ -30,6 +34,7 @@ import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.FakeSett
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.localConfiguration
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.testDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
+import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFileSaveResult
@@ -54,16 +59,22 @@ class MineViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private var session: DeviceSession? = null
+
     private fun TestScope.viewModel(pickDeviceName: String? = null): Pair<MineViewModel, List<MineEffect>> {
+        val deviceSession = testDeviceSession(FakeDeviceSessionRepository(testDevice, link), dispatcher = dispatcher)
+        session = deviceSession
         val vm = MineViewModel(
             pickDeviceName = pickDeviceName,
             configurations = configurations,
             deviceModels = deviceModels,
             settings = settings,
             sessions = settings,
-            deviceSession = testDeviceSession(FakeDeviceSessionRepository(testDevice, link), dispatcher = dispatcher),
+            deviceSession = deviceSession,
             paneWidths = FakePaneWidthStore(),
             dispatchers = testDispatchers(dispatcher),
+            clock = FixedClock(Instant.parse("2026-12-14T09:00:00Z")),
+            timeZone = TimeZoneSource.fixed(TimeZone.UTC),
         )
         val effects = mutableListOf<MineEffect>()
         backgroundScope.launch { vm.state.collect {} }
@@ -285,5 +296,144 @@ class MineViewModelTest {
         deviceModels.models = Response.Error(IllegalStateException("offline"))
         val (failed, _) = viewModel()
         assertEquals("DX-9X", failed.state.value.modelName(niva.deviceName))
+    }
+
+    private val unitSnapshot = SettingsSource.File("/tmp/unit.dxs", "DX-9X", fromDevice = true)
+
+    @Test
+    fun `create from the unit reads it, fills the form and opens the new configuration`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        settings.readGate = gate
+        val (vm, effects) = viewModel()
+        assertEquals(UnitAction.AVAILABLE, vm.state.value.unitCreate)
+
+        vm.onCreateRequest()
+        vm.onCreateFromUnit()
+        assertEquals(MineDialog.UnitReading(UnitTask.Create, "DX-9X"), vm.state.value.dialog)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(MineDialog.UnitForm(unitSnapshot, "DX-9X · 14.12.2026", ""), vm.state.value.dialog)
+        assertEquals(listOf("DX-9X"), settings.deviceReads)
+        link.value = DeviceLinkState.DISCONNECTED
+        advanceUntilIdle()
+        vm.onUnitFormChange("Нива из блока", "Монтаж")
+        vm.onUnitFormSubmit()
+
+        assertEquals(listOf<Pair<String, SettingsSource>>("Нива из блока" to unitSnapshot), configurations.createCalls)
+        assertEquals(listOf(unitSnapshot), settings.discarded)
+        assertFalse(vm.state.value.busy)
+        assertEquals(
+            listOf<MineEffect>(MineEffect.CreatedFromUnit(SettingsSource.LocalConfiguration(100, "DX-9X", "Новая"))),
+            effects,
+        )
+    }
+
+    @Test
+    fun `failed unit read offers a retry`() = runTest(dispatcher) {
+        settings.unitSnapshot = Response.Error(IllegalStateException("link"))
+        val (vm, _) = viewModel()
+
+        vm.onCreateFromUnit()
+        assertEquals(MineDialog.UnitReadError(UnitTask.Create, "DX-9X"), vm.state.value.dialog)
+
+        settings.unitSnapshot = Response.Success(unitSnapshot)
+        vm.onUnitRetry()
+        assertIs<MineDialog.UnitForm>(vm.state.value.dialog)
+        assertEquals(2, settings.deviceReads.size)
+    }
+
+    @Test
+    fun `cancelled unit read drops the late snapshot, dismissed form drops its snapshot`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        settings.readGate = gate
+        val (vm, effects) = viewModel()
+
+        vm.onCreateFromUnit()
+        vm.onUnitCancel()
+        assertNull(vm.state.value.dialog)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertNull(vm.state.value.dialog)
+        assertEquals(listOf(unitSnapshot), settings.discarded)
+
+        settings.readGate = null
+        vm.onCreateFromUnit()
+        vm.onDialogDismiss()
+        assertNull(vm.state.value.dialog)
+        assertEquals(listOf(unitSnapshot, unitSnapshot), settings.discarded)
+        assertTrue(configurations.createCalls.isEmpty())
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `view unit settings opens the snapshot in the editor and hands it over`() = runTest(dispatcher) {
+        val (vm, effects) = viewModel()
+
+        vm.onViewUnit()
+
+        assertNull(vm.state.value.dialog)
+        assertEquals(
+            listOf<MineEffect>(MineEffect.OpenUnit(unitSnapshot.copy(name = "DX-9X · 14.12.2026"))),
+            effects,
+        )
+        assertTrue(settings.discarded.isEmpty())
+    }
+
+    @Test
+    fun `replace with unit settings confirms, reads the unit and keeps the record`() = runTest(dispatcher) {
+        val (vm, effects) = viewModel()
+        assertEquals(UnitAction.AVAILABLE, vm.state.value.unitReplace(niva))
+
+        vm.onReplaceRequest(niva)
+        assertEquals(MineDialog.ReplaceConfirm(niva, "DX-9X"), vm.state.value.dialog)
+        vm.onReplaceConfirm()
+
+        val target = SettingsSource.LocalConfiguration(1, "DX-9X", "Нива")
+        assertEquals(listOf<Pair<SettingsSource, SettingsSource>>(target to unitSnapshot), configurations.replaceCalls)
+        assertEquals(listOf(unitSnapshot), settings.discarded)
+        assertNull(vm.state.value.dialog)
+        assertEquals(listOf<MineEffect>(MineEffect.Replaced(target)), effects)
+    }
+
+    @Test
+    fun `replace is disabled for another model and while the unit is busy`() = runTest(dispatcher) {
+        val (vm, _) = viewModel()
+        assertEquals(UnitAction.OTHER_MODEL, vm.state.value.unitReplace(camry))
+        vm.onReplaceRequest(camry)
+        assertNull(vm.state.value.dialog)
+
+        session?.beginFirmwareTransfer()
+        advanceUntilIdle()
+        assertEquals(UnitAction.BUSY, vm.state.value.unitReplace(niva))
+        assertEquals(UnitAction.BUSY, vm.state.value.unitCreate)
+        vm.onReplaceRequest(niva)
+        vm.onCreateFromUnit()
+        assertNull(vm.state.value.dialog)
+        assertTrue(settings.deviceReads.isEmpty())
+    }
+
+    @Test
+    fun `without a unit the create items are disabled and replace is hidden`() = runTest(dispatcher) {
+        link.value = DeviceLinkState.DISCONNECTED
+        val (vm, _) = viewModel()
+
+        assertEquals(UnitAction.NO_UNIT, vm.state.value.unitCreate)
+        assertNull(vm.state.value.unitReplace(niva))
+        vm.onCreateFromUnit()
+        vm.onViewUnit()
+        assertNull(vm.state.value.dialog)
+        assertTrue(settings.deviceReads.isEmpty())
+    }
+
+    @Test
+    fun `pick mode has no unit items`() = runTest(dispatcher) {
+        val (vm, _) = viewModel(pickDeviceName = "DX-9X")
+
+        assertNull(vm.state.value.unitCreate)
+        assertNull(vm.state.value.unitReplace(niva))
+        vm.onCreateFromUnit()
+        vm.onViewUnit()
+        assertTrue(settings.deviceReads.isEmpty())
     }
 }

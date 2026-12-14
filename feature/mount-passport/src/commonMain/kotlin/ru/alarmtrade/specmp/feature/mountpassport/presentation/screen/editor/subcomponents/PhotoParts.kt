@@ -354,6 +354,7 @@ internal fun PhotoSourceSheet(sheet: PhotoSheet, actions: PassportPhotoActions) 
                             onClick = actions.onOpenAppSettings,
                             icon = CmpIcons.Settings,
                             fullWidth = true,
+                            type = CmpButtonType.Primary,
                         )
                     }
                     CmpButton(

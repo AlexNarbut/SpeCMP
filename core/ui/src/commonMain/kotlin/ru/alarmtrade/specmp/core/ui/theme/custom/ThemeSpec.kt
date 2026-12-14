@@ -22,7 +22,7 @@ data class ThemeModeSpec(
     val radius: Int = ThemeRadii.DEFAULT_BASE,
     val radii: ThemeRadii = ThemeRadii(),
     val buttonPadding: ControlPadding = ControlPadding.Medium,
-    val chipPadding: ControlPadding = ControlPadding.Medium,
+    val chipPadding: ControlPadding = ControlPadding.Small,
 ) {
     /** Общий ползунок скругления: кнопки, поля, карточки и шторки — от него, чипы — свои. */
     fun withRadius(base: Int): ThemeModeSpec {

@@ -274,6 +274,7 @@ private fun PhoneBondRemovalRequiredDialog(onDismiss: () -> Unit) {
             CmpButton(
                 text = stringResource(Strings.string.deviceselect_common_btn_ok),
                 onClick = onDismiss,
+                type = CmpButtonType.Accent,
             )
         },
     )
@@ -530,6 +531,7 @@ private fun DeniedBody(
                 icon = CmpIcons.Settings,
                 onClick = onOpenSettings,
                 fullWidth = true,
+                type = CmpButtonType.Accent,
             )
         } else {
             CmpButton(
@@ -537,6 +539,7 @@ private fun DeniedBody(
                 icon = CmpIcons.Refresh,
                 onClick = onRetry,
                 fullWidth = true,
+                type = CmpButtonType.Secondary,
             )
         }
     }
@@ -556,7 +559,13 @@ private fun OffStateBody(
         Hero(icon = icon, tone = HeroTone.Neutral)
         StateHeadline(title, subtitle)
         CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
-            CmpButton(text = primaryText, icon = primaryIcon, onClick = onPrimary, fullWidth = true)
+            CmpButton(
+                text = primaryText,
+                icon = primaryIcon,
+                onClick = onPrimary,
+                fullWidth = true,
+                type = CmpButtonType.Accent,
+            )
             CmpButton(
                 text = stringResource(Strings.string.deviceselect_common_btn_retry),
                 onClick = onRetry,
@@ -857,6 +866,7 @@ private fun DetailPanel(device: DeviceUiItem?, onConnect: () -> Unit, onRemovePh
                 icon = CmpIcons.Link,
                 onClick = onConnect,
                 fullWidth = true,
+                type = CmpButtonType.Accent,
             )
             if (device.canRemovePhoneBond) {
                 CmpButton(

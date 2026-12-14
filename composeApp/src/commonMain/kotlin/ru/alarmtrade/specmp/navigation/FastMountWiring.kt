@@ -152,9 +152,7 @@ private fun fastMountSlots(
                     vehiclePicker = { catalog, deviceName, canCode, onCarPick, onCarBack ->
                         ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack, canCode)
                     },
-                    editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
-                        ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
-                    },
+                    editor = configuratorEditor,
                     fileSaver = rememberSettingsFileSaver(),
                     purpose = ConfigurationPickPurpose.FAST_MOUNT,
                     cloudCar = ConfigurationPickCar(request.car.id, request.car.title),

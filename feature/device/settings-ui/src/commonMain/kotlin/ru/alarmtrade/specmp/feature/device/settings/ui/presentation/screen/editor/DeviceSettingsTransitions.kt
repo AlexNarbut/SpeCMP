@@ -85,8 +85,9 @@ internal fun DeviceSettingsState.withSaveForm(name: String, description: String)
     ),
 )
 
-internal fun SettingsSource.defaultConfigurationName(): String = when (this) {
-    is SettingsSource.File -> name.withoutSettingsExtension().replace('_', ' ')
+internal fun SettingsSource.defaultConfigurationName(): String = when {
+    this is SettingsSource.File && fromDevice -> name
+    this is SettingsSource.File -> name.withoutSettingsExtension().replace('_', ' ')
     else -> displayTitle
 }.take(LocalConfiguration.NAME_MAX_LENGTH)
 
@@ -98,7 +99,7 @@ internal fun SettingsSource.exportTitle(header: SettingsHeader?): String? = when
 private fun SettingsSource.header(): SourceHeader {
     val kind = when (this) {
         SettingsSource.Device -> return SourceHeader.Device
-        is SettingsSource.File -> SourceKind.FILE
+        is SettingsSource.File -> if (fromDevice) SourceKind.UNIT else SourceKind.FILE
         is SettingsSource.LocalConfiguration -> SourceKind.MINE
         is SettingsSource.RemoteConfiguration -> SourceKind.CLOUD
         is SettingsSource.Defaults -> SourceKind.DEFAULTS
@@ -109,7 +110,7 @@ private fun SettingsSource.header(): SourceHeader {
 
 internal val SettingsSource.displayTitle: String
     get() = when (this) {
-        is SettingsSource.File -> name
+        is SettingsSource.File -> if (fromDevice) deviceName else name
         is SettingsSource.LocalConfiguration -> title
         is SettingsSource.RemoteConfiguration -> title
         SettingsSource.Device, is SettingsSource.Defaults -> ""

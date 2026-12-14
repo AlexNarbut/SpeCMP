@@ -58,6 +58,7 @@ import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.Commun
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsRoute
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsTab
 import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestRoute
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfigurationEditor
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfigurationPickerEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorRoute
@@ -515,9 +516,7 @@ private fun AppConfigurator(
         vehiclePicker = { catalog, deviceName, canCode, onPick, onPickerBack ->
             ConfiguratorVehicles(catalog, deviceName, onPick, onPickerBack, canCode)
         },
-        editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
-            ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
-        },
+        editor = configuratorEditor,
         filePicker = rememberSettingsFilePicker(),
         fileSaver = rememberSettingsFileSaver(),
         deviceEditor = deviceEditor,
@@ -525,13 +524,20 @@ private fun AppConfigurator(
     )
 }
 
+internal val configuratorEditor: ConfigurationEditor =
+    { source, fileSaver, onOpenConfiguration, onSwitch, onWriteToDevice, onExit, savedNotice ->
+        ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onSwitch, onWriteToDevice, onExit, savedNotice)
+    }
+
 @Composable
-internal fun ConfiguratorEditor(
+private fun ConfiguratorEditor(
     source: SettingsSource,
     fileSaver: SettingsFileSaver,
     onOpenConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
+    onSwitchToConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
     onWriteToDevice: ((SettingsSource) -> Unit)?,
     onExit: () -> Unit,
+    savedNotice: Boolean,
 ) {
     ConfigurationEditorEntry(
         source = source,
@@ -542,6 +548,8 @@ internal fun ConfiguratorEditor(
         fileSaver = fileSaver,
         onOpenConfiguration = onOpenConfiguration,
         onWriteToDevice = onWriteToDevice,
+        onSwitchToConfiguration = onSwitchToConfiguration,
+        savedNotice = savedNotice,
     )
 }
 
@@ -568,9 +576,7 @@ private fun DeviceSettingsEditor(
                 vehiclePicker = { catalog, deviceName, canCode, onCarPick, onCarBack ->
                     ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack, canCode)
                 },
-                editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
-                    ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
-                },
+                editor = configuratorEditor,
                 fileSaver = rememberSettingsFileSaver(),
             )
         },

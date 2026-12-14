@@ -25,4 +25,9 @@ internal class TransferActions(
     val onExitSave: () -> Unit,
     val onCopy: (name: String) -> Unit,
     val onWriteToDevice: () -> Unit,
+    val onDiscardRequest: () -> Unit,
+    val onDiscardConfirm: () -> Unit,
+    val onReplaceFromUnitRequest: () -> Unit,
+    val onReplaceDiscardConfirm: () -> Unit,
+    val onReplaceConfirm: () -> Unit,
 )

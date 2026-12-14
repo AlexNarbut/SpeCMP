@@ -429,6 +429,7 @@ private fun UserManualsEmpty(onPropose: () -> Unit) {
             icon = CmpIcons.Add,
             uppercase = false,
             modifier = Modifier.testTag(VehicleTestTags.MANUALS_PROPOSE),
+            type = CmpButtonType.Accent,
         )
     }
 }

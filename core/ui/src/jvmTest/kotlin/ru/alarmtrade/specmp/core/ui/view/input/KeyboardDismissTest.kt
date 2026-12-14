@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
@@ -46,7 +47,9 @@ class KeyboardDismissTest {
             CmpColumn(modifier = Modifier.fillMaxSize().clearFocusOnTapOutside()) {
                 var text by remember { mutableStateOf("") }
                 CmpTextField(value = text, onValueChange = { text = it }, modifier = Modifier.testTag(FIELD))
-                CmpButton(text = "OK", onClick = { clicks++ }, modifier = Modifier.testTag(BUTTON))
+                CmpButton(text = "OK", onClick = {
+                    clicks++
+                }, modifier = Modifier.testTag(BUTTON), type = CmpButtonType.Accent)
             }
         }
 

@@ -286,6 +286,7 @@ internal fun DeviceInfoDialog(item: DeviceUiItem, onDismiss: () -> Unit, onConne
                 text = stringResource(Strings.string.deviceselect_common_btn_connect),
                 onClick = onConnect,
                 size = CmpButtonSize.S,
+                type = CmpButtonType.Accent,
             )
         },
     )

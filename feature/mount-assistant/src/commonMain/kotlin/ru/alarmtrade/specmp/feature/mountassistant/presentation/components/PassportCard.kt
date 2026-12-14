@@ -102,7 +102,7 @@ internal fun PassportCard(entry: JournalEntry.Passport, onAction: (AssistantActi
                     },
                 ),
                 onClick = { onAction(AssistantAction.MOUNT_PASSPORT) },
-                type = if (passport != null) CmpButtonType.Secondary else CmpButtonType.Primary,
+                type = if (passport != null) CmpButtonType.Secondary else CmpButtonType.Accent,
                 icon = if (passport != null) CmpIcons.OpenInNew else CmpIcons.Description,
             )
         }

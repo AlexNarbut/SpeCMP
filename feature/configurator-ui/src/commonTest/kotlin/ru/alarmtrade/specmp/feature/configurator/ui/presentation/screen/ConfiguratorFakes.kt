@@ -89,6 +89,12 @@ internal class FakeSettingsRepository :
     val opened = mutableListOf<SettingsSource>()
     val closed = mutableListOf<SettingsSource>()
     val discarded = mutableListOf<SettingsSource.File>()
+    var unitSnapshot: Response<SettingsSource.File> =
+        Response.Success(SettingsSource.File("/tmp/unit.dxs", "DX-9X", fromDevice = true))
+    val deviceReads = mutableListOf<String>()
+
+    /** Пока не завершён — чтение блока «идёт» (отмена, повторные нажатия). */
+    var readGate: CompletableDeferred<Unit>? = null
 
     override suspend fun open(source: SettingsSource, reload: Boolean): Response<SettingsSection> {
         opened += source
@@ -118,6 +124,12 @@ internal class FakeSettingsRepository :
         deviceName: String,
         sizeReference: SettingsSource?,
     ): Response<SettingsSource.File> = snapshot
+
+    override suspend fun readDevice(deviceName: String): Response<SettingsSource.File> {
+        deviceReads += deviceName
+        readGate?.await()
+        return unitSnapshot
+    }
 
     override fun discardSession(source: SettingsSource) = Unit
 

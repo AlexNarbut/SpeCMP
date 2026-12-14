@@ -31,6 +31,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -166,6 +167,7 @@ private fun ReadyBody(state: FirmwareFileState, target: FileTarget, onUpdateClic
                         fullWidth = true,
                         icon = CmpIcons.FolderOpen,
                         modifier = Modifier.testTag(FILE_UPDATE_TAG),
+                        type = CmpButtonType.Accent,
                     )
                 }
 

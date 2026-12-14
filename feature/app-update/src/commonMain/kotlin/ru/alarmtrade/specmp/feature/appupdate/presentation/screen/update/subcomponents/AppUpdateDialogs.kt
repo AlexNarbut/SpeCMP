@@ -53,6 +53,7 @@ internal fun AppUpdateDialogs(dialog: AppUpdateDialog?, onConfirm: () -> Unit, o
                 onClick = onConfirm,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(AppUpdateTags.DIALOG_CONFIRM),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {

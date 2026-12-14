@@ -103,7 +103,7 @@ internal fun WizardDialogView(dialog: WizardDialog, onConfirm: () -> Unit, onDis
         CmpButton(
             text = stringResource(texts.confirm),
             onClick = onConfirm,
-            type = if (texts.primaryConfirm) CmpButtonType.Primary else CmpButtonType.Secondary,
+            type = if (texts.primaryConfirm) CmpButtonType.Accent else CmpButtonType.Secondary,
             size = CmpButtonSize.S,
             fullWidth = true,
             maxLines = 2,
@@ -114,7 +114,7 @@ internal fun WizardDialogView(dialog: WizardDialog, onConfirm: () -> Unit, onDis
         CmpButton(
             text = stringResource(texts.dismiss),
             onClick = onDismiss,
-            type = if (texts.primaryConfirm) CmpButtonType.Tertiary else CmpButtonType.Primary,
+            type = if (texts.primaryConfirm) CmpButtonType.Tertiary else CmpButtonType.Accent,
             size = CmpButtonSize.S,
             fullWidth = true,
             maxLines = 2,

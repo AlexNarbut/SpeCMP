@@ -330,6 +330,7 @@ private fun SourceButtons(fileOnly: Boolean, actions: SourcePanelActions, fileTa
             fullWidth = true,
             icon = CmpIcons.Download,
             modifier = Modifier.testTag(SOURCE_DOWNLOAD_TAG),
+            type = CmpButtonType.Accent,
         )
         CmpButton(
             text = stringResource(Strings.string.firmware_update_btn_archive),
@@ -343,7 +344,7 @@ private fun SourceButtons(fileOnly: Boolean, actions: SourcePanelActions, fileTa
     CmpButton(
         text = stringResource(Strings.string.firmware_update_btn_file),
         onClick = actions.onFileClick,
-        type = if (fileOnly) CmpButtonType.Primary else CmpButtonType.Secondary,
+        type = if (fileOnly) CmpButtonType.Accent else CmpButtonType.Secondary,
         fullWidth = true,
         icon = CmpIcons.FolderOpen,
         modifier = Modifier.testTag(fileTag),
@@ -401,6 +402,7 @@ internal fun DataErrorBody(onRetry: () -> Unit) {
         fullWidth = true,
         icon = CmpIcons.Refresh,
         modifier = Modifier.testTag(ERROR_RETRY_TAG),
+        type = CmpButtonType.Secondary,
     )
 }
 
@@ -461,6 +463,7 @@ internal fun ConfirmBody(confirm: ConfirmUi, testChannel: Boolean, onUpdate: () 
             text = stringResource(Strings.string.firmware_update_btn_update),
             onClick = onUpdate,
             modifier = Modifier.weight(1f).testTag(UPDATE_CONFIRM_TAG),
+            type = CmpButtonType.Accent,
         )
         CmpButton(
             text = stringResource(Strings.string.firmware_common_btn_cancel),
@@ -595,6 +598,7 @@ internal fun SuccessContent(
         onClick = onOk,
         fullWidth = true,
         modifier = Modifier.testTag(okTag),
+        type = CmpButtonType.Accent,
     )
 }
 
@@ -614,6 +618,7 @@ internal fun DoneBody(onSearch: () -> Unit) {
         onClick = onSearch,
         fullWidth = true,
         modifier = Modifier.testTag(DONE_SEARCH_TAG),
+        type = CmpButtonType.Accent,
     )
 }
 
@@ -651,6 +656,7 @@ internal fun ErrorContent(
         fullWidth = true,
         icon = CmpIcons.Refresh,
         modifier = Modifier.testTag(retryTag),
+        type = CmpButtonType.Secondary,
     )
     if (onSupport != null) {
         CmpButton(
@@ -693,6 +699,7 @@ internal fun LostBody(updating: Boolean, onReconnect: () -> Unit, onDisconnect: 
         fullWidth = true,
         icon = CmpIcons.Sync,
         modifier = Modifier.testTag(LOST_RECONNECT_TAG),
+        type = CmpButtonType.Accent,
     )
     CmpButton(
         text = stringResource(Strings.string.firmware_update_btn_disconnect),

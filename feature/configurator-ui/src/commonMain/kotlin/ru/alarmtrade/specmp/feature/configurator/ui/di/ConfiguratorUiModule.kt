@@ -19,6 +19,8 @@ val configuratorUiModule = module {
             deviceSession = get(),
             paneWidths = get(),
             dispatchers = get(),
+            clock = get(),
+            timeZone = get(),
         )
     }
     viewModel { (file: SourceKey.File?) ->

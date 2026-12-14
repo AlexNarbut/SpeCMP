@@ -35,6 +35,7 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_editor_msg_writ
 import ru.alarmtrade.specmp.core.localization.resources.settings_loaded_msg
 import ru.alarmtrade.specmp.core.localization.resources.settings_reset_msg_done
 import ru.alarmtrade.specmp.core.localization.resources.settings_saved_btn_open
+import ru.alarmtrade.specmp.core.localization.resources.settings_unit_msg_replaced
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.core.ui.navigation.cmpBackTransition
@@ -127,11 +128,16 @@ fun DeviceSettingsEntry(
             filePicker = filePicker,
             fileSaver = fileSaver,
             onOpenConfiguration = null,
+            onSwitchToConfiguration = null,
             onWriteToDevice = null,
         ),
     )
 }
 
+/**
+ * [onSwitchToConfiguration] — после «Сохранить в мои» из источника «только чтение» редактор заменяется сохранённой
+ * конфигурацией (её редактор открывается с [savedNotice] — тостом «Сохранено»); `null` — только тост.
+ */
 @Composable
 fun ConfigurationEditorEntry(
     source: SettingsSource,
@@ -140,10 +146,12 @@ fun ConfigurationEditorEntry(
     fileSaver: SettingsFileSaver,
     onOpenConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
     onWriteToDevice: ((SettingsSource) -> Unit)? = null,
+    onSwitchToConfiguration: ((SettingsSource.LocalConfiguration) -> Unit)? = null,
+    savedNotice: Boolean = false,
 ) {
     SettingsEditorHost(
         source = source,
-        options = SettingsEditorOptions(canWriteToDevice = onWriteToDevice != null),
+        options = SettingsEditorOptions(canWriteToDevice = onWriteToDevice != null, savedNotice = savedNotice),
         slots = EditorSlots(
             onExit = onExit,
             onOpenFirmwareUpdate = {},
@@ -152,6 +160,7 @@ fun ConfigurationEditorEntry(
             filePicker = NoSettingsFilePicker,
             fileSaver = fileSaver,
             onOpenConfiguration = onOpenConfiguration,
+            onSwitchToConfiguration = onSwitchToConfiguration,
             onWriteToDevice = onWriteToDevice,
         ),
     )
@@ -170,6 +179,7 @@ private class EditorSlots(
     val filePicker: SettingsFilePicker,
     val fileSaver: SettingsFileSaver,
     val onOpenConfiguration: ((SettingsSource.LocalConfiguration) -> Unit)?,
+    val onSwitchToConfiguration: ((SettingsSource.LocalConfiguration) -> Unit)?,
     val onWriteToDevice: ((SettingsSource) -> Unit)?,
 )
 
@@ -287,6 +297,11 @@ private fun transferActions(viewModel: DeviceSettingsViewModel) = TransferAction
     onExitSave = viewModel::onExitSave,
     onCopy = viewModel::onCopyRequest,
     onWriteToDevice = viewModel::onWriteToDeviceRequest,
+    onDiscardRequest = viewModel::onDiscardRequest,
+    onDiscardConfirm = viewModel::onDiscardConfirm,
+    onReplaceFromUnitRequest = viewModel::onReplaceFromUnitRequest,
+    onReplaceDiscardConfirm = viewModel::onReplaceDiscardConfirm,
+    onReplaceConfirm = viewModel::onReplaceConfirm,
 )
 
 @Suppress("CyclomaticComplexMethod") // плоский when по эффектам экрана
@@ -338,18 +353,33 @@ private fun handleEffect(
             snackbarHostState.showSnackbar(getString(Strings.string.settings_common_msg_saved_file, effect.name))
         }
 
-        is DeviceSettingsEffect.SavedToMine -> scope.launch {
-            val open = slots.onOpenConfiguration
-            val result = snackbarHostState.showSnackbar(
-                getString(Strings.string.settings_common_msg_saved_mine),
-                actionLabel = open?.let { getString(Strings.string.settings_saved_btn_open) },
-                duration = CmpSnackbarDuration.Long,
-            )
-            if (result == CmpSnackbarResult.ActionPerformed) open?.invoke(effect.configuration)
+        is DeviceSettingsEffect.SavedToMine -> {
+            val switchTo = slots.onSwitchToConfiguration?.takeIf { effect.switchTo }
+            if (switchTo != null) {
+                switchTo(effect.configuration)
+            } else {
+                scope.launch {
+                    val open = slots.onOpenConfiguration
+                    val result = snackbarHostState.showSnackbar(
+                        getString(Strings.string.settings_common_msg_saved_mine),
+                        actionLabel = open?.let { getString(Strings.string.settings_saved_btn_open) },
+                        duration = CmpSnackbarDuration.Long,
+                    )
+                    if (result == CmpSnackbarResult.ActionPerformed) open?.invoke(effect.configuration)
+                }
+            }
+        }
+
+        DeviceSettingsEffect.SavedNotice -> scope.launch {
+            snackbarHostState.showSnackbar(getString(Strings.string.settings_common_msg_saved_mine))
         }
 
         DeviceSettingsEffect.Saved -> scope.launch {
             snackbarHostState.showSnackbar(getString(Strings.string.settings_common_msg_saved))
+        }
+
+        DeviceSettingsEffect.ReplacedFromUnit -> scope.launch {
+            snackbarHostState.showSnackbar(getString(Strings.string.settings_unit_msg_replaced))
         }
 
         is DeviceSettingsEffect.WriteToDevice -> slots.onWriteToDevice?.invoke(effect.source)

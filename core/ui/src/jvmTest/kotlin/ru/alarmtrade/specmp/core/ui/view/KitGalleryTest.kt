@@ -28,6 +28,10 @@ import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.core.ui.theme.cmpDomainColors
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpCountPill
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
+import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandLayout
 import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandStatus
@@ -89,6 +93,63 @@ class KitGalleryTest {
 
     @Test
     fun `render command button`() = render("kit-command-button", COMMAND_HEIGHT) { CommandGallery() }
+
+    @Test
+    fun `render icon buttons and action bar`() = render("kit-icon-button", ICON_BUTTON_HEIGHT) { IconButtonGallery() }
+
+    @Composable
+    private fun IconButtonGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            listOf(CmpButtonType.Accent, CmpButtonType.Primary, CmpButtonType.Secondary, CmpButtonType.Tertiary)
+                .forEach { type ->
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CmpButtonSize.entries.forEach { size ->
+                            CmpButton(CmpIcons.Upload, "Записать в блок", onClick = {}, type = type, size = size)
+                        }
+                        CmpButton(CmpIcons.Upload, "Нельзя", onClick = {}, type = type, enabled = false)
+                        CmpButton(CmpIcons.Upload, "Идёт", onClick = {}, type = type, loading = true)
+                    }
+                }
+            CmpActionBar(navigationBarPadding = false) {
+                CmpButton(
+                    text = "Открыть настройки",
+                    onClick = {},
+                    type = CmpButtonType.Accent,
+                    icon = CmpIcons.Tune,
+                    size = CmpButtonSize.M,
+                    fullWidth = true,
+                    modifier = Modifier.weight(1f),
+                )
+                CmpButton(CmpIcons.Upload, "Записать в блок", {}, CmpButtonType.Secondary, size = CmpButtonSize.M)
+                CmpButton(CmpIcons.Inventory2, "Сохранить в мои", {}, CmpButtonType.Secondary, size = CmpButtonSize.M)
+            }
+            CmpActionBar(navigationBarPadding = false) {
+                CmpButton(
+                    text = "Записать в блок",
+                    onClick = {},
+                    type = CmpButtonType.Secondary,
+                    icon = CmpIcons.Upload,
+                    size = CmpButtonSize.M,
+                )
+                CmpButton(
+                    text = "Сохранить в мои",
+                    onClick = {},
+                    type = CmpButtonType.Accent,
+                    icon = CmpIcons.Inventory2,
+                    size = CmpButtonSize.M,
+                )
+            }
+        }
+    }
 
     @Test
     fun `render car photo`() = render("kit-car-photo", CAR_PHOTO_HEIGHT) { CarPhotoGallery() }
@@ -204,9 +265,9 @@ class KitGalleryTest {
             CmpSearchField(value = "", onValueChange = {
             }, placeholder = "Марка, модель или CAN-код", clearContentDescription = "")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmpChip(text = "Сигнализация", onClick = {}, icon = CmpIcons.AlarmUnit)
+                CmpChip(text = "Сигнализация", onClick = {})
                 CmpChip(text = "Фильтр: 2 группы", onClick = {
-                }, icon = CmpIcons.FilterAlt, selected = true, onClear = {})
+                }, selected = true, onClear = {})
             }
             CmpCodeField(value = "21", onValueChange = {}, label = "CAN-код", clearContentDescription = "")
             CmpCodeField(value = "2154", onValueChange = {
@@ -407,6 +468,7 @@ class KitGalleryTest {
         const val HEIGHT = 560
         const val CATALOG_HEIGHT = 1040
         const val CAR_PHOTO_HEIGHT = 640
+        const val ICON_BUTTON_HEIGHT = 560
         const val COMMAND_HEIGHT = 720
         const val TABS_HEIGHT = 360
         const val LIST_HEIGHT = 480

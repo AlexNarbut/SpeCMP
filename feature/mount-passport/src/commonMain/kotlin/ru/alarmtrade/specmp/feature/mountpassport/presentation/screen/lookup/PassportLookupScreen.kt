@@ -235,6 +235,7 @@ private fun IdRow(
                 .padding(top = CmpSpacing.space8)
                 .height(CmpSize.input)
                 .testTag(MountPassportTags.LOOKUP_FIND),
+            type = CmpButtonType.Accent,
         )
     }
 }
@@ -383,6 +384,7 @@ private fun NextBar(state: PassportLookupState, onNext: () -> Unit) {
                 .widthIn(max = ContentMaxWidth)
                 .padding(horizontal = CmpSpacing.space20, vertical = CmpSpacing.space12)
                 .testTag(MountPassportTags.LOOKUP_NEXT),
+            type = CmpButtonType.Accent,
         )
     }
 }

@@ -285,6 +285,7 @@ private fun HelpChips(onAction: (AssistantAction) -> Unit) {
                 text = actionTitle(AssistantAction.TICKET_NEW),
                 onClick = { onAction(AssistantAction.TICKET_NEW) },
                 size = CmpButtonSize.S,
+                type = CmpButtonType.Accent,
             )
             CmpButton(
                 text = actionTitle(AssistantAction.SUPPORT),

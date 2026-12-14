@@ -148,6 +148,7 @@ internal fun ArchiveEmpty(
                 onClick = onShowAll,
                 icon = CmpIcons.FilterAltOff,
                 fullWidth = true,
+                type = CmpButtonType.Accent,
             )
             when {
                 filter.appliedIsDevice && filter.canPickVehicle -> CmpButton(
@@ -289,6 +290,7 @@ internal fun ArchiveDetail(
                 onClick = onInstall,
                 icon = CmpIcons.SystemUpdate,
                 modifier = Modifier.widthIn(min = InstallMinWidth).testTag(ARCHIVE_INSTALL_TAG),
+                type = CmpButtonType.Accent,
             )
         }
     }
@@ -330,6 +332,7 @@ internal fun RollbackDialog(rollback: RollbackUi, onConfirm: () -> Unit, onDismi
                 onClick = onConfirm,
                 size = CmpButtonSize.S,
                 modifier = Modifier.testTag(ARCHIVE_ROLLBACK_CONFIRM_TAG),
+                type = CmpButtonType.Accent,
             )
         },
     )

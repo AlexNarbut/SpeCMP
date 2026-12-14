@@ -248,7 +248,7 @@ internal fun MainButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        type = if (outlined) CmpButtonType.Secondary else CmpButtonType.Primary,
+        type = if (outlined) CmpButtonType.Secondary else CmpButtonType.Accent,
         loading = busy,
         loadingText = busyText,
         icon = icon,
