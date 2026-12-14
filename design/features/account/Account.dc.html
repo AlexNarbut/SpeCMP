@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Аккаунт</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
+@keyframes acSpin{to{transform:rotate(360deg)}}
+@keyframes acUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes acSheet{from{opacity:0;transform:translateY(48px)}to{opacity:1;transform:none}}
+@keyframes acShimmer{0%,100%{opacity:1}50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+input::placeholder{color:var(--foreground-on-dark-tertiary)}
+button:focus-visible,input:focus-visible,label:focus-within>.ac-box{outline:3px solid var(--border-focus);outline-offset:2px}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:16px;padding:{{ outerPad }};height:{{ outerH }};min-height:{{ outerMinH }}">
+  <sc-if value="{{ showControls }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:1280px">
+      <sc-for list="{{ ctrlGroups }}" as="g" hint-placeholder-count="6">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;background:#ffffffaa;border-radius:14px">
+          <span style="padding:0 6px 0 8px;font:700 13px var(--font-sans);color:#0a1a3a99">{{ g.label }}</span>
+          <sc-for list="{{ g.items }}" as="f" hint-placeholder-count="3">
+            <button onClick="{{ f.pick }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;font:700 15px var(--font-sans);cursor:pointer;background:{{ f.bg }};color:{{ f.fg }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+      </sc-for>
+      <a href="AccountStates.dc.html" style="font:700 15px var(--font-sans);padding:0 8px">Все состояния →</a>
+    </div>
+  </sc-if>
+
+  <div data-theme="{{ theme }}" data-screen-label="{{ screenLabel }}" style="position:relative;flex:none;width:{{ frameW }};max-width:100%;height:{{ frameH }};border-radius:{{ frameR }};overflow:hidden;box-shadow:{{ frameShadow }};background:var(--background);color:var(--on-surface);font-family:var(--font-sans);display:flex;flex-direction:column">
+    <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+      <button onClick="{{ goBack }}" disabled="{{ pwBusy }}" aria-label="{{ t.back }}" title="{{ t.back }}" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
+      <h1 style="margin:0;padding-left:4px;flex:1;min-width:0;font-size:{{ titleSize }};line-height:{{ titleLine }};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ headTitle }}</h1>
+    </header>
+
+    <div ref="{{ scrollRef }}" onPointerDown="{{ ptrDown }}" onPointerMove="{{ ptrMove }}" onPointerUp="{{ ptrUp }}" onPointerCancel="{{ ptrUp }}" style="position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain">
+      <sc-if value="{{ refreshOn }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;top:{{ refreshTop }};left:50%;z-index:3;transform:translateX(-50%);width:44px;height:44px;border-radius:22px;background:var(--background-surface-card);box-shadow:var(--elevation-3);display:flex;align-items:center;justify-content:center">
+          <span style="width:22px;height:22px;box-sizing:border-box;border-radius:11px;border:3px solid var(--border-light);border-top-color:var(--primary);animation:{{ spinAnim }};transform:rotate({{ pullRot }})"></span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <div aria-label="{{ t.loading }}" style="box-sizing:border-box;max-width:{{ colW }};margin:0 auto;padding:{{ bodyPad }};display:flex;flex-direction:column;gap:24px">
+          <div style="display:flex;flex-direction:{{ hdrDir }};align-items:center;gap:20px">
+            <span style="width:{{ avaSize }};height:{{ avaSize }};flex:none;border-radius:50%;background:var(--background-surface-highlight);animation:acShimmer 1.4s ease-in-out infinite"></span>
+            <div style="display:flex;flex-direction:column;align-items:{{ hdrAlign }};gap:10px;width:100%">
+              <span style="width:180px;height:24px;border-radius:6px;background:var(--background-surface-highlight);animation:acShimmer 1.4s ease-in-out infinite"></span>
+              <span style="width:140px;height:16px;border-radius:6px;background:var(--background-surface-highlight);animation:acShimmer 1.4s ease-in-out infinite"></span>
+            </div>
+          </div>
+          <sc-for list="{{ skelRows }}" as="k" hint-placeholder-count="4">
+            <div style="height:76px;box-sizing:border-box;display:flex;align-items:center;gap:16px;padding:0 16px;border-radius:var(--r-card-small-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight)">
+              <span style="width:24px;height:24px;border-radius:6px;background:var(--background-surface-highlight);animation:acShimmer 1.4s ease-in-out infinite"></span>
+              <div style="flex:1;display:flex;flex-direction:column;gap:8px"><span style="width:72px;height:12px;border-radius:4px;background:var(--background-surface-highlight);animation:acShimmer 1.4s ease-in-out infinite"></span><span style="width:{{ k.w }};height:18px;border-radius:4px;background:var(--background-surface-highlight);animation:acShimmer 1.4s ease-in-out infinite"></span></div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+        <div style="box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 24px;text-align:center">
+          <span style="width:96px;height:96px;border-radius:48px;background:var(--error-highlight);color:var(--error);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:48px">cloud_off</span></span>
+          <h2 style="margin:0;max-width:420px;font-size:var(--t-title2-size);line-height:var(--t-title2-line);font-weight:700;text-wrap:balance">{{ t.loadErr }}</h2>
+          <p style="margin:0;max-width:420px;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ t.loadErrBody }}</p>
+          <button onClick="{{ reload }}" style="height:56px;min-width:200px;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 24px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)"><span class="material-icons" style="font-size:24px">refresh</span>{{ t.retry }}</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isContent }}" hint-placeholder-val="{{ true }}">
+        <div style="box-sizing:border-box;max-width:{{ colW }};margin:0 auto;padding:{{ bodyPad }};display:flex;flex-direction:column;gap:28px;transform:translateY({{ pullY }})">
+          <div style="display:flex;flex-direction:{{ hdrDir }};align-items:center;gap:20px;text-align:{{ hdrText }}">
+            <button onClick="{{ openPhoto }}" aria-label="{{ t.changePhoto }}" style="position:relative;width:{{ avaSize }};height:{{ avaSize }};flex:none;padding:0;border:0;border-radius:50%;cursor:pointer;background:transparent">
+              <span style="position:absolute;inset:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:{{ avaBg }};color:var(--on-primary-container)">
+                <sc-if value="{{ avaInitials }}" hint-placeholder-val="{{ true }}"><span style="font-size:var(--t-accent3-size);line-height:var(--t-accent3-line);font-weight:700">{{ initials }}</span></sc-if>
+                <sc-if value="{{ avaIcon }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:64px">person</span></sc-if>
+                <sc-if value="{{ avaPhoto }}" hint-placeholder-val="{{ false }}"><span style="font:500 12px var(--font-mono);color:var(--on-surface-variant)">фото</span></sc-if>
+              </span>
+              <span style="position:absolute;right:-4px;bottom:-4px;width:48px;height:48px;box-sizing:border-box;border-radius:24px;border:3px solid var(--background);background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:22px">photo_camera</span></span>
+            </button>
+            <div style="min-width:0;flex:1;display:flex;flex-direction:column;align-items:{{ hdrAlign }};gap:6px">
+              <span style="font-size:var(--t-title2-size);line-height:var(--t-title2-line);font-weight:700;overflow-wrap:anywhere">{{ headName }}</span>
+              <span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;color:var(--on-surface-variant);overflow-wrap:anywhere">{{ headSub }}</span>
+              <button onClick="{{ openPhoto }}" style="height:48px;margin-top:8px;display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;border:0;border-radius:var(--r-buttons-radius);background:var(--brand-primary-highlight);color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:color-mix(in srgb,var(--primary) 22%,transparent)"><span class="material-icons" style="font-size:22px">photo_camera</span>{{ t.changePhoto }}</button>
+            </div>
+          </div>
+
+          <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="2">
+            <section style="display:flex;flex-direction:column;gap:10px">
+              <h2 style="margin:0;padding:0 4px;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface-variant)">{{ sec.title }}</h2>
+              <div style="display:flex;flex-direction:column;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:1px solid var(--border-highlight);overflow:hidden">
+                <sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="3">
+                  <button onClick="{{ r.click }}" disabled="{{ r.ro }}" style="min-height:76px;box-sizing:border-box;display:flex;align-items:center;gap:16px;padding:12px 12px 12px 16px;border:0;border-top:{{ r.divider }};background:transparent;color:var(--on-surface);text-align:left;cursor:{{ r.cursor }};font-family:var(--font-sans)" style-hover="background:{{ r.hoverBg }}">
+                    <span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">{{ r.icon }}</span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+                      <span style="font-size:var(--t-additional0-size);line-height:var(--t-additional0-line);font-weight:700;color:var(--on-surface-variant)">{{ r.label }}</span>
+                      <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:{{ r.weight }};color:{{ r.color }};overflow-wrap:anywhere">{{ r.value }}</span>
+                      <sc-if value="{{ r.hasNote }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)"><span class="material-icons" style="font-size:16px">lock_outline</span>{{ r.note }}</span></sc-if>
+                    </span>
+                    <sc-if value="{{ r.chev }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="width:48px;flex:none;text-align:center;font-size:24px;color:var(--on-surface-variant)">{{ r.trail }}</span></sc-if>
+                  </button>
+                </sc-for>
+              </div>
+            </section>
+          </sc-for>
+
+          <div style="display:flex;flex-direction:column;align-items:{{ footAlign }};gap:12px;padding-top:20px;border-top:1px solid var(--border-highlight)">
+            <span style="padding:0 4px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ regLine }}</span>
+            <button onClick="{{ askDelete }}" style="height:48px;display:flex;align-items:center;gap:8px;padding:0 16px 0 12px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:var(--error);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--error-highlight)"><span class="material-icons" style="font-size:22px">delete_outline</span>{{ t.del }}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPw }}" hint-placeholder-val="{{ false }}">
+        <form onSubmit="{{ pwSubmit }}" style="box-sizing:border-box;max-width:{{ pwColW }};margin:0 auto;padding:{{ bodyPad }};display:flex;flex-direction:column;gap:20px">
+          <sc-if value="{{ pwBanner }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:var(--r-card-small-radius);background:var(--error-highlight)">
+              <span class="material-icons" style="font-size:24px;color:var(--error)">{{ pwBannerIcon }}</span>
+              <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ pwBannerTitle }}</span>
+                <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ t.pwFailBody }}</span>
+              </div>
+            </div>
+          </sc-if>
+          <sc-for list="{{ pwFields }}" as="f" hint-placeholder-count="3">
+            <label style="display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ f.label }}</span>
+              <span style="height:56px;box-sizing:border-box;display:flex;align-items:center;padding-left:16px;border-radius:var(--r-inputs-radius);border:{{ f.border }};background:var(--background-surface-card);opacity:{{ pwOp }}">
+                <input type="{{ f.type }}" value="{{ f.value }}" onChange="{{ f.onChange }}" disabled="{{ pwBusy }}" autocomplete="{{ f.ac }}" aria-invalid="{{ f.invalid }}" style="flex:1;min-width:0;height:52px;border:0;background:transparent;outline:none;color:var(--on-surface);font:700 var(--t-headline2-size) var(--font-sans);letter-spacing:{{ f.ls }}">
+                <button type="button" onClick="{{ f.toggle }}" disabled="{{ pwBusy }}" aria-label="{{ f.eyeLabel }}" title="{{ f.eyeLabel }}" style="width:52px;height:52px;flex:none;border:0;border-radius:var(--r-inputs-radius);background:transparent;color:var(--on-surface-variant);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:24px">{{ f.eye }}</span></button>
+              </span>
+              <sc-if value="{{ f.hasErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--error)"><span class="material-icons" style="font-size:20px">error</span>{{ f.err }}</span></sc-if>
+              <sc-if value="{{ f.hasHint }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ f.hint }}</span></sc-if>
+            </label>
+          </sc-for>
+          <button type="submit" style="display:none"></button>
+        </form>
+      </sc-if>
+
+      <sc-if value="{{ hasSnack }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="position:sticky;left:0;right:0;bottom:16px;z-index:6;display:flex;justify-content:center;padding:0 16px;margin-top:-72px;pointer-events:none">
+          <div style="pointer-events:auto;max-width:560px;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:56px;border-radius:var(--r-snackbar-radius);background:var(--inverse-surface);color:var(--inverse-on-surface);box-shadow:var(--elevation-3);animation:{{ upAnim }}">
+            <span class="material-icons" style="font-size:24px;color:var(--inverse-primary)">check_circle</span>
+            <span style="flex:1;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ snack }}</span>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ isPw }}" hint-placeholder-val="{{ false }}">
+      <footer style="flex:none;border-top:1px solid var(--border-highlight);background:var(--background)">
+        <div style="box-sizing:border-box;max-width:{{ pwColW }};margin:0 auto;padding:{{ footPad }}">
+          <button onClick="{{ pwSubmit }}" disabled="{{ pwBusy }}" style="width:100%;height:56px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)">
+            <sc-if value="{{ pwBusy }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid color-mix(in srgb,var(--on-primary) 35%,transparent);border-top-color:var(--on-primary);animation:acSpin .8s linear infinite"></span></sc-if>
+            {{ pwBtn }}
+          </button>
+        </div>
+      </footer>
+    </sc-if>
+
+    <sc-if value="{{ editOn }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closeEdit }}" style="position:absolute;inset:0;z-index:30;background:var(--background-overlay);display:flex;align-items:{{ ovAlign }};justify-content:center;padding:{{ ovPad }}">
+        <div role="dialog" aria-label="{{ ed.title }}" onClick="{{ stop }}" style="width:100%;max-width:{{ ovMaxW }};box-sizing:border-box;padding:{{ ovInner }};border-radius:{{ ovRadius }};background:var(--background);box-shadow:var(--elevation-3);display:flex;flex-direction:column;gap:16px;animation:{{ ovAnim }}">
+          <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}"><span style="align-self:center;width:40px;height:4px;border-radius:2px;background:var(--border-light);margin-top:-8px"></span></sc-if>
+          <div style="display:flex;align-items:center;gap:8px">
+            <h2 style="margin:0;flex:1;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ ed.title }}</h2>
+            <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}"><button onClick="{{ closeEdit }}" disabled="{{ ed.busy }}" aria-label="{{ t.close }}" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:var(--background-surface-highlight);color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:24px">close</span></button></sc-if>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ ed.label }}</span>
+            <input ref="{{ edRef }}" type="{{ ed.type }}" inputMode="{{ ed.mode }}" value="{{ ed.value }}" onChange="{{ ed.onChange }}" onKeyDown="{{ ed.onKey }}" disabled="{{ ed.busy }}" placeholder="{{ ed.ph }}" autocomplete="{{ ed.ac }}" aria-invalid="{{ ed.hasErr }}" style="height:56px;box-sizing:border-box;padding:0 16px;border-radius:var(--r-inputs-radius);border:{{ ed.border }};background:var(--background-surface-card);color:var(--on-surface);font:700 var(--t-headline2-size) var(--font-sans);outline:none;opacity:{{ ed.op }}" style-focus="border-color:var(--border-focus);box-shadow:0 0 0 3px var(--brand-primary-highlight)">
+            <sc-if value="{{ ed.hasErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--error)"><span class="material-icons" style="font-size:20px">error</span>{{ ed.err }}</span></sc-if>
+            <sc-if value="{{ ed.hasHint }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ ed.hint }}</span></sc-if>
+          </label>
+          <sc-if value="{{ ed.fail }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:var(--r-card-small-radius);background:var(--error-highlight)">
+              <span class="material-icons" style="font-size:24px;color:var(--error)">{{ ed.failIcon }}</span>
+              <span style="flex:1;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ ed.failText }}</span>
+            </div>
+          </sc-if>
+          <div style="display:flex;flex-direction:{{ btnDir }};justify-content:flex-end;gap:8px;margin-top:4px">
+            <sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}"><button onClick="{{ closeEdit }}" disabled="{{ ed.busy }}" style="height:56px;min-width:120px;padding:0 20px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-ultra-highlight)">{{ t.cancel }}</button></sc-if>
+            <button onClick="{{ ed.save }}" disabled="{{ ed.saveOff }}" style="height:56px;min-width:160px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 24px;border:0;border-radius:var(--r-buttons-radius);background:{{ ed.saveBg }};color:{{ ed.saveFg }};font:700 var(--t-headline3-size) var(--font-sans);cursor:{{ ed.saveCursor }}">
+              <sc-if value="{{ ed.busy }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid color-mix(in srgb,var(--on-primary) 35%,transparent);border-top-color:var(--on-primary);animation:acSpin .8s linear infinite"></span></sc-if>
+              {{ ed.saveLabel }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ photoOn }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closePhoto }}" style="position:absolute;inset:0;z-index:30;background:var(--background-overlay);display:flex;align-items:{{ ovAlign }};justify-content:center;padding:{{ ovPad }}">
+        <div role="dialog" aria-label="{{ t.photoTitle }}" onClick="{{ stop }}" style="width:100%;max-width:{{ ovMaxW }};box-sizing:border-box;padding:{{ ovInner }};border-radius:{{ ovRadius }};background:var(--background);box-shadow:var(--elevation-3);display:flex;flex-direction:column;gap:8px;animation:{{ ovAnim }}">
+          <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}"><span style="align-self:center;width:40px;height:4px;border-radius:2px;background:var(--border-light);margin-top:-8px;margin-bottom:8px"></span></sc-if>
+          <h2 style="margin:0 0 8px;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ t.photoTitle }}</h2>
+          <sc-for list="{{ photoOpts }}" as="o" hint-placeholder-count="3">
+            <button onClick="{{ o.click }}" style="min-height:56px;display:flex;align-items:center;gap:16px;padding:0 16px;border:0;border-radius:var(--r-buttons-radius);background:transparent;color:{{ o.color }};font:700 var(--t-headline2-size) var(--font-sans);text-align:left;cursor:pointer" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">{{ o.icon }}</span>{{ o.label }}</button>
+          </sc-for>
+          <sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}"><button onClick="{{ closePhoto }}" style="align-self:flex-end;height:56px;min-width:120px;margin-top:8px;padding:0 20px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer">{{ t.cancel }}</button></sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ delOn }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closeDelete }}" style="position:absolute;inset:0;z-index:40;background:var(--background-overlay);display:flex;align-items:center;justify-content:center;padding:24px">
+        <div role="alertdialog" aria-label="{{ t.delTitle }}" onClick="{{ stop }}" style="width:100%;max-width:460px;box-sizing:border-box;padding:24px;border-radius:var(--r-dialog-radius);background:var(--background);display:flex;flex-direction:column;gap:12px;animation:{{ upAnim }}">
+          <span class="material-icons" style="font-size:32px;color:var(--error)">delete_outline</span>
+          <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ t.delTitle }}</h2>
+          <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ t.delBody }}</p>
+          <button onClick="{{ toggleAgree }}" disabled="{{ delBusy }}" role="checkbox" aria-checked="{{ agree }}" style="min-height:56px;display:flex;align-items:center;gap:14px;margin:4px -8px 0;padding:8px;border:0;border-radius:var(--r-card-small-radius);background:transparent;color:var(--on-surface);text-align:left;cursor:pointer;font:700 var(--t-paragraph2-size)/var(--t-paragraph2-line) var(--font-sans)" style-hover="background:var(--background-surface-ultra-highlight)">
+            <span style="width:28px;height:28px;flex:none;box-sizing:border-box;border-radius:6px;border:{{ boxBorder }};background:{{ boxBg }};color:var(--on-error);display:flex;align-items:center;justify-content:center"><sc-if value="{{ agree }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:22px">check</span></sc-if></span>
+            {{ t.delAgree }}
+          </button>
+          <sc-if value="{{ delFail }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:var(--r-card-small-radius);background:var(--error-highlight)">
+              <span class="material-icons" style="font-size:24px;color:var(--error)">{{ delFailIcon }}</span>
+              <span style="flex:1;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ delFailText }}</span>
+            </div>
+          </sc-if>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <button onClick="{{ closeDelete }}" disabled="{{ delBusy }}" style="height:56px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-ultra-highlight)">{{ t.cancel }}</button>
+            <button onClick="{{ doDelete }}" disabled="{{ delOff }}" style="height:56px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border-radius:var(--r-buttons-radius);border:0;background:{{ delBg }};color:{{ delFg }};font:700 var(--t-headline3-size) var(--font-sans);cursor:{{ delCursor }}">
+              <sc-if value="{{ delBusy }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;flex:none;box-sizing:border-box;border-radius:10px;border:3px solid color-mix(in srgb,var(--on-error) 35%,transparent);border-top-color:var(--on-error);animation:acSpin .8s linear infinite"></span></sc-if>
+              {{ delLabel }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;content&quot;,&quot;options&quot;:[&quot;content&quot;,&quot;loading&quot;,&quot;error&quot;,&quot;empty&quot;,&quot;photo&quot;,&quot;refresh&quot;,&quot;edit-name&quot;,&quot;edit-name-error&quot;,&quot;edit-name-saving&quot;,&quot;edit-name-fail&quot;,&quot;edit-phone&quot;,&quot;edit-phone-error&quot;,&quot;edit-phone-saving&quot;,&quot;saved&quot;,&quot;password&quot;,&quot;password-errors&quot;,&quot;password-same&quot;,&quot;password-wrong&quot;,&quot;password-fail&quot;,&quot;password-offline&quot;,&quot;password-saving&quot;,&quot;password-done&quot;,&quot;photo-sheet&quot;,&quot;delete&quot;,&quot;delete-checked&quot;,&quot;deleting&quot;,&quot;delete-fail&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;win&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;phone&quot;,&quot;options&quot;:[&quot;phone&quot;,&quot;tablet&quot;,&quot;desktop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;lang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;ru&quot;,&quot;options&quot;:[&quot;ru&quot;,&quot;en&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;bare&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const T = {
+  ru: {
+    back: 'Назад', title: 'Аккаунт', pwTitle: 'Смена пароля', loading: 'Загрузка', retry: 'Повторить', close: 'Закрыть', cancel: 'Отмена', save: 'Сохранить', saving: 'Сохраняем…',
+    loadErr: 'Не удалось загрузить данные аккаунта', loadErrBody: 'Проверьте подключение к интернету и повторите.',
+    changePhoto: 'Изменить фото', personal: 'Личные данные', security: 'Безопасность',
+    name: 'Имя', phone: 'Телефон', email: 'E-mail', noName: 'Не указано', noPhone: 'Не указан', emailNote: 'Это логин для входа', changePw: 'Сменить пароль', pwValue: 'Пароль',
+    reg: 'Аккаунт создан', months: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+    del: 'Удалить аккаунт', delTitle: 'Удалить аккаунт?',
+    delBody: 'Аккаунт и данные будут удалены без возможности восстановления. Заявки, переписка с поддержкой и история монтажей станут недоступны.',
+    delAgree: 'Понимаю, что восстановить аккаунт будет нельзя', deleting: 'Удаляем…', delFail: 'Не удалось удалить аккаунт. Аккаунт не удалён — повторите попытку.',
+    editName: 'Имя', nameLabel: 'Имя и фамилия', errName: 'Введите имя', errNameLong: 'Слишком длинное имя',
+    editPhone: 'Телефон', phoneLabel: 'Номер телефона', phoneHint: 'По этому номеру перезвонит техподдержка', errPhone: 'Введите номер в международном формате',
+    saveFail: 'Не удалось сохранить. Введённое не потеряно — повторите.', net: 'Нет подключения к интернету', saved: 'Сохранено',
+    pwCur: 'Текущий пароль', pwNew: 'Новый пароль', pwRep: 'Повторите новый пароль', pwHint: 'Не короче 6 символов', show: 'Показать пароль', hide: 'Скрыть пароль',
+    errCur: 'Введите текущий пароль', errShort: 'Не короче 6 символов', errMatch: 'Пароли не совпадают', errSame: 'Новый пароль совпадает с текущим', errWrong: 'Неверный текущий пароль',
+    pwFail: 'Не удалось сменить пароль', pwFailBody: 'Пароль не изменён. Повторите попытку.', pwBtn: 'Сменить пароль', pwBusy: 'Меняем пароль…', pwDone: 'Пароль изменён',
+    photoTitle: 'Фото профиля', takePhoto: 'Сделать фото', gallery: 'Выбрать из галереи', file: 'Выбрать файл…'
+  },
+  en: {
+    back: 'Back', title: 'Account', pwTitle: 'Change password', loading: 'Loading', retry: 'Retry', close: 'Close', cancel: 'Cancel', save: 'Save', saving: 'Saving…',
+    loadErr: 'Couldn\u2019t load account details', loadErrBody: 'Check your internet connection and try again.',
+    changePhoto: 'Change photo', personal: 'Personal details', security: 'Security',
+    name: 'Name', phone: 'Phone', email: 'Email', noName: 'Not set', noPhone: 'Not set', emailNote: 'This is your sign-in login', changePw: 'Change password', pwValue: 'Password',
+    reg: 'Account created', months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    del: 'Delete account', delTitle: 'Delete account?',
+    delBody: 'Your account and data will be permanently deleted. Requests, support conversations and installation history will no longer be available.',
+    delAgree: 'I understand the account can\u2019t be restored', deleting: 'Deleting…', delFail: 'Couldn\u2019t delete the account. It was not deleted — try again.',
+    editName: 'Name', nameLabel: 'First and last name', errName: 'Enter your name', errNameLong: 'Name is too long',
+    editPhone: 'Phone', phoneLabel: 'Phone number', phoneHint: 'Tech support will call you back on this number', errPhone: 'Enter the number in international format',
+    saveFail: 'Couldn\u2019t save. Your input is kept — try again.', net: 'No internet connection', saved: 'Saved',
+    pwCur: 'Current password', pwNew: 'New password', pwRep: 'Repeat new password', pwHint: 'At least 6 characters', show: 'Show password', hide: 'Hide password',
+    errCur: 'Enter your current password', errShort: 'At least 6 characters', errMatch: 'Passwords don\u2019t match', errSame: 'New password is the same as current', errWrong: 'Wrong current password',
+    pwFail: 'Couldn\u2019t change password', pwFailBody: 'Your password was not changed. Try again.', pwBtn: 'Change password', pwBusy: 'Changing password…', pwDone: 'Password changed',
+    photoTitle: 'Profile photo', takePhoto: 'Take photo', gallery: 'Choose from gallery', file: 'Choose file…'
+  }
+};
+const WINS = { phone: { w: 412, h: 915, label: 'Телефон 412' }, tablet: { w: 800, h: 1280, label: 'Планшет 800' }, desktop: { w: 1280, h: 800, label: 'Desktop 1280' } };
+const FULL = { name: 'Иван Петров', phone: '79001234567', email: 'ivan@mail.ru', photo: false, reg: [2021, 2, 12] };
+const truthy = v => v === true || v === 'true' || v === '1' || v === 1;
+const qp = k => { try { return new URLSearchParams(location.search).get(k); } catch (_) { return null; } };
+const digits = v => (v || '').replace(/\D/g, '').slice(0, 15);
+const fmtPhone = d => {
+  if (!d) return '';
+  if (d[0] !== '7') return '+' + d;
+  const a = d.slice(1, 4), b = d.slice(4, 7), c = d.slice(7, 9), e = d.slice(9, 11);
+  return '+7' + (a ? ' (' + a + (a.length === 3 ? ')' : '') : '') + (b ? ' ' + b : '') + (c ? '-' + c : '') + (e ? '-' + e : '');
+};
+const SKEL = [{ w: '60%' }, { w: '50%' }, { w: '70%' }, { w: '45%' }];
+
+class Component extends DCLogic {
+  edRef = React.createRef();
+  scrollRef = React.createRef();
+  timers = [];
+  state = this.init(this.props || {});
+
+  init(p) {
+    const bare = truthy(p.bare);
+    const s = {
+      win: p.win || (!bare && qp('win')) || 'phone', theme: p.theme || 'light', lang: p.lang || 'ru', server: 'ok',
+      screen: 'account', load: 'ok', user: { ...FULL }, refreshing: false, pull: 0,
+      edit: null, photo: false, del: null, snack: null,
+      pw: { cur: '', nw: '', rep: '', show: {}, tried: false, phase: 'form', server: null }
+    };
+    const sc = p.scenario || 'content';
+    const ed = (k, v, extra) => { s.edit = { key: k, value: v, orig: k === 'name' ? s.user.name : s.user.phone, tried: false, phase: 'form', fail: null, ...(extra || {}) }; };
+    const pwFill = (o) => { s.screen = 'password'; s.pw = { ...s.pw, ...o }; };
+    switch (sc) {
+      case 'loading': s.load = 'loading'; break;
+      case 'error': s.load = 'error'; break;
+      case 'empty': s.user = { ...FULL, name: '', phone: '' }; break;
+      case 'photo': s.user.photo = true; break;
+      case 'refresh': s.refreshing = true; break;
+      case 'edit-name': ed('name', 'Иван Петров'); break;
+      case 'edit-name-error': ed('name', '', { tried: true }); break;
+      case 'edit-name-saving': ed('name', 'Иван Петрович Сидоров', { phase: 'saving' }); break;
+      case 'edit-name-fail': ed('name', 'Иван Петрович Сидоров', { fail: 'send' }); break;
+      case 'edit-phone': ed('phone', '79001234567'); break;
+      case 'edit-phone-error': ed('phone', '790012', { tried: true }); break;
+      case 'edit-phone-saving': ed('phone', '79161112233', { phase: 'saving' }); break;
+      case 'saved': s.snack = 'saved'; break;
+      case 'password': pwFill({}); break;
+      case 'password-errors': pwFill({ cur: '', nw: '1234', rep: '12345', tried: true }); break;
+      case 'password-same': pwFill({ cur: 'qwerty1', nw: 'qwerty1', rep: 'qwerty1', tried: true }); break;
+      case 'password-wrong': pwFill({ cur: 'qwerty', nw: 'pandora77', rep: 'pandora77', tried: true, server: 'wrong' }); break;
+      case 'password-fail': pwFill({ cur: 'qwerty1', nw: 'pandora77', rep: 'pandora77', tried: true, server: 'fail' }); break;
+      case 'password-offline': pwFill({ cur: 'qwerty1', nw: 'pandora77', rep: 'pandora77', tried: true, server: 'net' }); break;
+      case 'password-saving': pwFill({ cur: 'qwerty1', nw: 'pandora77', rep: 'pandora77', tried: true, phase: 'saving' }); break;
+      case 'password-done': s.snack = 'pw'; break;
+      case 'photo-sheet': s.photo = true; break;
+      case 'delete': s.del = { agree: false, phase: 'form', fail: null }; break;
+      case 'delete-checked': s.del = { agree: true, phase: 'form', fail: null }; break;
+      case 'deleting': s.del = { agree: true, phase: 'busy', fail: null }; break;
+      case 'delete-fail': s.del = { agree: true, phase: 'form', fail: 'send' }; break;
+    }
+    return s;
+  }
+  get bare() { return truthy(this.props.bare); }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  componentDidMount() {
+    this._esc = e => {
+      if (e.key !== 'Escape') return;
+      const s = this.state;
+      if (s.del && s.del.phase !== 'busy') this.setState({ del: null });
+      else if (s.edit && s.edit.phase !== 'saving') this.setState({ edit: null });
+      else if (s.photo) this.setState({ photo: false });
+    };
+    if (!this.bare) window.addEventListener('keydown', this._esc);
+  }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); window.removeEventListener('keydown', this._esc); }
+  showSnack(k) { this.setState({ snack: k }); if (!this.bare) { clearTimeout(this._sn); this._sn = setTimeout(() => this.setState({ snack: null }), 3500); this.timers.push(this._sn); } }
+  fake(ok, bad) { const r = this.state.server; this.later(() => r === 'ok' ? ok() : bad(r), 1400); }
+
+  editErr(e, t) {
+    if (e.key === 'name') { const v = e.value.trim(); return !v ? t.errName : v.length > 100 ? t.errNameLong : ''; }
+    const d = digits(e.value); return d.length < 11 ? t.errPhone : '';
+  }
+  saveEdit() {
+    const s = this.state, e = s.edit, t = T[s.lang];
+    if (!e || e.phase === 'saving') return;
+    if (e.value.trim() === (e.orig || '')) return;
+    if (this.editErr(e, t)) return this.setState({ edit: { ...e, tried: true } });
+    this.setState({ edit: { ...e, tried: true, phase: 'saving', fail: null } });
+    this.fake(() => {
+      const v = this.state.edit.value.trim();
+      this.setState(x => ({ edit: null, user: { ...x.user, [e.key]: e.key === 'phone' ? digits(v) : v } }));
+      this.showSnack('saved');
+    }, r => this.setState(x => ({ edit: { ...x.edit, phase: 'form', fail: r === 'net' ? 'net' : 'send' } })));
+  }
+  pwErrors(pw, t) {
+    const er = { cur: '', nw: '', rep: '' };
+    if (!pw.cur) er.cur = t.errCur; else if (pw.server === 'wrong') er.cur = t.errWrong;
+    if (pw.nw.length < 6) er.nw = t.errShort; else if (pw.cur && pw.nw === pw.cur) er.nw = t.errSame;
+    if (pw.rep !== pw.nw) er.rep = t.errMatch;
+    return er;
+  }
+  submitPw() {
+    const s = this.state, pw = { ...s.pw, server: null }, t = T[s.lang];
+    if (pw.phase === 'saving') return;
+    const er = this.pwErrors(pw, t);
+    if (er.cur || er.nw || er.rep) return this.setState({ pw: { ...pw, tried: true } });
+    this.setState({ pw: { ...pw, tried: true, phase: 'saving' } });
+    this.fake(() => { this.setState({ screen: 'account', pw: { cur: '', nw: '', rep: '', show: {}, tried: false, phase: 'form', server: null } }); this.showSnack('pw'); },
+      r => this.setState(x => ({ pw: { ...x.pw, phase: 'form', server: r } })));
+  }
+  home() { const w = this.state.win; if (window.psGo) window.psGo(w === 'desktop' ? 'home-desktop' : w === 'tablet' ? 'home-tablet' : 'home'); }
+  reload() { this.setState({ load: 'loading' }); this.later(() => this.setState({ load: 'ok' }), 1300); }
+
+  renderVals() {
+    const s = this.state, p = this.props, bare = this.bare;
+    const win = bare ? (p.win || 'phone') : s.win;
+    const theme = bare ? (p.theme || 'light') : s.theme;
+    const lang = bare ? (p.lang || 'ru') : s.lang;
+    const t = T[lang], W = WINS[win] || WINS.phone, compact = win === 'phone', wide = !compact;
+    const u = s.user, isPw = s.screen === 'password';
+    const initials = u.name ? u.name.trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase() : '';
+    const row = (o) => ({ divider: '0', ro: false, cursor: 'pointer', hoverBg: 'var(--background-surface-ultra-highlight)', weight: 700, color: 'var(--on-surface)', hasNote: false, note: '', chev: true, trail: 'edit', ...o });
+    const sections = [
+      { title: t.personal, rows: [
+        row({ icon: 'person_outline', label: t.name, value: u.name || t.noName, color: u.name ? 'var(--on-surface)' : 'var(--on-surface-variant)', weight: u.name ? 700 : 500, click: () => this.setState({ edit: { key: 'name', value: u.name, orig: u.name, tried: false, phase: 'form', fail: null } }, () => this.focusEd()) }),
+        row({ icon: 'phone', label: t.phone, value: u.phone ? fmtPhone(u.phone) : t.noPhone, color: u.phone ? 'var(--on-surface)' : 'var(--on-surface-variant)', weight: u.phone ? 700 : 500, divider: '1px solid var(--border-highlight)', click: () => this.setState({ edit: { key: 'phone', value: u.phone, orig: u.phone, tried: false, phase: 'form', fail: null } }, () => this.focusEd()) }),
+        row({ icon: 'mail_outline', label: t.email, value: u.email, divider: '1px solid var(--border-highlight)', ro: true, cursor: 'default', hoverBg: 'transparent', hasNote: true, note: t.emailNote, chev: false, click: undefined })
+      ] },
+      { title: t.security, rows: [row({ icon: 'lock_outline', label: t.pwValue, value: t.changePw, trail: 'chevron_right', click: () => this.setState({ screen: 'password' }) })] }
+    ];
+
+    const e = s.edit;
+    let ed = {};
+    if (e) {
+      const err = e.tried ? this.editErr(e, t) : '', busy = e.phase === 'saving';
+      const unchanged = e.value.trim() === (e.orig || '');
+      const off = unchanged || busy;
+      const isPhone = e.key === 'phone';
+      ed = {
+        title: isPhone ? t.editPhone : t.editName, label: isPhone ? t.phoneLabel : t.nameLabel,
+        type: isPhone ? 'tel' : 'text', mode: isPhone ? 'tel' : 'text', ac: isPhone ? 'tel' : 'name', ph: isPhone ? '+7 (900) 000-00-00' : '',
+        value: isPhone ? fmtPhone(digits(e.value)) : e.value, busy, op: busy ? .55 : 1,
+        onChange: ev => { const v = isPhone ? digits(ev.target.value) : ev.target.value; this.setState(x => ({ edit: { ...x.edit, value: v, fail: null } })); },
+        onKey: ev => { if (ev.key === 'Enter') { ev.preventDefault(); this.saveEdit(); } },
+        hasErr: !!err, err, border: err ? '2px solid var(--error)' : '1px solid var(--border-tertiary)',
+        hasHint: isPhone && !err, hint: t.phoneHint,
+        fail: !!e.fail && !busy, failIcon: e.fail === 'net' ? 'wifi_off' : 'error', failText: e.fail === 'net' ? t.net : t.saveFail,
+        save: () => this.saveEdit(), saveOff: off, saveLabel: busy ? t.saving : t.save,
+        saveBg: unchanged && !busy ? 'var(--background-surface-highlight)' : 'var(--primary)', saveFg: unchanged && !busy ? 'var(--foreground-on-dark-tertiary)' : 'var(--on-primary)', saveCursor: off ? 'default' : 'pointer'
+      };
+    }
+
+    const pw = s.pw, pwBusy = isPw && pw.phase === 'saving';
+    const er = pw.tried ? this.pwErrors(pw, t) : { cur: '', nw: '', rep: '' };
+    const pf = (k, label, ac, hint) => {
+      const shown = !!pw.show[k], err = er[k];
+      return {
+        label, ac, value: pw[k], type: shown ? 'text' : 'password', ls: shown ? '0' : '2px',
+        onChange: ev => { const v = ev.target.value; this.setState(x => ({ pw: { ...x.pw, [k]: v, server: k === 'cur' && x.pw.server === 'wrong' ? null : x.pw.server } })); },
+        toggle: () => this.setState(x => ({ pw: { ...x.pw, show: { ...x.pw.show, [k]: !x.pw.show[k] } } })),
+        eye: shown ? 'visibility_off' : 'visibility', eyeLabel: shown ? t.hide : t.show,
+        hasErr: !!err, err, invalid: !!err, border: err ? '2px solid var(--error)' : '1px solid var(--border-tertiary)',
+        hasHint: !!hint && !err, hint: hint || ''
+      };
+    };
+    const pwFields = [pf('cur', t.pwCur, 'current-password'), pf('nw', t.pwNew, 'new-password', t.pwHint), pf('rep', t.pwRep, 'new-password')];
+    const pwBanner = isPw && !pwBusy && (pw.server === 'fail' || pw.server === 'net');
+
+    const d = s.del, delBusy = !!d && d.phase === 'busy', agree = !!d && d.agree;
+    const reg = u.reg, regLine = t.reg + ' ' + reg[2] + ' ' + t.months[reg[1]] + ' ' + reg[0];
+    const on = a => ({ bg: a ? '#2F6BFF' : 'transparent', fg: a ? '#FFFFFF' : '#0A1A3A' });
+    const grp = (label, key, opts) => ({ label, items: opts.map(([k, l]) => ({ label: l, ...on(s[key] === k), pick: () => this.setState({ [key]: k }) })) });
+    const act = (label, fn) => ({ label, ...on(false), pick: fn });
+    const ctrlGroups = bare ? [] : [
+      grp('Окно', 'win', Object.keys(WINS).map(k => [k, WINS[k].label])),
+      grp('Тема', 'theme', [['light', 'Светлая'], ['dark', 'Тёмная']]),
+      grp('Язык', 'lang', [['ru', 'RU'], ['en', 'EN']]),
+      grp('Сервер', 'server', [['ok', 'Успех'], ['fail', 'Ошибка'], ['net', 'Нет сети'], ['wrong', 'Неверный пароль']]),
+      { label: 'Данные', items: [
+        act('Заполнены', () => this.setState({ user: { ...FULL }, load: 'ok', screen: 'account' })),
+        act('Пустые', () => this.setState({ user: { ...FULL, name: '', phone: '' }, load: 'ok', screen: 'account' })),
+        act('С фото', () => this.setState(x => ({ user: { ...x.user, photo: true }, load: 'ok', screen: 'account' })))
+      ] },
+      { label: 'Демо', items: [act('Загрузка', () => this.setState({ screen: 'account' }, () => this.reload())), act('Ошибка', () => this.setState({ load: 'error', screen: 'account' })), act('Свайп ↓', () => this.refresh())] }
+    ];
+    const content = !isPw && s.load === 'ok';
+    const spinning = s.refreshing;
+    return {
+      t, theme, compact, wide, showControls: !bare, ctrlGroups,
+      outerPad: bare ? '0' : '24px 16px', outerH: bare ? '100%' : 'auto', outerMinH: bare ? '0' : '100vh',
+      frameW: bare ? '100%' : W.w + 'px', frameH: bare ? '100%' : W.h + 'px', frameR: bare ? '0' : '28px', frameShadow: bare ? 'none' : '0 20px 60px #0a1a3a40',
+      screenLabel: isPw ? 'Смена пароля' : 'Аккаунт', headTitle: isPw ? t.pwTitle : t.title,
+      titleSize: compact ? 'var(--t-headline2-size)' : 'var(--t-headline1-size)', titleLine: compact ? 'var(--t-headline2-line)' : 'var(--t-headline1-line)',
+      colW: compact ? '100%' : '768px', pwColW: compact ? '100%' : '608px', bodyPad: compact ? '24px 16px 32px' : '40px 24px 48px', footPad: compact ? '12px 16px' : '16px 24px',
+      hdrDir: compact ? 'column' : 'row', hdrAlign: compact ? 'center' : 'flex-start', hdrText: compact ? 'center' : 'left', footAlign: 'flex-start',
+      avaSize: compact ? '112px' : '128px', avaBg: u.photo ? 'repeating-linear-gradient(45deg,var(--background-surface-highlight) 0 8px,var(--background-surface-ultra-highlight) 8px 16px)' : 'var(--primary-container)',
+      avaPhoto: u.photo, avaInitials: !u.photo && !!initials, avaIcon: !u.photo && !initials, initials,
+      headName: u.name || u.email, headSub: u.name ? u.email : t.noName,
+      isLoading: !isPw && s.load === 'loading', isError: !isPw && s.load === 'error', isContent: content, skelRows: SKEL,
+      sections, regLine, reload: () => this.reload(),
+      refreshOn: compact && content && (spinning || s.pull > 0), refreshTop: spinning ? '16px' : Math.min(s.pull, 80) - 28 + 'px',
+      spinAnim: spinning && !bare ? 'acSpin .8s linear infinite' : 'none', pullRot: s.pull * 3 + 'deg', pullY: spinning ? '56px' : s.pull ? Math.min(s.pull, 80) * .6 + 'px' : '0px',
+      scrollRef: this.scrollRef,
+      ptrDown: ev => { if (!compact || bare || !content || s.refreshing) return; const el = this.scrollRef.current; if (el && el.scrollTop <= 0) this._py = ev.clientY; },
+      ptrMove: ev => { if (this._py == null) return; const dy = ev.clientY - this._py; if (dy > 0) this.setState({ pull: dy }); },
+      ptrUp: () => { if (this._py == null) return; this._py = null; if (this.state.pull > 70) this.refresh(); else this.setState({ pull: 0 }); },
+      goBack: () => isPw ? this.setState({ screen: 'account', pw: { ...s.pw, tried: false, server: null } }) : this.home(),
+      openPhoto: () => compact ? this.setState({ photo: true }) : this.setState(x => ({ user: { ...x.user, photo: true } })), closePhoto: () => this.setState({ photo: false }), photoOn: s.photo,
+      photoOpts: [
+        ...(compact ? [{ icon: 'photo_camera', label: t.takePhoto, color: 'var(--on-surface)', click: () => this.setState({ photo: false }) }] : []),
+        { icon: compact ? 'photo_library' : 'folder_open', label: compact ? t.gallery : t.file, color: 'var(--on-surface)', click: () => this.setState(x => ({ photo: false, user: { ...x.user, photo: true } })) },
+      ],
+      editOn: !!e, ed, edRef: this.edRef, closeEdit: () => { if (!(e && e.phase === 'saving')) this.setState({ edit: null }); },
+      ovAlign: compact ? 'flex-end' : 'center', ovPad: compact ? '0' : '24px', ovMaxW: compact ? '100%' : '480px', ovInner: compact ? '20px 16px 24px' : '24px',
+      ovRadius: compact ? 'var(--r-sheet-radius) var(--r-sheet-radius) 0 0' : 'var(--r-dialog-radius)', ovAnim: bare ? 'none' : compact ? 'acSheet .22s ease-out' : 'acUp .18s ease-out',
+      btnDir: compact ? 'column' : 'row', upAnim: bare ? 'none' : 'acUp .2s ease-out',
+      isPw, pwFields, pwBusy, pwOp: pwBusy ? .55 : 1, pwBtn: pwBusy ? t.pwBusy : t.pwBtn,
+      pwSubmit: ev => { if (ev && ev.preventDefault) ev.preventDefault(); this.submitPw(); },
+      pwBanner, pwBannerIcon: pw.server === 'net' ? 'wifi_off' : 'error', pwBannerTitle: pw.server === 'net' ? t.net : t.pwFail,
+      hasSnack: !!s.snack, snack: s.snack === 'pw' ? t.pwDone : t.saved,
+      askDelete: () => this.setState({ del: { agree: false, phase: 'form', fail: null } }),
+      delOn: !!d, agree, delBusy, toggleAgree: () => this.setState(x => ({ del: { ...x.del, agree: !x.del.agree } })),
+      boxBorder: agree ? '0' : '2px solid var(--border-tertiary)', boxBg: agree ? 'var(--error)' : 'transparent',
+      delFail: !!d && !!d.fail && !delBusy, delFailIcon: d && d.fail === 'net' ? 'wifi_off' : 'error', delFailText: d && d.fail === 'net' ? t.net : t.delFail,
+      delOff: !agree || delBusy, delBg: agree ? 'var(--error)' : 'var(--background-surface-highlight)', delFg: agree ? 'var(--on-error)' : 'var(--foreground-on-dark-tertiary)', delCursor: agree && !delBusy ? 'pointer' : 'default',
+      delLabel: delBusy ? t.deleting : t.del,
+      closeDelete: () => { if (!delBusy) this.setState({ del: null }); },
+      doDelete: () => { if (!agree || delBusy) return; this.setState(x => ({ del: { ...x.del, phase: 'busy', fail: null } })); this.fake(() => { this.setState({ del: null }); if (window.psGo) window.psGo(win === 'desktop' ? 'auth-desktop' : win === 'tablet' ? 'auth-tablet' : 'auth'); }, r => this.setState(x => ({ del: { ...x.del, phase: 'form', fail: r === 'net' ? 'net' : 'send' } }))); },
+      stop: ev => ev.stopPropagation()
+    };
+  }
+  refresh() { this.setState({ refreshing: true, pull: 0 }); this.later(() => this.setState({ refreshing: false }), 1400); }
+  focusEd() { requestAnimationFrame(() => { const el = this.edRef.current; if (el) el.focus(); }); }
+}
+
+</script>
+</body>
+</html>

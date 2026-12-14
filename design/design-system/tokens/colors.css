@@ -77,6 +77,8 @@
   --success-highlight: #2E9E4F1F;
   --warning-default: #C2621F;
   --warning-highlight: #D8773F1F;
+  --rating-default: #B87900;    /* заполненная звезда CmpRatingBar, ≥3:1 к фону */
+  --rating-highlight: #E0A2001F;
   --error-default: #D92D20;
   --error-pressed: #B42318;
   --error-highlight: #D92D201A;
@@ -179,6 +181,8 @@
   --success-highlight: #4CC87326;
   --warning-default: #F19253;
   --warning-highlight: #F1925326;
+  --rating-default: #FFBE3D;
+  --rating-highlight: #FFBE3D26;
   --error-default: #FF6B5E;
   --error-pressed: #F04438;
   --error-highlight: #FF6B5E26;
