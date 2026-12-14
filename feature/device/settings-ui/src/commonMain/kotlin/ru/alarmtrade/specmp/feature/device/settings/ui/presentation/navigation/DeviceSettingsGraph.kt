@@ -296,7 +296,8 @@ private fun transferActions(viewModel: DeviceSettingsViewModel) = TransferAction
     onBarAction = viewModel::onBarAction,
     onExitSave = viewModel::onExitSave,
     onCopy = viewModel::onCopyRequest,
-    onWriteToDevice = viewModel::onWriteToDeviceRequest,
+    onSaveChoice = viewModel::onSaveChoice,
+    onWriteUnchangedConfirm = viewModel::onWriteUnchangedConfirm,
     onDiscardRequest = viewModel::onDiscardRequest,
     onDiscardConfirm = viewModel::onDiscardConfirm,
     onReplaceFromUnitRequest = viewModel::onReplaceFromUnitRequest,
@@ -368,6 +369,7 @@ private fun handleEffect(
                     if (result == CmpSnackbarResult.ActionPerformed) open?.invoke(effect.configuration)
                 }
             }
+            if (effect.thenWrite) slots.onWriteToDevice?.invoke(effect.configuration)
         }
 
         DeviceSettingsEffect.SavedNotice -> scope.launch {

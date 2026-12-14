@@ -121,7 +121,6 @@
     <string name="settings_menu_item_save_file_as">Сохранить как файл…</string>
     <string name="settings_menu_item_save_mine">Сохранить в мои</string>
     <string name="settings_menu_item_copy">Создать копию</string>
-    <string name="settings_menu_item_write_device">Записать в блок</string>
     <string name="settings_editor_btn_save">Сохранить</string>
     <string name="settings_common_value_source_mine">Мои конфигурации</string>
     <string name="settings_common_value_source_file">Файл</string>
@@ -185,6 +184,13 @@
     <string name="settings_overwrite_title">Перезаписать файл?</string>
     <string name="settings_overwrite_msg">Файл «%1$s» будет заменён текущими настройками.</string>
     <string name="settings_overwrite_btn">Перезаписать</string>
+    <string name="settings_savewrite_title">Сохранить изменения</string>
+    <string name="settings_savewrite_msg">Блок %1$s подключён. Записать настройки и в него?</string>
+    <string name="settings_savewrite_btn_write">Сохранить и записать в блок</string>
+    <string name="settings_savewrite_btn_save">Только сохранить</string>
+    <string name="settings_writeunit_title">Записать в блок</string>
+    <string name="settings_writeunit_msg">Изменений нет. Записать настройки конфигурации в блок %1$s?</string>
+    <string name="settings_writeunit_btn_write">Записать в блок</string>
     <string name="settings_exit_title_save">Сохранить изменения?</string>
     <string name="settings_exit_msg_save">Изменено настроек: %1$d. Если не сохранить, изменения пропадут.</string>
     <string name="settings_exit_msg_save_as">Изменено настроек: %1$d. Исходную конфигурацию изменить нельзя — сохраните результат как новую.</string>

@@ -107,6 +107,7 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.edito
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.ResetConfirmDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.ResetErrorDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.ResetProgressDialog
+import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.SaveAndWriteDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.SaveErrorDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.SaveFormDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.SaveTargetsPanel
@@ -115,6 +116,7 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.edito
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.TransferProgressDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.WriteErrorDialog
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.WriteProgressDialog
+import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.WriteUnchangedDialog
 
 @Composable
 internal fun DeviceSettingsContent(
@@ -552,6 +554,18 @@ private fun Dialogs(state: DeviceSettingsState, wide: Boolean, actions: DeviceSe
 
         is SettingsDialog.SaveError -> SaveErrorDialog(
             onRetry = transfer.onSaveRetry,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        is SettingsDialog.SaveAndWrite -> SaveAndWriteDialog(
+            deviceName = state.connectedDeviceName ?: deviceName,
+            onChoice = transfer.onSaveChoice,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        SettingsDialog.WriteUnchanged -> WriteUnchangedDialog(
+            deviceName = state.connectedDeviceName ?: deviceName,
+            onConfirm = transfer.onWriteUnchangedConfirm,
             onDismiss = actions.onDialogDismiss,
         )
 

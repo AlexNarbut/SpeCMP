@@ -202,6 +202,22 @@ class DeviceSettingsViewModelTest {
         }
     }
 
+    private val withUnit = SettingsEditorOptions(canWriteToDevice = true)
+    private val mineSource = SettingsSource.LocalConfiguration(3, "DX-9X", "Моя")
+    private val savedConfiguration = SettingsSource.LocalConfiguration(100, "DX-9X", "Новая")
+
+    private fun TestScope.effects(vm: DeviceSettingsViewModel): List<DeviceSettingsEffect> {
+        val effects = mutableListOf<DeviceSettingsEffect>()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
+        return effects
+    }
+
+    private fun TestScope.changed(source: SettingsSource, options: SettingsEditorOptions = withUnit) =
+        viewModel(source, options).also {
+            it.onValueChange(11, SettingValue.Switch(true))
+            settle()
+        }
+
     private fun DeviceSettingsViewModel.root() = (state.value.menu as LCEState.Content).content
 
     private fun DeviceSettingsViewModel.value(settingId: Int) = (root().findNode(settingId) as Setting).value
@@ -410,36 +426,280 @@ class DeviceSettingsViewModelTest {
     }
 
     @Test
-    fun `read-only source shows the save bar without changes, my configuration and the unit only when needed`() = test {
-        val cloudSource = SettingsSource.RemoteConfiguration(7, "DX-9X", "Облачная")
-        val cloud = viewModel(cloudSource)
-        assertEquals(BarState(BarMain.SAVE_TO_MINE, writeToDevice = false, changed = false), cloud.state.value.bar)
+    fun `bar of each source with and without changes and unit`() = test {
+        val readOnly = listOf(
+            SettingsSource.RemoteConfiguration(7, "DX-9X", "Облачная"),
+            SettingsSource.Defaults("DX-9X"),
+            SettingsSource.File("copy.dxs", "DX-9X", inPlace = false),
+        )
+        readOnly.forEach { source ->
+            listOf(SettingsEditorOptions(), withUnit).forEach { options ->
+                val vm = viewModel(source, options)
+                assertEquals(BarState(BarMain.SAVE_TO_MINE, enabled = true, changed = false), vm.state.value.bar)
+                vm.onValueChange(11, SettingValue.Switch(!(vm.value(11) as SettingValue.Switch).enabled))
+                settle()
+                assertEquals(BarState(BarMain.SAVE_TO_MINE, enabled = true, changed = true), vm.state.value.bar)
+            }
+        }
+
+        val editable = listOf(mineSource, SettingsSource.File("my.dxs", "DX-9X"))
+        editable.forEach { source ->
+            val noUnit = viewModel(source)
+            assertEquals(BarState(BarMain.SAVE, enabled = false, changed = false), noUnit.state.value.bar)
+            noUnit.onValueChange(12, SettingValue.Integer(45))
+            settle()
+            assertEquals(BarState(BarMain.SAVE, enabled = true, changed = true), noUnit.state.value.bar)
+
+            val unit = viewModel(source, withUnit)
+            assertEquals(BarState(BarMain.SAVE, enabled = true, changed = false), unit.state.value.bar)
+            unit.onValueChange(12, SettingValue.Integer(50))
+            settle()
+            assertEquals(BarState(BarMain.SAVE, enabled = true, changed = true), unit.state.value.bar)
+        }
+
+        val device = viewModel()
+        assertNull(device.state.value.bar)
+        device.onValueChange(12, SettingValue.Integer(90))
+        settle()
+        assertEquals(BarState(BarMain.WRITE, enabled = true, changed = true), device.state.value.bar)
+    }
+
+    @Test
+    fun `save without changes is disabled when the unit is gone`() = test {
+        val mine = viewModel(mineSource, withUnit)
+        assertEquals(true, mine.state.value.bar?.enabled)
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        settle()
+
+        assertEquals(BarState(BarMain.SAVE, enabled = false, changed = false), mine.state.value.bar)
+        mine.onBarAction()
+        assertNull(mine.state.value.dialog)
+        assertEquals(0, repository.saveCalls)
+    }
+
+    @Test
+    fun `read-only source saves to mine at once without a unit`() = test {
+        val cloud = viewModel(SettingsSource.RemoteConfiguration(7, "DX-9X", "Облачная"))
+        val effects = effects(cloud)
         cloud.onBarAction()
         assertNull(cloud.state.value.dialog)
         assertNotNull(cloud.state.value.saveForm)
+        cloud.onSaveFormSubmit()
+        settle()
 
-        val cloudWithUnit = viewModel(cloudSource, SettingsEditorOptions(canWriteToDevice = true))
+        assertNull(cloud.state.value.dialog)
+        assertEquals(1, local.createCalls.size)
         assertEquals(
-            BarState(BarMain.SAVE_TO_MINE, writeToDevice = true, changed = false),
-            cloudWithUnit.state.value.bar,
+            listOf<DeviceSettingsEffect>(DeviceSettingsEffect.SavedToMine(savedConfiguration, switchTo = true)),
+            effects,
+        )
+    }
+
+    @Test
+    fun `changes without a unit are saved at once`() = test {
+        val mine = changed(mineSource, SettingsEditorOptions())
+        val effects = effects(mine)
+        mine.onBarAction()
+        settle()
+
+        assertNull(mine.state.value.dialog)
+        assertEquals(1, repository.saveCalls)
+        assertEquals(listOf<DeviceSettingsEffect>(DeviceSettingsEffect.Saved), effects)
+    }
+
+    @Test
+    fun `changes with a unit ask to save only or save and write`() = test {
+        val mine = changed(mineSource)
+        val effects = effects(mine)
+        mine.onBarAction()
+        assertEquals(SettingsDialog.SaveAndWrite(form = null), mine.state.value.dialog)
+        assertEquals(0, repository.saveCalls)
+
+        mine.onSaveChoice(thenWrite = false)
+        settle()
+        assertNull(mine.state.value.dialog)
+        assertEquals(1, repository.saveCalls)
+        assertEquals(listOf<DeviceSettingsEffect>(DeviceSettingsEffect.Saved), effects)
+    }
+
+    @Test
+    fun `save and write writes the configuration after it is saved`() = test {
+        val mine = changed(mineSource)
+        val effects = effects(mine)
+        mine.onBarAction()
+        mine.onSaveChoice(thenWrite = true)
+        settle()
+
+        assertEquals(1, repository.saveCalls)
+        assertTrue(mine.state.value.changedIds.isEmpty())
+        assertEquals(
+            listOf(DeviceSettingsEffect.Saved, DeviceSettingsEffect.WriteToDevice(mineSource)),
+            effects,
+        )
+    }
+
+    @Test
+    fun `failed save does not write, its retry saves and writes`() = test {
+        val mine = changed(mineSource)
+        val effects = effects(mine)
+        repository.saveResult = Response.Error(IllegalStateException("disk"))
+        mine.onBarAction()
+        mine.onSaveChoice(thenWrite = true)
+        settle()
+
+        assertEquals(
+            SettingsDialog.SaveError(SaveRetry.Source(exitAfter = false, thenWrite = true)),
+            mine.state.value.dialog,
+        )
+        assertTrue(effects.isEmpty())
+
+        repository.saveResult = Response.Success(Unit)
+        mine.onSaveRetry()
+        settle()
+        assertEquals(
+            listOf(DeviceSettingsEffect.Saved, DeviceSettingsEffect.WriteToDevice(mineSource)),
+            effects,
+        )
+    }
+
+    @Test
+    fun `file in place confirms the overwrite before save and write`() = test {
+        val file = SettingsSource.File("my.dxs", "DX-9X")
+        val vm = changed(file)
+        val effects = effects(vm)
+        vm.onBarAction()
+        vm.onSaveChoice(thenWrite = true)
+        assertEquals(SettingsDialog.OverwriteConfirm(exitAfter = false, thenWrite = true), vm.state.value.dialog)
+        assertEquals(0, repository.saveCalls)
+
+        vm.onOverwriteConfirm()
+        settle()
+        assertEquals(1, repository.saveCalls)
+        assertEquals(listOf(DeviceSettingsEffect.Saved, DeviceSettingsEffect.WriteToDevice(file)), effects)
+    }
+
+    @Test
+    fun `save and write of another model asks before writing`() = test {
+        val other = SettingsSource.LocalConfiguration(4, "DX-4", "Другая")
+        val vm = changed(other)
+        val effects = effects(vm)
+        vm.onBarAction()
+        vm.onSaveChoice(thenWrite = true)
+        settle()
+
+        assertEquals(listOf<DeviceSettingsEffect>(DeviceSettingsEffect.Saved), effects)
+        val mismatch = assertIs<SettingsDialog.ModelMismatch>(vm.state.value.dialog)
+        assertTrue(mismatch.forWrite)
+        vm.onMismatchContinue()
+        assertEquals(listOf(DeviceSettingsEffect.Saved, DeviceSettingsEffect.WriteToDevice(other)), effects)
+    }
+
+    @Test
+    fun `save without changes offers to write the configuration to the unit`() = test {
+        val mine = viewModel(mineSource, withUnit)
+        val effects = effects(mine)
+        mine.onBarAction()
+        assertEquals(SettingsDialog.WriteUnchanged, mine.state.value.dialog)
+
+        mine.onWriteUnchangedConfirm()
+        settle()
+        assertNull(mine.state.value.dialog)
+        assertEquals(0, repository.saveCalls)
+        assertEquals(listOf<DeviceSettingsEffect>(DeviceSettingsEffect.WriteToDevice(mineSource)), effects)
+    }
+
+    @Test
+    fun `cancel in the save choices saves and writes nothing`() = test {
+        val mine = changed(mineSource)
+        val effects = effects(mine)
+        mine.onBarAction()
+        mine.onDialogDismiss()
+        mine.onSaveChoice(thenWrite = true)
+        settle()
+        assertNull(mine.state.value.dialog)
+
+        val clean = viewModel(mineSource, withUnit)
+        val cleanEffects = effects(clean)
+        clean.onBarAction()
+        clean.onDialogDismiss()
+        clean.onWriteUnchangedConfirm()
+        settle()
+
+        assertEquals(0, repository.saveCalls)
+        assertTrue(effects.isEmpty())
+        assertTrue(cleanEffects.isEmpty())
+        assertEquals(setOf(11), mine.state.value.changedIds)
+    }
+
+    @Test
+    fun `read-only source with a unit asks after the name form and switches to the saved one, then writes it`() = test {
+        val cloud = changed(SettingsSource.RemoteConfiguration(7, "DX-9X", "Облачная"))
+        val effects = effects(cloud)
+        cloud.onBarAction()
+        cloud.onSaveFormSubmit()
+        val choice = assertIs<SettingsDialog.SaveAndWrite>(cloud.state.value.dialog)
+        assertEquals("DX-9X", choice.form?.deviceName)
+        assertNull(cloud.state.value.saveForm)
+        assertTrue(local.createCalls.isEmpty())
+
+        cloud.onSaveChoice(thenWrite = true)
+        settle()
+        assertEquals(1, local.createCalls.size)
+        assertEquals(
+            listOf<DeviceSettingsEffect>(
+                DeviceSettingsEffect.SavedToMine(savedConfiguration, switchTo = true, thenWrite = true),
+            ),
+            effects,
+        )
+    }
+
+    @Test
+    fun `read-only source with a unit can be saved only, cancelled or fail without writing`() = test {
+        val defaults = viewModel(SettingsSource.Defaults("DX-9X"), withUnit)
+        val effects = effects(defaults)
+
+        defaults.onBarAction()
+        defaults.onSaveFormChange("Заводские", "")
+        defaults.onSaveFormSubmit()
+        assertIs<SettingsDialog.SaveAndWrite>(defaults.state.value.dialog)
+        defaults.onDialogDismiss()
+        settle()
+        assertTrue(local.createCalls.isEmpty())
+
+        defaults.onBarAction()
+        defaults.onSaveFormChange("Заводские", "")
+        defaults.onSaveFormSubmit()
+        defaults.onSaveChoice(thenWrite = false)
+        settle()
+        assertEquals(
+            listOf<DeviceSettingsEffect>(DeviceSettingsEffect.SavedToMine(savedConfiguration, switchTo = true)),
+            effects,
         )
 
-        val mineSource = SettingsSource.LocalConfiguration(3, "DX-9X", "Моя")
-        assertNull(viewModel(mineSource).state.value.bar)
-        val mine = viewModel(mineSource, SettingsEditorOptions(canWriteToDevice = true))
-        assertEquals(
-            BarState(BarMain.WRITE_TO_DEVICE, writeToDevice = false, changed = false),
-            mine.state.value.bar,
-        )
-        mine.onValueChange(11, SettingValue.Switch(true))
+        local.createResult = Response.Error(IllegalStateException("db"))
+        defaults.onBarAction()
+        defaults.onSaveFormChange("Заводские", "")
+        defaults.onSaveFormSubmit()
+        defaults.onSaveChoice(thenWrite = true)
         settle()
-        assertEquals(BarState(BarMain.SAVE, writeToDevice = true, changed = true), mine.state.value.bar)
+        val retry = assertIs<SettingsDialog.SaveError>(defaults.state.value.dialog).retry
+        assertEquals(true, (retry as SaveRetry.Mine).thenWrite)
+        assertEquals(1, effects.size)
+    }
 
-        val unit = viewModel()
-        assertNull(unit.state.value.bar)
-        unit.onValueChange(12, SettingValue.Integer(90))
+    @Test
+    fun `saving a read-only source before exit does not ask about the unit`() = test {
+        val cloud = changed(SettingsSource.RemoteConfiguration(7, "DX-9X", "Облачная"))
+        val effects = effects(cloud)
+        cloud.onExitRequest()
+        cloud.onExitSave()
+        cloud.onSaveFormSubmit()
         settle()
-        assertEquals(BarState(BarMain.WRITE, writeToDevice = false, changed = true), unit.state.value.bar)
+
+        assertEquals(
+            listOf(DeviceSettingsEffect.SavedToMine(savedConfiguration), DeviceSettingsEffect.Exit(ExitTarget.BACK)),
+            effects,
+        )
     }
 
     @Test
@@ -465,7 +725,7 @@ class DeviceSettingsViewModelTest {
         assertEquals(0, repository.saveCalls)
         assertEquals(tree, vm.root())
         assertTrue(vm.state.value.changedIds.isEmpty())
-        assertEquals(BarState(BarMain.SAVE_TO_MINE, writeToDevice = false, changed = false), vm.state.value.bar)
+        assertEquals(BarState(BarMain.SAVE_TO_MINE, enabled = true, changed = false), vm.state.value.bar)
     }
 
     @Test
@@ -1283,7 +1543,7 @@ class DeviceSettingsViewModelTest {
         assertEquals(SourceKind.UNIT, vm.state.value.source.kind)
         assertTrue(vm.state.value.source.isReadOnly)
         assertNull(vm.state.value.unitReplace)
-        assertEquals(BarState(BarMain.SAVE_TO_MINE, writeToDevice = false, changed = false), vm.state.value.bar)
+        assertEquals(BarState(BarMain.SAVE_TO_MINE, enabled = true, changed = false), vm.state.value.bar)
         vm.onBarAction()
         assertEquals("DX-9X · 14.12.2026", vm.state.value.saveForm?.name)
 
@@ -1406,7 +1666,8 @@ private class FakeSettingsRepository(private val initial: SettingsSection) :
     }
 
     override suspend fun open(source: SettingsSource, reload: Boolean): Response<SettingsSection> {
-        if (source is SettingsSource.File) {
+        // Снимки (сравнение, блок) читаются из файла; файл-конфигурация — обычная сессия.
+        if (source is SettingsSource.File && (source.fromDevice || source.path == SNAPSHOT_PATH)) {
             openedFiles += source
             return Response.Success(snapshotTree)
         }
@@ -1499,7 +1760,7 @@ private class FakeSettingsRepository(private val initial: SettingsSection) :
         snapshotSources += from
         snapshotReferences += sizeReference
         snapshotResult?.let { return it }
-        return Response.Success(SettingsSource.File("snapshot.dxs", deviceName))
+        return Response.Success(SettingsSource.File(SNAPSHOT_PATH, deviceName))
     }
 
     override fun discardSnapshot(snapshot: SettingsSource.File) {
@@ -1571,4 +1832,5 @@ private class FakeCars : VehicleCatalogRepository {
 }
 
 private const val SETTLE_PASSES = 5
+private const val SNAPSHOT_PATH = "snapshot.dxs"
 private const val REREAD_DELAY_MILLIS = 300L
