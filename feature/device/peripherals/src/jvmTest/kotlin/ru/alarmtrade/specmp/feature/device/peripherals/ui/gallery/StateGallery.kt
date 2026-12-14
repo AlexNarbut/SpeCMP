@@ -49,6 +49,28 @@ internal object StateGallery {
         File(outDir, "$name.png").writeBytes(sheet.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 
+    /** Тёмная тема, одно окно: кадры каждые 50 мс за секунду после того, как экран устоялся (3 с). */
+    fun <T> frames(outDir: File, name: String, width: Int, height: Int, state: T, content: @Composable (T) -> Unit) {
+        outDir.mkdirs()
+        val scene = ImageComposeScene(width * 2, height * 2, Density(2f)) {
+            AppTheme(onThemeChange = {}) {
+                val isDark = LocalThemeIsDark.current
+                SideEffect { isDark.value = true }
+                content(state)
+            }
+        }
+        try {
+            for (frame in 0..30) scene.render(frame * 100_000_000L)
+            for (frame in 0 until 20) {
+                val image = scene.render(3_000_000_000L + frame * 50_000_000L)
+                val bytes = image.encodeToData(EncodedImageFormat.PNG)!!.bytes
+                File(outDir, "${name}_${frame.toString().padStart(2, '0')}.png").writeBytes(bytes)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
     private fun shot(width: Int, height: Int, dark: Boolean, content: @Composable () -> Unit): Image {
         val scene = ImageComposeScene(width, height, Density(1f)) {
             AppTheme(onThemeChange = {}) {
