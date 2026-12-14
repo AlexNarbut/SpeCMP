@@ -148,7 +148,7 @@ private fun RatingStar(
         contentAlignment = Alignment.Center,
     ) {
         CmpIcon(
-            icon = if (filled) CmpIcons.Star else CmpIcons.StarBorder,
+            icon = if (filled) CmpIcons.StarFilled else CmpIcons.StarBorder,
             contentDescription = null,
             tint = tint,
             modifier = Modifier.size(size.star),

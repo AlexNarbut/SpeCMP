@@ -30,6 +30,7 @@ enum class CmpIcons {
     Build,
 
     Star,
+    StarFilled,
     List,
     Tag,
 
@@ -38,6 +39,7 @@ enum class CmpIcons {
     Call,
     Notifications,
     Forum,
+    VolunteerActivism,
     SupportAgent,
 
     Person,

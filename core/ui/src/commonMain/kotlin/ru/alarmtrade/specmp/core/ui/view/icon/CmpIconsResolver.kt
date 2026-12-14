@@ -32,6 +32,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Pause -> PauseIcon
     CmpIcons.Build -> BuildIcon
     CmpIcons.Star -> StarIcon
+    CmpIcons.StarFilled -> StarFilledIcon
     CmpIcons.List -> ListIcon
     CmpIcons.Tag -> TagIcon
     CmpIcons.Email -> EmailIcon
@@ -142,6 +143,7 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Lightbulb -> LightbulbIcon
     CmpIcons.BrightnessHigh -> BrightnessHighIcon
     CmpIcons.StarBorder -> StarBorderIcon
+    CmpIcons.VolunteerActivism -> VolunteerActivismIcon
     CmpIcons.RestartAlt -> RestartAltIcon
     CmpIcons.CloudDone -> CloudDoneIcon
     CmpIcons.CloudSync -> CloudSyncIcon

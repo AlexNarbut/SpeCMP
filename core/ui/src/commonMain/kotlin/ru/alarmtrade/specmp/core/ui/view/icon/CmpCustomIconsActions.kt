@@ -274,6 +274,26 @@ internal val StarIcon: ImageVector by lazy {
     )
 }
 
+internal val StarFilledIcon: ImageVector by lazy {
+    filledOutlineIcon(
+        "StarFilled",
+        "M11.19,4.4Q12,2.4 12.81,4.4L14.7,9.08L19.73,9.43Q21.89,9.59 20.24,10.98L16.37,14.22L17.59,19.12" +
+            "Q18.11,21.21 16.28,20.07L12,17.4L7.72,20.07Q5.89,21.21 6.41,19.12L7.63,14.22L3.76,10.98" +
+            "Q2.11,9.59 4.27,9.43L9.3,9.08Z",
+    )
+}
+
+internal val VolunteerActivismIcon: ImageVector by lazy {
+    outlineIcon(
+        "VolunteerActivism",
+        "M3.75,12.75H4.75A1,1 0 0,1 5.75,13.75V19.5A1,1 0 0,1 4.75,20.5H3.75A1,1 0 0,1 2.75,19.5V13.75" +
+            "A1,1 0 0,1 3.75,12.75Z",
+        "M5.75,14H8.75L12.4,15.2A1.45,1.45 0 0,1 11.9,18H9.25",
+        "M5.75,19.25L12.6,20.9L19.9,17.9A1.5,1.5 0 0,0 18.9,15.1L13.75,16.75",
+        "M15.5,10.34L12.25,7.25A1.67,1.67 0 0,1 15.5,6.5A1.67,1.67 0 0,1 18.75,7.25Z",
+    )
+}
+
 internal val StarBorderIcon: ImageVector by lazy {
     outlineIcon(
         "StarBorder",

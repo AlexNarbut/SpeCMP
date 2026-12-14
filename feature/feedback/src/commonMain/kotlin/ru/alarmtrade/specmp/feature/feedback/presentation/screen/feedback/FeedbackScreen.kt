@@ -302,7 +302,12 @@ private fun DoneContent(modifier: Modifier) {
             modifier = Modifier.size(DoneBadge).background(domain.ratingHighlight, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            CmpIcon(CmpIcons.Star, contentDescription = null, tint = domain.rating, modifier = Modifier.size(DoneIcon))
+            CmpIcon(
+                CmpIcons.VolunteerActivism,
+                contentDescription = null,
+                tint = domain.rating,
+                modifier = Modifier.size(DoneIcon),
+            )
         }
         CmpText(
             text = stringResource(Strings.string.feedback_done_title),

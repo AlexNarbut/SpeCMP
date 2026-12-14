@@ -27,6 +27,17 @@ internal fun strokeLayer(name: String, line: Float, vararg paths: String, autoMi
         }
     }
 
+internal fun filledOutlineIcon(name: String, path: String): ImageVector = vectorOf(name) {
+    addPath(
+        pathData = addPathNodes(path),
+        fill = SolidColor(Color.Black),
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = LINE,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    )
+}
+
 internal fun fillLayer(name: String, vararg paths: String): ImageVector = vectorOf(name) {
     paths.forEach { path -> addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black)) }
 }
