@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -397,8 +398,9 @@ private fun MainProfileBlock(
                 .padding(vertical = CmpSpacing.space8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Скринридер читает «Аккаунт: имя» с кнопки, без повтора текстов блока.
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).clearAndSetSemantics {},
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
             ) {
                 CmpText(

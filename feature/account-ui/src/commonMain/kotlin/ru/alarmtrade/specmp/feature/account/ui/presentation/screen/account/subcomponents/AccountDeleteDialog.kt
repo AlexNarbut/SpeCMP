@@ -8,6 +8,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.account_delete_btn_cancel
@@ -82,6 +85,7 @@ private fun DeleteBody(delete: AccountDelete, onAgreeChange: (Boolean) -> Unit) 
                     shape = RoundedCornerShape(CmpRadius.cardSmall),
                     role = Role.Checkbox,
                 )
+                .semantics { toggleableState = ToggleableState(delete.agreed) }
                 .testTag(AccountTags.DELETE_AGREE),
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
             verticalAlignment = Alignment.CenterVertically,

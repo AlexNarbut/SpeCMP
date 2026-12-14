@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +43,7 @@ import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
+import ru.alarmtrade.specmp.feature.account.ui.presentation.AccountTags
 import ru.alarmtrade.specmp.feature.account.ui.presentation.avatar.AvatarChangeControl
 
 private val AvatarCompact = 112.dp
@@ -77,7 +79,7 @@ internal fun AccountHeader(profile: AccountProfile, photo: AvatarChangeControl?,
                 size = CmpButtonSize.S,
                 icon = CmpIcons.PhotoCamera,
                 enabled = !photo.isUploading,
-                modifier = Modifier.padding(top = CmpSpacing.space8),
+                modifier = Modifier.padding(top = CmpSpacing.space8).testTag(AccountTags.CHANGE_PHOTO),
             )
         }
     }
@@ -108,11 +110,6 @@ private fun Avatar(profile: AccountProfile, photo: AvatarChangeControl?, size: D
     val changeLabel = stringResource(Strings.string.account_photo_a11y_change)
     val uploadingLabel = stringResource(Strings.string.account_photo_a11y_uploading)
     val uploading = photo?.isUploading == true
-    val pressable = if (photo == null) {
-        Modifier
-    } else {
-        Modifier.cmpPressable(onClick = photo.onClick, enabled = !uploading, shape = CircleShape)
-    }
     Box(
         modifier = modifier
             .size(size)
@@ -120,16 +117,18 @@ private fun Avatar(profile: AccountProfile, photo: AvatarChangeControl?, size: D
                 if (photo == null) {
                     Modifier
                 } else {
-                    Modifier.semantics(mergeDescendants = true) {
-                        contentDescription = if (uploading) uploadingLabel else changeLabel
-                    }
+                    // Одна кнопка на аватар со значком; выступ значка за круг (BadgeShift) не нажимается.
+                    Modifier
+                        .cmpPressable(onClick = photo.onClick, enabled = !uploading, shape = CircleShape)
+                        .semantics { contentDescription = if (uploading) uploadingLabel else changeLabel }
+                        .testTag(AccountTags.AVATAR)
                 },
             ),
     ) {
         val initials = accountInitials(profile.name)
         val placeholder: @Composable () -> Unit = { AvatarPlaceholder(initials) }
         val avatarUrl = profile.avatarUrl
-        val clipped = Modifier.fillMaxSize().then(pressable).clip(CircleShape)
+        val clipped = Modifier.fillMaxSize().clip(CircleShape)
         if (avatarUrl == null) {
             Box(clipped) { placeholder() }
         } else {
@@ -157,7 +156,6 @@ private fun Avatar(profile: AccountProfile, photo: AvatarChangeControl?, size: D
                     .align(Alignment.BottomEnd)
                     .offset(x = BadgeShift, y = BadgeShift)
                     .size(Badge)
-                    .then(pressable)
                     .background(colors.brandPrimaryDefault, CircleShape)
                     .cmpBorder(width = BadgeBorder, color = colors.backgroundPagePrimary, shape = CircleShape),
                 contentAlignment = Alignment.Center,

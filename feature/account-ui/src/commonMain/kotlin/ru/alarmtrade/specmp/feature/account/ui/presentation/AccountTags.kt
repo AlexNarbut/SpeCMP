@@ -1,6 +1,8 @@
 package ru.alarmtrade.specmp.feature.account.ui.presentation
 
 internal object AccountTags {
+    const val AVATAR = "account_avatar"
+    const val CHANGE_PHOTO = "account_change_photo"
     const val NAME_ROW = "account_name"
     const val PHONE_ROW = "account_phone"
     const val PASSWORD_ROW = "account_password"
