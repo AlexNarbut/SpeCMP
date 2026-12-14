@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -326,10 +329,12 @@ private fun WideLayout(
 
 @Composable
 private fun DetailsSheetBody(state: SystemDevicesState, device: SystemPeripheral, actions: SystemDevicesActions) {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val contentEnd = Modifier.padding(end = CmpSpacing.space16)
     CmpColumn(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .heightIn(max = windowHeight * SHEET_MAX_HEIGHT_SHARE)
             .padding(start = CmpSpacing.screenPaddingH, end = CmpSpacing.space8, bottom = CmpSpacing.space24),
     ) {
         CmpRow(verticalAlignment = Alignment.CenterVertically) {
@@ -346,8 +351,17 @@ private fun DetailsSheetBody(state: SystemDevicesState, device: SystemPeripheral
                 contentDescription = stringResource(Strings.string.peripherals_common_a11y_close),
             )
         }
-        CmpBox(modifier = Modifier.padding(end = CmpSpacing.space16)) {
-            DeviceDetails(
+        CmpBox(modifier = contentEnd) { DeviceDetailsHeader(device) }
+        DeviceDetailsFields(
+            device = device,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(top = CmpSpacing.space16, bottom = CmpSpacing.space16)
+                .then(contentEnd),
+        )
+        CmpBox(modifier = contentEnd) {
+            DeviceDetailsActions(
                 device = device,
                 blinking = state.blinking == device.key,
                 onBlink = { actions.onBlink(device.key) },
@@ -472,6 +486,7 @@ private fun LazyListScope.tail(state: SystemDevicesState, actions: SystemDevices
 }
 
 private const val SKELETONS_EMPTY = 3
+private const val SHEET_MAX_HEIGHT_SHARE = 0.8f
 
 @Composable
 private fun EmptyState(canOpenPairing: Boolean, onOpenPairing: () -> Unit) {
