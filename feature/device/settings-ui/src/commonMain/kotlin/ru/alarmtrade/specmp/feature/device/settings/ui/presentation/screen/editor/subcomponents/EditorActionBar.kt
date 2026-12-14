@@ -24,7 +24,6 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_writ
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_label_changed
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_label_changed_as_new
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_mine
-import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_write_device
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
@@ -44,7 +43,7 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.edito
 
 /**
  * Нижняя панель редактора: при правках — строка «Изменено: N» с «Отменить изменения»; под ней главная кнопка (на узком
- * экране тянется, «Записать в блок» — кнопкой-иконкой) или, на широком, кнопки с подписями справа.
+ * экране тянется, на широком — справа).
  */
 @Composable
 internal fun EditorActionBar(
@@ -59,52 +58,19 @@ internal fun EditorActionBar(
             if (bar.changed) ChangesLine(changedCount, readOnly, actions.onDiscardRequest)
             CmpRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8, Alignment.End),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val main = bar.main.label()
-                val mainIcon = bar.main.icon()
-                val writeLabel = stringResource(Strings.string.settings_menu_item_write_device)
-                if (wide) {
-                    if (bar.writeToDevice) {
-                        CmpButton(
-                            text = writeLabel,
-                            onClick = actions.onWriteToDevice,
-                            type = CmpButtonType.Secondary,
-                            icon = CmpIcons.Upload,
-                            size = CmpButtonSize.M,
-                            modifier = Modifier.testTag(SettingsTestTags.BAR_WRITE_DEVICE),
-                        )
-                    }
-                    CmpButton(
-                        text = stringResource(main),
-                        onClick = actions.onBarAction,
-                        type = CmpButtonType.Accent,
-                        icon = mainIcon,
-                        size = CmpButtonSize.M,
-                        modifier = Modifier.testTag(SettingsTestTags.WRITE),
-                    )
-                } else {
-                    CmpButton(
-                        text = stringResource(main),
-                        onClick = actions.onBarAction,
-                        type = CmpButtonType.Accent,
-                        icon = mainIcon,
-                        size = CmpButtonSize.M,
-                        fullWidth = true,
-                        modifier = Modifier.weight(1f).testTag(SettingsTestTags.WRITE),
-                    )
-                    if (bar.writeToDevice) {
-                        CmpButton(
-                            icon = CmpIcons.Upload,
-                            contentDescription = writeLabel,
-                            onClick = actions.onWriteToDevice,
-                            type = CmpButtonType.Secondary,
-                            size = CmpButtonSize.M,
-                            modifier = Modifier.testTag(SettingsTestTags.BAR_WRITE_DEVICE),
-                        )
-                    }
-                }
+                CmpButton(
+                    text = stringResource(bar.main.label()),
+                    onClick = actions.onBarAction,
+                    type = CmpButtonType.Accent,
+                    icon = bar.main.icon(),
+                    size = CmpButtonSize.M,
+                    enabled = bar.enabled,
+                    fullWidth = !wide,
+                    modifier = (if (wide) Modifier else Modifier.weight(1f)).testTag(SettingsTestTags.WRITE),
+                )
             }
         }
     }
@@ -161,11 +127,10 @@ private fun BarMain.label(): StringResource = when (this) {
     BarMain.WRITE -> Strings.string.settings_editor_btn_write
     BarMain.SAVE -> Strings.string.settings_editor_btn_save
     BarMain.SAVE_TO_MINE -> Strings.string.settings_menu_item_save_mine
-    BarMain.WRITE_TO_DEVICE -> Strings.string.settings_menu_item_write_device
 }
 
 private fun BarMain.icon(): CmpIcons = when (this) {
-    BarMain.WRITE, BarMain.WRITE_TO_DEVICE -> CmpIcons.Upload
+    BarMain.WRITE -> CmpIcons.Upload
     BarMain.SAVE -> CmpIcons.Save
     BarMain.SAVE_TO_MINE -> CmpIcons.Inventory2
 }

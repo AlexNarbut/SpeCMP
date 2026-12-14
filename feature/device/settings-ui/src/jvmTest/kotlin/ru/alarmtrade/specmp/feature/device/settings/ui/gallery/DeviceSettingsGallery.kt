@@ -295,7 +295,7 @@ class DeviceSettingsGallery {
         }, onResetConfirm = {}, onSingleCanUpdate = {}, editor = EditorActions({}, {}, {}, {}, {}, {}, {}),
         transfer = TransferActions(
             {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-            {},
+            {}, {},
         ),
     )
 
@@ -556,7 +556,7 @@ class DeviceSettingsGallery {
         "50_editor_mine",
         base.copy(
             header = null,
-            source = SourceHeader(SourceKind.MINE, "Шевроле Нива — без автозапуска", "DX-9X", false, canSave = true),
+            source = mine,
         ),
         listOf(300, 320),
     )
@@ -583,6 +583,7 @@ class DeviceSettingsGallery {
     )
 
     private val cloud = SourceHeader(SourceKind.CLOUD, "Lada Niva Travel — CAN", "DX-9X", true, canSave = false)
+    private val mine = SourceHeader(SourceKind.MINE, "Шевроле Нива — без автозапуска", "DX-9X", false, canSave = true)
 
     @Test
     fun cloudEditorClean() = render(
@@ -603,9 +604,37 @@ class DeviceSettingsGallery {
         "56_editor_mine_device",
         base.copy(
             header = null,
-            source = SourceHeader(SourceKind.MINE, "Шевроле Нива — без автозапуска", "DX-9X", false, canSave = true),
+            source = mine,
             canWriteToDevice = true,
             connectedDeviceName = "DX-9X",
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun saveAndWrite() = render(
+        "58_save_and_write",
+        base.copy(
+            header = null,
+            source = mine,
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+            dialog = SettingsDialog.SaveAndWrite(form = null),
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun writeUnchanged() = render(
+        "59_write_unchanged",
+        base.copy(
+            header = null,
+            source = mine,
+            changedIds = emptySet(),
+            sectionChanges = emptyMap(),
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+            dialog = SettingsDialog.WriteUnchanged,
         ),
         listOf(300, 320),
     )

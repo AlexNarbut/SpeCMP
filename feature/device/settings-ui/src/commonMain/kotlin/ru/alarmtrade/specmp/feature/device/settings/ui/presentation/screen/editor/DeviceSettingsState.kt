@@ -86,25 +86,27 @@ internal data class DeviceSettingsState(
         get() = source.kind != SourceKind.DEVICE && source.kind != SourceKind.UNIT && canWriteToDevice &&
             connectedDeviceName != null
 
-    /** Нижняя панель; `null` — панели нет. «Только чтение» ([BarAction.SAVE_AS]) — панель всегда, когда меню есть. */
+    /**
+     * Нижняя панель; `null` — панели нет. Блок — «Записать» только при правках; «Мои» и файл на месте — «Сохранить»
+     * всегда (без правок активна, только если можно записать в блок); «только чтение» — «Сохранить в мои» всегда.
+     */
     val bar: BarState?
         get() {
             if (menu !is LCEState.Content) return null
             val changed = changedCount > 0
-            val main = when (barAction) {
-                BarAction.WRITE -> BarMain.WRITE.takeIf { changed }
-                BarAction.SAVE -> if (changed) BarMain.SAVE else BarMain.WRITE_TO_DEVICE.takeIf { showWriteToDevice }
-                BarAction.SAVE_AS -> BarMain.SAVE_TO_MINE
-            } ?: return null
-            return BarState(main, writeToDevice = showWriteToDevice && main != BarMain.WRITE_TO_DEVICE, changed)
+            return when (barAction) {
+                BarAction.WRITE -> BarState(BarMain.WRITE, enabled = true, changed).takeIf { changed }
+                BarAction.SAVE -> BarState(BarMain.SAVE, enabled = changed || showWriteToDevice, changed)
+                BarAction.SAVE_AS -> BarState(BarMain.SAVE_TO_MINE, enabled = true, changed)
+            }
         }
 }
 
-internal enum class BarMain { WRITE, SAVE, SAVE_TO_MINE, WRITE_TO_DEVICE }
+internal enum class BarMain { WRITE, SAVE, SAVE_TO_MINE }
 
-/** [writeToDevice] — вторичная кнопка «Записать в блок»; [changed] — строка «Изменено: N» и «Отменить изменения». */
+/** [changed] — строка «Изменено: N» и «Отменить изменения». */
 @Immutable
-internal data class BarState(val main: BarMain, val writeToDevice: Boolean, val changed: Boolean)
+internal data class BarState(val main: BarMain, val enabled: Boolean, val changed: Boolean)
 
 /** [UNIT] — снимок настроек подключённого блока (только просмотр, «Сохранить в мои»); в блок не пишется. */
 internal enum class SourceKind { DEVICE, MINE, FILE, CLOUD, DEFAULTS, UNIT }
@@ -194,7 +196,13 @@ internal sealed interface SettingsDialog {
 
     data class SaveError(val retry: SaveRetry) : SettingsDialog
 
-    data class OverwriteConfirm(val exitAfter: Boolean) : SettingsDialog
+    data class OverwriteConfirm(val exitAfter: Boolean, val thenWrite: Boolean = false) : SettingsDialog
+
+    /** Сохранить и записать в блок или только сохранить; [form] — «Сохранить в мои», `null` — сохранение источника. */
+    data class SaveAndWrite(val form: SaveForm?) : SettingsDialog
+
+    /** «Сохранить» без правок при блоке на связи: записать конфигурацию в блок. */
+    data object WriteUnchanged : SettingsDialog
 
     data object ExitSave : SettingsDialog
 
@@ -223,9 +231,9 @@ internal sealed interface BlockedSettingsAction {
 }
 
 internal sealed interface SaveRetry {
-    data class Mine(val form: SaveForm) : SaveRetry
+    data class Mine(val form: SaveForm, val thenWrite: Boolean = false) : SaveRetry
     data object File : SaveRetry
-    data class Source(val exitAfter: Boolean) : SaveRetry
+    data class Source(val exitAfter: Boolean, val thenWrite: Boolean = false) : SaveRetry
     data object Replace : SaveRetry
 }
 

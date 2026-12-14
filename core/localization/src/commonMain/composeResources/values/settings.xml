@@ -124,7 +124,6 @@
     <string name="settings_menu_item_save_file_as">Save as file…</string>
     <string name="settings_menu_item_save_mine">Save to my configurations</string>
     <string name="settings_menu_item_copy">Make a copy</string>
-    <string name="settings_menu_item_write_device">Write to unit</string>
     <string name="settings_editor_btn_save">Save</string>
     <string name="settings_common_value_source_mine">My configurations</string>
     <string name="settings_common_value_source_file">File</string>
@@ -188,6 +187,13 @@
     <string name="settings_overwrite_title">Overwrite the file?</string>
     <string name="settings_overwrite_msg">File “%1$s” will be replaced with the current settings.</string>
     <string name="settings_overwrite_btn">Overwrite</string>
+    <string name="settings_savewrite_title">Save changes</string>
+    <string name="settings_savewrite_msg">Unit %1$s is connected. Write the settings to it as well?</string>
+    <string name="settings_savewrite_btn_write">Save and write to unit</string>
+    <string name="settings_savewrite_btn_save">Save only</string>
+    <string name="settings_writeunit_title">Write to unit</string>
+    <string name="settings_writeunit_msg">No changes. Write the configuration settings to unit %1$s?</string>
+    <string name="settings_writeunit_btn_write">Write to unit</string>
     <string name="settings_exit_title_save">Save changes?</string>
     <string name="settings_exit_msg_save">Settings changed: %1$d. If you do not save, the changes are lost.</string>
     <string name="settings_exit_msg_save_as">Settings changed: %1$d. The original configuration cannot be changed — save the result as a new one.</string>
