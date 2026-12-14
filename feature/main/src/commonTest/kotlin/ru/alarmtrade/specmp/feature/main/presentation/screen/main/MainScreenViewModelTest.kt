@@ -492,6 +492,19 @@ class MainScreenViewModelTest {
     }
 
     @Test
+    fun `account from the menu closes the menu and navigates`() = runTest(dispatcher) {
+        val vm = viewModel()
+        val effects = mutableListOf<MainScreenEffect>()
+        backgroundScope.launch { vm.sideEffect.collect { effects += it } }
+
+        vm.onMenuClicked()
+        vm.onAccountClicked()
+
+        assertFalse(vm.state.value.isMenuOpen)
+        assertEquals(listOf<MainScreenEffect>(MainScreenEffect.Navigate(MainNavigationTarget.Account)), effects)
+    }
+
+    @Test
     fun `logout error is shown once and reset on return to the screen`() = runTest(dispatcher) {
         authRepository.logoutResponse = Response.Error(IllegalStateException())
         val vm = createViewModel()

@@ -131,6 +131,13 @@ class MainScreenViewModel(
         intent { postSideEffect(MainScreenEffect.Navigate(action.target)) }
     }
 
+    fun onAccountClicked() {
+        intent {
+            reduce { copy(isMenuOpen = false) }
+            postSideEffect(MainScreenEffect.Navigate(MainNavigationTarget.Account))
+        }
+    }
+
     fun onSettingsClicked() {
         intent {
             reduce { copy(isMenuOpen = false) }

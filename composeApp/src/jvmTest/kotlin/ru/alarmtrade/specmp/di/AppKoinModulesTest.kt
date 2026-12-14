@@ -24,7 +24,6 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFi
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.ScanDeviceViewModel
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateViewModel
-import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainScreenViewModel
 import ru.alarmtrade.specmp.feature.supportchat.presentation.platform.SupportChatAttachmentFiles
 import ru.alarmtrade.specmp.feature.supportchat.presentation.platform.SupportChatFileOpener
 import ru.alarmtrade.specmp.feature.supportchat.presentation.platform.SupportChatFileSaver
@@ -52,7 +51,11 @@ class AppKoinModulesTest {
                 definition<CheckStateViewModel>(Boolean::class),
                 definition<FirmwareArchiveViewModel>(FirmwareArchiveRequest::class),
                 definition<FirmwareCheckViewModel>(FirmwareAutoBoot::class),
-                definition<MainScreenViewModel>(ImagePicker::class),
+                internalDefinition("feature.account.ui.presentation.avatar.AvatarChangeViewModel", ImagePicker::class),
+                internalDefinition(
+                    "feature.appsettings.presentation.screen.settings.AppSettingsViewModel",
+                    Boolean::class,
+                ),
                 internalDefinition(
                     "feature.vehicle.ui.presentation.screen.select.VehicleSelectViewModel",
                     VehicleSelectRequest::class,

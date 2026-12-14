@@ -43,6 +43,7 @@ class AccountViewModelTest {
     private val repository = FakeAccountRepository(Response.Success(PROFILE))
     private val session = MarkedSession()
     private val closeable = CountingCloseable()
+    private val notice = FakeDeletionNotice()
     private val viewModels = mutableListOf<AccountViewModel>()
 
     @BeforeTest
@@ -62,6 +63,7 @@ class AccountViewModelTest {
     private fun TestScope.viewModel(): AccountViewModel = AccountViewModel(
         repository,
         ReleaseAccountStateUseCase(session, listOf(closeable)),
+        notice,
         testDispatchers(dispatcher),
     ).also { vm ->
         viewModels += vm
@@ -298,6 +300,7 @@ class AccountViewModelTest {
         assertEquals(1, repository.deletions)
         assertEquals(1, closeable.releases)
         assertTrue(vm.state.value.delete!!.deleting)
+        assertTrue(notice.consume(), "login screen gets the «account deleted» notice")
     }
 
     @Test
@@ -316,6 +319,7 @@ class AccountViewModelTest {
         assertFalse(delete.deleting)
         assertTrue(delete.agreed)
         assertEquals(0, closeable.releases)
+        assertFalse(notice.consume())
     }
 
     @Test
@@ -335,6 +339,7 @@ class AccountViewModelTest {
         runCurrent()
 
         assertTrue(vm.state.value.delete!!.agreed)
+        assertTrue(notice.pending, "the notice is armed before the server answers: SDK logs out first")
         gate.complete(Unit)
         advanceUntilIdle()
         runCurrent()

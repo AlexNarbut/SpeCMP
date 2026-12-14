@@ -16,11 +16,13 @@ import ru.alarmtrade.specmp.feature.account.domain.model.AccountName
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
 import ru.alarmtrade.specmp.feature.account.domain.repository.AccountRepository
 import ru.alarmtrade.specmp.feature.account.ui.presentation.model.AccountFailure
+import ru.alarmtrade.specmp.feature.authstate.domain.service.AccountDeletionNotice
 import ru.alarmtrade.specmp.feature.authstate.domain.usecase.ReleaseAccountStateUseCase
 
 internal class AccountViewModel(
     private val repository: AccountRepository,
     private val releaseAccountState: ReleaseAccountStateUseCase,
+    private val deletionNotice: AccountDeletionNotice,
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<AccountState, AccountEffect>(AccountState()) {
 
@@ -140,6 +142,8 @@ internal class AccountViewModel(
     }
 
     private suspend fun deleteAccount() = subIntent {
+        // До запроса: SDK завершает сессию раньше, чем вернёт ответ, и экран входа уже должен знать о сообщении.
+        deletionNotice.expect()
         when (val response = withContext(dispatchers.io) { repository.deleteAccount() }) {
             // SDK уже завершил сессию: зона сменится и унесёт эту VM — очистку доводим, даже если её отменят.
             is Response.Success -> withContext(NonCancellable + dispatchers.io) {
@@ -148,6 +152,7 @@ internal class AccountViewModel(
 
             is Response.Error -> {
                 logger.w(response.exception) { "Account is not deleted" }
+                deletionNotice.cancel()
                 val failure = AccountFailure.from(response.exception)
                 reduce { copy(delete = delete?.copy(deleting = false, failure = failure)) }
             }

@@ -45,6 +45,8 @@
     <string name="main_drawer_label_app_update_checking">Checking updates...</string>
     <string name="main_drawer_title_app_update_available">New version available</string>
     <string name="main_drawer_subtitle_app_update_available">%1$s · tap to update</string>
+    <string name="main_drawer_label_account">Account</string>
+    <string name="main_drawer_a11y_account">Account: %1$s</string>
     <string name="main_drawer_label_settings">Settings</string>
     <string name="main_drawer_label_appearance">Appearance</string>
     <string name="main_drawer_btn_refresh_profile">Refresh profile</string>

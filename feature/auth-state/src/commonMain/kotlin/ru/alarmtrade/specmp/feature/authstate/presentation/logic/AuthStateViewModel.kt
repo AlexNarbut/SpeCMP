@@ -6,9 +6,13 @@ import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.authstate.domain.repository.AuthStateRepository
+import ru.alarmtrade.specmp.feature.authstate.domain.service.AccountDeletionNotice
 
-class AuthStateViewModel(private val repository: AuthStateRepository, private val dispatchers: AppDispatchers) :
-    BaseViewModel<AuthStateScreenState, Nothing>(AuthStateScreenState()) {
+class AuthStateViewModel(
+    private val repository: AuthStateRepository,
+    private val deletionNotice: AccountDeletionNotice,
+    private val dispatchers: AppDispatchers,
+) : BaseViewModel<AuthStateScreenState, AuthStateEffect>(AuthStateScreenState()) {
 
     override suspend fun IntentScope.onStart() {
         observeSession()
@@ -27,7 +31,12 @@ class AuthStateViewModel(private val repository: AuthStateRepository, private va
             repository.observeIsLoggedIn()
                 .map { it.toAuthState() }
                 .flowOn(dispatchers.io)
-                .collect { state -> reduce { withAuthState(state) } }
+                .collect { state ->
+                    reduce { withAuthState(state) }
+                    if (state == AuthState.NO_AUTH && deletionNotice.consume()) {
+                        postSideEffect(AuthStateEffect.AccountDeleted)
+                    }
+                }
         }
     }
 

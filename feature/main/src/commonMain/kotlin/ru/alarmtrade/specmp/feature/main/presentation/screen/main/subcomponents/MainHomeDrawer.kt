@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,12 +33,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.main_common_status_database_update_failed
+import ru.alarmtrade.specmp.core.localization.resources.main_drawer_a11y_account
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_a11y_avatar_uploading
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_avatar_change
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_logout
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_refresh_profile
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_logout_failed
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_profile_refresh
+import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_account
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_app_update_check
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_app_update_checking
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_app_update_menu
@@ -56,6 +59,7 @@ import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpColors
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
@@ -87,6 +91,7 @@ internal fun MainHomeDrawer(
     onDatabaseSyncClick: () -> Unit,
     appUpdateActions: MainAppUpdateActions,
     avatar: MainAvatarControl,
+    onAccountClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onLogout: () -> Unit,
@@ -138,6 +143,7 @@ internal fun MainHomeDrawer(
                         onDatabaseSyncClick = onDatabaseSyncClick,
                         onAppUpdateCheckClick = appUpdateActions.onOpenFromMenu,
                         avatar = avatar,
+                        onAccountClick = onAccountClick,
                         onSettingsClick = onSettingsClick,
                         onAppearanceClick = onAppearanceClick,
                         onLogout = onLogout,
@@ -166,6 +172,7 @@ private fun MainDrawerMenu(
     onDatabaseSyncClick: () -> Unit,
     onAppUpdateCheckClick: () -> Unit,
     avatar: MainAvatarControl,
+    onAccountClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onLogout: () -> Unit,
@@ -176,6 +183,7 @@ private fun MainDrawerMenu(
             state = state,
             colors = colors,
             onUserDataRefreshClick = onUserDataRefreshClick,
+            onAccountClick = onAccountClick,
             avatar = avatar,
         )
 
@@ -249,6 +257,15 @@ private fun MainDrawerMenu(
 
             CmpListItem(
                 flat = true,
+                icon = CmpIcons.AccountCircle,
+                title = stringResource(Strings.string.main_drawer_label_account),
+                onClick = onAccountClick,
+                trailing = {},
+                modifier = Modifier.testTag(MAIN_DRAWER_ACCOUNT_TAG),
+            )
+
+            CmpListItem(
+                flat = true,
                 icon = CmpIcons.Settings,
                 title = stringResource(Strings.string.main_drawer_label_settings),
                 onClick = onSettingsClick,
@@ -296,6 +313,7 @@ private fun MainDrawerProfileSection(
     state: MainScreenState,
     colors: CmpColors,
     onUserDataRefreshClick: () -> Unit,
+    onAccountClick: () -> Unit,
     avatar: MainAvatarControl,
 ) {
     Column {
@@ -306,6 +324,7 @@ private fun MainDrawerProfileSection(
             colors = colors,
             onRefreshClick = onUserDataRefreshClick,
             onAvatarClick = avatar.onClick,
+            onAccountClick = onAccountClick,
         )
 
         avatar.error?.let { error ->
@@ -333,6 +352,7 @@ private fun MainProfileBlock(
     colors: CmpColors,
     onRefreshClick: () -> Unit,
     onAvatarClick: () -> Unit,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val name = profile.name.trim()
@@ -346,6 +366,7 @@ private fun MainProfileBlock(
         email.isNotBlank() -> email
         else -> fallbackProfile
     }
+    val accountLabel = stringResource(Strings.string.main_drawer_a11y_account, primary)
     val secondary = if (name.isBlank()) {
         nameMissing
     } else {
@@ -367,19 +388,35 @@ private fun MainProfileBlock(
             onClick = onAvatarClick,
         )
 
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .cmpPressable(onClick = onAccountClick, shape = RoundedCornerShape(CmpRadius.cardSmall))
+                .semantics { contentDescription = accountLabel }
+                .testTag(MAIN_DRAWER_PROFILE_TAG)
+                .padding(vertical = CmpSpacing.space8),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            CmpText(
-                text = primary,
-                style = CmpTextStyle.Headline2,
-                color = colors.foregroundOnDarkPrimaryDefault,
-            )
-            CmpText(
-                text = secondary,
-                style = CmpTextStyle.Paragraph3,
-                color = colors.foregroundOnDarkSecondaryDefault,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+            ) {
+                CmpText(
+                    text = primary,
+                    style = CmpTextStyle.Headline2,
+                    color = colors.foregroundOnDarkPrimaryDefault,
+                )
+                CmpText(
+                    text = secondary,
+                    style = CmpTextStyle.Paragraph3,
+                    color = colors.foregroundOnDarkSecondaryDefault,
+                )
+            }
+            CmpIcon(
+                icon = CmpIcons.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(CmpSize.iconM),
+                tint = colors.foregroundOnDarkSecondaryDefault,
             )
         }
 
@@ -566,3 +603,5 @@ private fun mainProfileInitials(name: String): String = name
     .joinToString("")
 
 internal const val MAIN_DRAWER_AVATAR_TAG = "main_drawer_avatar"
+internal const val MAIN_DRAWER_PROFILE_TAG = "main_drawer_profile"
+internal const val MAIN_DRAWER_ACCOUNT_TAG = "main_drawer_account"

@@ -40,6 +40,8 @@ import ru.alarmtrade.specmp.core.ui.navigation.replaceCurrent
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.feature.account.ui.presentation.avatar.AvatarChangeHost
+import ru.alarmtrade.specmp.feature.account.ui.presentation.navigation.AccountNavGraph
+import ru.alarmtrade.specmp.feature.account.ui.presentation.navigation.AccountRoute
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountNavGraph
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountRoute
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.screen.root.CanUpdateDialog
@@ -140,6 +142,7 @@ private val navConfig = SavedStateConfiguration {
             subclass(SupportChatRoute::class, SupportChatRoute.serializer())
             subclass(TechRequestsRoute::class, TechRequestsRoute.serializer())
             subclass(FeedbackRoute::class, FeedbackRoute.serializer())
+            subclass(AccountRoute::class, AccountRoute.serializer())
             subclass(ProductInfoRoute::class, ProductInfoRoute.serializer())
             subclass(AppUpdateRoute::class, AppUpdateRoute.serializer())
             subclass(DeviceSelectionRoute::class, DeviceSelectionRoute.serializer())
@@ -219,6 +222,9 @@ private fun AuthedNavGraph() {
                     onOpenChat = { backStack.navigateSafe(SupportChatRoute) },
                     prefill = key.prefill,
                 )
+            }
+            entry<AccountRoute> { _ ->
+                AccountNavGraph(onBack = { backStack.popSafe() }, imagePicker = rememberImagePicker(koinInject()))
             }
             entry<FeedbackRoute> { _ ->
                 FeedbackEntry(onBack = { backStack.popSafe() })
@@ -665,6 +671,8 @@ private fun mainToolRoute(target: MainNavigationTarget): NavKey? = when (target)
     MainNavigationTarget.Appearance -> AppearanceRoute
 
     MainNavigationTarget.Feedback -> FeedbackRoute
+
+    MainNavigationTarget.Account -> AccountRoute
 
     MainNavigationTarget.AppUpdate,
     MainNavigationTarget.AppUpdatePrompt,

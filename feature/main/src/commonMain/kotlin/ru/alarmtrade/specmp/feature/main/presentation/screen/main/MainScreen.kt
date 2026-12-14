@@ -45,6 +45,7 @@ internal fun MainScreen(
             },
             avatar = avatar,
             onHomeActionClick = viewModel::onHomeActionClicked,
+            onAccountClick = viewModel::onAccountClicked,
             onSettingsClick = viewModel::onSettingsClicked,
             onAppearanceClick = viewModel::onAppearanceClicked,
             isDarkTheme = isDarkTheme,

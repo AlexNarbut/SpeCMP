@@ -12,6 +12,7 @@ enum class MainNavigationTarget {
     CommunityMaps,
     TechRequests,
     Warehouse1C,
+    Account,
     Settings,
     Appearance,
 

@@ -45,6 +45,8 @@
     <string name="main_drawer_label_app_update_checking">Проверка обновлений...</string>
     <string name="main_drawer_title_app_update_available">Доступна новая версия</string>
     <string name="main_drawer_subtitle_app_update_available">%1$s · нажмите, чтобы обновить</string>
+    <string name="main_drawer_label_account">Аккаунт</string>
+    <string name="main_drawer_a11y_account">Аккаунт: %1$s</string>
     <string name="main_drawer_label_settings">Настройки</string>
     <string name="main_drawer_label_appearance">Оформление</string>
     <string name="main_drawer_btn_refresh_profile">Обновить данные профиля</string>

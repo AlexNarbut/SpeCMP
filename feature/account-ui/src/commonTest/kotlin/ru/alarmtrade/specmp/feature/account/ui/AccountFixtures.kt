@@ -5,6 +5,7 @@ import ru.alarmtrade.specmp.core.common.AppException
 import ru.alarmtrade.specmp.core.common.AuthCloseable
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.feature.authstate.domain.repository.SessionMarkRepository
+import ru.alarmtrade.specmp.feature.authstate.domain.service.AccountDeletionNotice
 
 internal val noConnection = Response.Error(AppException(ApiError.NoConnection, IllegalStateException("offline")))
 
@@ -26,4 +27,18 @@ internal class CountingCloseable : AuthCloseable {
     override suspend fun release() {
         releases++
     }
+}
+
+internal class FakeDeletionNotice : AccountDeletionNotice {
+    var pending = false
+
+    override fun expect() {
+        pending = true
+    }
+
+    override fun cancel() {
+        pending = false
+    }
+
+    override fun consume(): Boolean = pending.also { pending = false }
 }
