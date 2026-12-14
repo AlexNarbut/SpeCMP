@@ -2,8 +2,6 @@ package ru.alarmtrade.specmp.feature.communitymaps.presentation
 
 import kotlinx.coroutines.CompletableDeferred
 import ru.alarmtrade.specmp.core.common.Response
-import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
-import ru.alarmtrade.specmp.feature.account.domain.repository.AccountRepository
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequest
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestDraft
 import ru.alarmtrade.specmp.feature.communitymaps.domain.repository.MapRequestsRepository
@@ -37,15 +35,4 @@ internal class FakeBlockCodeController : MapRequestBlockCodeController {
     override fun release() {
         releases++
     }
-}
-
-internal class FakeProfileRepository : AccountRepository {
-    var profile: Response<AccountProfile> = Response.Success(
-        AccountProfile("Иван Петров", "ivan@mail.ru", "+79001234567"),
-    )
-
-    override suspend fun currentProfile(): Response<AccountProfile> = profile
-
-    override suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String> =
-        error("not used")
 }

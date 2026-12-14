@@ -183,6 +183,7 @@ commonMain.dependencies {
 | Текстовое поле (многострочное — `singleLine = false`, `minLines`/`maxLines`; `selectInitialText` — начальный текст выделен) | `input/CmpTextField.kt` |
 | Поле поиска (лупа, «очистить») | `input/CmpSearchField.kt` |
 | Телефон с маской страны (Европа, СНГ; значение — цифры с кодом, логика — `PhoneNumbers` в `core/common`) | `input/CmpPhoneField.kt` |
+| Пароль с «глазом» (`isPasswordVisible` + `onPasswordVisibilityChange`, подписи кнопки — `showDescription`/`hideDescription` от вызывающего, иконка слева — по желанию) | `input/CmpPasswordField.kt` |
 | Код по ячейкам 56×72, цифра Title1 (CAN-код; `secure` — PIN точками); тап по ячейке выбирает её — цифра заменяет символ, выделение уходит вправо; вставка из буфера заменяет код целиком | `input/CmpCodeField.kt` |
 | Скрытие клавиатуры: тап вне поля, прокрутка, зона «не снимать фокус» | `input/KeyboardDismiss.kt` |
 | Выпадающий список (поле) | `input/CmpDropdown.kt` |

@@ -33,6 +33,7 @@ kotlin {
             implementation(project(":feature:support-chat"))
             implementation(project(":feature:tech-requests"))
             implementation(project(":feature:feedback"))
+            implementation(project(":feature:account-ui"))
             implementation(project(":feature:community-maps"))
             implementation(project(":feature:product-info"))
             implementation(project(":feature:app-update"))
@@ -96,6 +97,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(project(":feature:device:interaction:testing"))
             implementation(project(":feature:configurator:testing"))
+            implementation(project(":feature:account:testing"))
         }
 
         androidMain.dependencies {

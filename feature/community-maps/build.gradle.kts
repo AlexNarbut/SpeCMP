@@ -35,6 +35,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(project(":feature:account:testing"))
             implementation(project(":core:testing"))
         }
         jvmTest.dependencies {

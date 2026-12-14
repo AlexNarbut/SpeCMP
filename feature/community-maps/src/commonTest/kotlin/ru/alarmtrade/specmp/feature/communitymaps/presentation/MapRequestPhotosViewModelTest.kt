@@ -35,6 +35,7 @@ import ru.alarmtrade.specmp.core.files.ImageSource
 import ru.alarmtrade.specmp.core.permissions.PermissionResult
 import ru.alarmtrade.specmp.core.testing.FixedClock
 import ru.alarmtrade.specmp.core.testing.testDispatchers
+import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestPhotoControllerImpl
 import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestWrites
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequest
@@ -88,7 +89,7 @@ class MapRequestPhotosViewModelTest {
             drafts = drafts,
             photos = photos,
             blockCode = FakeBlockCodeController(),
-            account = FakeProfileRepository(),
+            account = FakeAccountRepository(),
             clock = clock,
             dispatchers = testDispatchers(dispatcher),
             imagePicker = picker,
@@ -200,7 +201,7 @@ class MapRequestPhotosViewModelTest {
     @Test
     fun `photos are locked until the request exists`() = test {
         val vm = MapRequestViewModel(
-            repository, drafts, photos, FakeBlockCodeController(), FakeProfileRepository(), clock,
+            repository, drafts, photos, FakeBlockCodeController(), FakeAccountRepository(), clock,
             testDispatchers(dispatcher), picker, permissions, id = null,
         ).also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }

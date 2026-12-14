@@ -37,7 +37,7 @@ import ru.alarmtrade.specmp.core.localization.AppLocaleStore
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
-import ru.alarmtrade.specmp.feature.account.domain.repository.AccountRepository
+import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
@@ -69,7 +69,8 @@ class TechRequestsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val sessionRepository = FakeDeviceSessionRepository()
     private val repository = FakeTechRequestsRepository()
-    private val account = FakeProfileRepository()
+    private val account =
+        FakeAccountRepository(Response.Success(AccountProfile("Иван", "ivan@mail.ru", "+79001234567")))
     private val viewModels = mutableListOf<TechRequestsViewModel>()
     private val effects = mutableListOf<TechRequestsEffect>()
 
@@ -419,15 +420,6 @@ private object RussianLocale : AppLocaleStore {
     override fun current(): AppLocale = AppLocale.Russian
 
     override fun save(locale: AppLocale) = Unit
-}
-
-private class FakeProfileRepository : AccountRepository {
-    var profile: Response<AccountProfile> = Response.Success(AccountProfile("Иван", "ivan@mail.ru", "+79001234567"))
-
-    override suspend fun currentProfile(): Response<AccountProfile> = profile
-
-    override suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String> =
-        error("not used")
 }
 
 private class FakeTechRequestsRepository : TechRequestsRepository {

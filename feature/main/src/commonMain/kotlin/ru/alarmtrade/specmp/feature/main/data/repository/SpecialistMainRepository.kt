@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.Clock
 import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
@@ -33,7 +32,6 @@ internal class SpecialistMainRepository(
     private val accountRepository: AccountRepository,
     private val userCache: MainUserCache,
     private val networkMonitor: NetworkMonitor?,
-    private val clock: Clock = Clock.System,
 ) : MainRepository {
 
     private val logger = Logger.withTag(this::class.simpleName.orEmpty())
@@ -51,15 +49,8 @@ internal class SpecialistMainRepository(
     override suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String> {
         val uploaded = accountRepository.uploadAvatar(bytes, fileName, mimeType)
         if (uploaded !is Response.Success) return uploaded
-        val cached = userCache.profile()
-        // Тот же URL у сервера — Coil покажет старую картинку из кэша: новая метка версии меняет ключ.
-        val avatarUrl = if (cached?.avatarUrl?.withoutAvatarRevision() == uploaded.value) {
-            uploaded.value.withAvatarRevision(clock.now().toEpochMilliseconds())
-        } else {
-            uploaded.value
-        }
-        cached?.let { userCache.saveProfile(it.copy(avatarUrl = avatarUrl)) }
-        return Response.Success(avatarUrl)
+        userCache.profile()?.let { userCache.saveProfile(it.copy(avatarUrl = uploaded.value)) }
+        return uploaded
     }
 
     override suspend fun cachedUserProfile(): Response<MainUserProfile?> = safeRun { userCache.profile() }

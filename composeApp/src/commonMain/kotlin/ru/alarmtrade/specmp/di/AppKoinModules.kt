@@ -8,6 +8,7 @@ import ru.alarmtrade.specmp.core.permissions.permissionsModule
 import ru.alarmtrade.specmp.core.push.di.pushPlatformModule
 import ru.alarmtrade.specmp.core.specialist.di.specialistModules
 import ru.alarmtrade.specmp.feature.account.di.accountModule
+import ru.alarmtrade.specmp.feature.account.ui.di.accountUiModule
 import ru.alarmtrade.specmp.feature.advancedmount.di.advancedMountModule
 import ru.alarmtrade.specmp.feature.appearance.di.appearanceModule
 import ru.alarmtrade.specmp.feature.appsettings.di.appSettingsModule
@@ -71,6 +72,7 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(deviceSettingsModule)
     add(vehicleModule)
     add(accountModule)
+    add(accountUiModule)
     add(pushModule)
     add(pushUiModule)
     add(vehicleUiModule)

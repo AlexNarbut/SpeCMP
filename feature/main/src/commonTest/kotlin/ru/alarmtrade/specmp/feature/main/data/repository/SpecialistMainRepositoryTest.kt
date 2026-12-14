@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDateTime
 import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
@@ -30,6 +28,7 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
 import ru.alarmtrade.specmp.core.network.monitor.NetworkMonitor
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
+import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.main.domain.model.MainDatabaseSyncStatus
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserAppFeatures
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserCommercial
@@ -49,9 +48,6 @@ class SpecialistMainRepositoryTest {
         accountRepository = accountRepository,
         userCache = userCache,
         networkMonitor = networkMonitor,
-        clock = object : Clock {
-            override fun now(): Instant = Instant.fromEpochMilliseconds(NOW_MILLIS)
-        },
     )
 
     @Test
@@ -64,18 +60,6 @@ class SpecialistMainRepositoryTest {
         assertEquals(Response.Success(NEW_AVATAR), result)
         assertEquals(NEW_AVATAR, userCache.profile?.avatarUrl)
         assertEquals(listOf(Triple(2, "avatar.jpg", "image/jpeg")), accountRepository.uploadedAvatars)
-    }
-
-    @Test
-    fun `same avatar url gets a revision so the old image is not shown from the image cache`() = runTest {
-        userCache.profile = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
-        accountRepository.avatarResult = Response.Success(AVATAR)
-
-        val result = repository.uploadAvatar(ByteArray(1), "avatar.jpg", "image/jpeg")
-
-        val revised = "$AVATAR?specmp_v=$NOW_MILLIS"
-        assertEquals(Response.Success(revised), result)
-        assertEquals(revised, userCache.profile?.avatarUrl)
     }
 
     @Test
@@ -348,6 +332,5 @@ class SpecialistMainRepositoryTest {
     private companion object {
         const val AVATAR = "https://example.com/avatar.jpg"
         const val NEW_AVATAR = "https://example.com/avatar-new.jpg"
-        const val NOW_MILLIS = 1_700_000_000_000L
     }
 }

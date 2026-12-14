@@ -52,6 +52,7 @@ core/localization/src/commonMain/composeResources/
 | `push` | `core/push` (каналы и кнопки push-уведомлений; экран правил — `feature/push-ui`) |
 | `appearance` | `feature/appearance` (экран «Оформление»: пользовательская тема) |
 | `feedback` | `feature/feedback` (обратная связь: оценка и отзыв о приложении) |
+| `account` | `feature/account-ui` (экран «Аккаунт»: профиль, смена пароля, удаление, смена фото) |
 
 Префикс — **одно слово без `_`** (иначе его не отличить от экрана). Новая фича — новая строка таблицы и новый файл
 в `values/` и `values-ru/`.

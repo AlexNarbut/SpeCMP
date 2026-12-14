@@ -30,6 +30,7 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.testing.FixedClock
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
+import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestPhotoControllerImpl
 import ru.alarmtrade.specmp.feature.communitymaps.data.service.MapRequestWrites
 import ru.alarmtrade.specmp.feature.communitymaps.domain.model.MapRequestErrorCode
@@ -59,7 +60,7 @@ class MapRequestViewModelTest {
     private val repository = FakeMapRequestsRepository()
     private val drafts = FakeDraftController(repository)
     private val blockCode = FakeBlockCodeController()
-    private val profile = FakeProfileRepository()
+    private val profile = FakeAccountRepository()
     private val clock = FixedClock(Instant.parse("2026-11-30T11:05:00Z"))
     private val viewModels = mutableListOf<MapRequestViewModel>()
     private val effects = mutableListOf<MapRequestEffect>()

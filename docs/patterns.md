@@ -278,6 +278,7 @@ val dispatchers = testDispatchers(StandardTestDispatcher())
 | `DisarmRepository` | `FakeDisarmRepository` (`results` по порядку, `calls`) | `:feature:device:interaction:testing` |
 | `DeviceSession` | `testDeviceSession(repo, conn, dispatcher, transport, peripheral)` — настоящая сессия, `start()` и `attach` уже сделаны | `:feature:device:interaction:testing` |
 | `LocalConfigurationsRepository` | `FakeLocalConfigurationsRepository` — `items`/`changes`, `createResult` + `createGate`, записи `createCalls`/`deleted` | `:feature:configurator:testing` |
+| `AccountRepository` | `FakeAccountRepository(profile)` — ответы `*Result`, `gate` для «идёт сохранение», записи вызовов; успех правки и аватара — в `profileUpdates` | `:feature:account:testing` |
 | `RegisterPushTokenUseCase` | `TestPushRegistration` — настоящий use case поверх `FakePushTokenSource`, `FakePushTokenRepository` (`sends`, `result`), `FakeSentPushTokenRepository`, `FakeAppLocaleStore` | `:feature:push:testing` |
 
 - Пояс фейка не требует: `TimeZoneSource.fixed(tz)` (`core/common`).
