@@ -46,6 +46,8 @@ import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhotoPreview
 import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
 import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGalleryContent
 import ru.alarmtrade.specmp.core.ui.view.input.CmpCodeField
+import ru.alarmtrade.specmp.core.ui.view.input.CmpRatingBar
+import ru.alarmtrade.specmp.core.ui.view.input.CmpRatingBarSize
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSearchField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSegmentedButton
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpBreadcrumb
@@ -148,6 +150,27 @@ class KitGalleryTest {
                     size = CmpButtonSize.M,
                 )
             }
+        }
+    }
+
+    @Test
+    fun `render rating bar`() = render("kit-rating-bar", RATING_HEIGHT) { RatingGallery() }
+
+    @Composable
+    private fun RatingGallery() {
+        val labels = listOf("Очень плохо", "Плохо", "Нормально", "Хорошо", "Отлично")
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            CmpRatingBar(value = 0, onValueChange = {}, labels = labels, placeholder = "Оцените приложение")
+            CmpRatingBar(value = 4, onValueChange = {}, labels = labels)
+            CmpRatingBar(value = 0, onValueChange = {}, labels = labels, error = "Поставьте оценку")
+            CmpRatingBar(value = 3, onValueChange = {}, labels = labels, enabled = false)
+            CmpRatingBar(value = 4, onValueChange = {}, size = CmpRatingBarSize.Compact)
         }
     }
 
@@ -472,6 +495,7 @@ class KitGalleryTest {
         const val COMMAND_HEIGHT = 720
         const val TABS_HEIGHT = 360
         const val LIST_HEIGHT = 480
+        const val RATING_HEIGHT = 720
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }

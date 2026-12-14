@@ -90,6 +90,8 @@ internal class ThemeColorDerivation(private val palette: ThemePalette, private v
         errorHighlight = tint(css.errorHighlight, Error),
         infoDefault = solid(css.infoDefault, Info),
         infoHighlight = tint(css.infoHighlight, Info),
+        ratingDefault = css.ratingDefault,
+        ratingHighlight = css.ratingHighlight,
         staticWhite = css.staticWhite,
         staticBlack = css.staticBlack,
         busCan = css.busCan,

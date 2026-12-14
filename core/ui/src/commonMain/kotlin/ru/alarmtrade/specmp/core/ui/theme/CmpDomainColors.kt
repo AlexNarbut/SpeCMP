@@ -13,6 +13,7 @@ data class CmpDomainColors(
     val warningContainer: Color,
     val onWarningContainer: Color,
     val rating: Color,
+    val ratingHighlight: Color,
     val busCan: Color,
     val busCanFd: Color,
     val busLin: Color,
@@ -33,15 +34,13 @@ private val OnCamera = Color(0xFFFFFFFF)
 private val OnCameraVariant = Color(0xCCFFFFFF)
 private val CameraControl = Color(0x29FFFFFF)
 
-private val LightRating = Color(0xFFE0A100)
-private val DarkRating = Color(0xFFF2C14E)
-
-private fun domainColors(c: CmpColors, rating: Color) = CmpDomainColors(
+private fun domainColors(c: CmpColors) = CmpDomainColors(
     success = c.successDefault,
     warning = c.warningDefault,
     warningContainer = c.warningHighlight,
     onWarningContainer = c.foregroundOnDarkPrimaryDefault,
-    rating = rating,
+    rating = c.ratingDefault,
+    ratingHighlight = c.ratingHighlight,
     busCan = c.busCan,
     busCanFd = c.busCanfd,
     busLin = c.busLin,
@@ -53,6 +52,5 @@ private fun domainColors(c: CmpColors, rating: Color) = CmpDomainColors(
 @Composable
 fun cmpDomainColors(): CmpDomainColors {
     val colors = CmpTheme.colors
-    val isDark = LocalThemeIsDark.current.value
-    return remember(colors, isDark) { domainColors(colors, if (isDark) DarkRating else LightRating) }
+    return remember(colors) { domainColors(colors) }
 }

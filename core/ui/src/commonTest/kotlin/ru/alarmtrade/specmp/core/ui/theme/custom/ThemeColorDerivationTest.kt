@@ -120,6 +120,8 @@ private val CmpColorFields: List<Pair<String, (CmpColors) -> Color>> = listOf(
     "errorHighlight" to { it.errorHighlight },
     "infoDefault" to { it.infoDefault },
     "infoHighlight" to { it.infoHighlight },
+    "ratingDefault" to { it.ratingDefault },
+    "ratingHighlight" to { it.ratingHighlight },
     "staticWhite" to { it.staticWhite },
     "staticBlack" to { it.staticBlack },
     "busCan" to { it.busCan },

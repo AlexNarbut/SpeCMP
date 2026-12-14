@@ -92,6 +92,7 @@ val specialistModule = module {
     single { get<SpecialistApp>().fastMountInteractor }
     single { get<SpecialistApp>().mountPassportInteractor }
     single { get<SpecialistApp>().userManualInteractor }
+    single { get<SpecialistApp>().feedbackInteractor }
     single { SpecialistInitializer(get(), get(), get(appScopeQualifier)) } bind AppStartup::class
     single<SpecialistSettingsStore> {
         SdkSpecialistSettingsStore(

@@ -28,6 +28,7 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.di.deviceSettingsUiModule
 import ru.alarmtrade.specmp.feature.device.signallog.di.signalLogModule
 import ru.alarmtrade.specmp.feature.device.state.di.deviceStateModule
 import ru.alarmtrade.specmp.feature.fastmount.di.fastMountModule
+import ru.alarmtrade.specmp.feature.feedback.di.feedbackModule
 import ru.alarmtrade.specmp.feature.login.di.loginModule
 import ru.alarmtrade.specmp.feature.main.di.mainModule
 import ru.alarmtrade.specmp.feature.mountassistant.di.mountAssistantModule
@@ -54,6 +55,7 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(mainModule)
     add(supportChatModule)
     add(techRequestsModule)
+    add(feedbackModule)
     add(communityMapsModule)
     add(communityMapsPortsModule)
     add(productInfoModule)

@@ -32,7 +32,7 @@ M3_ROLES = [
 ]
 SEMANTIC_PREFIXES = (
     "brand-", "on-brand", "foreground-", "background-", "border-", "success-", "warning-", "error-",
-    "info-", "static-", "bus-",
+    "info-", "static-", "bus-", "rating-",
 )
 NOT_SEMANTIC = set(M3_ROLES) | {"success", "seed", "shadow"}
 

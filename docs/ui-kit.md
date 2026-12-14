@@ -192,6 +192,7 @@ commonMain.dependencies {
 | Radio button | `input/CmpRadioButton.kt` |
 | Сегменты (выбор из 2–3 коротких вариантов) | `input/CmpSegmentedButton.kt` |
 | Slider | `input/CmpSlider.kt` |
+| Оценка звёздами 1–5 (целые; `labels` — подписи под звёздами, `placeholder` до выбора, `error` заменяет подпись и красит контур; `Large` 48/56 dp и `Compact` 28/48 dp; наведение на desktop подсвечивает до курсора; стрелки/Home/End; радиогруппа для доступности; цвет — токены `rating`, `cmpDomainColors().rating`/`ratingHighlight`) | `input/CmpRatingBar.kt` |
 | Круговой прогресс | `progress/CmpCircularProgressIndicator.kt` |
 | Линейный прогресс | `progress/CmpLinearProgressIndicator.kt` |
 | Скелетон загрузки (пульсирующий блок) | `progress/CmpSkeleton.kt` |
@@ -441,7 +442,8 @@ fun CmpTextField(style: CmpTextFieldStyle = CmpTextFieldStyle.Outlined) {
 из `CmpTheme.colors` (`cmpThemeColors()` удалён). Миграция экранов на семантику — `.claude/tasks/ds-migration.md` (локальный план).
 
 Доменные цвета — `cmpDomainColors()` (`theme/CmpDomainColors.kt`): `success`, `warning`/`warningContainer` и шины
-(`busCan`, `busCanFd`, `busLin`, `busBean`, `busImmobilizer`, `busUnknown`) берутся из тех же токенов; `rating` и слой
+(`busCan`, `busCanFd`, `busLin`, `busBean`, `busImmobilizer`, `busUnknown`) и звёзды оценки `rating`/`ratingHighlight`
+(`--rating-default`/`--rating-highlight`, в пользовательских темах не перекрашиваются) берутся из тех же токенов; слой
 камеры — свои значения.
 
 Сырые цвета в фичах (`Color(0x…)`, `Color.White`/`Black`/…, `Color(r, g, b)`) запрещены (UI-аудит `hex_color`,

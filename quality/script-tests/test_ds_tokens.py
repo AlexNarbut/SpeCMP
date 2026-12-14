@@ -50,6 +50,11 @@ class DsTokensTest(unittest.TestCase):
     def test_three_digit_hex(self):
         self.assertIn("staticBlack = Color(0xFF000000)", self.gen.gen_colors(colors("  --static-black: #000;")))
 
+    def test_rating_tokens_are_semantic_fields(self):
+        out = self.gen.gen_colors(colors("  --rating-default: #B87900;", "  --rating-default: #FFBE3D;"))
+        self.assertIn("val ratingDefault: Color", out)
+        self.assertIn("ratingDefault = Color(0xFFFFBE3D)", out[out.index("DarkCmpColors"):])
+
     def test_m3_aliases_are_not_semantic_fields(self):
         out = self.gen.gen_colors(colors("  --border-light: #111111;"))
         self.assertNotIn("val primary:", out)

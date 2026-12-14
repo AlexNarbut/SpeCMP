@@ -94,6 +94,8 @@ import ru.alarmtrade.specmp.feature.device.signallog.ui.presentation.screen.Sign
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateEntry
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.navigation.FastMountRoute
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.navigation.FastMountSelectionRoute
+import ru.alarmtrade.specmp.feature.feedback.presentation.navigation.FeedbackEntry
+import ru.alarmtrade.specmp.feature.feedback.presentation.navigation.FeedbackRoute
 import ru.alarmtrade.specmp.feature.login.presentation.navigation.LoginNavGraph
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainNavigationTarget
 import ru.alarmtrade.specmp.feature.main.presentation.navigation.MainNavGraph
@@ -135,6 +137,7 @@ private val navConfig = SavedStateConfiguration {
             subclass(MainRoute::class, MainRoute.serializer())
             subclass(SupportChatRoute::class, SupportChatRoute.serializer())
             subclass(TechRequestsRoute::class, TechRequestsRoute.serializer())
+            subclass(FeedbackRoute::class, FeedbackRoute.serializer())
             subclass(ProductInfoRoute::class, ProductInfoRoute.serializer())
             subclass(AppUpdateRoute::class, AppUpdateRoute.serializer())
             subclass(DeviceSelectionRoute::class, DeviceSelectionRoute.serializer())
@@ -219,6 +222,9 @@ private fun AuthedNavGraph() {
                     onOpenChat = { backStack.navigateSafe(SupportChatRoute) },
                     prefill = key.prefill,
                 )
+            }
+            entry<FeedbackRoute> { _ ->
+                FeedbackEntry(onBack = { backStack.popSafe() })
             }
             entry<ProductInfoRoute> { key ->
                 ProductInfoEntry(onBack = { backStack.popSafe() }, query = key.query, connectedId = key.connectedId)
@@ -660,6 +666,8 @@ private fun mainToolRoute(target: MainNavigationTarget): NavKey? = when (target)
     MainNavigationTarget.Settings -> AppSettingsRoute
 
     MainNavigationTarget.Appearance -> AppearanceRoute
+
+    MainNavigationTarget.Feedback -> FeedbackRoute
 
     MainNavigationTarget.AppUpdate,
     MainNavigationTarget.AppUpdatePrompt,
