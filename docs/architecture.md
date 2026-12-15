@@ -8,7 +8,9 @@ core/common, core/network ◄── core/specialist
 core/lifecycle, core/permissions, core/network, core/common — без зависимостей на проект
 core/common, core/localization, core/ui ◄── core/files
 core/common ◄── core/push
-core/testing (→ core/common, core/lifecycle) — только тестовые source set'ы
+core/common, core/localization, core/lifecycle, core/voice ◄── core/speech
+core/voice, core/common, core/lifecycle ◄── core/voice-local
+core/testing (→ core/common, core/lifecycle, core/speech) — только тестовые source set'ы
                     ▲
                     │
 feature/<name> ◄── feature/<name>-ui          feature/device/presentation-core
@@ -145,6 +147,38 @@ composition root подключает оба. Публичный вход UI-м�
   `UIDocumentPickerViewController`). Выбор изображения с камеры/из галереи с уменьшением до JPEG: порт
   `ImagePicker` (выбор → превью для обрезки → `prepare` с обрезкой), фабрика `rememberImagePicker(dispatchers)`, геометрия обрезки — `ImageCropGeometry`. Документы: HTML → PDF (`HtmlPdfRenderer`), страницы PDF
   картинками (`PdfPageRasterizer`), сохранить / поделиться / открыть байты (`BinaryFileExporter`). Подробно — `core/AGENTS.md`
+
+### core/speech
+
+`Speaker` обслуживает очередь подсказок режима «Руки заняты». `LocalSpeechEngine` получает
+только `SpeechSynthesizer` из `core/voice` и использует GigaEdge во всех сборках. При недоступной
+модели или ошибке до старта звука остаётся прежний маршрут Piper / системный синтез.
+Флаг, доступность, занятость, остановка при фоне и сигналы голосового ввода остаются в
+`core/speech`. Фичи выбирают текст и момент воспроизведения. Они не зависят от реализации
+движка. Правила очереди описаны в `core/speech/AGENTS.md`.
+
+### core/ai
+
+`AiClient.complete(AiRequest)` отправляет текст и инструкцию на внешний шлюз и возвращает
+`AiResult.Answer` или `AiResult.Error`. `composeApp` подключает `aiModule` и платформенный транспорт
+для отладки на Android, iPhone, macOS, Windows и Linux. Без транспорта клиент возвращает `UNAVAILABLE`. Языковая модель и
+формат Chat Completions скрыты внутри модуля. Аудио и история диалога в запрос не попадают.
+
+### core/voice и core/voice-local
+
+Фиче достаточно зависимости `implementation(project(":core:voice"))` в `commonMain.dependencies`.
+ViewModel принимает один или оба интерфейса через конструктор. Реализацию подключает `composeApp`
+через `localVoiceModule`. Модуль `core/voice-local` содержит общие правила запуска, реализации для
+desktop, Android и iPhone, доступ к нативным библиотекам и процессам синтеза и распознавания. Платформа без локального движка возвращает `UNAVAILABLE`.
+
+- `synthesizer.speak(text)` использует мужской голос (`SpeechVoice.MALE`) и ждёт окончания звука.
+  Для женского голоса передайте `SpeechVoice.FEMALE`. Отмена корутины прерывает фразу.
+- `recognizer.recognize().collect { event -> … }` слушает одну фразу до паузы. В режиме
+  `RecognitionMode.MANUAL` вызов `stop()` запрашивает результат. В `CONTINUOUS` поток выдаёт
+  несколько `RecognitionEvent.Final` до отмены. Готовая запись передаётся в `transcribe(pcm)`.
+- Модели загружаются по первому запросу или через `preload()`. При конкуренции сервис возвращает
+  `BUSY`. Для остановки и выгрузки используй тот же экземпляр, через который начал работу.
+  При закрытии Koin или уходе приложения в фон модели освобождаются. Настройка описана в [сборке](build.md#локальная-речь-gigaedge).
 
 ### core/push
 - Пакет: `ru.alarmtrade.specmp.core.push`
@@ -338,6 +372,10 @@ commonMain.dependencies {
 | core/permissions  | `ru.alarmtrade.specmp.core.permissions`   |
 | core/barcode      | `ru.alarmtrade.specmp.core.barcode`       |
 | core/files        | `ru.alarmtrade.specmp.core.files`         |
+| core/speech       | `ru.alarmtrade.specmp.core.speech`        |
+| core/ai           | `ru.alarmtrade.specmp.core.ai`            |
+| core/voice        | `ru.alarmtrade.specmp.core.voice`         |
+| core/voice-local  | `ru.alarmtrade.specmp.core.voicelocal`    |
 | core/localization | `ru.alarmtrade.specmp.core.localization`  |
 | core/network      | `ru.alarmtrade.specmp.core.network`       |
 | core/specialist   | `ru.alarmtrade.specmp.core.specialist`    |

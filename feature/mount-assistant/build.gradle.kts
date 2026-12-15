@@ -7,8 +7,11 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
+            implementation(project(":core:lifecycle"))
             implementation(project(":core:localization"))
             implementation(project(":core:network"))
+            implementation(project(":core:permissions"))
+            implementation(project(":core:speech"))
             implementation(project(":core:ui"))
 
             implementation(project(":feature:device:interaction"))

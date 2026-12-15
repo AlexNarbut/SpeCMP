@@ -20,6 +20,11 @@ kotlin {
             implementation(project(":core:push"))
             implementation(project(":core:lifecycle"))
             implementation(project(":core:specialist"))
+            implementation(libs.alarmtrade.specialist.voice)
+            implementation(project(":core:speech"))
+            implementation(project(":core:voice"))
+            implementation(project(":core:voice-local"))
+            implementation(project(":core:ai"))
             implementation(project(":feature:account"))
             implementation(project(":feature:push"))
             implementation(project(":feature:push-ui"))
@@ -81,26 +86,34 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
 
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core)
         }
 
         iosMain.dependencies {
+            api(project(":core:voice-local"))
+            api(project(":core:ai"))
             implementation(libs.kermit)
         }
 
         jvmMain.dependencies {
             implementation(libs.jna)
+            implementation(libs.ktor.client.okhttp)
         }
 
         jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
             implementation(libs.kotlin.test)
             implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(project(":core:testing"))
             implementation(project(":feature:device:interaction:testing"))
             implementation(project(":feature:configurator:testing"))
             implementation(project(":feature:account:testing"))
         }
 
         androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.compose.ui.tooling)
             implementation(libs.androidx.activityCompose)
         }
@@ -113,6 +126,8 @@ kotlin {
             binaries {
                 framework {
                     baseName = "composeApp"
+                    export(project(":core:voice-local"))
+                    export(project(":core:ai"))
                     isStatic = true
                 }
             }

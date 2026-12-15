@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
@@ -20,7 +21,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.onError
+import ru.alarmtrade.specmp.core.speech.HandsFreeSettings
+import ru.alarmtrade.specmp.core.speech.Speaker
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
@@ -49,6 +53,8 @@ class CheckStateViewModel(
     private val pinCooldown: ServicePinCooldown,
     private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
+    private val speaker: Speaker,
+    private val handsFree: HandsFreeSettings,
     private val fastMount: Boolean,
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : BaseDeviceViewModel<CheckStateState, CheckStateEffect>(
@@ -71,17 +77,20 @@ class CheckStateViewModel(
             .collectIntoState { lock -> withPinLock(lock) }
     }
 
+    override fun onCleared() {
+        if (!fastMount) speaker.stop()
+        super.onCleared()
+    }
+
     private suspend fun poll() = subIntent {
-        connectedDevice
-            .flatMapLatest { device ->
-                if (device == null) {
-                    emptyFlow()
-                } else {
-                    repository.states().flowOn(dispatchers.io)
-                        .onStart { reduce { copy(lastSnapshot = timeSource.markNow()) } }
-                }
-            }
-            .collect { onResponse(it) }
+        connectedDevice.flatMapLatest { device ->
+            if (device == null) return@flatMapLatest emptyFlow()
+            val vehicles = repository.states().flowOn(dispatchers.io)
+                .onStart { reduce { copy(lastSnapshot = timeSource.markNow()) } }
+                .mapNotNull { it.getValueIfSuccess() }
+            // В быстром монтаже чек-лист озвучивает сам мастер.
+            if (fastMount) vehicles else vehicles.withVoice(speaker, handsFree.enabled)
+        }.collect { onVehicle(it) }
     }
 
     // Ответ оператора приходит не на команду, а позже отдельным пакетом; новый заменяет показанный.
@@ -115,6 +124,7 @@ class CheckStateViewModel(
 
     // Работа с блоком уже отменена (launchOnDevice); кнопки в отправке — «Нет связи», PIN закрыт.
     private suspend fun onConnectionLost() = subIntent {
+        if (!fastMount && currentState.vehicle != null) speaker.stop()
         reduce {
             val lost = pending?.let { it to CommandStatus.Finished(CommandOutcome.NO_LINK, resultSeq + 1) }
             copy(
@@ -127,10 +137,7 @@ class CheckStateViewModel(
         }
     }
 
-    private suspend fun onResponse(response: Response<VehicleState>) = subIntent {
-        // Ошибка одного опроса не обрывает экран: остаётся последний снимок, через порог — «Нет данных N с».
-        if (response !is Response.Success) return@subIntent
-        val vehicle = response.value
+    private suspend fun onVehicle(vehicle: VehicleState) = subIntent {
         reduce {
             val previous = this.vehicle
             copy(

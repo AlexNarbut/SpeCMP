@@ -233,6 +233,45 @@ class AssistantLayoutRenderTest {
         assertTrue(outDir.listFiles().orEmpty().count { it.name.endsWith("-dark.png") } >= states.size)
     }
 
+    private val keyboardStates = mapOf(
+        "kbd-typed" to MountAssistantState(
+            facts = testFacts,
+            journal = JournalState(entries = fullJournal.take(3)),
+            query = "бесключевой обход",
+            liveSettings = listOf(switchSetting, timeSetting),
+        ),
+        "kbd-empty" to MountAssistantState(facts = testFacts, journal = JournalState(entries = fullJournal.take(3))),
+        "kbd-collapsed" to MountAssistantState(
+            facts = testFacts,
+            journal = JournalState(entries = fullJournal.take(5)),
+            dockCollapsed = true,
+        ),
+    )
+
+    @Test
+    fun `search with the system keyboard renders on the phone`() {
+        outDir.mkdirs()
+        keyboardStates.forEach { (name, state) ->
+            listOf(false, true).forEach { dark ->
+                val png = render(412, 840, dark) {
+                    WithKeyboard(open = true) {
+                        AssistantBody(state, state.facts ?: testFacts, actions, FocusRequester(), keyboard = true)
+                    }
+                }
+                File(outDir, "$name-compact${if (dark) "-dark" else ""}.png").writeBytes(png)
+            }
+        }
+        val typed = keyboardStates.getValue("kbd-typed")
+        windows.filterNot { it.first == "compact" }.forEach { (window, size) ->
+            listOf(false, true).forEach { dark ->
+                val png = render(size.first, size.second, dark) {
+                    AssistantBody(typed, testFacts, actions, FocusRequester(), keyboard = false)
+                }
+                File(outDir, "kbd-typed-$window${if (dark) "-dark" else ""}.png").writeBytes(png)
+            }
+        }
+    }
+
     private fun render(width: Int, height: Int, dark: Boolean = false, content: @Composable () -> Unit): ByteArray {
         val scene = ImageComposeScene(width, height, Density(1f)) {
             AppTheme(onThemeChange = {}) {

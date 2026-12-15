@@ -6,6 +6,6 @@ import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.App
 
 val appSettingsModule = module {
     viewModel { (bleTransferAvailable: Boolean) ->
-        AppSettingsViewModel(get(), get(), get(), get(), bleTransferAvailable)
+        AppSettingsViewModel(get(), get(), get(), get(), get(), get(), get(), bleTransferAvailable)
     }
 }

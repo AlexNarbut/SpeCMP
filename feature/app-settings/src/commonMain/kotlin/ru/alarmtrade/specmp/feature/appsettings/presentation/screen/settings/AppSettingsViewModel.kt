@@ -8,7 +8,11 @@ import ru.alarmtrade.specmp.core.common.SpecialistSettingsStore
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.localization.AppLocale
 import ru.alarmtrade.specmp.core.localization.AppLocaleStore
+import ru.alarmtrade.specmp.core.speech.VoiceFeedback
+import ru.alarmtrade.specmp.core.speech.VoiceFeedbackSettings
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
+import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
+import ru.alarmtrade.specmp.feature.appsettings.domain.repository.VoiceServerRepository
 import ru.alarmtrade.specmp.feature.push.domain.usecase.RegisterPushTokenUseCase
 
 internal class AppSettingsViewModel(
@@ -16,16 +20,34 @@ internal class AppSettingsViewModel(
     private val specialistSettings: SpecialistSettingsStore,
     private val registerPushToken: RegisterPushTokenUseCase,
     private val dispatchers: AppDispatchers,
+    private val feedbackSettings: VoiceFeedbackSettings,
+    private val voiceServers: VoiceServerRepository,
+    feedback: VoiceFeedback,
     bleTransferAvailable: Boolean,
 ) : BaseViewModel<AppSettingsState, Nothing>(
     AppSettingsState(
         current = localeStore.current(),
+        assistantSound = feedbackSettings.sound.value,
+        assistantVibration = feedbackSettings.vibration.value,
+        canVibrate = feedback.canVibrate,
         bleTransferAvailable = bleTransferAvailable,
         bleSafeTransfer = specialistSettings.bleSafeTransfer(),
     ),
 ) {
 
     override suspend fun IntentScope.onStart() {
+        feedbackSettings.sound.collectIntoState { copy(assistantSound = it) }
+        feedbackSettings.vibration.collectIntoState { copy(assistantVibration = it) }
+        // Поле адреса берёт сохранённое один раз: дальше его ведёт ввод, иначе запоздавшее сохранение сбило бы текст.
+        voiceServers.choice().collectIntoState(
+            onError = { error ->
+                logger.w(error) { "Voice server choice is not read" }
+                this
+            },
+        ) { choice ->
+            val url = if (voiceServer == null) choice?.baseUrl.orEmpty() else voiceServerUrl
+            copy(voiceServer = choice, voiceServerUrl = url)
+        }
         val language = withContext(dispatchers.io) { specialistSettings.configurationLanguage() }
         reduce { copy(configurationLanguage = language) }
     }
@@ -46,6 +68,25 @@ internal class AppSettingsViewModel(
             // Тексты push сервер шлёт на языке токена: сообщаем новый язык сразу, не дожидаясь перезапуска.
             withContext(dispatchers.io) { registerPushToken() }
                 .onError { logger.w(it) { "Push language is not updated" } }
+        }
+    }
+
+    fun onAssistantSoundToggle(enabled: Boolean) {
+        feedbackSettings.setSound(enabled)
+    }
+
+    fun onAssistantVibrationToggle(enabled: Boolean) {
+        feedbackSettings.setVibration(enabled)
+    }
+
+    fun onVoiceServerSelect(kind: VoiceServerKind) {
+        intent { voiceServers.selectKind(kind).onError { logger.w(it) { "Voice server is not saved" } } }
+    }
+
+    fun onVoiceServerUrlChange(url: String) {
+        intent {
+            reduce { copy(voiceServerUrl = url) }
+            voiceServers.saveBaseUrl(url.trim()).onError { logger.w(it) { "Voice server URL is not saved" } }
         }
     }
 

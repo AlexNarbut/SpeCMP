@@ -20,6 +20,8 @@ data class VehicleState(
     val handsFree: HandsFreeMode,
 ) {
     fun zone(zone: Zone): ZoneValue = zones[zone] ?: ZoneValue.OFF
+
+    fun alarmZones(): List<Zone> = Zone.entries.filter { zone(it).tone == ZoneTone.ALARM }
 }
 
 enum class SecurityState { DISARMED, ARMED, ACTIVE_ARMED }

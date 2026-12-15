@@ -1,12 +1,15 @@
 package ru.alarmtrade.specmp.di
 
 import org.koin.core.module.Module
+import ru.alarmtrade.specmp.core.ai.di.aiModule
 import ru.alarmtrade.specmp.core.common.di.commonModule
 import ru.alarmtrade.specmp.core.lifecycle.di.appLifecycleModule
 import ru.alarmtrade.specmp.core.localization.di.localizationModule
 import ru.alarmtrade.specmp.core.permissions.permissionsModule
 import ru.alarmtrade.specmp.core.push.di.pushPlatformModule
 import ru.alarmtrade.specmp.core.specialist.di.specialistModules
+import ru.alarmtrade.specmp.core.speech.di.speechModule
+import ru.alarmtrade.specmp.core.voicelocal.di.localVoiceModule
 import ru.alarmtrade.specmp.feature.account.di.accountModule
 import ru.alarmtrade.specmp.feature.account.ui.di.accountUiModule
 import ru.alarmtrade.specmp.feature.advancedmount.di.advancedMountModule
@@ -23,6 +26,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.di.deviceFirmwareModule
 import ru.alarmtrade.specmp.feature.device.interaction.di.deviceInteractionModule
 import ru.alarmtrade.specmp.feature.device.interaction.ui.di.deviceInteractionUiModule
 import ru.alarmtrade.specmp.feature.device.peripherals.di.devicePeripheralsModule
+import ru.alarmtrade.specmp.feature.device.presentation.core.di.handsFreeVoiceModule
 import ru.alarmtrade.specmp.feature.device.selection.di.deviceSelectionModule
 import ru.alarmtrade.specmp.feature.device.settings.di.deviceSettingsModule
 import ru.alarmtrade.specmp.feature.device.settings.ui.di.deviceSettingsUiModule
@@ -50,6 +54,10 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(permissionsModule())
     add(pushPlatformModule())
     add(appLifecycleModule)
+    add(speechModule)
+    add(localVoiceModule)
+    add(aiModule)
+    add(handsFreeVoiceModule)
     add(appServicesModule)
     add(authStateModule)
     add(loginModule)

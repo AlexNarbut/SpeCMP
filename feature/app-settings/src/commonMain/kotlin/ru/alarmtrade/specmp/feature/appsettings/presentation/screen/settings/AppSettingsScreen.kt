@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -35,10 +37,17 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_tur
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_error_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_secure_ble
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server_url
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_sound
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_vibration
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_push
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_secure_ble
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_voice_server
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_voice_server_url
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_confirm
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_restart
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_secure_ble_confirm
@@ -51,6 +60,8 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_r
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_secure_ble_confirm
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_en
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_ru
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_voice_server_sdk
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_voice_server_test
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
@@ -62,6 +73,7 @@ import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.input.CmpRadioButton
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSwitch
+import ru.alarmtrade.specmp.core.ui.view.input.CmpTextField
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpAdaptiveBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -71,11 +83,16 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
 
 private val ContentMaxWidth = 720.dp
 
 @Composable
-internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActions) {
+internal fun AppSettingsScreen(
+    state: AppSettingsState,
+    actions: AppSettingsActions,
+    assistantTools: @Composable () -> Unit = {},
+) {
     CmpScaffold(
         topBar = {
             CmpTopAppBar(
@@ -105,6 +122,7 @@ internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActi
                 contentAlignment = Alignment.TopCenter,
             ) {
                 SettingsContent(
+                    assistantTools = assistantTools,
                     state = state,
                     actions = actions,
                     modifier = Modifier
@@ -124,7 +142,12 @@ internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActi
 }
 
 @Composable
-private fun SettingsContent(state: AppSettingsState, actions: AppSettingsActions, modifier: Modifier = Modifier) {
+private fun SettingsContent(
+    state: AppSettingsState,
+    actions: AppSettingsActions,
+    modifier: Modifier = Modifier,
+    assistantTools: @Composable () -> Unit,
+) {
     CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space32)) {
         SettingsSection(stringResource(Strings.string.appsettings_main_title_general)) {
             LanguageCard(state, actions)
@@ -142,7 +165,90 @@ private fun SettingsContent(state: AppSettingsState, actions: AppSettingsActions
                 modifier = Modifier.fillMaxWidth().testTag("appsettings_push_rules"),
             )
         }
+        SettingsSection(stringResource(Strings.string.appsettings_main_label_assistant)) {
+            AssistantRows(state, actions)
+            assistantTools()
+        }
+        state.voiceServer?.let { server ->
+            SettingsSection(stringResource(Strings.string.appsettings_main_label_voice_server)) {
+                VoiceServerCard(server.kind, state.voiceServerUrl, actions)
+            }
+        }
     }
+}
+
+@Composable
+private fun VoiceServerCard(kind: VoiceServerKind, url: String, actions: AppSettingsActions) {
+    SettingsCard {
+        CmpText(
+            text = stringResource(Strings.string.appsettings_main_hint_voice_server),
+            style = CmpTextStyle.Paragraph2,
+            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            modifier = Modifier.padding(bottom = CmpSpacing.space8),
+        )
+        VoiceServerKind.entries.forEach { option ->
+            LanguageRow(
+                name = stringResource(
+                    when (option) {
+                        VoiceServerKind.SDK_STUB -> Strings.string.appsettings_main_value_voice_server_sdk
+                        VoiceServerKind.TEST_BACKEND -> Strings.string.appsettings_main_value_voice_server_test
+                    },
+                ),
+                selected = option == kind,
+                onClick = { actions.onVoiceServerSelect(option) },
+                modifier = Modifier.testTag("appsettings_voice_server_${option.name.lowercase()}"),
+            )
+        }
+        if (kind == VoiceServerKind.TEST_BACKEND) {
+            CmpTextField(
+                value = url,
+                onValueChange = actions.onVoiceServerUrlChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = CmpSpacing.space8)
+                    .testTag("appsettings_voice_server_url"),
+                label = stringResource(Strings.string.appsettings_main_label_voice_server_url),
+                supportingText = {
+                    CmpText(
+                        text = stringResource(Strings.string.appsettings_main_hint_voice_server_url),
+                        style = CmpTextStyle.Additional1,
+                    )
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AssistantRows(state: AppSettingsState, actions: AppSettingsActions) {
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+        SwitchRow(
+            name = stringResource(Strings.string.appsettings_main_label_assistant_sound),
+            checked = state.assistantSound,
+            onToggle = actions.onAssistantSoundToggle,
+            modifier = Modifier.testTag("appsettings_assistant_sound"),
+        )
+        if (state.canVibrate) {
+            SwitchRow(
+                name = stringResource(Strings.string.appsettings_main_label_assistant_vibration),
+                checked = state.assistantVibration,
+                onToggle = actions.onAssistantVibrationToggle,
+                modifier = Modifier.testTag("appsettings_assistant_vibration"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(name: String, checked: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    CmpListItem(
+        title = name,
+        onClick = { onToggle(!checked) },
+        modifier = modifier.fillMaxWidth(),
+        trailing = { CmpSwitch(checked = checked, onCheckedChange = onToggle) },
+    )
 }
 
 @Composable

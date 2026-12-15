@@ -13,10 +13,14 @@ kotlin {
             api(project(":feature:device:interaction"))
             implementation(project(":feature:configurator"))
 
+            api(project(":core:speech"))
+
             implementation(project(":core:common"))
             implementation(project(":core:localization"))
 
             implementation(libs.androidx.lifecycle.viewmodel)
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose.viewmodel)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kermit)
         }
@@ -26,6 +30,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(project(":core:testing"))
             implementation(project(":feature:device:interaction:testing"))
+        }
+        jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
         }
     }
 }

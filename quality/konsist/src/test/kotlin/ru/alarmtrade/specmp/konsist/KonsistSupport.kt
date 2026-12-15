@@ -437,6 +437,15 @@ internal val VIEW_MODEL_DEPENDENCY_TYPES = setOf(
     // Запуск приложения корнем (AppStartViewModel, core/ui): process-wide сервисы и начальная настройка SDK.
     "$ROOT.core.common.AppServicesStarter",
     "$ROOT.core.common.AppStartup",
+    // Озвучка шагов «Руки заняты» (core/speech): VM экранов шагов решают, что сказать, и говорят сами.
+    "$ROOT.core.speech.Speaker",
+    "$ROOT.core.voice.SpeechSynthesizer",
+    "$ROOT.core.voice.SpeechRecognizer",
+    "$ROOT.core.ai.AiClient",
+    "$ROOT.core.speech.HandsFreeSettings",
+    // Сигналы голосового ввода (тон, вибрация) и их переключатели: когда звучать, решает VM экрана.
+    "$ROOT.core.speech.VoiceFeedback",
+    "$ROOT.core.speech.VoiceFeedbackSettings",
     "kotlin.time.TimeSource",
     "kotlinx.datetime.Clock",
     "$ROOT.core.common.time.TimeZoneSource",

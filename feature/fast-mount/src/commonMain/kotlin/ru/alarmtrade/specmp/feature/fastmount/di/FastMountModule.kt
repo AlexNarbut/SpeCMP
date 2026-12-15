@@ -33,6 +33,8 @@ val fastMountModule = module {
             programMode = get(),
             disarm = get(),
             dispatchers = get(),
+            speaker = get(),
+            handsFree = get(),
             htmlBaseUrl = get<ServerBaseUrl>().value,
         )
     }

@@ -5,4 +5,5 @@ import ru.alarmtrade.specmp.core.lifecycle.AppForegroundProvider
 
 class FakeAppForegroundProvider : AppForegroundProvider {
     override val foregroundReturns = MutableSharedFlow<Unit>()
+    override val backgroundEntries = MutableSharedFlow<Unit>()
 }

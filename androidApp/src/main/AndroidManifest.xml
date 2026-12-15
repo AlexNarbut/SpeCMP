@@ -37,6 +37,12 @@
         android:name="android.hardware.bluetooth"
         android:required="false" />
 
+    <!-- Голосовой ввод ассистента: запись уходит на сервер распознавания только после нажатия на микрофон. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
     <!-- Сканер штрих-кода «Информации о товаре»: камера не обязательна — без неё поиск по номеру вручную. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature

@@ -11,10 +11,12 @@ import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantDe
 import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantSettingsRepository
 import ru.alarmtrade.specmp.feature.mountassistant.domain.service.AssistantJournal
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.assistant.MountAssistantViewModel
+import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.voice.VoiceAssistantViewModel
 
 val mountAssistantModule = module {
     singleOf(::AssistantJournalImpl) bind AssistantJournal::class
     single<AssistantDeviceRepository> { AssistantDeviceRepositoryImpl(get(), getOrNull(), get(), get()) }
     singleOf(::AssistantSettingsRepositoryImpl) bind AssistantSettingsRepository::class
     viewModelOf(::MountAssistantViewModel)
+    viewModelOf(::VoiceAssistantViewModel)
 }

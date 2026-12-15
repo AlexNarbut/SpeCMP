@@ -107,6 +107,49 @@ val macPushProfile: File? = layout.projectDirectory.file("macos/embedded.provisi
     .takeIf { macSignIdentity != null && System.getProperty("os.name").startsWith("Mac") }
 val macPushEntitlements = layout.projectDirectory.file("macos/push.entitlements")
 
+// Размещение совпадает с относительным путём к ONNX Runtime, заданным при линковке voice-worker.
+val copyVoiceResources by tasks.registering(Sync::class) {
+    val cache = rootProject.layout.projectDirectory.dir("tools/gigaedge/.cache")
+    val versionFile = rootProject.layout.projectDirectory.file("tools/gigaedge/ort.version")
+    val output = nativeAppResources.map { it.dir("common/GigaEdge") }
+    val os = System.getProperty("os.name")
+    val worker = if (os.startsWith("Windows")) "native/voice-worker.exe" else "native/voice-worker"
+    val runtime = when {
+        os.startsWith("Windows") -> "native/onnxruntime.dll"
+        os.startsWith("Mac") -> "prefix/lib/libonnxruntime.dylib"
+        else -> "prefix/lib/libonnxruntime.so.1"
+    }
+    inputs.files(versionFile, cache.file(worker), cache.file(runtime), cache.file("models/tts/model/standalone.yaml"))
+    from(cache) {
+        include(worker, runtime, "models/LICENSE.txt", "models/tts/model/**")
+        filesMatching(worker) { permissions { unix("755") } }
+    }
+    into(output)
+    val identity = macSignIdentity.orEmpty()
+    val execProviders = providers
+    inputs.property("identity", identity)
+    doLast {
+        val root = output.get().asFile
+        check(root.resolve("models/tts/model/standalone.yaml").isFile) { "Run tools/gigaedge/setup.sh" }
+        for (file in listOf(root.resolve(runtime), root.resolve(worker))) {
+            check(file.isFile) { "Run tools/gigaedge/setup.sh to prepare ${file.name}" }
+            if (os.startsWith("Mac") && identity.isNotEmpty()) {
+                execProviders.exec {
+                    commandLine(
+                        "xcrun", "codesign", "--force", "--options", "runtime", "--timestamp", "--sign", identity, file,
+                    )
+                }.result.get().assertNormalExitValue()
+            }
+        }
+        val expected = versionFile.asFile.readText().trim()
+        val actual = execProviders.exec {
+            commandLine(root.resolve(worker), "--ort-version")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+        check(actual == expected) { "Run tools/gigaedge/build-desktop.sh to prepare ONNX Runtime $expected" }
+    }
+}
+
 val verifyMacPushSigning by tasks.registering {
     val profile = macPushProfile
     val identity = macSignIdentity.orEmpty()
@@ -216,11 +259,20 @@ compose.desktop {
 }
 
 tasks.matching { it.name == "prepareAppResources" }.configureEach {
-    dependsOn(buildMacNotifications, copyAppResources)
+    dependsOn(buildMacNotifications, copyAppResources, copyVoiceResources)
 }
 tasks.withType<AbstractJPackageTask>()
     .matching { it.name == "createDistributable" || it.name == "createReleaseDistributable" }
     .configureEach {
+        // Compose copies application resources via File.copyTo, dropping the executable bit.
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            val packageRoot = destinationDir.locationOnly
+            doLast {
+                val worker = packageRoot.get().asFile.walkTopDown()
+                    .single { it.invariantSeparatorsPath.endsWith("/GigaEdge/native/voice-worker") }
+                check(worker.setExecutable(true, false) && worker.canExecute()) { "Cannot execute $worker" }
+            }
+        }
         val profileFile: File = macPushProfile ?: return@configureEach
         dependsOn(verifyMacPushSigning)
         val identity = checkNotNull(macSignIdentity)

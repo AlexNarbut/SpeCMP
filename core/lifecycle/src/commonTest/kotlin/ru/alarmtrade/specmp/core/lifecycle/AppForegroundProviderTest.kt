@@ -28,4 +28,19 @@ class AppForegroundProviderTest {
         assertEquals(2, returns)
         job.cancel()
     }
+
+    @Test
+    fun `background entries emit only on background events`() = runTest {
+        val lifecycle = TestAppLifecycle()
+        val provider: AppForegroundProvider = AppLifecycleForegroundProvider(lifecycle)
+        var entries = 0
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { provider.backgroundEntries.collect { entries++ } }
+
+        lifecycle.events.emit(AppLifecycleEvent.FOREGROUND)
+        lifecycle.events.emit(AppLifecycleEvent.BACKGROUND)
+        lifecycle.events.emit(AppLifecycleEvent.FOREGROUND)
+
+        assertEquals(1, entries)
+        job.cancel()
+    }
 }

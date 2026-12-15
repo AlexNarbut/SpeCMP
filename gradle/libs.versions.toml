@@ -1,5 +1,8 @@
 [versions]
 jna = "5.14.0"
+# Рантайм нейросетевого голоса (core/speech): не в Maven Central — в mavenLocal скриптом scripts/speech/publish_sherpa.sh
+# (версия там же). Android — AAR со статически слинкованным onnxruntime, desktop — Java API и нативные jar по ОС.
+sherpa-onnx = "2.0.3"
 
 # Версия приложения — единственное место для всех платформ: Android (versionName/versionCode), desktop (packageVersion,
 # version.properties), iOS (сборка Xcode пишет её в Info.plist — iosApp/scripts/set-app-version.sh).
@@ -54,11 +57,16 @@ android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 
-alarmtrade-common-specialist = "1.2.46"
+alarmtrade-common-specialist = "1.2.47"
 alarmtrade-common = "2.0.150"
-alarmtrade-permissions = "2.0.136"
+alarmtrade-permissions = "2.0.145"
 
 [libraries]
+sherpa-onnx-android = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-android", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm-native-osx-aarch64 = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm-native-osx-aarch64", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm-native-osx-x64 = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm-native-osx-x64", version.ref = "sherpa-onnx" }
+sherpa-onnx-jvm-native-win-x64 = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm-native-win-x64", version.ref = "sherpa-onnx" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
@@ -92,6 +100,7 @@ ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", 
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-client-curl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }
 ktor-client-winhttp = { module = "io.ktor:ktor-client-winhttp", version.ref = "ktor" }
@@ -134,6 +143,7 @@ pmd-cli = { module = "net.sourceforge.pmd:pmd-cli", version.ref = "pmd" }
 pmd-kotlin = { module = "net.sourceforge.pmd:pmd-kotlin", version.ref = "pmd" }
 
 alarmtrade-specialist = { module = "ru.alarmtrade.common:specialist", version.ref = "alarmtrade-common-specialist" }
+alarmtrade-specialist-voice = { module = "ru.alarmtrade.common:specialist-voice", version.ref = "alarmtrade-common-specialist" }
 alarmtrade-usb-common = { module = "ru.alarmtrade.common:usb-common", version.ref = "alarmtrade-common" }
 alarmtrade-devices = { module = "ru.alarmtrade.common:alarmtrade-devices", version.ref = "alarmtrade-common" }
 alarmtrade-usb = { module = "ru.alarmtrade.common:alarmtrade-usb", version.ref = "alarmtrade-common" }

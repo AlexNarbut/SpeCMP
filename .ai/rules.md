@@ -25,6 +25,8 @@
 
 - `core/*` — общая KMP-инфраструктура; `core/testing` и `feature/<x>/testing` (сейчас `feature/device/interaction/testing`, `feature/configurator/testing`, `feature/push/testing`) — модули общих тестовых дублёров, подключаются только в тестовых source set'ах (`docs/patterns.md` → «Тестовые дублёры»).
 - `feature/*` — feature-модули.
+- `core/ai` — клиент внешнего ИИ для текстовых запросов, см. `core/ai/AGENTS.md`.
+- `core/voice` — контракты озвучки и распознавания, `core/voice-local` — локальные движки. Подключение — `docs/architecture.md` и инструкции модулей.
 - `composeApp` — composition root, навигация и интеграция фич.
 - `androidApp`, `desktopApp`, `iosApp` — платформенные обёртки.
 - `flasherApp` (+ обёртки `flasherAndroidApp`, `flasherDesktopApp`) — отдельное мини-приложение прошивки (ветка `feature/flasher-app`): свой composition root поверх тех же `core/*` и `feature/device/*`.
@@ -32,6 +34,8 @@
 - `quality/` — инструменты проверок кода: `quality/detekt-rules` (свои правила detekt, набор `specmp`), `quality/konsist` (архитектурные тесты Konsist), `quality/script-tests` (тесты скриптов-гейтов), см. `docs/code-quality.md`.
 - `scripts/agent-hooks/` — хуки агентов: `kotlin-quality.sh` (Spotless по правленому `.kt`/`.kts`), `protect-main.sh` (защита `main`/`master`); регистрация — `.ai/hooks/*` → `.ai/generate.sh`, см. `docs/code-quality.md` → «Хуки агентов».
 - `fastlane/` (+ `Gemfile`, `release-notes/`, картинки `design/store/export/`) — проверки, сборки и выкладка в сторы и на бэкенд спеца, см. `docs/fastlane.md`.
+- `tools/gigaedge/` — скрипты подготовки и проверки локальной речи на Android, iPhone, macOS, Windows и Linux. Сборка и подключение — `docs/build.md` → «Локальная речь GigaEdge», `tools/gigaedge/AGENTS.md`.
+- `tools/voice-test-backend/` — локальный тестовый бэкенд голоса на Python (контракт «Ассистент 2.0», методы 1–4) для проверки приложения без настоящего бэкенда; вне Gradle, свои тесты `pytest`, см. `tools/voice-test-backend/docs/guide.md`.
 - `docs/` — тематические правила и справка по архитектуре, UI, навигации и сборке.
 
 ## Read Before Editing
@@ -50,6 +54,7 @@
 - Новые иконки и переработка Material-иконок (скилл `icon-design`, правила стиля и чек-лист): `.ai/skills/icon-design/style.md`
 - Проектирование и переработка экранов (скилл `ui-design`, UX-чек-лист): `.ai/skills/ui-design/ux-checklist.md`
 - Fastlane, `release-notes/`, `design/store/` (lane'ы, ключи, порядок релиза): `docs/fastlane.md`
+- Тестовый бэкенд голоса (`tools/voice-test-backend`, установка, запуск, подключение приложения, контракт): `tools/voice-test-backend/docs/guide.md`, `tools/voice-test-backend/AGENTS.md`
 
 ## Build / Platform
 

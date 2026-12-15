@@ -131,6 +131,9 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.LocalFireDepartment -> LocalFireDepartmentIcon
     CmpIcons.Videocam -> VideocamIcon
     CmpIcons.VolumeUp -> VolumeUpIcon
+    CmpIcons.VolumeOff -> VolumeOffIcon
+    CmpIcons.GraphicEq -> GraphicEqIcon
+    CmpIcons.VoiceOverOff -> VoiceOverOffIcon
     CmpIcons.TaskAlt -> TaskAltIcon
     CmpIcons.Autorenew -> AutorenewIcon
     CmpIcons.Redo -> RedoIcon
@@ -192,4 +195,12 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.Whatshot -> WhatshotIcon
     CmpIcons.Stop -> StopIcon
     CmpIcons.DeleteSweep -> DeleteSweepIcon
+    CmpIcons.MicOff -> MicOffIcon
+    CmpIcons.HearingDisabled -> HearingDisabledIcon
+    CmpIcons.Timer -> TimerIcon
+    CmpIcons.TimerOff -> TimerOffIcon
+    CmpIcons.SignalWifiBad -> SignalWifiBadIcon
+    CmpIcons.PhoneInTalk -> CallIcon
+    CmpIcons.KeyboardHide -> KeyboardHideIcon
+    CmpIcons.Mic -> MicIcon
 }

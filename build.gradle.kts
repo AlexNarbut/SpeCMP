@@ -220,7 +220,15 @@ spotless {
         target(
             fileTree(rootDir) {
                 include("**/src/**/*.kt")
-                exclude("**/build/**", "**/generated/**", "**/.gradle/**", "**/.git/**", "**/.kotlin/**", ".claude/**")
+                exclude(
+                    "**/build/**",
+                    "**/generated/**",
+                    "**/.gradle/**",
+                    "**/.git/**",
+                    "**/.kotlin/**",
+                    ".claude/**",
+                    "tools/**",
+                )
             },
         )
         ktlint(libs.versions.ktlint.get())

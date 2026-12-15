@@ -10,6 +10,8 @@ import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.core.common.onError
+import ru.alarmtrade.specmp.core.speech.HandsFreeSettings
+import ru.alarmtrade.specmp.core.speech.Speaker
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
@@ -22,6 +24,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSess
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
+import ru.alarmtrade.specmp.feature.device.presentation.core.voice.follow
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountConfiguration
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountCar
@@ -43,11 +46,21 @@ class FastMountViewModel(
     private val programMode: ProgramModeRepository,
     private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
+    private val speaker: Speaker,
+    private val handsFree: HandsFreeSettings,
     htmlBaseUrl: String,
 ) : BaseDeviceViewModel<FastMountState, FastMountEffect>(deviceSession, FastMountState(htmlBaseUrl = htmlBaseUrl)) {
 
     override suspend fun IntentScope.onStart() {
         onEachDeviceReady(::onDeviceReady)
+        intent {
+            repeatOnSubscription { speaker.follow(handsFree.enabled, select { voiceChecklist() }, ::checklistPhrase) }
+        }
+    }
+
+    override fun onCleared() {
+        speaker.stop()
+        super.onCleared()
     }
 
     private suspend fun onDeviceReady(device: AlarmDevice) = subIntent {

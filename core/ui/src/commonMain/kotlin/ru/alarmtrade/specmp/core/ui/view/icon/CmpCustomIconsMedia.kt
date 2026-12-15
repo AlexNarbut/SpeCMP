@@ -313,3 +313,114 @@ internal val AccountCircleIcon: ImageVector by lazy {
         "M6.3,18.4A6.5,6.5 0 0,1 17.7,18.4",
     )
 }
+
+internal val MicIcon: ImageVector by lazy {
+    outlineIcon(
+        "Mic",
+        "M9,6.5A3,3 0 0,1 15,6.5V11.5A3,3 0 0,1 9,11.5Z",
+        "M5.5,11A6.5,6.5 0 0,0 18.5,11",
+        "M12,17.5V20.5",
+        "M8.5,20.5H15.5",
+    )
+}
+
+internal val MicOffIcon: ImageVector by lazy {
+    outlineIcon(
+        "MicOff",
+        "M9,7.8V6.5A3,3 0 0,1 15,6.5V11.5A3,3 0 0,1 14.65,12.91",
+        "M12.62,14.43A3,3 0 0,1 9,11.5V10.2",
+        "M5.5,11A6.5,6.5 0 0,0 15.05,16.74",
+        "M16.98,15.18A6.5,6.5 0 0,0 18.5,11",
+        "M12,17.5V20.5",
+        "M8.5,20.5H15.5",
+        "M3.5,3.5L20.5,20.5",
+    )
+}
+
+internal val HearingDisabledIcon: ImageVector by lazy {
+    outlineIcon(
+        "HearingDisabled",
+        "M10,9.5C10,6.2 12.4,3.5 15.5,3.5S21,6.2 21,9.2C21,12.2 18.7,13.2 18.1,15.2L17.6,17" +
+            "C17.1,19 15.6,20.5 13.6,20.5C12.2,20.5 11,19.7 10.4,18.5",
+        "M13.1,9.6C13.1,8 14.2,6.7 15.5,6.7S17.9,8 17.9,9.3C17.9,10.6 16.7,11.1 15.9,12.2",
+        "M3.5,3.5L20.5,20.5",
+    )
+}
+
+internal val VolumeOffIcon: ImageVector by lazy {
+    outlineIcon(
+        "VolumeOff",
+        "M3.5,10V14C3.5,14.6 3.9,15 4.5,15H7L11.3,18.6C11.8,19 12.5,18.7 12.5,18V6C12.5,5.3 11.8,5 11.3,5.4L7,9" +
+            "H4.5C3.9,9 3.5,9.4 3.5,10Z",
+        "M16,9.5L21,14.5",
+        "M21,9.5L16,14.5",
+        autoMirror = true,
+    )
+}
+
+internal val GraphicEqIcon: ImageVector by lazy {
+    outlineIcon(
+        "GraphicEq",
+        "M4,10V14",
+        "M8,6.5V17.5",
+        "M12,3.5V20.5",
+        "M16,7.5V16.5",
+        "M20,10V14",
+    )
+}
+
+internal val VoiceOverOffIcon: ImageVector by lazy {
+    outlineIcon(
+        "VoiceOverOff",
+        "M5.5,9A3.5,3.5 0 1,0 12.5,9A3.5,3.5 0 1,0 5.5,9Z",
+        "M2.5,20.5C2.5,17.2 5.4,15 9,15S15.5,17.2 15.5,20.5",
+        "M16.5,6.5A3.5,3.5 0 0,1 16.5,11.5",
+        "M19,4A7,7 0 0,1 19,14",
+        "M3.5,3.5L20.5,20.5",
+    )
+}
+
+internal val TimerIcon: ImageVector by lazy {
+    outlineIcon(
+        "Timer",
+        "M4.5,13A7.5,7.5 0 1,0 19.5,13A7.5,7.5 0 1,0 4.5,13Z",
+        "M10,2.5H14",
+        "M12,13V9",
+        "M18.2,6.8L19.5,5.5",
+    )
+}
+
+internal val TimerOffIcon: ImageVector by lazy {
+    outlineIcon(
+        "TimerOff",
+        "M4.5,13A7.5,7.5 0 1,0 19.5,13A7.5,7.5 0 1,0 4.5,13Z",
+        "M10,2.5H14",
+        "M18.2,6.8L19.5,5.5",
+        "M3.5,3.5L20.5,20.5",
+    )
+}
+
+internal val SignalWifiBadIcon: ImageVector by lazy {
+    outlineIcon(
+        "SignalWifiBad",
+        "M11.55,18.5A0.45,0.45 0 1,0 12.45,18.5A0.45,0.45 0 1,0 11.55,18.5Z",
+        "M9.17,15.67A4,4 0 0,1 14.83,15.67",
+        "M6.34,12.84A8,8 0 0,1 17.66,12.84",
+        "M3.51,10.01A12,12 0 0,1 20.49,10.01",
+        "M17.5,16.5L21,20",
+        "M21,16.5L17.5,20",
+    )
+}
+
+internal val KeyboardHideIcon: ImageVector by lazy {
+    outlineIcon(
+        "KeyboardHide",
+        "M4.5,3.5H19.5A2,2 0 0,1 21.5,5.5V13.5A2,2 0 0,1 19.5,15.5H4.5A2,2 0 0,1 2.5,13.5V5.5A2,2 0 0,1 4.5,3.5Z",
+        "M6.25,7.25A0.25,0.25 0 1,0 6.75,7.25A0.25,0.25 0 1,0 6.25,7.25Z",
+        "M9.92,7.25A0.25,0.25 0 1,0 10.42,7.25A0.25,0.25 0 1,0 9.92,7.25Z",
+        "M13.58,7.25A0.25,0.25 0 1,0 14.08,7.25A0.25,0.25 0 1,0 13.58,7.25Z",
+        "M17.25,7.25A0.25,0.25 0 1,0 17.75,7.25A0.25,0.25 0 1,0 17.25,7.25Z",
+        "M8.5,12H15.5",
+        "M9,18.5L12,21L15,18.5",
+    )
+}
