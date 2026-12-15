@@ -39,6 +39,8 @@ data class SupportChatScreenState(
     val typingAuthor: String? = null,
     val pendingAttachments: ImmutableList<SupportChatUiAttachment> = persistentListOf(),
     val downloadingAttachmentId: String? = null,
+    // Подсказка «вопрос по монтажу → заявка»: скрытие живёт до ухода с экрана (вместе с VM).
+    val isRequestHintVisible: Boolean = true,
 
     // Служебное VM: сессия собирается (иначе «Повторить» начинает новую), идёт загрузка любой страницы
     // истории (вторая не запускается), учёт прочтений.

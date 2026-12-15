@@ -21,13 +21,14 @@ enum class MountSection(val needsCan: Boolean = false, val firmwareDependent: Bo
     CONFIGURATOR,
     BYPASS_LEARNING(needsCan = true),
     CLONE(needsCan = true),
+    VEHICLES,
 
     /** Периферия по типам — только по Bluetooth (SDK читает её только по BLE). */
     SYSTEM_DEVICES,
+    DYNAMIC_DEVICES(needsCan = true),
 
     /** Служебный лог блока — только по Bluetooth (блок шлёт его только по BLE). */
     SIGNAL_LOG,
-    DYNAMIC_DEVICES(needsCan = true),
 
     /** Диагностика: команды и телеметрия блока — только по Bluetooth и не у Микробота. */
     CLIMATE(needsCan = true, firmwareDependent = true),
@@ -38,15 +39,14 @@ enum class MountSection(val needsCan: Boolean = false, val firmwareDependent: Bo
     FUEL_CALIBRATION(needsCan = true, firmwareDependent = true),
 
     MOUNT_PASSPORT,
-    TECH_REQUESTS,
-    SUPPORT_CHAT,
     VOICE_FIRMWARE,
     COMMUNITY_MAPS,
-    VEHICLES,
+    TECH_REQUESTS,
+    SUPPORT_CHAT,
 }
 
 internal val UnsupportedSections =
-    listOf(MountSection.ASSISTANT, MountSection.FIRMWARE_UPDATE, MountSection.SUPPORT_CHAT, MountSection.VEHICLES)
+    listOf(MountSection.ASSISTANT, MountSection.FIRMWARE_UPDATE, MountSection.VEHICLES, MountSection.SUPPORT_CHAT)
 
 /**
  * `null` — возможности не прочитаны: только [UnsupportedSections]; «Проверка состояния», «Устройства системы»,

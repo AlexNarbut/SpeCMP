@@ -152,7 +152,7 @@ function StateBox({ kind, title, text, onRetry, onReset, action, compact }) {
       </div>
       <KText variant="titleLarge">{title || P.t}</KText>
       {(text || P.x) && <KText variant="bodyLarge" color="var(--on-surface-variant)">{text || P.x}</KText>}
-      {onRetry && <KBtn text="Повторить" icon="refresh" onClick={onRetry} style={{ height: 52, minWidth: 200 }} />}
+      {onRetry && <KBtn type="Secondary" text="Повторить" icon="refresh" onClick={onRetry} style={{ height: 52, minWidth: 200 }} />}
       {onReset && <KOBtn text="Сбросить фильтр" icon="filter_alt_off" onClick={onReset} style={{ height: 52, minWidth: 200 }} />}
       {action}
     </div>

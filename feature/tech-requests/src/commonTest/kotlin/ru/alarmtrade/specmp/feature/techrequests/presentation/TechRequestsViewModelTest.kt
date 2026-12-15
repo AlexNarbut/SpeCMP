@@ -40,7 +40,9 @@ import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
 import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.testAlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 import ru.alarmtrade.specmp.feature.techrequests.domain.list.TechRequestList
 import ru.alarmtrade.specmp.feature.techrequests.domain.model.TechRequest
@@ -88,7 +90,11 @@ class TechRequestsViewModelTest {
         }
     }
 
-    private fun TestScope.viewModel(withDevice: Boolean = true, prefill: DraftPrefill? = null): TechRequestsViewModel {
+    private fun TestScope.viewModel(
+        withDevice: Boolean = true,
+        prefill: DraftPrefill? = null,
+        openForm: Boolean = false,
+    ): TechRequestsViewModel {
         val session = testDeviceSession(
             sessionRepository,
             dispatcher = dispatcher,
@@ -101,6 +107,7 @@ class TechRequestsViewModelTest {
             testDispatchers(dispatcher),
             RussianLocale,
             prefill,
+            openForm,
         )
             .also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
@@ -390,6 +397,35 @@ class TechRequestsViewModelTest {
         vm.onDiscardDraft()
         runCurrent()
         assertNull(vm.state.value.origin)
+    }
+
+    @Test
+    fun openFormWithAttachedDeviceOpensForm() = test {
+        val vm = viewModel(openForm = true)
+
+        assertTrue(vm.state.value.formOpen)
+        assertNull(vm.state.value.dialog)
+        assertNull(vm.state.value.origin)
+    }
+
+    @Test
+    fun openFormWithoutDeviceStaysOnListWithoutDialog() = test {
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        val vm = viewModel(withDevice = false, openForm = true)
+
+        assertFalse(vm.state.value.formOpen)
+        assertNull(vm.state.value.dialog)
+        assertIs<LCEState.Content<TechRequestList, TechRequestsError>>(vm.state.value.requests)
+    }
+
+    @Test
+    fun openFormWithDeviceInBootModeStaysOnList() = test {
+        sessionRepository.device = testAlarmDevice.copy(mode = DeviceOperationMode.BOOT)
+        val vm = viewModel(openForm = true)
+
+        assertFalse(vm.state.value.canCreate)
+        assertFalse(vm.state.value.formOpen)
+        assertNull(vm.state.value.dialog)
     }
 
     @Test

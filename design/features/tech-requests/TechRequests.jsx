@@ -384,7 +384,7 @@ function TrEmpty({ t, onNew }) {
         <CmpText variant="bodyLarge" color="var(--on-surface-variant)" align="center" style={{ textWrap: "pretty" }}>{t.emptyText}</CmpText>
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-        {onNew && <CmpButton icon="add" text={t.newReq} onClick={onNew} style={{ height: 56, padding: "0 28px 0 22px" }} />}
+        {onNew && <CmpButton type="Accent" icon="add" text={t.newReq} onClick={onNew} style={{ height: 56, padding: "0 28px 0 22px" }} />}
         <TrTextBtn icon="forum" text={t.writeChat} onClick={() => window.psGo && window.psGo("support-chat")} style={{ height: 48 }} />
       </div>
     </div>
@@ -401,7 +401,7 @@ function TrError({ t, onRetry }) {
         <CmpText variant="headlineSmall" weight={600} align="center">{t.errTitle}</CmpText>
         <CmpText variant="bodyLarge" color="var(--on-surface-variant)" align="center">{t.errText}</CmpText>
       </div>
-      <CmpButton icon="refresh" text={t.retry} onClick={onRetry} style={{ height: 56, padding: "0 28px 0 22px" }} />
+      <CmpButton type="Secondary" icon="refresh" text={t.retry} onClick={onRetry} style={{ height: 56, padding: "0 28px 0 22px" }} />
     </div>
   );
 }
@@ -544,7 +544,7 @@ function TrSuccess({ t, no, phone, onDone }) {
         <CmpText variant="headlineSmall" weight={600} align="center">{t.okTitle(no)}</CmpText>
         <CmpText variant="bodyLarge" color="var(--on-surface-variant)" align="center" style={{ textWrap: "pretty" }}>{t.okText(phone)}</CmpText>
       </div>
-      <CmpButton text={t.done} onClick={onDone} style={{ height: 56, minWidth: 200 }} />
+      <CmpButton type="Accent" text={t.done} onClick={onDone} style={{ height: 56, minWidth: 200 }} />
     </div>
   );
 }
@@ -625,7 +625,7 @@ function TrForm({ kind, t, platform, values, setValues, attempted, phase, stage,
         )}
         {sending ? <TrSending t={t} stage={stage} onCancel={onCancelSend} /> : (
           errorKind !== "limit" || phase !== "error" ? (
-            <CmpButton icon="send" text={t.send} fullWidth onClick={onSubmit} style={{ height: 56 }} />
+            <CmpButton type="Accent" icon="send" text={t.send} fullWidth onClick={onSubmit} style={{ height: 56 }} />
           ) : null
         )}
         {desktop && !sending && (
@@ -858,7 +858,7 @@ function TechRequestsApp({ lang = "ru", platform = "mobile", grouping = "section
         subtitle={`${TR_DEVICE.model} · ${TR_DEVICE.transport}`}
         style={{ flex: "0 0 auto" }}
         navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription={t.back} onClick={() => window.psGo && window.psGo(compact ? "advanced-mount" : platform === "desktop" ? "advanced-mount-desktop" : "advanced-mount-tablet")} />}
-        actions={!compact && !split && !empty && listState === "ready" ? <CmpButton icon="add" text={t.newReq} onClick={openNew} style={{ height: 48, marginRight: 8, padding: "0 22px 0 16px" }} /> : null}
+        actions={!compact && !split && !empty && listState === "ready" ? <CmpButton type="Accent" icon="add" text={t.newReq} onClick={openNew} style={{ height: 48, marginRight: 8, padding: "0 22px 0 16px" }} /> : null}
       />
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <div style={{ flex: 1, minWidth: 0, position: "relative" }}>{list}</div>

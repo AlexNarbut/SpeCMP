@@ -39,12 +39,12 @@ const MAIN_ACTIONS = [
 ];
 const TOOLS = [
   { key: "configurator", svg: "settings_configurator", title: "Конфигуратор",         desc: "Создание и изменение настроек системы" },
-  { key: "firmware",     svg: "firmware_archive",      title: "Архив прошивок",        desc: "Поиск и загрузка прошивок" },
   { key: "cars",         svg: "vehicle_support",       title: "Автомобили",            desc: "Поддерживаемые автомобили и функции" },
+  { key: "product",      icon: "manage_search",       title: "Информация о товаре",   desc: "Найти информацию о товаре и комплектации" },
+  { key: "firmware",     svg: "firmware_archive",      title: "Архив прошивок",        desc: "Поиск и загрузка прошивок" },
+  { key: "passports",    svg: "passport",              title: "Паспорта монтажа",      desc: "Найти, открыть и отправить снова" },
   { key: "requests",     svg: "tech_requests",         title: "Заявки на техпомощь",   desc: "Обратный звонок специалиста и история заявок" },
   { key: "feedback",     svg: "feedback",              title: "Обратная связь",        desc: "Отзыв о монтаже и улучшениях" },
-  { key: "product",      icon: "manage_search",       title: "Информация о товаре",   desc: "Найти информацию о товаре и комплектации" },
-  { key: "passports",    svg: "passport",              title: "Паспорта монтажа",      desc: "Найти, открыть и отправить снова" },
 ];
 
 const PROFILES = {

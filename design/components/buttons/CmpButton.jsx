@@ -3,13 +3,13 @@ import { useStateLayer } from "../app-kit/useStateLayer.js";
 import { CmpIcon } from "../app-kit/CmpIcon.jsx";
 
 const TYPES = {
-  // Ink fill (navy in light, blue-white in dark) — main action.
+  // Ink fill (navy in light, blue-white in dark) — service buttons, not the main action.
   Primary: { bg: "var(--background-surface-primary)", fg: "var(--foreground-on-light-primary-default)", ripple: "var(--foreground-on-light-primary-default)" },
-  // Blue accent — special emphasis (start, flash, connect).
+  // Blue accent — main action of a screen/flow and dialog confirmation.
   Accent: { bg: "var(--brand-primary-default)", fg: "var(--on-brand)", ripple: "#FFFFFF" },
-  // Translucent ink step + 1px border.
+  // Translucent ink step + 1px border — secondary actions, «Повторить» on an error screen/state.
   Secondary: { bg: "var(--background-surface-highlight)", fg: "var(--foreground-on-dark-primary-default)", border: "var(--border-light)", ripple: "var(--foreground-on-dark-primary-default)" },
-  // No fill.
+  // No fill — minor actions.
   Tertiary: { bg: "transparent", fg: "var(--foreground-on-dark-primary-default)", ripple: "var(--foreground-on-dark-primary-default)" },
   // Destructive.
   Danger: { bg: "var(--error-default)", fg: "#FFFFFF", ripple: "#FFFFFF" },
@@ -21,9 +21,13 @@ const SIZES = {
   XL: { h: "var(--h-button-xl)", fs: "var(--t-headline1-size)", pad: 32 },
 };
 
+const warned = new Set();
+
 /**
- * CmpButton — the one button. type: Primary | Accent | Secondary | Tertiary | Danger;
- * size: S 48 · M 52 · L 56 · XL 64. Label UPPERCASE, style by size: S/M headline3 16 · L headline2 19 · XL headline1 24.
+ * CmpButton — the one button. `type` is required (no default), as in code:
+ * Accent — main action & dialog confirm; Primary (ink) — service buttons; Secondary/Tertiary — secondary;
+ * «Повторить» on an error screen/state — Secondary (in an error dialog — Accent); Danger — destructive.
+ * size: S 48 · M 52 · L 52 (default) · XL 56 (--h-button-*). Label UPPERCASE, style by size.
  * Press: scale .96 + 10% ripple. loading: label hidden (width kept) + spinner.
  */
 export function CmpButton({
@@ -32,7 +36,7 @@ export function CmpButton({
   disabled = false,
   loading = false,
   icon,
-  type = "Primary",
+  type,
   size = "L",
   fullWidth = false,
   children,
@@ -40,9 +44,16 @@ export function CmpButton({
   ...rest
 }) {
   const { opacity, handlers, pressStyle, focusRing } = useStateLayer();
-  const t = TYPES[type] || TYPES.Primary;
   const s = SIZES[size] || SIZES.L;
   const label = text ?? children;
+  if (!type) {
+    const key = typeof label === "string" ? label : String(text ?? "(no label)");
+    if (!warned.has(key)) {
+      warned.add(key);
+      console.warn(`CmpButton: type is required (Accent | Primary | Secondary | Tertiary | Danger), rendering as Primary: "${key}"`);
+    }
+  }
+  const t = TYPES[type] || TYPES.Primary;
   const off = disabled || loading;
   return (
     <button

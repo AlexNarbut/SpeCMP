@@ -114,7 +114,6 @@ private fun DeviceEntry(serial: Boolean, onExit: () -> Unit) {
             } else {
                 FirmwareBootGraph(
                     onExit = exit,
-                    onOpenSupportChat = {},
                     archivePicker = archivePicker,
                     filePicker = filePicker,
                     sources = FirmwareSources.FileOnly,

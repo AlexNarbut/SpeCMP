@@ -139,7 +139,6 @@ class FirmwareUpdateActions(
     val onResultOk: () -> Unit = {},
     val onSearchClick: () -> Unit = {},
     val onRetry: () -> Unit = {},
-    val onSupportClick: () -> Unit = {},
     val onReconnect: () -> Unit = {},
     val onDisconnect: () -> Unit = {},
     val onExitBootClick: () -> Unit = {},

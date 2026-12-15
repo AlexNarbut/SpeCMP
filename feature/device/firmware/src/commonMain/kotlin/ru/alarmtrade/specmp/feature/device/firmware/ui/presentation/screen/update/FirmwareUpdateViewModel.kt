@@ -385,12 +385,6 @@ class FirmwareUpdateViewModel(
         }
     }
 
-    fun onSupportClick() {
-        intent {
-            postSideEffect(FirmwareUpdateEffect.OpenSupportChat)
-        }
-    }
-
     fun onReconnect() {
         intent {
             // Экран остаётся на «Связь потеряна», пока сессия не вернётся, — неудачу попытки достаточно залогировать.

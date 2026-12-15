@@ -345,7 +345,7 @@ function ConfirmV2({ b, ctx }) {
         {b.note && st === "pending" && <CmpText variant="bodyLarge" color="var(--on-surface-variant)">{b.note}</CmpText>}
         {st === "pending" && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <CmpButton text={b.unsaved ? "Записать только эту" : "Записать"} icon="save" style={btn} onClick={() => ctx.write(b)} />
+            <CmpButton type="Accent" text={b.unsaved ? "Записать только эту" : "Записать"} icon="save" style={btn} onClick={() => ctx.write(b)} />
             {b.unsaved > 0 && <CmpOutlinedButton text="Открыть редактор" icon="open_in_new" style={btn} onClick={() => ctx.openSetting(s)} />}
             <CmpOutlinedButton text="Отмена" style={btn} onClick={() => ctx.patch(b.id, { status: "cancelled" })} />
           </div>
@@ -355,7 +355,7 @@ function ConfirmV2({ b, ctx }) {
         {st === "error" && <>
           <CmpText variant="bodyLarge">{b.err || "Блок не ответил. Значение в блоке не изменилось."}</CmpText>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <CmpButton text="Повторить" icon="refresh" style={btn} onClick={() => ctx.write(b)} />
+            <CmpButton type="Secondary" text="Повторить" icon="refresh" style={btn} onClick={() => ctx.write(b)} />
             <CmpOutlinedButton text="Отмена" style={btn} onClick={() => ctx.patch(b.id, { status: "cancelled" })} />
           </div>
         </>}
@@ -391,7 +391,7 @@ function PassportCard2({ ctx }) {
         <CmpText variant="bodyLarge" color="var(--on-surface-variant)" style={{ textWrap: "pretty" }}>{done ? `№ ${ctx.passportNo} · сегодня. PDF можно открыть и отправить снова.` : "Документ для клиента: оборудование, проверка, фото. Почти всё заполнится само — проверьте и отправьте."}</CmpText>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {done ? <CmpOutlinedButton text="Открыть" icon="open_in_new" style={btn} onClick={ctx.openPassport} />
-            : <CmpButton text="Оформить паспорт" icon="description" style={btn} onClick={ctx.openPassport} />}
+            : <CmpButton type="Accent" text="Оформить паспорт" icon="description" style={btn} onClick={ctx.openPassport} />}
         </div>
       </div>
     </CmpSurface>
@@ -448,7 +448,7 @@ function PinDialog({ onOk, onCancel }) {
         <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>{[0, 1, 2, 3].map((i) => <span key={i} style={{ width: 52, height: 60, borderRadius: 12, border: `1.5px solid ${i === 0 ? "var(--primary)" : "var(--outline)"}` }} />)}</div>
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
           <CmpTextButton text="Отмена" onClick={onCancel} />
-          <CmpButton text="PIN введён" onClick={onOk} />
+          <CmpButton type="Accent" text="PIN введён" onClick={onOk} />
         </div>
       </div>
     </div>

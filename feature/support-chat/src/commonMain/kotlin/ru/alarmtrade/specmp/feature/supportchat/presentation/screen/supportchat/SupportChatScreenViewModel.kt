@@ -66,6 +66,14 @@ class SupportChatScreenViewModel(
         intent { addPendingAttachment(file.toUiAttachment(SupportChatUiAttachment.Kind.Document)) }
     }
 
+    fun onHideHint() {
+        intent { reduce { copy(isRequestHintVisible = false) } }
+    }
+
+    fun onOpenTechRequest() {
+        intent { postSideEffect(SupportChatEffect.OpenTechRequest) }
+    }
+
     fun onAttachmentRejected(tooLarge: Boolean) {
         intent { postSideEffect(SupportChatEffect.AttachmentRejected(tooLarge)) }
     }

@@ -267,7 +267,7 @@ function VsCard({ c, layout, ui, setUi, headVar = "A", mtxVar = "A", fgroups = [
       </div>
       {selectable && (
         <div style={{ flex: "0 0 auto", padding: `12px ${pad}px`, borderTop: "1px solid var(--border-highlight)", background: "var(--background-surface-card)" }}>
-          <VBtn text={`Выбрать · ${c.brand} ${c.model} ${c.trim}`} icon="check" fullWidth onClick={onSelect} style={{ height: 56, fontSize: "var(--t-headline2-size)" }} />
+          <VBtn type="Accent" text={`Выбрать · ${c.brand} ${c.model} ${c.trim}`} icon="check" fullWidth onClick={onSelect} style={{ height: 56, fontSize: "var(--t-headline2-size)" }} />
         </div>)}
     </div>
   );

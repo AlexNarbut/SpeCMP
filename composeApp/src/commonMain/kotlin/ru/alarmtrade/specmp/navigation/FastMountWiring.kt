@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import org.koin.compose.koinInject
-import ru.alarmtrade.specmp.core.ui.navigation.navigateSafe
 import ru.alarmtrade.specmp.core.ui.navigation.popSafe
 import ru.alarmtrade.specmp.core.ui.navigation.replaceCurrent
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfigurationPickCar
@@ -64,7 +63,6 @@ import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountP
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportEditorEntry
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportExportEntry
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportReadEntry
-import ru.alarmtrade.specmp.feature.supportchat.presentation.navigation.SupportChatRoute
 import ru.alarmtrade.specmp.feature.supportchat.presentation.platform.SupportChatFileOpenResult
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.VehicleCatalog
@@ -81,7 +79,6 @@ private enum class FastMountExit { BACK, CHOOSE_ANOTHER, ADVANCED_MOUNT }
 @Composable
 internal fun FastMountGraph(backStack: NavBackStack<NavKey>) {
     var exit by rememberSaveable { mutableStateOf(FastMountExit.BACK) }
-    val onOpenSupportChat = { backStack.navigateSafe(SupportChatRoute) }
     DeviceInteractionHost(
         onExit = {
             when (exit) {
@@ -93,7 +90,6 @@ internal fun FastMountGraph(backStack: NavBackStack<NavKey>) {
         bootContent = { onExit ->
             FirmwareBootGraph(
                 onExit = onExit,
-                onOpenSupportChat = onOpenSupportChat,
                 archivePicker = koinInject(),
                 filePicker = rememberAppFirmwareFilePicker(),
                 vehiclePicker = { deviceName, onPick, onPickerBack ->
@@ -112,14 +108,13 @@ internal fun FastMountGraph(backStack: NavBackStack<NavKey>) {
                 exit = FastMountExit.ADVANCED_MOUNT
                 onExit()
             },
-            slots = fastMountSlots(onOpenSupportChat, backStack.techRequestOpener(), fastMountPassport()),
+            slots = fastMountSlots(backStack.techRequestOpener(), fastMountPassport()),
         )
     }
 }
 
 @Composable
 private fun fastMountSlots(
-    onOpenSupportChat: () -> Unit,
     onOpenTechRequest: (origin: String, text: String) -> Unit,
     passport: MountPassportSlot,
 ): FastMountSlots {
@@ -165,7 +160,6 @@ private fun fastMountSlots(
                     next = AutostartStepNext(step.next.busy, step.next.error),
                     onNext = onNext,
                     onBack = step.onBack,
-                    onOpenSupportChat = onOpenSupportChat,
                     onOpenTechRequest = onOpenTechRequest,
                 )
             },
@@ -176,7 +170,6 @@ private fun fastMountSlots(
                     next = AutostartStepNext(step.next.busy, step.next.error),
                     onNext = onNext,
                     onBack = step.onBack,
-                    onOpenSupportChat = onOpenSupportChat,
                     onOpenTechRequest = onOpenTechRequest,
                 )
             },

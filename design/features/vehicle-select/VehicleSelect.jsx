@@ -286,7 +286,7 @@ function VehicleSelectApp(props) {
     const list = brands.filter((b) => !q || vsHas(b.name, q));
     if (!list.length) {
       if (fActive && !q) return <VK.StateBox kind="filter" compact={wide} onReset={() => { setFg([]); setDraft([]); }} />;
-      if (/^\d+$/.test(q.trim()) && canAvail) return <VK.StateBox kind="nothing" compact={wide} title={`«${q.trim()}» похоже на CAN-код`} text="CAN-код ищется в отдельном режиме." action={<SBtn text="Искать по CAN-коду" icon="pin" onClick={() => { setMode("can"); setCan(q.trim().slice(0, 4)); setQ(""); }} style={{ height: 52 }} />} />;
+      if (/^\d+$/.test(q.trim()) && canAvail) return <VK.StateBox kind="nothing" compact={wide} title={`«${q.trim()}» похоже на CAN-код`} text="CAN-код ищется в отдельном режиме." action={<SBtn type="Accent" text="Искать по CAN-коду" icon="pin" onClick={() => { setMode("can"); setCan(q.trim().slice(0, 4)); setQ(""); }} style={{ height: 52 }} />} />;
       return <VK.StateBox kind="nothing" compact={wide} text={canAvail ? "Проверьте написание или найдите по CAN-коду." : "Проверьте написание."} action={canAvail && <SOBtn text="Искать по CAN-коду" icon="pin" onClick={() => { setMode("can"); setQ(""); }} style={{ height: 52 }} />} />;
     }
     if (catVar === "B" && !wide) {
@@ -469,7 +469,7 @@ function VehicleSelectApp(props) {
 
   const filterActions = [
     <STBtn key="r" text="Сбросить" onClick={() => setDraft([])} style={{ height: 48 }} />,
-    <SBtn key="a" text="Применить" onClick={() => { setFg(draft); setSheet(null); }} style={{ height: 48, minWidth: 140 }} />,
+    <SBtn type="Accent" key="a" text="Применить" onClick={() => { setFg(draft); setSheet(null); }} style={{ height: 48, minWidth: 140 }} />,
   ];
   const noteBody = note && <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}><SIcon icon={VK.CAP[note.x.v].icon} size={24} color={VK.CAP[note.x.v].ic} /><SText variant="titleMedium">{VK.CAP[note.x.v].t}</SText></div>
@@ -494,12 +494,12 @@ function VehicleSelectApp(props) {
           </SSheet>)}
       {note && (wide
         ? <SDialog open onDismissRequest={() => setNote(null)} title={note.l} style={{ maxWidth: 480 }} text={noteBody} confirmButton={<STBtn text="Закрыть" onClick={() => setNote(null)} style={{ height: 48 }} />} />
-        : <SSheet open onDismissRequest={() => setNote(null)}><div style={{ padding: "0 16px 20px", display: "flex", flexDirection: "column", gap: 12 }}><SText variant="titleLarge">{note.l}</SText>{noteBody}<SBtn text="Закрыть" fullWidth onClick={() => setNote(null)} style={{ height: 52 }} /></div></SSheet>)}
+        : <SSheet open onDismissRequest={() => setNote(null)}><div style={{ padding: "0 16px 20px", display: "flex", flexDirection: "column", gap: 12 }}><SText variant="titleLarge">{note.l}</SText>{noteBody}<SBtn type="Primary" text="Закрыть" fullWidth onClick={() => setNote(null)} style={{ height: 52 }} /></div></SSheet>)}
       {dialog && (
         <SDialog open onDismissRequest={() => setDialog(null)} icon="warning" title="CAN-код не совпадает с прошивкой блока" style={{ maxWidth: 460 }}
           text={<span>У выбранного автомобиля CAN-код <b style={{ fontFamily: "var(--font-mono)" }}>{dialog.c.can}</b>, а в блоке {VD.BLOCK.name} единая CAN-прошивка с кодом <b style={{ fontFamily: "var(--font-mono)" }}>{VD.BLOCK.can}</b>. Блок может не работать с шинами этого автомобиля.</span>}
           dismissButton={<STBtn text="Отмена" onClick={() => setDialog(null)} style={{ height: 48 }} />}
-          confirmButton={<SBtn text="Выбрать всё равно" onClick={() => finishSelect(dialog.c)} style={{ height: 48 }} />} />)}
+          confirmButton={<SBtn type="Accent" text="Выбрать всё равно" onClick={() => finishSelect(dialog.c)} style={{ height: 48 }} />} />)}
       {viewer && <VK.PhotoViewer count={viewer.p.photos} idx={ui.photo} onIdx={(i) => setUi({ photo: i })} onClose={() => setViewer(null)} label={viewer.p.name} />}
       {snack && <div style={{ position: "absolute", left: 16, right: 16, bottom: selectBarVisible ? 96 : 16, zIndex: 50, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
         <div style={{ pointerEvents: "auto", maxWidth: 560, width: "100%" }}><SSnack message={snack} withDismissAction onDismiss={() => setSnack(null)} /></div></div>}

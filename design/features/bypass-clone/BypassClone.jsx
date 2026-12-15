@@ -74,16 +74,10 @@ function useElapsed(key, from = 0) {
   React.useEffect(() => { setS(from); const t = setInterval(() => setS((x) => x + 1), 1000); return () => clearInterval(t); }, [key]);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
-const goChat = () => window.psGo && window.psGo("support-chat");
-// Заявка на техпомощь — в приоритете перед чатом: текст ошибки сразу попадает в описание заявки.
+// Помощь при ошибке — только заявка на техпомощь (кнопки чата нет): текст ошибки сразу попадает в описание заявки.
 const goTicket = (from, text) => window.psTicket && window.psTicket(from, text);
 function HelpBtns({ from, text, primary }) {
-  return <React.Fragment>
-    {primary
-      ? <CmpButton text="Заявка на техпомощь" icon="phone_callback" fullWidth style={H52} onClick={() => goTicket(from, text)} />
-      : <CmpOutlinedButton text="Заявка на техпомощь" icon="phone_callback" fullWidth style={H52} onClick={() => goTicket(from, text)} />}
-    <CmpTextButton text="Написать в чат поддержки" icon="support_agent" style={{ height: 48, alignSelf: "center" }} onClick={goChat} />
-  </React.Fragment>;
+  return <CmpButton type={primary ? "Accent" : "Secondary"} text="Заявка на техпомощь" icon="phone_callback" fullWidth style={H52} onClick={() => goTicket(from, text)} />;
 }
 
 function Banner({ icon = "warning", tone = "warn", title, children, action }) {
@@ -214,7 +208,7 @@ function ExitDialog({ onStay, onExit }) {
   return <CmpDialog open onDismissRequest={onStay} icon="warning" title="Внимание" style={{ maxWidth: 440 }}
     text="При активном процессе настройки закрытие окна может привести к некорректной работе сигнализации. Вы действительно хотите выйти?"
     dismissButton={<CmpTextButton text="Да" onClick={onExit} style={H48} />}
-    confirmButton={<CmpButton text="Нет" onClick={onStay} style={H48} />} />;
+    confirmButton={<CmpButton type="Accent" text="Нет" onClick={onStay} style={H48} />} />;
 }
 
 function BcPin({ onCancel, onOk }) {
@@ -231,7 +225,7 @@ function BcPin({ onCancel, onOk }) {
         <span style={{ minHeight: 22, color: "var(--error-default)", fontWeight: 700, fontSize: "var(--t-headline3-size)" }} aria-live="polite">{err ? "Неверный PIN-код" : ""}</span>
       </span>}
       dismissButton={<CmpTextButton text="Отмена" onClick={onCancel} style={H48} />}
-      confirmButton={<CmpButton text="Продолжить" disabled={pin.length < 4} onClick={submit} style={H48} />} />
+      confirmButton={<CmpButton type="Accent" text="Продолжить" disabled={pin.length < 4} onClick={submit} style={H48} />} />
   );
 }
 
@@ -458,7 +452,7 @@ function BypassScreen({ layout, scenario, variant, transport, onBack, onClone, a
       {layout !== "expanded" && <div style={{ width: "100%" }}><HowItWorks items={BP_HOW} /></div>}
     </React.Fragment>;
     side = layout === "expanded" ? <HowItWorks items={BP_HOW} /> : null;
-    footer = <CmpButton text="Начать обучение" icon="play_arrow" fullWidth style={H52} onClick={start} />;
+    footer = <CmpButton type="Accent" text="Начать обучение" icon="play_arrow" fullWidth style={H52} onClick={start} />;
   } else if (phase === "run") {
     const elap = elapsed;
     const k = kindOf(st, sub);
@@ -481,10 +475,10 @@ function BypassScreen({ layout, scenario, variant, transport, onBack, onClone, a
       {result === "error" && <ErrBlock text={errText} />}
     </React.Fragment>;
     side = null;
-    footer = result === "ok" ? <React.Fragment><CmpButton text="Готово" fullWidth style={H52} onClick={onBack} />{cloneAvail && <CmpOutlinedButton text="Перейти к процедуре Clone" icon="content_copy" fullWidth style={H52} onClick={onClone} />}</React.Fragment>
-      : result === "needclone" ? <React.Fragment><CmpButton text="Перейти к процедуре Clone" icon="content_copy" fullWidth style={H52} onClick={onClone} /><CmpOutlinedButton text="Закрыть" fullWidth style={H52} onClick={onBack} /></React.Fragment>
-      : result === "unsupported" ? <CmpButton text="Закрыть" fullWidth style={H52} onClick={onBack} />
-      : <React.Fragment><CmpButton text="Повторить" icon="refresh" fullWidth style={H52} onClick={begin} /><HelpBtns from="Бесключевой обход" text={`Бесключевой обход: обучение не выполнено. ${errText}`} /></React.Fragment>;
+    footer = result === "ok" ? <React.Fragment><CmpButton type="Accent" text="Готово" fullWidth style={H52} onClick={onBack} />{cloneAvail && <CmpOutlinedButton text="Перейти к процедуре Clone" icon="content_copy" fullWidth style={H52} onClick={onClone} />}</React.Fragment>
+      : result === "needclone" ? <React.Fragment><CmpButton type="Accent" text="Перейти к процедуре Clone" icon="content_copy" fullWidth style={H52} onClick={onClone} /><CmpOutlinedButton text="Закрыть" fullWidth style={H52} onClick={onBack} /></React.Fragment>
+      : result === "unsupported" ? <CmpButton type="Accent" text="Закрыть" fullWidth style={H52} onClick={onBack} />
+      : <React.Fragment><CmpButton type="Secondary" text="Повторить" icon="refresh" fullWidth style={H52} onClick={begin} /><HelpBtns from="Бесключевой обход" text={`Бесключевой обход: обучение не выполнено. ${errText}`} /></React.Fragment>;
   }
 
   return (
@@ -566,7 +560,7 @@ function CloneScreen({ layout, scenario, transport, onBack, active, fromBypass }
         <CmpText variant="headlineSmall">Процедура Clone</CmpText>
         <CmpText variant="bodyLarge" color="var(--on-surface-variant)">Блок передаст данные иммобилайзера, наш сервер вычислит ключ, приложение запишет его в блок. От вас — только ждать.</CmpText>
       </div>
-      {att === 0 ? <Banner icon="block" tone="error">Исчерпано число попыток CLONE. Обратитесь в тех. поддержку</Banner>
+      {att === 0 ? <Banner icon="block" tone="error">Исчерпано число попыток Clone. Оставьте заявку на техпомощь.</Banner>
         : att == null ? <Banner icon="cloud_off" tone="info">Не удалось узнать число оставшихся попыток. Начать процедуру можно.</Banner>
         : <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", boxSizing: "border-box", padding: "14px 18px", borderRadius: "var(--r-card-medium-radius)", background: "var(--background-surface-card)", border: "1px solid var(--border-highlight)" }}>
             <CmpText variant="bodyLarge" color="var(--on-surface-variant)">Оставшееся число попыток CLONE</CmpText>
@@ -577,7 +571,7 @@ function CloneScreen({ layout, scenario, transport, onBack, active, fromBypass }
     side = layout === "expanded" ? <HowItWorks items={CL_HOW} /> : null;
     footer = att === 0
       ? <HelpBtns primary from="Процедура Clone" text="Процедура Clone: исчерпано число попыток. Нужны дополнительные попытки." />
-      : <CmpButton text="Начать Clone" icon="play_arrow" fullWidth style={H52} onClick={() => setDialog("confirm")} />;
+      : <CmpButton type="Accent" text="Начать Clone" icon="play_arrow" fullWidth style={H52} onClick={() => setDialog("confirm")} />;
   } else if (phase === "run") {
     const g = CL_STAGES[stage];
     const title = g.long ? (sub === "proc" ? g.s2 : g.s) : g.s;
@@ -619,8 +613,8 @@ function CloneScreen({ layout, scenario, transport, onBack, active, fromBypass }
     </React.Fragment>;
     side = null;
     footer = result === "error"
-      ? <React.Fragment><CmpButton text="Повторить" icon="refresh" fullWidth style={H52} onClick={() => setDialog("confirm")} /><HelpBtns from="Процедура Clone" text={`Процедура Clone: ${errMsg}.`} /></React.Fragment>
-      : <CmpButton text={result === "unsupported" ? "Закрыть" : closeTxt} fullWidth style={H52} onClick={onBack} />;
+      ? <React.Fragment><CmpButton type="Secondary" text="Повторить" icon="refresh" fullWidth style={H52} onClick={() => setDialog("confirm")} /><HelpBtns from="Процедура Clone" text={`Процедура Clone: ${errMsg}.`} /></React.Fragment>
+      : <CmpButton type="Accent" text={result === "unsupported" ? "Закрыть" : closeTxt} fullWidth style={H52} onClick={onBack} />;
   }
 
   return (
@@ -629,7 +623,7 @@ function CloneScreen({ layout, scenario, transport, onBack, active, fromBypass }
       {dialog === "confirm" && <CmpDialog open onDismissRequest={() => setDialog(null)} icon="content_copy" title="Начать Clone?" style={{ maxWidth: 420 }}
         text={att == null ? "Число оставшихся попыток неизвестно. Не расходуйте их зря." : `Доступно попыток: ${att}. Не расходуйте их зря.`}
         dismissButton={<CmpTextButton text="Отмена" onClick={() => setDialog(null)} style={H48} />}
-        confirmButton={<CmpButton text="Начать" onClick={() => { if (transport === "ble") setDialog("pin"); else { setDialog(null); begin(); } }} style={H48} />} />}
+        confirmButton={<CmpButton type="Accent" text="Начать" onClick={() => { if (transport === "ble") setDialog("pin"); else { setDialog(null); begin(); } }} style={H48} />} />}
       {dialog === "pin" && <BcPin onCancel={() => setDialog(null)} onOk={() => { setDialog(null); begin(); }} />}
       {dialog === "exit" && <ExitDialog onStay={() => setDialog(null)} onExit={() => { setDialog(null); setLive(false); onBack(); }} />}
       {lost && <LostOverlay transport={transport} onDisconnect={onBack} />}

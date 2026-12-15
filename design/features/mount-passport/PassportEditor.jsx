@@ -475,7 +475,7 @@ function PassportEditor({ scenario = "fast", nav = "accordion", fill = "fields",
                   <CmpText variant="paragraph3" color={peMuted} style={{ marginTop: 2 }}>Считайте его — оборудование, устройства и настройки заполнятся сами. Ручные поля останутся.</CmpText>
                 </div>
               </div>
-              <CmpButton text="Считать блок" icon="sync" type="Primary" size="L" fullWidth onClick={onReadBlock} />
+              <CmpButton text="Считать блок" icon="sync" type="Accent" size="L" fullWidth onClick={onReadBlock} />
             </div>
           )}
           {!linked && !noblock && (
@@ -543,7 +543,7 @@ function PassportEditor({ scenario = "fast", nav = "accordion", fill = "fields",
 
       {!embedded && <div style={{ flex: "none", borderTop: "1px solid var(--border-highlight)", background: "var(--background)" }}>
         <div style={{ padding: "12px 20px 16px", maxWidth: 560, margin: "0 auto" }}>
-          <CmpButton text="Сформировать PDF" icon="picture_as_pdf" type="Primary" size="XL" fullWidth onClick={onPdf} />
+          <CmpButton text="Сформировать PDF" icon="picture_as_pdf" type="Accent" size="XL" fullWidth onClick={onPdf} />
         </div>
       </div>}
       {sheet && <PePhotoSheet mode={sheet} denied={cameraDenied} onCamera={() => (cameraDenied ? setSheet("denied") : pushPhoto())} onGallery={pushPhoto} onClose={() => setSheet(null)} />}

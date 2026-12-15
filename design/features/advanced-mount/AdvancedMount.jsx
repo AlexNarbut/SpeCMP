@@ -15,18 +15,18 @@ const { CmpTopAppBar, CmpIconButton, CmpButton, CmpOutlinedButton, CmpSurface, C
 const SECTIONS = [
   { key: "assistant", icon: "", title: "Ассистент", sub: "Выберите действие — результат и следующий шаг появятся в ленте", featured: true },
   { key: "firmware", svg: "sections/01_proverka_proshivok.svg", icon: "",    title: "Проверка прошивок",     sub: "Обновите прошивки системы до актуальных версий" },
+  { key: "check",    icon: "", title: "Проверка состояния",    sub: "Датчики, двери, команды — в реальном времени", bleOnly: true },
   { key: "settings", svg: "sections/02_rasshirennye_nastroyki.svg", icon: "",             title: "Расширенные настройки", sub: "Выполните полную настройку системы", needsCan: true },
   { key: "bypass",   svg: "sections/03_beskluchevoy_obhod.svg", icon: "",              title: "Бесключевой обход",     sub: "Обучение бесключевому обходу штатного иммобилайзера", needsCan: true },
   { key: "clone",    svg: "sections/04_procedura_clone.svg", icon: "",     title: "Процедура Clone",       sub: "Вычисление ключа средствами нашего сервера", needsCan: true },
-  { key: "extra",    svg: "sections/05_dop_ustroystva.svg", icon: "",    title: "Приживление устройств", sub: "Приживляйте и удаляйте устройства Pandora", needsCan: true, needsDynamic: true },
+  { key: "cars",     svg: "sections/10_avtomobili.svg", icon: "",   title: "Автомобили",            sub: "Изучение поддерживаемых функций автомобиля" },
   { key: "devices",  icon: "", title: "Устройства системы",    sub: "Состояние меток, реле и датчиков", bleOnly: true },
-  { key: "check",    icon: "", title: "Проверка состояния",    sub: "Датчики, двери, команды — в реальном времени", bleOnly: true },
+  { key: "extra",    svg: "sections/05_dop_ustroystva.svg", icon: "",    title: "Приживление устройств", sub: "Приживляйте и удаляйте устройства Pandora", needsCan: true, needsDynamic: true },
   { key: "passport", icon: "", title: "Паспорт монтажа",       sub: "Документ для клиента: оборудование, проверка, фото" },
-  { key: "tickets",  svg: "sections/06_zayavki_na_tehpomosch.svg", icon: "",       title: "Заявки на техпомощь",   sub: "Просмотрите историю обращений или оформите заявку" },
-  { key: "chat",     svg: "sections/07_chat_tehpodderzhki.svg", icon: "",    title: "Чат техподдержки",      sub: "Напишите о вашей проблеме при монтаже нашим специалистам" },
   { key: "voice",    svg: "sections/08_golosovaya_proshivka.svg", icon: "",title: "Голосовая прошивка",    sub: "Обновите голосовую прошивку" },
   { key: "maps",     svg: "sections/09_zayavki_narodnyh_kart.svg", icon: "",           title: "Заявки народных карт",  sub: "Делитесь своим опытом монтажа" },
-  { key: "cars",     svg: "sections/10_avtomobili.svg", icon: "",   title: "Автомобили",            sub: "Изучение поддерживаемых функций автомобиля" },
+  { key: "tickets",  svg: "sections/06_zayavki_na_tehpomosch.svg", icon: "",       title: "Заявки на техпомощь",   sub: "Просмотрите историю обращений или оформите заявку" },
+  { key: "chat",     svg: "sections/07_chat_tehpodderzhki.svg", icon: "",    title: "Чат техподдержки",      sub: "Напишите о вашей проблеме при монтаже нашим специалистам" },
 ];
 
 // ── Профили блоков: что у блока есть → какие разделы показать ───────────────
@@ -272,7 +272,7 @@ function GridArea({ p, state, layout, items, canLocked, unread, onOpen, setState
       <Hero icon="cloud_off" tone="neutral" />
       <CmpText variant="titleLarge">Не удалось проверить блок на сервере</CmpText>
       <CmpText variant="bodyLarge" color="var(--on-surface-variant)">Проверьте интернет-соединение и повторите попытку.</CmpText>
-      <CmpButton text="Исправить" icon="refresh" fullWidth onClick={() => setState("loading")} />
+      <CmpButton type="Secondary" text="Исправить" icon="refresh" fullWidth onClick={() => setState("loading")} />
     </Center>
   );
   if (state === "denied") return (
@@ -280,7 +280,7 @@ function GridArea({ p, state, layout, items, canLocked, unread, onOpen, setState
       <Hero icon="block" tone="error" />
       <CmpText variant="titleLarge">Доступ ограничен данному устройству</CmpText>
       <CmpText variant="bodyLarge" color="var(--on-surface-variant)">Причина от сервера: блок заблокирован для данной учётной записи монтажника.</CmpText>
-      <CmpButton text="Повторить" icon="refresh" fullWidth onClick={() => setState("loading")} />
+      <CmpButton type="Secondary" text="Повторить" icon="refresh" fullWidth onClick={() => setState("loading")} />
     </Center>
   );
   if (state === "empty") return (

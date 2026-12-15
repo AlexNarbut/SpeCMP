@@ -79,8 +79,8 @@ fun AdvancedMountNavGraph(
         openLoad: Boolean,
     ) -> Unit,
     configurator: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
-    bypassLearning: @Composable (onBack: () -> Unit, onOpenClone: () -> Unit, onOpenSupportChat: () -> Unit) -> Unit,
-    clone: @Composable (fromBypass: Boolean, onBack: () -> Unit, onOpenSupportChat: () -> Unit) -> Unit,
+    bypassLearning: @Composable (onBack: () -> Unit, onOpenClone: () -> Unit) -> Unit,
+    clone: @Composable (fromBypass: Boolean, onBack: () -> Unit) -> Unit,
     checkState: @Composable (onBack: () -> Unit) -> Unit,
     signalLog: @Composable (onBack: () -> Unit) -> Unit,
     climate: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
@@ -171,17 +171,13 @@ fun AdvancedMountNavGraph(
                         )
                     }
 
-                    MountSection.BYPASS_LEARNING -> bypassLearning(
-                        { backStack.popSafe() },
-                        {
-                            backStack.navigateSafe(
-                                AdvancedMountSectionRoute(MountSection.CLONE, key.deviceTitle, fromBypass = true),
-                            )
-                        },
-                        onOpenSupportChat,
-                    )
+                    MountSection.BYPASS_LEARNING -> bypassLearning({ backStack.popSafe() }) {
+                        backStack.navigateSafe(
+                            AdvancedMountSectionRoute(MountSection.CLONE, key.deviceTitle, fromBypass = true),
+                        )
+                    }
 
-                    MountSection.CLONE -> clone(key.fromBypass, { backStack.popSafe() }, onOpenSupportChat)
+                    MountSection.CLONE -> clone(key.fromBypass) { backStack.popSafe() }
 
                     MountSection.CHECK_STATE -> checkState { backStack.popSafe() }
 

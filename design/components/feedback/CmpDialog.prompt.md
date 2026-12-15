@@ -1,8 +1,8 @@
-Modal dialog — confirm or choose. 28dp corners, scrim behind. Title + body + text-button actions; optional centered icon. Wrap the screen in `position:relative` so the scrim fills it.
+Modal dialog — confirm or choose. 28dp corners, scrim behind. Title + body + full-width buttons stacked (confirm on top); optional centered icon. Confirm — `CmpButton type="Accent"` (destructive — `Danger`), dismiss — `Secondary`/`Tertiary`. Wrap the screen in `position:relative` so the scrim fills it.
 
 ```jsx
 <CmpDialog open={ask} onDismissRequest={close}
   icon="Delete" title="Удалить объект?" text="Это действие необратимо."
-  dismissButton={<CmpTextButton text="Отмена" onClick={close} />}
-  confirmButton={<CmpTextButton text="Удалить" onClick={del} />} />
+  dismissButton={<CmpButton type="Tertiary" text="Отмена" fullWidth onClick={close} />}
+  confirmButton={<CmpButton type="Danger" text="Удалить" fullWidth onClick={del} />} />
 ```

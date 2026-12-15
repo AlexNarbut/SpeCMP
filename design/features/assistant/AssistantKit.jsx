@@ -411,7 +411,7 @@ function SettingEditor({ s, draft, onDraft, onNext, onCancel, cur }) {
       {ctl}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
         <CmpTextButton text="Отмена" onClick={onCancel} />
-        <CmpButton text="Далее" icon="arrow_forward" disabled={!changed} onClick={onNext} />
+        <CmpButton type="Accent" text="Далее" icon="arrow_forward" disabled={!changed} onClick={onNext} />
       </div>
     </div>
   );
@@ -489,7 +489,7 @@ function ProductBody({ d, ctx }) {
           <Pill tone="info">{compsLabel(d.kit.n)}</Pill>
         </div>
       )}
-      <CmpButton text="Подробнее" icon="open_in_new" onClick={() => ctx.openProduct && ctx.openProduct(d.id)} style={{ height: 48, alignSelf: "flex-start" }} />
+      <CmpButton type="Accent" text="Подробнее" icon="open_in_new" onClick={() => ctx.openProduct && ctx.openProduct(d.id)} style={{ height: 48, alignSelf: "flex-start" }} />
     </div>
   );
 }
@@ -549,7 +549,7 @@ function ConfirmBlock({ b, ctx }) {
         </div>
         {st === "pending" && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <CmpButton text="Записать" icon="save" style={{ flex: "1 1 140px", height: 48 }} onClick={() => ctx.write(b)} />
+            <CmpButton type="Accent" text="Записать" icon="save" style={{ flex: "1 1 140px", height: 48 }} onClick={() => ctx.write(b)} />
             <CmpOutlinedButton text="Отмена" style={{ flex: "1 1 120px", height: 48 }} onClick={() => ctx.patch(b.id, { status: "cancelled" })} />
           </div>
         )}
@@ -563,7 +563,7 @@ function ConfirmBlock({ b, ctx }) {
           <>
             <CmpText variant="bodyLarge">{b.err || "Блок не ответил. Значение в блоке не изменилось."}</CmpText>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <CmpButton text="Повторить" icon="refresh" style={{ flex: "1 1 140px", height: 48 }} onClick={() => ctx.write(b)} />
+              <CmpButton type="Secondary" text="Повторить" icon="refresh" style={{ flex: "1 1 140px", height: 48 }} onClick={() => ctx.write(b)} />
               <CmpOutlinedButton text="Отмена" style={{ flex: "1 1 120px", height: 48 }} onClick={() => ctx.patch(b.id, { status: "cancelled" })} />
             </div>
           </>
@@ -737,7 +737,7 @@ function DeviceHeader({ p, dev, canF, online, collapsed, onToggle, wide, onCan }
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "8px 8px 8px 12px", borderRadius: 12, background: "var(--tertiary-container)", color: "var(--on-tertiary-container)", marginRight: wide ? 0 : 8 }}>
           <CmpIcon icon="lock" size={22} />
           <div style={{ flex: "1 1 180px", minWidth: 0 }}><CmpText variant="bodyLarge">Заводской CAN. Обновите CAN, чтобы открыть настройки, обход и Clone.</CmpText></div>
-          <CmpButton text="Обновить CAN" icon="system_update" onClick={onCan} disabled={!online} />
+          <CmpButton type="Primary" text="Обновить CAN" icon="system_update" onClick={onCan} disabled={!online} />
         </div>
       )}
     </div>

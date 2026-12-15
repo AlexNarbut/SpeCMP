@@ -40,7 +40,6 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_file
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_ok
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_reconnect
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_search
-import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_support
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_update
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_data
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_exit
@@ -163,7 +162,6 @@ internal const val UPDATE_PROGRESS_TAG = "firmware_progress"
 internal const val RESULT_OK_TAG = "firmware_result_ok"
 internal const val EXIT_BOOT_TAG = "firmware_exit_boot"
 internal const val ERROR_RETRY_TAG = "firmware_error_retry"
-internal const val ERROR_SUPPORT_TAG = "firmware_error_support"
 internal const val LOST_RECONNECT_TAG = "firmware_lost_reconnect"
 internal const val LOST_DISCONNECT_TAG = "firmware_lost_disconnect"
 internal const val DONE_SEARCH_TAG = "firmware_done_search"
@@ -623,12 +621,11 @@ internal fun DoneBody(onSearch: () -> Unit) {
 }
 
 @Composable
-internal fun ErrorBody(failure: FailureKind, onRetry: () -> Unit, onSupport: (() -> Unit)?) {
+internal fun ErrorBody(failure: FailureKind, onRetry: () -> Unit) {
     ErrorContent(
         message = stringResource(failure.messageRes()),
         onRetry = onRetry,
         hint = stringResource(Strings.string.firmware_update_error_msg),
-        onSupport = onSupport,
     )
 }
 
@@ -637,7 +634,6 @@ internal fun ErrorContent(
     message: String,
     onRetry: () -> Unit,
     hint: String? = null,
-    onSupport: (() -> Unit)? = null,
     retryTag: String = ERROR_RETRY_TAG,
 ) {
     Headline(stringResource(Strings.string.firmware_update_error_title))
@@ -658,16 +654,6 @@ internal fun ErrorContent(
         modifier = Modifier.testTag(retryTag),
         type = CmpButtonType.Secondary,
     )
-    if (onSupport != null) {
-        CmpButton(
-            text = stringResource(Strings.string.firmware_update_btn_support),
-            onClick = onSupport,
-            type = CmpButtonType.Secondary,
-            fullWidth = true,
-            icon = CmpIcons.SupportAgent,
-            modifier = Modifier.testTag(ERROR_SUPPORT_TAG),
-        )
-    }
 }
 
 private fun FailureKind.messageRes(): StringResource = when (this) {

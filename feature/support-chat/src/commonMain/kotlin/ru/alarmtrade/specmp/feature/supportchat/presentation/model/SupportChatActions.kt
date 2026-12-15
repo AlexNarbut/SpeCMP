@@ -16,4 +16,6 @@ data class SupportChatActions(
     val onMessagesVisible: (List<String>) -> Unit,
     val onDownloadAttachment: (SupportChatUiAttachment) -> Unit,
     val onOpenAttachment: (SupportChatUiAttachment) -> Unit,
+    val onOpenTechRequest: () -> Unit,
+    val onHideRequestHint: () -> Unit,
 )

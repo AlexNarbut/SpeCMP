@@ -344,7 +344,7 @@ function DetailBody({ d, phase2, onFlash, onFw, flashing, live }) {
       {!t.paired && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 4 }}>
           {t.flash && <CmpOutlinedButton text={flashing ? "Моргает…" : "Поморгать"} icon="flare" fullWidth disabled={off || flashing} style={BIG} onClick={onFlash} />}
-          <CmpButton text="Обновить" icon="system_update" fullWidth disabled={off} style={BIG} onClick={onFw} />
+          <CmpButton type="Accent" text="Обновить" icon="system_update" fullWidth disabled={off} style={BIG} onClick={onFw} />
           <span style={{ fontFamily: F, fontSize: "var(--t-additional0-size)", lineHeight: 1.4, color: "var(--on-surface-variant)" }}>{off ? "Недоступно: устройство не на связи." : (t.flash ? "«Поморгать» — устройство моргнёт светодиодом, чтобы его найти. " : "") + "«Обновить» — устройство перейдёт в режим прошивки, сессия с блоком закроется."}</span>
         </div>
       )}
@@ -385,7 +385,7 @@ function Modal({ icon, tone = "primary", title: ttl, text, children, actions, on
     </div>
   );
 }
-const DangerBtn = (p) => <CmpButton {...p} fullWidth style={{ ...BIG, background: "var(--error)", color: "var(--on-error)" }} />;
+const DangerBtn = (p) => <CmpButton type="Danger" {...p} fullWidth style={{ ...BIG, background: "var(--error)", color: "var(--on-error)" }} />;
 function Snack({ s, bottom = 16, onAction }) {
   if (!s) return null;
   return (
@@ -547,7 +547,7 @@ function SystemDevicesScreen({ preset = "U3", variant = "A", phase2 = false, hea
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16, padding: "56px 16px" }}>
           <span style={{ width: 112, height: 112, borderRadius: 32, background: "var(--background-surface-highlight)", color: "var(--on-surface-variant)", display: "grid", placeItems: "center" }}><Svg src="icons/menu_peripheral_devices.svg" className="pd-svg pd-ic" style={{ width: 72, height: 72, "--pd-sw": "2.4px" }} /></span>
           <CmpText variant="titleLarge">К блоку не приживлено ни одного устройства</CmpText>
-          {hasPairing && <CmpButton text="Приживить устройство" icon="add_link" style={BIG} onClick={onOpenPairing} />}
+          {hasPairing && <CmpButton type="Accent" text="Приживить устройство" icon="add_link" style={BIG} onClick={onOpenPairing} />}
         </div>
       )}
     </div>
@@ -580,13 +580,13 @@ function SystemDevicesScreen({ preset = "U3", variant = "A", phase2 = false, hea
       {!wide && sheet && cur && <Sheet title="Подробнее" onClose={() => setSheet(false)}>{detail}</Sheet>}
       {fw && fw.st === "confirm" && (
         <Modal icon="system_update" title={`Обновить ${title(selDev)}?`} text="Устройство перейдёт в режим прошивки. Сессия с блоком закроется — откроется поиск устройств, где нужно выбрать это устройство для прошивки." onDismiss={() => setFw(null)}
-          actions={<><CmpButton text="Обновить" fullWidth style={BIG} onClick={fwConfirm} /><PdTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={() => setFw(null)} /></>} />
+          actions={<><CmpButton type="Accent" text="Обновить" fullWidth style={BIG} onClick={fwConfirm} /><PdTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={() => setFw(null)} /></>} />
       )}
       {fw && fw.st === "wait" && <Modal busy title="Переводим в режим прошивки…" text={`${title(selDev || devs[1])}: ждём ответа устройства. Не отходите от машины.`} />}
       {fw && fw.st === "closing" && <Modal busy title="Закрываем сессию…" text="Устройство в режиме прошивки. Переходим к поиску устройств." />}
       {fw && fw.st === "fail" && (
         <Modal icon="error" tone="error" title="Не удалось перевести в режим прошивки" text="Устройство не ответило. Поднесите его ближе к блоку и повторите." onDismiss={() => setFw(null)}
-          actions={<><CmpButton text="Повторить" fullWidth style={BIG} onClick={fwConfirm} /><PdTextBtn text="Закрыть" style={{ ...BIG, width: "100%" }} onClick={() => setFw(null)} /></>} />
+          actions={<><CmpButton type="Accent" text="Повторить" fullWidth style={BIG} onClick={fwConfirm} /><PdTextBtn text="Закрыть" style={{ ...BIG, width: "100%" }} onClick={() => setFw(null)} /></>} />
       )}
       <Snack s={snack} />
     </div>
@@ -631,7 +631,7 @@ function SlotRow({ s, onClick, onPair, selected, flash, wide }) {
           {meta && <span style={{ fontFamily: s.type === "pir" ? M : F, fontSize: "var(--t-paragraph2-size)", fontWeight: 700, color: "var(--on-surface)", fontVariantNumeric: "tabular-nums" }}>{meta}</span>}
         </span>
       </div>
-      {free && onPair ? <CmpButton text="Приживить" icon={wide ? "add_link" : undefined} style={{ ...H48, flex: "0 0 auto", position: "relative" }} onClick={(e) => { e && e.stopPropagation && e.stopPropagation(); onPair(); }} />
+      {free && onPair ? <CmpButton type="Accent" text="Приживить" icon={wide ? "add_link" : undefined} style={{ ...H48, flex: "0 0 auto", position: "relative" }} onClick={(e) => { e && e.stopPropagation && e.stopPropagation(); onPair(); }} />
         : !busy && <CmpIcon icon={wide ? "chevron_right" : "more_vert"} size={24} color="var(--on-surface-variant)" />}
     </Press>
   );
@@ -705,9 +705,9 @@ function PairingMode({ p, slot, layout, instrOpen, setInstrOpen, onCancel, onDon
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, width: "100%", maxWidth: 480, flexDirection: "column" }}>
-          {ok ? <CmpButton text="Готово" fullWidth style={BIG} onClick={onDone} />
+          {ok ? <CmpButton type="Accent" text="Готово" fullWidth style={BIG} onClick={onDone} />
             : <>
-              <CmpButton text="Повторить" icon="refresh" fullWidth style={BIG} onClick={onRetry} />
+              <CmpButton type="Accent" text="Повторить" icon="refresh" fullWidth style={BIG} onClick={onRetry} />
               <CmpOutlinedButton text="Инструкция" icon="menu_book" fullWidth style={BIG} onClick={onInstr} />
               <PdTextBtn text="Закрыть" style={{ ...BIG, width: "100%" }} onClick={onDone} />
             </>}
@@ -806,7 +806,7 @@ function AddressForm({ value, onChange, err, onSubmit, onCancel }) {
         <span style={{ flex: 1, fontFamily: F, fontSize: "var(--t-paragraph2-size)", fontWeight: 700, color: "var(--on-surface-variant)" }}>Сканировать QR</span>
         <PhaseTag>Позже</PhaseTag>
       </Press>
-      <CmpButton text="Приживить" icon="add_link" fullWidth disabled={!value} style={BIG} onClick={onSubmit} />
+      <CmpButton type="Accent" text="Приживить" icon="add_link" fullWidth disabled={!value} style={BIG} onClick={onSubmit} />
       {onCancel && <PdTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={onCancel} />}
     </div>
   );
@@ -934,7 +934,7 @@ function PairingScreen({ preset = "D2", pairVariant = "card", response = "ok", f
         <span style={{ width: 88, height: 88, borderRadius: 999, background: "var(--error-container)", display: "grid", placeItems: "center" }}><CmpIcon icon={d ? "lock" : "sync_problem"} size={44} color="var(--on-error-container)" /></span>
         <CmpText variant="headlineSmall" align="center">{d ? "Блок не переходит в режим программирования" : "Не удалось прочитать таблицу слотов"}</CmpText>
         <CmpText variant="bodyLarge" align="center" color="var(--on-surface)">{d ? "Снимите с охраны и выключите зажигание" : "Блок не ответил. Проверьте, что вы рядом с машиной."}</CmpText>
-        <CmpButton text="Повторить" icon="refresh" style={{ ...BIG, minWidth: 220 }} onClick={() => { setPhase("loading"); setLoadStep(0); }} />
+        <CmpButton type="Secondary" text="Повторить" icon="refresh" style={{ ...BIG, minWidth: 220 }} onClick={() => { setPhase("loading"); setLoadStep(0); }} />
       </div>
     );
   } else if (pairing && pairVariant === "step" && !wide) {
@@ -978,15 +978,15 @@ function PairingScreen({ preset = "D2", pairVariant = "card", response = "ok", f
       )}
       {dialog && dialog.type === "pin" && (
         <Modal icon="pin" title="Режим программирования" text="Сохранённый сервисный PIN не подошёл. Введите PIN блока." onDismiss={() => setDialog(null)}
-          actions={<><CmpButton text="Войти" fullWidth style={BIG} onClick={() => setDialog(null)} /><PdTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={() => { setDialog(null); onBack && onBack(); }} /></>}><PinBody /></Modal>
+          actions={<><CmpButton type="Accent" text="Войти" fullWidth style={BIG} onClick={() => setDialog(null)} /><PdTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={() => { setDialog(null); onBack && onBack(); }} /></>}><PinBody /></Modal>
       )}
       {dialog && dialog.type === "pinBlocked" && (
         <Modal icon="lock_clock" tone="error" title="PIN заблокирован" text="Слишком много неверных попыток. Повторите через 5 минут." onDismiss={() => setDialog(null)}
-          actions={<CmpButton text="Понятно" fullWidth style={BIG} onClick={() => setDialog(null)} />} />
+          actions={<CmpButton type="Accent" text="Понятно" fullWidth style={BIG} onClick={() => setDialog(null)} />} />
       )}
       {dialog && dialog.type === "unsupported" && (
         <Modal icon="block" tone="warn" title="Команда не поддерживается" text="Блок не поддерживает эту команду. Обновите прошивку блока и повторите." onDismiss={() => setDialog(null)}
-          actions={<CmpButton text="Понятно" fullWidth style={BIG} onClick={() => setDialog(null)} />} />
+          actions={<CmpButton type="Accent" text="Понятно" fullWidth style={BIG} onClick={() => setDialog(null)} />} />
       )}
       <Snack s={snack} />
     </div>

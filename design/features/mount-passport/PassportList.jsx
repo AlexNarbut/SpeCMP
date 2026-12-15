@@ -133,7 +133,7 @@ function PlRow({ it, q, match, connected, selected, onOpen, onDelete, onFinish, 
           <PL_DS.CmpText variant="additional0" color={plMuted} style={{ marginLeft: "auto", paddingRight: 8, whiteSpace: "nowrap" }}>{it.date}</PL_DS.CmpText>
         </div>
         {pending && !picking && (canFinish
-          ? <div style={{ paddingTop: 6 }} onClick={(e) => e.stopPropagation()}><PlButton text="Дооформить" icon="description" type="Primary" size="M" onClick={() => onFinish(it)} /></div>
+          ? <div style={{ paddingTop: 6 }} onClick={(e) => e.stopPropagation()}><PlButton text="Дооформить" icon="description" type="Accent" size="M" onClick={() => onFinish(it)} /></div>
           : <div style={{ display: "flex", gap: 8, alignItems: "center", paddingTop: 4 }}><PlIcon icon="bluetooth" size={18} color={plMuted} /><PlText variant="paragraph3" color={plMuted}>Подключитесь к блоку, чтобы оформить</PlText></div>)}
       </div>
       {!picking && <div style={{ flex: "none", alignSelf: "flex-start", marginTop: -6 }} onClick={(e) => e.stopPropagation()}>
@@ -192,7 +192,7 @@ function PlListPane({ entry, listState, connected, dev, q, setQ, items, selected
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
                 <PlTextBtn text="Позже" onClick={onBackupLater} />
-                <PlButton text="Экспорт всех" icon="folder_zip" type="Primary" size="M" onClick={onExportAll} />
+                <PlButton text="Экспорт всех" icon="folder_zip" type="Accent" size="M" onClick={onExportAll} />
               </div>
             </div>
           )}
@@ -207,7 +207,7 @@ function PlListPane({ entry, listState, connected, dev, q, setQ, items, selected
           )}
         </React.Fragment>
       ) : (
-        <PlButton text="Новый паспорт" icon="add" type="Primary" size="L" fullWidth onClick={onNew} />
+        <PlButton text="Новый паспорт" icon="add" type="Accent" size="L" fullWidth onClick={onNew} />
       )}
     </div>
   );
@@ -240,7 +240,7 @@ function PlListPane({ entry, listState, connected, dev, q, setQ, items, selected
           </div>
         )}
         {body}
-        {!archive && !items.length && listState !== "loading" && <div style={{ display: "flex", justifyContent: "center" }}><PlButton text="Новый паспорт" icon="add" type="Primary" size="L" onClick={onNew} /></div>}
+        {!archive && !items.length && listState !== "loading" && <div style={{ display: "flex", justifyContent: "center" }}><PlButton text="Новый паспорт" icon="add" type="Accent" size="L" onClick={onNew} /></div>}
       </div>
     </div>
   );
@@ -272,7 +272,7 @@ function PlDocActions({ platform, onEdit, onSave, onMenu, editLabel = "Изме�
   const desk = platform === "desktop";
   if (dense) return (
     <React.Fragment>
-      {desk ? <PlButton text="Сохранить файл" icon="download" type="Primary" size="S" onClick={onSave} /> : <PlButton text="Поделиться" icon="share" type="Primary" size="S" />}
+      {desk ? <PlButton text="Сохранить файл" icon="download" type="Accent" size="S" onClick={onSave} /> : <PlButton text="Поделиться" icon="share" type="Accent" size="S" />}
       <PlIconBtn icon="more_vert" contentDescription="Ещё действия" onClick={onMenu} />
     </React.Fragment>
   );
@@ -280,8 +280,8 @@ function PlDocActions({ platform, onEdit, onSave, onMenu, editLabel = "Изме�
     <React.Fragment>
       {onEdit && <PlTextBtn text={editLabel} icon="edit" onClick={onEdit} />}
       <PlOutlined text="Открыть" icon="open_in_new" />
-      {desk ? <PlButton text="Сохранить файл" icon="download" type="Primary" size="M" onClick={onSave} />
-        : <React.Fragment><PlOutlined text="Сохранить файл" icon="download" onClick={onSave} /><PlButton text="Поделиться" icon="share" type="Primary" size="M" /></React.Fragment>}
+      {desk ? <PlButton text="Сохранить файл" icon="download" type="Accent" size="M" onClick={onSave} />
+        : <React.Fragment><PlOutlined text="Сохранить файл" icon="download" onClick={onSave} /><PlButton text="Поделиться" icon="share" type="Accent" size="M" /></React.Fragment>}
       <PlIconBtn icon="more_vert" contentDescription="Настройки блока" onClick={onMenu} />
     </React.Fragment>
   );
@@ -317,7 +317,7 @@ function PlLookup({ state = "live", platform, onBack, onNext }) {
               <PlField label="ID устройства" value={id} onChange={(x) => { setId(x); setErr(null); if (phase !== "input" && phase !== "search") setPhase("input"); }} isError={!!err} supportingText={err} inputMode="numeric"
                 trailingIcon={platform !== "desktop" ? <span title="Сканировать штрих-код" style={{ display: "inline-flex", width: 48, height: 48, alignItems: "center", justifyContent: "center", margin: "0 -12px", cursor: "pointer" }}><PlIcon icon="qr_code_scanner" size={26} color="var(--on-surface)" /></span> : null} />
             </div>
-            <PlButton text="Найти" type="Primary" size="XL" loading={phase === "search"} onClick={find} style={{ minHeight: 72 }} />
+            <PlButton text="Найти" type="Accent" size="XL" loading={phase === "search"} onClick={find} style={{ minHeight: 72 }} />
           </div>
 
           {phase === "found" && (
@@ -347,7 +347,7 @@ function PlLookup({ state = "live", platform, onBack, onNext }) {
       </div>
       <div style={{ flex: "none", borderTop: "1px solid var(--border-highlight)" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", padding: "12px 20px 16px" }}>
-          <PlButton text="Далее" icon="arrow_forward" type="Primary" size="XL" fullWidth disabled={!(phase === "found" || (manual && model))} onClick={onNext} />
+          <PlButton text="Далее" icon="arrow_forward" type="Accent" size="XL" fullWidth disabled={!(phase === "found" || (manual && model))} onClick={onNext} />
         </div>
       </div>
     </div>
@@ -449,7 +449,7 @@ function PassportApp({ entry = "archive", listState = "list", connected = false,
     const pickBar = picking && (
       <div style={{ flex: "none", borderTop: "1px solid var(--border-highlight)", background: "var(--background)" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", padding: "12px 16px 16px" }}>
-          <PlButton text={picked.size ? `Экспорт: ${picked.size}` : "Отметьте паспорта"} icon="folder_zip" type="Primary" size="XL" fullWidth disabled={!picked.size} onClick={() => setXfer({ k: "export", items: items.filter((x) => picked.has(x.no)) })} />
+          <PlButton text={picked.size ? `Экспорт: ${picked.size}` : "Отметьте паспорта"} icon="folder_zip" type="Accent" size="XL" fullWidth disabled={!picked.size} onClick={() => setXfer({ k: "export", items: items.filter((x) => picked.has(x.no)) })} />
         </div>
       </div>
     );
@@ -464,7 +464,7 @@ function PassportApp({ entry = "archive", listState = "list", connected = false,
               <PlTag icon="schedule" text="Не оформлен" bg="var(--warning-highlight)" ic="var(--warning-default)" />
               <PlText variant="headline1">{selItem.car || "Автомобиль не указан"} · ID {selItem.devId}</PlText>
               <PlText variant="paragraph1" color={plMuted} style={{ textWrap: "pretty" }}>Быстрый монтаж завершён, паспорт не оформляли. Данные мастера сохранены — осталось считать блок и проверить.</PlText>
-              {can ? <PlButton text="Дооформить" icon="description" type="Primary" size="L" onClick={() => finish(selItem)} />
+              {can ? <PlButton text="Дооформить" icon="description" type="Accent" size="L" onClick={() => finish(selItem)} />
                 : <div style={{ display: "flex", gap: 8, alignItems: "center" }}><PlIcon icon="bluetooth" size={20} color={plMuted} /><PlText variant="paragraph2" color={plMuted}>Подключитесь к блоку {selItem.model} · ID {selItem.devId}, чтобы оформить</PlText></div>}
             </div>
           </div>

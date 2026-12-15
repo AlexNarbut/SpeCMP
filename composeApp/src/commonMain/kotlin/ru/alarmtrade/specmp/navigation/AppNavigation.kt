@@ -209,6 +209,7 @@ private fun AuthedNavGraph() {
             entry<SupportChatRoute> { _ ->
                 SupportChatEntry(
                     onBack = { backStack.popSafe() },
+                    onOpenTechRequest = { backStack.replaceCurrent(TechRequestsRoute(openForm = true)) },
                     filePicker = rememberSupportChatFilePicker(),
                     fileSaver = rememberSupportChatFileSaver(),
                     attachmentFiles = rememberSupportChatAttachmentFiles(),
@@ -221,6 +222,7 @@ private fun AuthedNavGraph() {
                     onConnectDevice = { backStack.navigateSafe(DeviceSelectionRoute) },
                     onOpenChat = { backStack.navigateSafe(SupportChatRoute) },
                     prefill = key.prefill,
+                    openForm = key.openForm,
                 )
             }
             entry<AccountRoute> { _ ->
@@ -320,7 +322,6 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
         bootContent = { onExit ->
             FirmwareBootGraph(
                 onExit = onExit,
-                onOpenSupportChat = { backStack.navigateSafe(SupportChatRoute) },
                 archivePicker = koinInject(),
                 filePicker = rememberAppFirmwareFilePicker(),
                 vehiclePicker = { deviceName, onPick, onPickerBack ->
@@ -369,19 +370,17 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                     },
                 )
             },
-            bypassLearning = { onBack, onOpenClone, onOpenSupportChat ->
+            bypassLearning = { onBack, onOpenClone ->
                 BypassLearningEntry(
                     onBack = onBack,
                     onOpenClone = onOpenClone,
-                    onOpenSupportChat = onOpenSupportChat,
                     onOpenTechRequest = backStack.techRequestOpener(),
                 )
             },
-            clone = { fromBypass, onBack, onOpenSupportChat ->
+            clone = { fromBypass, onBack ->
                 CloneEntry(
                     fromBypass = fromBypass,
                     onBack = onBack,
-                    onOpenSupportChat = onOpenSupportChat,
                     onOpenTechRequest = backStack.techRequestOpener(),
                 )
             },
@@ -653,7 +652,7 @@ private fun navigateFromMain(target: MainNavigationTarget, backStack: NavBackSta
             VehicleSelectRoute(VehicleSelectRequest(VehicleSelectMode.VIEW, VehicleCatalog.ALL, device = null)),
         )
 
-        MainNavigationTarget.TechRequests -> backStack.navigateSafe(TechRequestsRoute())
+        MainNavigationTarget.TechRequests -> backStack.navigateSafe(TechRequestsRoute(openForm = true))
 
         else -> mainToolRoute(target)?.let { backStack.navigateSafe(it) }
     }

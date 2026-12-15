@@ -2,7 +2,6 @@
 <resources>
     <string name="autostart_common_a11y_back">Назад</string>
     <string name="autostart_common_a11y_locked">Выход недоступен до завершения записи</string>
-    <string name="autostart_common_btn_chat">Написать в чат поддержки</string>
     <string name="autostart_common_btn_retry">Повторить</string>
     <string name="autostart_common_btn_next">Далее</string>
     <string name="autostart_common_btn_close">Закрыть</string>
@@ -142,7 +141,7 @@
     <string name="autostart_clone_title_screen">Процедура Clone</string>
     <string name="autostart_clone_subtitle_start">Блок передаст данные иммобилайзера, наш сервер вычислит ключ, приложение запишет его в блок. От вас — только ждать.</string>
     <string name="autostart_clone_label_attempts">Оставшееся число попыток CLONE</string>
-    <string name="autostart_clone_msg_attempts_zero">Исчерпано число попыток CLONE. Обратитесь в тех. поддержку</string>
+    <string name="autostart_clone_msg_attempts_zero">Исчерпано число попыток CLONE. Оставьте заявку на техпомощь.</string>
     <string name="autostart_clone_msg_attempts_unknown">Не удалось узнать число оставшихся попыток. Начать процедуру можно.</string>
     <string name="autostart_clone_item_how_server">Ключ вычисляется на нашем сервере — нужен интернет</string>
     <string name="autostart_clone_item_how_queue">Задача может стоять в очереди: процедура займёт несколько минут</string>

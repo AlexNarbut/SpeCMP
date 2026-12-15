@@ -299,7 +299,7 @@ function ConfirmSetting({ t, mode }) {
         {mode === "no" && <Steps rows={[[t("Принято: нет. Ничего не изменено", "Accepted: no. Nothing changed"), "ok"]]} />}
         {mode === "timeout" && <Col gap={10}><Steps rows={[[t("Время ответа вышло. Ничего не изменено", "No answer in time. Nothing changed"), "bad"]]} /><CmpOutlinedButton icon="replay" text={t("Спросить снова", "Ask again")} fullWidth /></Col>}
         {!done && <Col gap={10}>
-          <CmpButton type="Primary" size="XL" icon="check" text={t("Да, изменить", "Yes, change")} fullWidth />
+          <CmpButton type="Accent" size="XL" icon="check" text={t("Да, изменить", "Yes, change")} fullWidth />
           <CmpOutlinedButton text={t("Нет", "No")} fullWidth />
           <Muted v="paragraph3" style={{ textAlign: "center" }}>{t("Скажите «да» или «нет»", "Say “yes” or “no”")}</Muted>
         </Col>}
@@ -448,10 +448,10 @@ function getScene(key, t) {
       body: <><Notice tone="off" icon="cloud_off" title={t("Нет интернета — голос недоступен", "No internet — voice unavailable")} text={t("Запрос можно набрать. Поиск и функции работают.", "Type your request. Search and functions still work.")} /><Field t={t} /></> },
     permission: { tone: "idle", tag: t("НУЖЕН МИКРОФОН", "MIC ACCESS"), core: "small", coreMode: "idle", dock: { ...idleDock, hint: null },
       body: <Notice tone="idle" icon="mic" title={t("Разрешите доступ к микрофону", "Allow microphone access")} text={t("Чтобы задавать вопросы голосом. Запись отправляется на сервер Pandora для распознавания и хранится для проверки качества.", "To ask questions by voice. Audio is sent to Pandora servers for recognition and stored for quality checks.")}>
-        <CmpButton type="Primary" size="XL" text={t("Продолжить", "Continue")} fullWidth /><CmpOutlinedButton text={t("Не сейчас", "Not now")} fullWidth /></Notice> },
+        <CmpButton type="Accent" size="XL" text={t("Продолжить", "Continue")} fullWidth /><CmpOutlinedButton text={t("Не сейчас", "Not now")} fullWidth /></Notice> },
     denied: { tone: "error", tag: t("МИКРОФОН ЗАПРЕЩЁН", "MIC BLOCKED"), core: "small", coreMode: "dead", dock: { mic: "off", left: "kbd", right: "apps", hint: null },
       body: <><Notice tone="error" icon="mic_off" title={t("Доступ к микрофону запрещён", "Microphone access is blocked")} text={t("Включите микрофон для Pandora Spec в настройках телефона. Пока можно набрать запрос.", "Enable the microphone for Pandora Spec in phone settings. You can type meanwhile.")}>
-        <CmpButton type="Primary" size="XL" icon="settings" text={t("Открыть настройки", "Open settings")} fullWidth /></Notice><Field t={t} /></> },
+        <CmpButton type="Accent" size="XL" icon="settings" text={t("Открыть настройки", "Open settings")} fullWidth /></Notice><Field t={t} /></> },
     connect: { tone: "connect", tag: t("ПОДКЛЮЧАЮСЬ", "CONNECTING"), core: "big", coreMode: "connect", title: t("Секунду, ещё не говорите", "One moment, don’t speak yet"),
       dock: { mic: "connect", left: "cancel", right: null, hint: t("Показываем, только если дольше 0,3 с", "Shown only if longer than 0.3 s") }, body: null },
     silence: { tone: "listen", tag: t("СЛУШАЮ", "LISTENING"), core: "big", coreMode: "active", title: t("Говорите", "Speak now"), dock: listenDock(t("«Готово» — закончить · «Отмена» — без отправки", "“Done” to finish · “Cancel” to discard")),
@@ -468,13 +468,13 @@ function getScene(key, t) {
       body: <><ContextRow t={t} /><Heard t={t} clean={CLEAN} raw={RAW} edit />
         <Panel tone="done" pad={4}><CmpListItem icon="schedule" title={t("Время автозапуска", "Autostart duration")} subtitle={t("Автозапуск › Условия · сейчас 10 мин", "Autostart › Conditions · now 10 min")} trailing={<Ic i="chevron_right" />} onClick={() => {}} /></Panel></> },
     nothing: { tone: "off", tag: t("НЕТ РЕЧИ", "NO SPEECH"), core: "small", coreMode: "idle", dock: idleDock,
-      body: <Notice tone="off" icon="hearing_disabled" title={t("Речь не услышана", "No speech detected")} text={t("Говорите ближе к телефону или громче.", "Speak closer to the phone or louder.")}><CmpButton type="Primary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth /></Notice> },
+      body: <Notice tone="off" icon="hearing_disabled" title={t("Речь не услышана", "No speech detected")} text={t("Говорите ближе к телефону или громче.", "Speak closer to the phone or louder.")}><CmpButton type="Secondary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth /></Notice> },
     cancelled: { tone: "idle", tag: t("ГОТОВ", "READY"), core: "big", coreMode: "idle", title: t("Что нужно сделать?", "What do you need?"), dock: idleDock,
       body: <><div className="v2-in" style={{ alignSelf: "center", display: "flex", gap: 10, alignItems: "center", padding: "10px 16px", borderRadius: 24, background: "var(--background-surface-highlight)", ...T("headline3") }}><Ic i="close" s={20} />{t("Запись отменена, ничего не отправлено", "Recording cancelled, nothing sent")}</div><Examples t={t} compact /></> },
     limit: { tone: "confirm", tag: t("ПРЕДЕЛ ДЛИНЫ", "LENGTH LIMIT"), core: "small", coreMode: "idle", dock: idleDock,
       body: <><Notice tone="confirm" icon="timer" title={t("Запись остановлена: 30 с — максимум", "Recording stopped: 30 s is the maximum")} text={t("Распознанное сохранено. Отправьте или дополните.", "What was recognized is kept. Send it or add more.")} />
         <Heard t={t} clean={t("Значит смотри, на этой машине стоит штатный иммобилайзер и метка, клиент хочет чтобы автозапуск работал по температуре…", "So look, this car has a factory immobilizer and a tag, the client wants autostart to work by temperature…")} edit />
-        <div style={{ display: "flex", gap: 10 }}><div style={{ flex: 1 }}><CmpButton type="Primary" icon="send" text={t("Отправить", "Send")} fullWidth /></div><div style={{ flex: 1 }}><CmpOutlinedButton icon="mic" text={t("Дополнить", "Add more")} fullWidth /></div></div></> },
+        <div style={{ display: "flex", gap: 10 }}><div style={{ flex: 1 }}><CmpButton type="Accent" icon="send" text={t("Отправить", "Send")} fullWidth /></div><div style={{ flex: 1 }}><CmpOutlinedButton icon="mic" text={t("Дополнить", "Add more")} fullWidth /></div></div></> },
     // Очередь 2
     understood: { tone: "done", tag: t("ПОНЯЛ", "UNDERSTOOD"), core: "small", coreMode: "idle", dock: idleDock,
       body: <><ContextRow t={t} /><Heard t={t} clean={t("Покажи время автозапуска", "Show autostart duration")} raw={t("а покажи-ка время автозапуска", "uh show me the autostart duration")} />
@@ -496,7 +496,7 @@ function getScene(key, t) {
     notUnderstood: { tone: "off", tag: t("НЕ ПОНЯЛ", "NOT UNDERSTOOD"), core: "small", coreMode: "idle", dock: idleDock,
       body: <><Heard t={t} clean={t("Сделай чтобы машина сама грелась утром", "Make the car warm itself up in the morning")} />
         <Notice tone="off" icon="help" title={t("Команда не найдена", "No matching command")} text={t("Не удалось сопоставить: «сама грелась утром». Попробуйте: «Включи автозапуск по расписанию».", "Couldn’t match “warm itself up in the morning”. Try: “Turn on scheduled autostart”.")}>
-          <CmpButton type="Primary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth /></Notice><FuncList t={t} /></> },
+          <CmpButton type="Secondary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth /></Notice><FuncList t={t} /></> },
     unavailableAction: { tone: "off", tag: t("НЕДОСТУПНО", "UNAVAILABLE"), core: "small", coreMode: "idle", dock: idleDock,
       body: <><Heard t={t} clean={t("Запусти обход иммобилайзера", "Start immobilizer bypass")} />
         <Notice tone="off" icon="block" title={t("Обход недоступен для DX-4GS", "Bypass is not available for DX-4GS")} text={t("У блока нет модуля обхода. Подключите модуль Pandora BP-03 или выберите другой блок.", "This unit has no bypass module. Connect a Pandora BP-03 module or choose another unit.")} /></> },
@@ -521,10 +521,10 @@ function getScene(key, t) {
     codeBlocked: { tone: "error", tag: t("ВХОД НЕВОЗМОЖЕН", "CAN’T ENTER"), core: "small", coreMode: "idle", dock: idleDock,
       body: <><Chain t={t} step={1} fail /><Notice tone="error" icon="lock" title={t("Блок под охраной", "Unit is armed")} text={t("Снимите с охраны брелоком или в приложении и повторите команду.", "Disarm with the key fob or the app and repeat the command.")}>
         <Col gap={6}>{[[t("Под охраной", "Armed"), "bad"], [t("Зажигание выключено", "Ignition off"), "ok"], [t("Двигатель не работает", "Engine off"), "ok"], [t("Сервисный режим выключен", "Service mode off"), "ok"]].map(([s, k]) => <div key={s} style={{ display: "flex", gap: 10, alignItems: "center", ...T("paragraph2") }}><Ic i={k === "ok" ? "check" : "close"} s={20} c={k === "ok" ? "var(--success-default)" : "var(--error-default)"} />{s}</div>)}</Col>
-        <CmpButton type="Primary" size="XL" icon="replay" text={t("Повторить команду", "Repeat command")} fullWidth /></Notice></> },
+        <CmpButton type="Secondary" size="XL" icon="replay" text={t("Повторить команду", "Repeat command")} fullWidth /></Notice></> },
     codeNotBt: { tone: "confirm", tag: t("НУЖЕН BLUETOOTH", "BLUETOOTH NEEDED"), core: "small", coreMode: "idle", dock: idleDock,
       body: <Notice tone="confirm" icon="bluetooth" title={t("Код передаётся только по Bluetooth", "The code can only be sent over Bluetooth")} text={t("Сейчас блок подключён по USB. Подключитесь по Bluetooth и повторите команду.", "The unit is connected via USB. Connect via Bluetooth and repeat the command.")}>
-        <CmpButton type="Primary" size="XL" icon="bluetooth" text={t("Подключить по Bluetooth", "Connect via Bluetooth")} fullWidth /></Notice> },
+        <CmpButton type="Accent" size="XL" icon="bluetooth" text={t("Подключить по Bluetooth", "Connect via Bluetooth")} fullWidth /></Notice> },
     // Голос ⇄ клавиатура
     kbdOpen: { tone: "idle", tag: t("ТЕКСТ", "TEXT"), core: "mini", coreMode: "idle", kbd: { value: "", hint: t("Микрофон справа — вернуться к голосу", "Mic on the right — back to voice") }, body: <Examples t={t} compact /> },
     kbdTyping: { tone: "idle", tag: t("ТЕКСТ", "TEXT"), core: "mini", coreMode: "idle", kbd: { value: t("Где турботаймер", "Where is the turbo timer") }, body: <ContextRow t={t} /> },
@@ -556,12 +556,12 @@ function getScene(key, t) {
     errPartial: { tone: "done", tag: t("ГОТОВО", "DONE"), core: "small", coreMode: "idle", dock: idleDock,
       body: <><div style={{ display: "flex", gap: 8, alignItems: "center", ...T("paragraph3"), color: "var(--warning-default)" }}><Ic i="info" s={18} />{t("Команды временно не распознаются — текст отправлен в поиск", "Commands temporarily unavailable — text sent to search")}</div>
         <Heard t={t} clean={CLEAN} edit /><Panel tone="done" pad={4}><CmpListItem icon="schedule" title={t("Время автозапуска", "Autostart duration")} subtitle={t("Автозапуск › Условия", "Autostart › Conditions")} trailing={<Ic i="chevron_right" />} onClick={() => {}} /></Panel></> },
-    errDropped: { ...err("signal_wifi_bad", t("Связь оборвалась", "Connection lost"), t("Распознанное сохранено: «Поставь время автозапуска…»", "Recognized text kept: “Set the autostart…”"), <><CmpButton type="Primary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth /><CmpOutlinedButton icon="edit" text={t("Отправить как есть", "Send as is")} fullWidth /></>) },
-    errTimeout: err("timer_off", t("Сервер не ответил вовремя", "Server didn’t respond in time"), t("Распознанное сохранено. Повторите или отправьте текстом.", "Recognized text kept. Retry or send as text."), <CmpButton type="Primary" size="XL" icon="replay" text={t("Повторить", "Try again")} fullWidth />),
-    errUnrecognized: err("hearing", t("Не разобрал, повторите", "Didn’t catch that, please repeat"), t("Речь была, но слова не распознаны. Помогает говорить ближе к телефону.", "There was speech but no words recognized. Speaking closer helps."), <CmpButton type="Primary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth />, "confirm"),
+    errDropped: { ...err("signal_wifi_bad", t("Связь оборвалась", "Connection lost"), t("Распознанное сохранено: «Поставь время автозапуска…»", "Recognized text kept: “Set the autostart…”"), <><CmpButton type="Secondary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth /><CmpOutlinedButton icon="edit" text={t("Отправить как есть", "Send as is")} fullWidth /></>) },
+    errTimeout: err("timer_off", t("Сервер не ответил вовремя", "Server didn’t respond in time"), t("Распознанное сохранено. Повторите или отправьте текстом.", "Recognized text kept. Retry or send as text."), <CmpButton type="Secondary" size="XL" icon="replay" text={t("Повторить", "Try again")} fullWidth />),
+    errUnrecognized: err("hearing", t("Не разобрал, повторите", "Didn’t catch that, please repeat"), t("Речь была, но слова не распознаны. Помогает говорить ближе к телефону.", "There was speech but no words recognized. Speaking closer helps."), <CmpButton type="Secondary" size="XL" icon="mic" text={t("Повторить", "Try again")} fullWidth />, "confirm"),
     errMicBusy: err("phone_in_talk", t("Микрофон занят", "Microphone is busy"), t("Идёт звонок или микрофон использует другое приложение. Закончите его и нажмите на микрофон.", "A call or another app is using the mic. Finish it and tap the mic."), null, "confirm"),
-    errAuth: err("account_circle", t("Вход в приложение истёк", "Session expired"), t("Войдите снова, чтобы пользоваться голосом.", "Sign in again to use voice."), <CmpButton type="Primary" size="XL" icon="login" text={t("Войти", "Sign in")} fullWidth />),
-    errBlockLost: err("link_off", t("Блок отключился", "Unit disconnected"), t("Команда не выполнена: связь с DX-4GS потеряна.", "Command not run: connection to DX-4GS lost."), <CmpButton type="Primary" size="XL" icon="bluetooth_searching" text={t("Подключить", "Connect")} fullWidth />),
+    errAuth: err("account_circle", t("Вход в приложение истёк", "Session expired"), t("Войдите снова, чтобы пользоваться голосом.", "Sign in again to use voice."), <CmpButton type="Accent" size="XL" icon="login" text={t("Войти", "Sign in")} fullWidth />),
+    errBlockLost: err("link_off", t("Блок отключился", "Unit disconnected"), t("Команда не выполнена: связь с DX-4GS потеряна.", "Command not run: connection to DX-4GS lost."), <CmpButton type="Accent" size="XL" icon="bluetooth_searching" text={t("Подключить", "Connect")} fullWidth />),
     errMinimized: { tone: "idle", tag: t("ГОТОВ", "READY"), core: "small", coreMode: "idle", dock: idleDock,
       body: <><Notice tone="off" icon="pause_circle" title={t("Запись остановлена", "Recording stopped")} text={t("Приложение было свёрнуто. Распознанный текст — в строке.", "The app was minimized. Recognized text is in the field.")} /><Field t={t} value={t("Поставь время автозапуска", "Set the autostart")} /></> },
   };

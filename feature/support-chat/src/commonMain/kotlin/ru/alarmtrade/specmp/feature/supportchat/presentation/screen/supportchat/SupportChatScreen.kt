@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,6 +97,7 @@ import ru.alarmtrade.specmp.feature.supportchat.presentation.screen.supportchat.
 import ru.alarmtrade.specmp.feature.supportchat.presentation.screen.supportchat.subcomponents.SupportChatImageViewer
 import ru.alarmtrade.specmp.feature.supportchat.presentation.screen.supportchat.subcomponents.SupportChatLoadingSkeleton
 import ru.alarmtrade.specmp.feature.supportchat.presentation.screen.supportchat.subcomponents.SupportChatMessageBubble
+import ru.alarmtrade.specmp.feature.supportchat.presentation.screen.supportchat.subcomponents.SupportChatRequestHint
 import ru.alarmtrade.specmp.feature.supportchat.presentation.screen.supportchat.subcomponents.SupportChatTypingIndicator
 import ru.alarmtrade.specmp.feature.supportchat.presentation.screen.supportchat.subcomponents.SupportChatWallpaper
 
@@ -103,8 +107,10 @@ fun SupportChatScreen(
     state: State<SupportChatScreenState>,
     sideEffect: Flow<SupportChatEffect>,
     actions: SupportChatActions,
+    onOpenTechRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val currentOnOpenTechRequest by rememberUpdatedState(onOpenTechRequest)
     val snackbarHostState = rememberCmpSnackbarHostState()
     val sendFailedText = stringResource(Strings.string.supportchat_chat_error_send)
     val sendNoFileText = stringResource(Strings.string.supportchat_chat_error_send_no_file)
@@ -123,6 +129,10 @@ fun SupportChatScreen(
 
     val scope = rememberCoroutineScope()
     sideEffect.collectSideEffect { event ->
+        if (event == SupportChatEffect.OpenTechRequest) {
+            currentOnOpenTechRequest()
+            return@collectSideEffect
+        }
         scope.launch {
             when (event) {
                 is SupportChatEffect.MessageSendFailed -> if (event.canRetry) {
@@ -147,6 +157,8 @@ fun SupportChatScreen(
                 )
 
                 SupportChatEffect.AttachmentSavePermissionDenied -> snackbarHostState.showSnackbar(savePermissionText)
+
+                SupportChatEffect.OpenTechRequest -> Unit
             }
         }
     }
@@ -272,7 +284,11 @@ private fun SupportChatBody(
     }
 
     val layoutDirection = LocalLayoutDirection.current
-    val topPadding = paddingValues.calculateTopPadding()
+    val isRequestHintOpen by remember(state) { derivedStateOf { state.value.isRequestHintVisible } }
+    val isKeyboardVisible = rememberKeyboardVisible()
+    // На телефоне и планшете в портрете подсказка уступает место клавиатуре; на desktop клавиатуры нет.
+    val showRequestHint = isRequestHintOpen && (layoutMode == SupportChatLayoutMode.Expanded || !isKeyboardVisible)
+    val topPadding = if (showRequestHint) 0.dp else paddingValues.calculateTopPadding()
     CmpColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -283,6 +299,14 @@ private fun SupportChatBody(
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (showRequestHint) {
+            SupportChatRequestHint(
+                onOpenRequest = actions.onOpenTechRequest,
+                onHide = actions.onHideRequestHint,
+                contentMaxWidth = columnMaxWidth,
+                modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
+            )
+        }
         CmpBox(
             modifier = Modifier
                 .fillMaxWidth()
@@ -299,6 +323,7 @@ private fun SupportChatBody(
                 onImageClick = onImageClick,
                 onDocumentClick = onDocumentClick,
                 scrollToNewestRequests = scrollToNewestRequests,
+                showRequestHint = showRequestHint,
             )
 
             // Статусы — поверх ленты: появление и исчезновение не сдвигают сообщения.
@@ -382,6 +407,7 @@ private fun SupportChatHistory(
     onImageClick: (String) -> Unit,
     onDocumentClick: (SupportChatUiAttachment) -> Unit,
     scrollToNewestRequests: MutableIntState,
+    showRequestHint: Boolean,
 ) {
     when (val history = state.value.history) {
         is LCEState.None, is LCEState.Loading -> {
@@ -419,6 +445,7 @@ private fun SupportChatHistory(
                 onImageClick = onImageClick,
                 onDocumentClick = onDocumentClick,
                 scrollToNewestRequests = scrollToNewestRequests,
+                showRequestHint = showRequestHint,
             )
         }
     }
@@ -435,6 +462,7 @@ private fun SupportChatMessageList(
     onImageClick: (String) -> Unit,
     onDocumentClick: (SupportChatUiAttachment) -> Unit,
     scrollToNewestRequests: MutableIntState,
+    showRequestHint: Boolean,
 ) {
     val listState = rememberLazyListState()
     val dateLabeler = rememberCmpDateLabeler()
@@ -459,6 +487,10 @@ private fun SupportChatMessageList(
         newestKey = listItems.firstOrNull()?.key,
         scrollToNewestRequests = scrollToNewestRequests,
     )
+    // Подсказка вернулась (клавиатура закрыта) и сжала ленту сверху — держим последние сообщения в виду.
+    LaunchedEffect(showRequestHint) {
+        if (showRequestHint && listState.firstVisibleItemIndex <= FOLLOW_NEWEST_THRESHOLD) listState.scrollToItem(0)
+    }
     SupportChatPaginationEffect(listState = listState, state = state, onLoadMore = actions.onLoadMore)
     SupportChatVisibilityEffect(listState = listState, onMessagesVisible = actions.onMessagesVisible)
 
@@ -634,6 +666,14 @@ internal fun buildListItems(
     }
 
     return result.toPersistentList()
+}
+
+@Composable
+private fun rememberKeyboardVisible(): Boolean {
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val visible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    return visible
 }
 
 private enum class SupportChatLayoutMode {
