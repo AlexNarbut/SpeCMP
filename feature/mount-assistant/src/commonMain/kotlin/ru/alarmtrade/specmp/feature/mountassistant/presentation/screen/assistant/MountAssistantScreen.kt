@@ -5,10 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -59,7 +61,6 @@ import ru.alarmtrade.specmp.feature.mountassistant.presentation.components.FeedC
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.components.SearchResultsPanel
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.components.SearchRow
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.components.carouselTileHeight
-import ru.alarmtrade.specmp.feature.mountassistant.presentation.components.rememberKeyboardOpen
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.model.DockTile
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.model.DockUi
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.model.dockOf
@@ -98,7 +99,6 @@ internal fun AssistantBody(
     facts: DeviceFacts,
     actions: AssistantScreenActions,
     focusRequester: FocusRequester,
-    keyboard: Boolean? = null,
 ) {
     val texts = rememberCatalogTexts()
     val match =
@@ -130,18 +130,7 @@ internal fun AssistantBody(
                 WideBody(state, facts, console, results, actions, focusRequester, submit)
             }
         } else {
-            val keyboardOpen by rememberKeyboardOpen(keyboard)
-            NarrowBody(
-                state = state,
-                facts = facts,
-                dock = dock,
-                layout = layout,
-                tileHeight = carouselTileHeight(maxHeight),
-                keyboard = keyboardOpen,
-                actions = actions,
-                focusRequester = focusRequester,
-                onSubmit = submit,
-            )
+            NarrowBody(state, facts, dock, layout, carouselTileHeight(maxHeight), actions, focusRequester, submit)
         }
     }
 }
@@ -290,7 +279,6 @@ private fun LowBody(
                         onClose = { actions.onQueryChange("") },
                         modifier = Modifier.fillMaxSize()
                             .padding(start = CmpSpacing.space8, end = CmpSpacing.space8, top = CmpSpacing.space8),
-                        dense = true,
                     )
                 }
             }
@@ -322,7 +310,6 @@ private fun NarrowBody(
     dock: DockUi,
     layout: AssistantLayout,
     tileHeight: Dp,
-    keyboard: Boolean,
     actions: AssistantScreenActions,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
@@ -330,6 +317,8 @@ private fun NarrowBody(
     val compact = layout == AssistantLayout.Compact
     val listState = rememberLazyListState()
     val scrolled by remember(listState) { derivedStateOf { listState.isScrolled() } }
+    val density = LocalDensity.current
+    val keyboard = WindowInsets.ime.getBottom(density) > 0
     val collapsedHeader = when (state.header) {
         HeaderMode.CLOSED -> true
         HeaderMode.OPEN -> false
@@ -424,14 +413,7 @@ private fun BottomDock(
                     horizontalPadding = gutter,
                 )
             }
-            SearchRow(
-                query = state.query,
-                onQueryChange = actions.onQueryChange,
-                onSubmit = onSubmit,
-                focusRequester = focusRequester,
-                horizontalPadding = gutter,
-                onFocus = { if (state.dockCollapsed) actions.onDockToggle() },
-            )
+            SearchRow(state.query, actions.onQueryChange, onSubmit, focusRequester, horizontalPadding = gutter)
         }
     }
 }

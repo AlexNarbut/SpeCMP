@@ -16,9 +16,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import ru.alarmtrade.specmp.core.common.Response
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceRequest
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceRequest
 
 /**
  * Прогон записей через [TestBackendAssistantVoiceRepository] против запущенного локального бэкенда. По умолчанию пропускается:

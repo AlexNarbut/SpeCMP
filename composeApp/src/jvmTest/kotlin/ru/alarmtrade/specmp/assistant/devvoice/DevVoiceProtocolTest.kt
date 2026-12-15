@@ -9,11 +9,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEndReason
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceFailure
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceLimits
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceUnavailableReason
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEndReason
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceLimits
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceUnavailableReason
 
 class DevVoiceProtocolTest {
 

@@ -9,13 +9,13 @@ import ru.alarmtrade.specialist.voice.VoiceEvent as SdkVoiceEvent
 import ru.alarmtrade.specialist.voice.VoiceLimits as SdkVoiceLimits
 import ru.alarmtrade.specialist.voice.VoiceStatus
 import ru.alarmtrade.specmp.core.common.Response
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.AssistantVoiceException
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEndReason
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceFailure
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceLimits
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceUnavailableReason
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.AssistantVoiceException
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEndReason
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceLimits
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceUnavailableReason
 
 /** `null` — сервер ещё не опрошен: экран остаётся при своём начальном состоянии. */
 internal fun SdkVoiceAvailability.toAssistantAvailability(): VoiceAvailability? = when (status) {

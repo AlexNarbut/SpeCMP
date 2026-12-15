@@ -14,12 +14,12 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.AssistantVoiceException
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEndReason
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceFailure
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceLimits
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceUnavailableReason
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.AssistantVoiceException
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEndReason
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceLimits
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceUnavailableReason
 
 internal const val DEV_VOICE_PROTOCOL = 1
 internal const val DEV_VOICE_SAMPLE_RATE = 16_000

@@ -61,6 +61,7 @@ kotlin {
             implementation(project(":feature:advanced-mount"))
             implementation(project(":feature:fast-mount"))
             implementation(project(":feature:mount-assistant"))
+            implementation(project(":feature:mount-assistant-v2"))
             implementation(project(":feature:mount-passport"))
 
             implementation(libs.compose.runtime)

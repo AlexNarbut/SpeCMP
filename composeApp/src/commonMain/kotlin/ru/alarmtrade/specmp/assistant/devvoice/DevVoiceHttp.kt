@@ -14,9 +14,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.safeRun
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceFailure
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceUnavailableReason
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceUnavailableReason
 
 private const val CONNECT_TIMEOUT_MS = 5_000L
 private const val INFO_TIMEOUT_MS = 20_000L

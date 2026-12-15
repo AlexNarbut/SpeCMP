@@ -12,10 +12,10 @@ import ru.alarmtrade.specialist.voice.VoiceEvent as SdkVoiceEvent
 import ru.alarmtrade.specialist.voice.VoiceInteractor
 import ru.alarmtrade.specialist.voice.VoiceState
 import ru.alarmtrade.specmp.core.common.Response
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceRequest
-import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantVoiceRepository
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceRequest
+import ru.alarmtrade.specmp.feature.mountassistantv2.domain.repository.AssistantVoiceRepository
 
 /** Голосовой модуль SDK как порт ассистента: одна подписка [recognize] — одна фраза интерактора. */
 internal class AppAssistantVoiceRepository(private val interactor: VoiceInteractor) : AssistantVoiceRepository {
