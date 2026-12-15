@@ -392,6 +392,19 @@ class CheckStateViewModelTest {
     }
 
     @Test
+    fun `car state event is silent while its zone change is spoken`() = test {
+        val hood = zoneText(Zone.HOOD, ZoneValue.ON)
+        val arming = eventText(DeviceEventKind.ARMING)
+        viewModel()
+        emit(vehicle())
+        emit(vehicle(zones = mapOf(Zone.HOOD to ZoneValue.ON)).copy(event = DeviceEventKind.CAR_STATE))
+        advanceTimeBy(3_000)
+        runCurrent()
+        emit(vehicle(zones = mapOf(Zone.HOOD to ZoneValue.ON)).copy(event = DeviceEventKind.ARMING))
+        assertEquals(listOf(hood, arming), speaker.spoken)
+    }
+
+    @Test
     fun `first event after reconnect is a silent baseline`() = test {
         val text = eventText(DeviceEventKind.ENGINE_STOP)
         viewModel()

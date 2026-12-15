@@ -58,7 +58,7 @@ internal fun Flow<VehicleState>.withVoice(speaker: Speaker, enabled: StateFlow<B
 
 private suspend fun Speaker.announceEvent(previous: VehicleState, current: VehicleState) {
     val event = current.event
-    val newEvent = event != null && event != previous.event
+    val newEvent = event != null && event != previous.event && event != DeviceEventKind.CAR_STATE
     val alarm = current.alarm || event == DeviceEventKind.ALARM
     val previousAlarm = previous.alarm || previous.event == DeviceEventKind.ALARM
     val newAlarmZone = Zone.entries.any {
