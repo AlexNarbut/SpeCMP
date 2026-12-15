@@ -138,13 +138,13 @@ private val navConfig = SavedStateConfiguration {
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(assistantTools: @Composable () -> Unit = {}) {
     AuthStateNavGraph(
         waitingState = { AppStartLoading() },
         noAuthState = {
             LoginNavGraph()
         },
-        authedState = { AuthedNavGraph() },
+        authedState = { AuthedNavGraph(assistantTools) },
         errorState = { onRetry ->
             SessionCheckErrorScreen(onRetry = onRetry)
         },
@@ -152,7 +152,7 @@ fun AppNavigation() {
 }
 
 @Composable
-private fun AuthedNavGraph() {
+private fun AuthedNavGraph(assistantTools: @Composable () -> Unit) {
     val backStack = rememberNavBackStack(navConfig, MainRoute)
     PushOpenEffect(backStack)
     val isChatOnTop by remember(backStack) { derivedStateOf { backStack.lastOrNull() == SupportChatRoute } }
@@ -228,6 +228,7 @@ private fun AuthedNavGraph() {
                 AppSettingsEntry(
                     onBack = { backStack.popSafe() },
                     onPushRules = { backStack.navigateSafe(PushRulesRoute) },
+                    assistantTools = assistantTools,
                 )
             }
             entry<AppearanceRoute> { _ -> AppearanceHome(onBack = { backStack.popSafe() }) }

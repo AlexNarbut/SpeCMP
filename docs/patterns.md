@@ -946,7 +946,7 @@ internal class AppSettingsViewModel(
 `view-model-dependencies`): domain фич (`*Repository`, `*UseCase`, доменные сервисы и модели), presentation
 (аргументы маршрута, порты `presentation/platform`), `core`: `AppDispatchers` (диспетчер выбирает VM, «Диспетчеры»),
 `AppForegroundProvider`, `PermissionsProvider`, `AppLocaleStore`, `ConfigurationLanguageStore`, `PaneWidthStore`,
-`TextFilePicker`/`TextFileSaver`/`ImagePicker`/`HtmlPdfRenderer`/`PdfPageRasterizer`/`BinaryFileExporter` (`core/files`), `CustomThemeStore` (`core/ui`, экран «Оформление»), `Speaker`/`HandsFreeSettings` (`core/speech`, озвучка шагов: фразы строит и произносит VM экрана), `VoiceFeedback`/`VoiceFeedbackSettings` (`core/speech`, тон и вибрация голосового ввода: когда — решает VM), `Clock`/`TimeZoneSource` («Источник времени»); Kotlin: примитивы, коллекции, `TimeSource`; `Logger`. Нельзя: data,
+`TextFilePicker`/`TextFileSaver`/`ImagePicker`/`HtmlPdfRenderer`/`PdfPageRasterizer`/`BinaryFileExporter` (`core/files`), `CustomThemeStore` (`core/ui`, экран «Оформление»), `AiClient` (`core/ai`, текстовые запросы), `SpeechSynthesizer`/`SpeechRecognizer` (`core/voice`, локальный синтез и распознавание), `Speaker`/`HandsFreeSettings` (`core/speech`, озвучка шагов: фразы строит и произносит VM экрана), `VoiceFeedback`/`VoiceFeedbackSettings` (`core/speech`, тон и вибрация голосового ввода: когда — решает VM), `Clock`/`TimeZoneSource` («Источник времени»); Kotlin: примитивы, коллекции, `TimeSource`; `Logger`. Нельзя: data,
 типы SDK, `Flow`, `CoroutineScope`, функциональные типы. Новый тип в списке — правкой `ArchitectureTest` вместе с этим разделом.
 
 #### `BaseDeviceViewModel<S, E>`

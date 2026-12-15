@@ -15,11 +15,11 @@
 
 ```kotlin
 @Composable
-fun AppNavigation() {
+fun AppNavigation(assistantTools: @Composable () -> Unit = {}) {
     AuthStateNavGraph(
         waitingState = { AppStartLoading() },
         noAuthState = { LoginNavGraph() },
-        authedState = { AuthedNavGraph() },
+        authedState = { AuthedNavGraph(assistantTools) },
         errorState = { onRetry -> SessionCheckErrorScreen(onRetry = onRetry) },
     )
 }
@@ -44,6 +44,9 @@ Nav3 back stack используется **внутри каждой зоны**:
 экраны фичи и её ViewModel скрыты внутри графа (наружу — только graph-composable + app-ключ).
 
 Из главного экрана в `SupportChatRoute` / `DeviceSelectionRoute` ведут карточки/пункты; `feature/main` только эмитит `MainNavigationTarget`, изменение app-level back stack остаётся ответственностью `composeApp` (`AuthedNavGraph`).
+
+В `AppSettingsEntry` передаётся слот `assistantTools`. Из него тест голоса открывает отдельное
+окно на Mac или `CmpFullScreenDialog` на iPhone. Закрытие возвращает в настройки без нового маршрута. Регистрацию локальных голосовых сервисов выполняет корень приложения. Остальные экраны получают их через конструктор ViewModel независимо от тестового окна.
 
 ## Навигация внутри feature
 

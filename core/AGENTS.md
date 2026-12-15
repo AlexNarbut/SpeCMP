@@ -4,6 +4,8 @@
 # core
 
 - Область: core-модули проекта.
+- Внешний текстовый ИИ — `core/ai/AGENTS.md`.
+- Независимая озвучка и распознавание — `core/voice/AGENTS.md`, локальная реализация — `core/voice-local/AGENTS.md`. Режим «Руки заняты» и сигналы ассистента остаются в `core/speech`.
 - Перед изменениями читай `docs/architecture.md` (границы и зависимости `core`-модулей) и `docs/patterns.md` → «Core».
 - Для сети переходи в `core/network/AGENTS.md`; для UI-слоя — в `core/ui/AGENTS.md`; для жизненного цикла приложения — в `core/lifecycle/AGENTS.md`; для озвучки, флага «Руки заняты» и сигналов голосового ввода — в `core/speech/AGENTS.md`; для push-уведомлений — в `core/push/AGENTS.md` (вендорные SDK — `core/push-fcm/AGENTS.md`, `core/push-hms/AGENTS.md`); для общих тестовых дублёров — в `core/testing/AGENTS.md`.
 - Если меняешь публичные возможности `core`-модулей, обновляй этот `AGENTS.md` (или вложенный модуля) и соответствующий тематический документ в `docs/`.

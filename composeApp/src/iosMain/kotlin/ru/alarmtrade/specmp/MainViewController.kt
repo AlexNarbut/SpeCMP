@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
 import co.touchlab.kermit.CommonWriter
 import co.touchlab.kermit.Logger
@@ -10,13 +11,30 @@ import ru.alarmtrade.common.logger.KmLogging
 import ru.alarmtrade.common.logger.LogLevelController
 import ru.alarmtrade.common.logger.Logger as SdkLogger
 import ru.alarmtrade.common.logger.PlatformLogger
+import ru.alarmtrade.specmp.core.ai.IosAiRequest
+import ru.alarmtrade.specmp.di.iosAiModules
+import ru.alarmtrade.specmp.di.iosVoiceModules
+import ru.alarmtrade.specmp.voicelab.IosVoiceEngine
+import ru.alarmtrade.specmp.voicelab.MobileVoiceLab
 
 // Имя — точка входа для Swift (MainViewControllerKt.MainViewController), PascalCase сохраняется
 @Suppress("ktlint:standard:function-naming", "FunctionNaming")
-fun MainViewController(appVersionName: String, appVersionCode: Int) = ComposeUIViewController(
+fun MainViewController(
+    appVersionName: String,
+    appVersionCode: Int,
+    makeVoiceEngine: (() -> IosVoiceEngine)? = null,
+    makeAiRequest: (() -> IosAiRequest)? = null,
+) = ComposeUIViewController(
     configure = { enableDebugConsoleLogs() },
 ) {
-    App(appVersionName = appVersionName, appVersionCode = appVersionCode)
+    App(
+        appVersionName = appVersionName,
+        appVersionCode = appVersionCode,
+        additionalModules = remember(makeVoiceEngine, makeAiRequest) {
+            iosVoiceModules(makeVoiceEngine) + iosAiModules(makeAiRequest)
+        },
+        assistantTools = { if (makeVoiceEngine != null) MobileVoiceLab() },
+    )
 }
 
 /** Системный журнал iOS не хранит debug-сообщения, а stdout видно в консоли Xcode и `devicectl … --console`. */

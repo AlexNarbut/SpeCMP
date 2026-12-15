@@ -9,6 +9,7 @@ core/lifecycle, core/permissions, core/network, core/common — без зави�
 core/common, core/localization, core/ui ◄── core/files
 core/common ◄── core/push
 core/common, core/localization, core/lifecycle ◄── core/speech
+core/voice, core/common, core/lifecycle ◄── core/voice-local
 core/testing (→ core/common, core/lifecycle, core/speech) — только тестовые source set'ы
                     ▲
                     │
@@ -152,6 +153,28 @@ composition root подключает оба. Публичный вход UI-м�
 - Озвучка голосом системы: `Speaker` (`speak(text, FLUSH | QUEUE)`, `stop()`, `availability`, `speaking`; уход
   приложения в фон — `stop()`), флаг режима «Руки заняты» `HandsFreeSettings` (и флаг показанной подсказки); сигналы голосового ввода `VoiceFeedback` (тон + вибрация) и их переключатели `VoiceFeedbackSettings`; Android `TextToSpeech`, iOS `AVSpeechSynthesizer`, desktop — `say` (macOS) / PowerShell
   `System.Speech` (Windows), Linux — `Unsupported`. Подключает `composeApp`. Подробно — `core/speech/AGENTS.md`
+
+### core/ai
+
+`AiClient.complete(AiRequest)` отправляет текст и инструкцию на внешний шлюз и возвращает
+`AiResult.Answer` или `AiResult.Error`. `composeApp` подключает `aiModule` и платформенный транспорт
+для отладки на Android, iPhone, macOS, Windows и Linux. Без транспорта клиент возвращает `UNAVAILABLE`. Языковая модель и
+формат Chat Completions скрыты внутри модуля. Аудио и история диалога в запрос не попадают.
+
+### core/voice и core/voice-local
+
+Фиче достаточно зависимости `implementation(project(":core:voice"))` в `commonMain.dependencies`.
+ViewModel принимает один или оба интерфейса через конструктор. Реализацию подключает `composeApp`
+через `localVoiceModule`. Модуль `core/voice-local` содержит общие правила запуска, реализации для
+desktop, Android и iPhone, доступ к нативным библиотекам и процессам синтеза и распознавания. Платформа без локального движка возвращает `UNAVAILABLE`.
+
+- `synthesizer.speak(text, SpeechVoice.FEMALE)` ждёт окончания звука. Отмена корутины прерывает фразу.
+- `recognizer.recognize().collect { event -> … }` слушает одну фразу до паузы. В режиме
+  `RecognitionMode.MANUAL` вызов `stop()` запрашивает результат. В `CONTINUOUS` поток выдаёт
+  несколько `RecognitionEvent.Final` до отмены. Готовая запись передаётся в `transcribe(pcm)`.
+- Модели загружаются по первому запросу или через `preload()`. При конкуренции сервис возвращает
+  `BUSY`. Для остановки и выгрузки используй тот же экземпляр, через который начал работу.
+  При закрытии Koin или уходе приложения в фон модели освобождаются. Настройка описана в [сборке](build.md#локальная-речь-gigaedge).
 
 ### core/push
 - Пакет: `ru.alarmtrade.specmp.core.push`
@@ -346,6 +369,9 @@ commonMain.dependencies {
 | core/barcode      | `ru.alarmtrade.specmp.core.barcode`       |
 | core/files        | `ru.alarmtrade.specmp.core.files`         |
 | core/speech       | `ru.alarmtrade.specmp.core.speech`        |
+| core/ai           | `ru.alarmtrade.specmp.core.ai`            |
+| core/voice        | `ru.alarmtrade.specmp.core.voice`         |
+| core/voice-local  | `ru.alarmtrade.specmp.core.voicelocal`    |
 | core/localization | `ru.alarmtrade.specmp.core.localization`  |
 | core/network      | `ru.alarmtrade.specmp.core.network`       |
 | core/specialist   | `ru.alarmtrade.specmp.core.specialist`    |

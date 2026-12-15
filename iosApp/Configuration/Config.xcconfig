@@ -6,3 +6,5 @@ IPHONEOS_DEPLOYMENT_TARGET = 17.2
 // Leave empty for simulator builds. Set your Apple Developer Team ID locally
 // or select a team in Xcode before installing on a physical device.
 TEAM_ID =
+
+#include? "../../tools/gigaedge/.cache/VoiceLab.xcconfig"

@@ -8,6 +8,7 @@ import androidx.compose.ui.window.rememberWindowState
 import ru.alarmtrade.specmp.App
 import ru.alarmtrade.specmp.core.ui.render.DesktopGraphicsConfig
 import ru.alarmtrade.specmp.push.MacNativeBridge
+import ru.alarmtrade.specmp.voicelab.VoiceLabEntry
 
 fun main() {
     DesktopGraphicsConfig.apply(restoreSavedSettings = true)
@@ -24,7 +25,7 @@ fun main() {
             title = "Pandora Spec",
             icon = painterResource("icon.png"),
         ) {
-            App(appVersionName = versionName, appVersionCode = versionCode)
+            App(appVersionName = versionName, appVersionCode = versionCode, assistantTools = { VoiceLabEntry() })
         }
     }
 }

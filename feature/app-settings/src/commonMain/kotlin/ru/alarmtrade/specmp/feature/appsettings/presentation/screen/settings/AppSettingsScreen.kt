@@ -79,7 +79,11 @@ import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
 private val ContentMaxWidth = 720.dp
 
 @Composable
-internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActions) {
+internal fun AppSettingsScreen(
+    state: AppSettingsState,
+    actions: AppSettingsActions,
+    assistantTools: @Composable () -> Unit = {},
+) {
     CmpScaffold(
         topBar = {
             CmpTopAppBar(
@@ -109,6 +113,7 @@ internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActi
                 contentAlignment = Alignment.TopCenter,
             ) {
                 SettingsContent(
+                    assistantTools = assistantTools,
                     state = state,
                     actions = actions,
                     modifier = Modifier
@@ -128,14 +133,23 @@ internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActi
 }
 
 @Composable
-private fun SettingsContent(state: AppSettingsState, actions: AppSettingsActions, modifier: Modifier = Modifier) {
+private fun SettingsContent(
+    state: AppSettingsState,
+    actions: AppSettingsActions,
+    modifier: Modifier = Modifier,
+    assistantTools: @Composable () -> Unit,
+) {
     CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-        SettingsItems(state, actions)
+        SettingsItems(state, actions, assistantTools)
     }
 }
 
 @Composable
-private fun ColumnScope.SettingsItems(state: AppSettingsState, actions: AppSettingsActions) {
+private fun ColumnScope.SettingsItems(
+    state: AppSettingsState,
+    actions: AppSettingsActions,
+    assistantTools: @Composable () -> Unit,
+) {
     SectionTitle(stringResource(Strings.string.appsettings_main_label_language))
     AppLocale.entries.forEach { locale ->
         LanguageRow(
@@ -164,6 +178,7 @@ private fun ColumnScope.SettingsItems(state: AppSettingsState, actions: AppSetti
     )
     CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
     AssistantSection(state, actions)
+    assistantTools()
     state.voiceServer?.let { server ->
         CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
         VoiceServerSection(server.kind, state.voiceServerUrl, actions)

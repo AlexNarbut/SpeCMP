@@ -15,5 +15,9 @@ set_key() {
 }
 set_key CFBundleShortVersionString "$NAME"
 set_key CFBundleVersion "$CODE"
+if [ "$CONFIGURATION" = Debug ] && [ "${GIGA_EDGE_LAB:-}" = YES ]; then
+  set_key NSLocalNetworkUsageDescription "Для ответов голосового помощника нужен доступ к рабочему серверу ai.pandora.pri."
+  set_key NSMicrophoneUsageDescription "Для голосового ввода. В тесте GigaEdge речь распознаётся на устройстве, в режиме ответа ИИ отправляется текст вопроса."
+fi
 echo "App version $NAME ($CODE) -> $PLIST"
 touch "$DERIVED_FILE_DIR/app-version.stamp"

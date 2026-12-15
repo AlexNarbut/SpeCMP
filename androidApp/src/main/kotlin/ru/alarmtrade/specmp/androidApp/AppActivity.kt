@@ -25,6 +25,7 @@ import ru.alarmtrade.specmp.core.localization.reapplyAppLocale
 import ru.alarmtrade.specmp.core.localization.withAppLocale
 import ru.alarmtrade.specmp.core.push.PushOpenRequests
 import ru.alarmtrade.specmp.core.push.offer
+import ru.alarmtrade.specmp.voicelab.AndroidVoiceLabEntry
 
 // FragmentActivity (наследник ComponentActivity) нужен для привязки
 // PermissionsController из core/permissions (bind → supportFragmentManager).
@@ -77,7 +78,8 @@ class AppActivity : FragmentActivity() {
                 App(
                     appVersionName = versionName,
                     appVersionCode = versionCode,
-                    storeModules = storeModules,
+                    additionalModules = storeModules,
+                    assistantTools = { AndroidVoiceLabEntry() },
                     onThemeChange = { ThemeChanged(it) },
                 )
             }

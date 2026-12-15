@@ -31,6 +31,17 @@ android {
         versionName = libs.versions.app.versionName.get()
     }
 
+    if (providers.gradleProperty("gigaEdgeLab").orNull == "true") {
+        val lab = rootProject.file("tools/gigaedge/.cache/android")
+        check(lab.resolve("assets/GigaEdge").isDirectory && lab.resolve("jniLibs").isDirectory) {
+            "Run tools/gigaedge/setup-android.sh before building -PgigaEdgeLab=true"
+        }
+        sourceSets.getByName("debug") {
+            assets.srcDir(lab.resolve("assets"))
+            jniLibs.srcDir(lab.resolve("jniLibs"))
+        }
+    }
+
     signingConfigs {
         if (releaseStorePassword != null && releaseStoreFile.exists()) {
             create("release") {

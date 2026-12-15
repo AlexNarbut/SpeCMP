@@ -22,6 +22,9 @@ kotlin {
             implementation(project(":core:specialist"))
             implementation(libs.alarmtrade.specialist.voice)
             implementation(project(":core:speech"))
+            implementation(project(":core:voice"))
+            implementation(project(":core:voice-local"))
+            implementation(project(":core:ai"))
             implementation(project(":feature:account"))
             implementation(project(":feature:push"))
             implementation(project(":feature:push-ui"))
@@ -83,6 +86,8 @@ kotlin {
         }
 
         iosMain.dependencies {
+            api(project(":core:voice-local"))
+            api(project(":core:ai"))
             implementation(libs.kermit)
         }
 
@@ -92,6 +97,7 @@ kotlin {
         }
 
         jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
             implementation(libs.kotlin.test)
             implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
@@ -115,6 +121,8 @@ kotlin {
             binaries {
                 framework {
                     baseName = "composeApp"
+                    export(project(":core:voice-local"))
+                    export(project(":core:ai"))
                     isStatic = true
                 }
             }

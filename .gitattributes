@@ -1,1 +1,2 @@
 *.onnx binary
+tools/gigaedge/*.sh text eol=lf

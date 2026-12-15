@@ -10,7 +10,7 @@ import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.App
 import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.AppSettingsViewModel
 
 @Composable
-fun AppSettingsEntry(onBack: () -> Unit, onPushRules: () -> Unit) {
+fun AppSettingsEntry(onBack: () -> Unit, onPushRules: () -> Unit, assistantTools: @Composable () -> Unit = {}) {
     val viewModel = koinViewModel<AppSettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val actions = remember(viewModel, onBack, onPushRules) {
@@ -28,5 +28,5 @@ fun AppSettingsEntry(onBack: () -> Unit, onPushRules: () -> Unit) {
             onVoiceServerUrlChange = viewModel::onVoiceServerUrlChange,
         )
     }
-    AppSettingsScreen(state, actions)
+    AppSettingsScreen(state, actions, assistantTools)
 }
