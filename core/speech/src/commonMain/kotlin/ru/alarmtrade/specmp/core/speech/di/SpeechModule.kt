@@ -13,6 +13,7 @@ import ru.alarmtrade.specmp.core.lifecycle.AppLifecycleEvent
 import ru.alarmtrade.specmp.core.localization.AppLocale
 import ru.alarmtrade.specmp.core.localization.AppLocaleStore
 import ru.alarmtrade.specmp.core.speech.HandsFreeSettings
+import ru.alarmtrade.specmp.core.speech.LocalSpeechEngine
 import ru.alarmtrade.specmp.core.speech.PersistentHandsFreeSettings
 import ru.alarmtrade.specmp.core.speech.PersistentVoiceFeedbackSettings
 import ru.alarmtrade.specmp.core.speech.QueuedSpeaker
@@ -35,7 +36,8 @@ val speechModule: Module = module {
     }
     single<VoiceFeedback> { platformVoiceFeedback() }
     single<Speaker> {
-        val engine = platformSpeechEngine(languageTag = get<AppLocaleStore>().current().languageTag)
+        val fallback = platformSpeechEngine(languageTag = get<AppLocaleStore>().current().languageTag)
+        val engine = LocalSpeechEngine(get(), fallback)
         val backgrounds = get<AppLifecycle>().events.filter { event -> event == AppLifecycleEvent.BACKGROUND }.map { }
         QueuedSpeaker(
             engine,

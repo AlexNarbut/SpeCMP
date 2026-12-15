@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.di
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import java.io.File
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import ru.alarmtrade.specmp.appupdate.DesktopAppUpdateInstaller
@@ -41,6 +42,11 @@ actual fun rememberPlatformKoinModules(): List<Module> = remember {
                 factory {
                     val diagnostics = DesktopLabDiagnostics(get<AppDispatchers>().io, get())
                     VoiceLabServices(get(), get(), get(), diagnostics)
+                }
+            } else {
+                single<LocalVoicePlatform> {
+                    val resources = File(checkNotNull(System.getProperty("compose.application.resources.dir")))
+                    DesktopVoicePlatform(get<AppDispatchers>().io, EdgeFiles(resources, packaged = true))
                 }
             }
         },

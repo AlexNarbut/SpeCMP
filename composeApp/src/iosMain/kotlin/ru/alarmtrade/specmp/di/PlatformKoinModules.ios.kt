@@ -14,6 +14,7 @@ import ru.alarmtrade.specmp.core.network.monitor.IosNetworkMonitor
 import ru.alarmtrade.specmp.core.network.monitor.NetworkMonitor
 import ru.alarmtrade.specmp.core.permissions.PermissionResult
 import ru.alarmtrade.specmp.core.permissions.PermissionsProvider
+import ru.alarmtrade.specmp.core.voicelocal.IosTtsBridge
 import ru.alarmtrade.specmp.core.voicelocal.IosVoicePlatform
 import ru.alarmtrade.specmp.core.voicelocal.LocalVoicePlatform
 import ru.alarmtrade.specmp.feature.appupdate.domain.model.AppUpdatePlatform
@@ -44,8 +45,18 @@ actual fun rememberPlatformKoinModules(): List<Module> = remember {
     )
 }
 
-internal fun iosVoiceModules(create: (() -> IosVoiceEngine)?): List<Module> {
-    if (create == null) return emptyList()
+internal fun iosVoiceModules(create: (() -> IosVoiceEngine)?, tts: (() -> IosTtsBridge)?): List<Module> {
+    if (create == null) {
+        if (tts == null) return emptyList()
+        return listOf(
+            module {
+                single<LocalVoicePlatform> {
+                    val dispatchers = get<AppDispatchers>()
+                    IosVoicePlatform(tts(), dispatchers.io, dispatchers.main)
+                }
+            },
+        )
+    }
     return listOf(
         module {
             single { create() }

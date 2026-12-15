@@ -4,6 +4,8 @@
 #include "giga_edge/modules/tts/synthesized_audio.h"
 #include "giga_edge/nodes/registration.h"
 
+#include <onnxruntime/onnxruntime_c_api.h>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -12,6 +14,14 @@
 #include <thread>
 
 namespace specmp {
+inline const std::string &checkedModelPath(const std::string &path) {
+    const auto *api = OrtGetApiBase();
+    if (std::strcmp(api->GetVersionString(), SPECMP_ORT_VERSION) || !api->GetApi(ORT_API_VERSION)) {
+        throw std::runtime_error("Expected ONNX Runtime " SPECMP_ORT_VERSION);
+    }
+    return path;
+}
+
 inline std::vector<float> samples(const void *pcm, size_t bytes) {
     std::vector<float> audio(bytes / 2);
     for (size_t i = 0; i < audio.size(); ++i) {
@@ -27,7 +37,7 @@ class Recognition {
     giga_edge::Runtime graph;
 
 public:
-    explicit Recognition(const std::string &path) : graph(path, "standalone.yaml") {
+    explicit Recognition(const std::string &path) : graph(checkedModelPath(path), "standalone.yaml") {
         graph.Subscribe<std::string>({}, "text", [this](const std::string &text, const std::any &) {
             result += text;
         });
@@ -51,7 +61,7 @@ class Synthesis {
     giga_edge::Runtime graph;
 
 public:
-    explicit Synthesis(const std::string &path) : graph(path, "standalone.yaml") {
+    explicit Synthesis(const std::string &path) : graph(checkedModelPath(path), "standalone.yaml") {
         graph.Subscribe<giga_edge::SynthesizedAudio>({}, "audio", [this](const auto &audio, const auto &) {
             if (!audio.samples.empty()) {
                 std::vector<int16_t> pcm;

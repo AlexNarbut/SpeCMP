@@ -6,13 +6,13 @@ base=$PWD
 cd .cache
 target=''
 case "$(uname -s):$(uname -m)" in
-    Darwin:*) ;;
+    Darwin:*) target=macos ;;
     Linux:x86_64) target=linux_x86_64 ;;
     Linux:aarch64|Linux:arm64) target=linux_aarch64 ;;
     MINGW*:x86_64|MSYS*:x86_64) target=windows_x64 ;;
     *) echo "Unsupported desktop architecture" >&2; exit 1 ;;
 esac
-if [[ -n "$target" ]]; then ort_desktop "$target"; fi
+ort_desktop "$target"
 cache=$PWD
 if [[ "$target" == windows_x64 ]]; then
     cache=$(cygpath -m "$cache")

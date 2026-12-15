@@ -24,6 +24,13 @@ for path in [worker, *(models / name / "model/standalone.yaml" for name in parts
         sys.exit(f"Missing {path}. Run GIGA_EDGE_MODELS={selection} tools/gigaedge/setup.sh")
 
 
+expected = pathlib.Path("ort.version").read_text().strip()
+version = subprocess.check_output([worker, "--ort-version"], text=True, timeout=15).strip()
+if version != expected:
+    sys.exit(f"Expected ONNX Runtime {expected}, found {version}. Run tools/gigaedge/build-desktop.sh")
+print(f"ONNX Runtime {version} OK")
+
+
 def request(kind, frames):
     payload = b"".join(struct.pack("!I", len(frame)) + frame for frame in frames)
     try:

@@ -2,7 +2,15 @@ package ru.alarmtrade.specmp.core.voice
 
 import kotlinx.coroutines.flow.StateFlow
 
-enum class SpeechVoice { FEMALE, MALE }
+enum class SpeechVoice {
+    FEMALE,
+    MALE,
+    ;
+
+    companion object {
+        val Default = MALE
+    }
+}
 
 enum class SpeechState { UNAVAILABLE, IDLE, LOADING, SYNTHESIZING, PLAYING }
 
@@ -13,7 +21,7 @@ interface SpeechSynthesizer {
 
     suspend fun speak(
         text: String,
-        voice: SpeechVoice = SpeechVoice.FEMALE,
+        voice: SpeechVoice = SpeechVoice.Default,
         onPlaybackStarted: () -> Unit = {},
     ): SpeechResult
 

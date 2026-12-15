@@ -44,7 +44,7 @@ internal class VoiceLabSession(private val scope: CoroutineScope, private val se
         private set
     var replyMs by mutableStateOf<Long?>(null)
         private set
-    var female by mutableStateOf(true)
+    var voice by mutableStateOf(SpeechVoice.Default)
     var echoEnabled by mutableStateOf(false)
         private set
     var phase by mutableStateOf(LabPhase.IDLE)
@@ -84,7 +84,6 @@ internal class VoiceLabSession(private val scope: CoroutineScope, private val se
         phase = LabPhase.SYNTHESIS
         firstAudioMs = null
         val start = TimeSource.Monotonic.markNow()
-        val voice = if (female) SpeechVoice.FEMALE else SpeechVoice.MALE
         val result = services.output.speak(text, voice) {
             firstAudioMs = start.elapsedNow().inWholeMilliseconds
             phase = LabPhase.PLAYBACK

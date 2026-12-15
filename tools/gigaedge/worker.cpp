@@ -67,6 +67,12 @@ void synthesize(FILE *out, const std::string &path) {
 } // namespace
 
 int main(int argc, char **argv) {
+    if (argc == 2 && std::string(argv[1]) == "--ort-version") {
+        const auto *api = OrtGetApiBase();
+        if (!api->GetApi(ORT_API_VERSION)) return 4;
+        std::cout << api->GetVersionString() << std::endl;
+        return 0;
+    }
     if (argc != 3) return 2;
     // Keep SDK diagnostics out of the binary stream.
 #ifdef _WIN32

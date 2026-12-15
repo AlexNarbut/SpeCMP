@@ -21,7 +21,7 @@ private const val OUTPUT_RATE = 24_000f
 private const val WRITE_SIZE = 4096
 private const val PLAYBACK_STEP_MS = 15L
 
-class DesktopVoicePlatform(io: CoroutineDispatcher, files: EdgeFiles, microphone: () -> Flow<ByteArray>) :
+class DesktopVoicePlatform(io: CoroutineDispatcher, files: EdgeFiles, microphone: (() -> Flow<ByteArray>)? = null) :
     LocalVoicePlatform() {
     private val tts = EdgeWorker(EdgeModel.TTS, files)
     private val asr = EdgeWorker(EdgeModel.ASR, files)
@@ -29,7 +29,7 @@ class DesktopVoicePlatform(io: CoroutineDispatcher, files: EdgeFiles, microphone
     val recognitionPid get() = asr.pid
 
     internal override val output: VoiceOutput = DesktopOutput(io, tts, files)
-    internal override val input: VoiceInput = DesktopInput(io, asr, files, microphone)
+    internal override val input: VoiceInput? = microphone?.let { DesktopInput(io, asr, files, it) }
 }
 
 private abstract class DesktopModel(private val io: CoroutineDispatcher, protected val worker: EdgeWorker) :

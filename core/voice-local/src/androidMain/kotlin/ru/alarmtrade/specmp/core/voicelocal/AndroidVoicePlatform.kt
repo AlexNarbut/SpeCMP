@@ -17,24 +17,26 @@ import ru.alarmtrade.specmp.core.voice.SpeechVoice
 class AndroidVoicePlatform(
     context: Context,
     io: CoroutineDispatcher,
-    microphone: () -> Flow<ByteArray>,
-    access: suspend () -> Boolean,
+    microphone: (() -> Flow<ByteArray>)? = null,
+    access: suspend () -> Boolean = { false },
 ) : LocalVoicePlatform() {
     private val files = VoiceAssets(context.applicationContext)
     private val synthesis = AndroidOutput(files, io)
-    private val recognition = AndroidInput(files, io) {
-        flow {
-            check(access())
-            currentCoroutineContext().ensureActive()
-            emitAll(microphone())
+    private val recognition = microphone?.let { capture ->
+        AndroidInput(files, io) {
+            flow {
+                check(access())
+                currentCoroutineContext().ensureActive()
+                emitAll(capture())
+            }
         }
     }
     val synthesisLoaded get() = synthesis.loaded
-    val recognitionLoaded get() = recognition.loaded
-    val installed get() = synthesis.available || recognition.available
+    val recognitionLoaded get() = recognition?.loaded == true
+    val installed get() = synthesis.available || recognition?.available == true
 
     internal override val output: VoiceOutput = synthesis
-    internal override val input: VoiceInput = recognition
+    internal override val input: VoiceInput? = recognition
 }
 
 private class VoiceAssets(private val context: Context) {

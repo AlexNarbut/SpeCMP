@@ -23,23 +23,26 @@ import platform.Foundation.create
 import platform.posix.memcpy
 import ru.alarmtrade.specmp.core.voice.SpeechVoice
 
-interface IosVoiceBridge {
+interface IosTtsBridge {
     fun ttsAvailable(): Boolean
-    fun asrAvailable(): Boolean
-    fun detectionAvailable(): Boolean
     fun prepareTts(): Boolean
-    fun prepareAsr(): Boolean
     fun synthesize(text: String, female: Boolean): Boolean
     fun play(): Boolean
     fun playing(): Boolean
+    fun releaseAudio()
+    fun unloadTts()
+}
+
+interface IosVoiceBridge : IosTtsBridge {
+    fun asrAvailable(): Boolean
+    fun detectionAvailable(): Boolean
+    fun prepareAsr(): Boolean
     fun startStreaming(): Boolean
     fun nextPulse(reset: Boolean): Int
     fun decodePhrase(): String?
     fun startRecording(): Boolean
     fun stopRecording(): NSData?
     fun transcribe(pcm: NSData): String?
-    fun releaseAudio()
-    fun unloadTts()
     fun unloadAsr()
 }
 
@@ -48,17 +51,17 @@ private const val STALL_MS = 5000L
 private const val POLL_MS = 50L
 
 class IosVoicePlatform(
-    bridge: IosVoiceBridge,
+    bridge: IosTtsBridge,
     io: CoroutineDispatcher,
     main: CoroutineDispatcher,
-    access: suspend () -> Boolean,
+    access: suspend () -> Boolean = { false },
 ) : LocalVoicePlatform() {
     internal override val output: VoiceOutput = AppleOutput(bridge, io, main)
-    internal override val input: VoiceInput = AppleInput(bridge, io, main, access)
+    internal override val input: VoiceInput? = (bridge as? IosVoiceBridge)?.let { AppleInput(it, io, main, access) }
 }
 
 private class AppleOutput(
-    private val engine: IosVoiceBridge,
+    private val engine: IosTtsBridge,
     private val io: CoroutineDispatcher,
     private val main: CoroutineDispatcher,
 ) : VoiceOutput {

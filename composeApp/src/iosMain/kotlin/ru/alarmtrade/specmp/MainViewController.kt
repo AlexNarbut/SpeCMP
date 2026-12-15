@@ -12,6 +12,7 @@ import ru.alarmtrade.common.logger.LogLevelController
 import ru.alarmtrade.common.logger.Logger as SdkLogger
 import ru.alarmtrade.common.logger.PlatformLogger
 import ru.alarmtrade.specmp.core.ai.IosAiRequest
+import ru.alarmtrade.specmp.core.voicelocal.IosTtsBridge
 import ru.alarmtrade.specmp.di.iosAiModules
 import ru.alarmtrade.specmp.di.iosVoiceModules
 import ru.alarmtrade.specmp.voicelab.IosVoiceEngine
@@ -23,6 +24,7 @@ fun MainViewController(
     appVersionName: String,
     appVersionCode: Int,
     makeVoiceEngine: (() -> IosVoiceEngine)? = null,
+    makeTts: (() -> IosTtsBridge)? = null,
     makeAiRequest: (() -> IosAiRequest)? = null,
 ) = ComposeUIViewController(
     configure = { enableDebugConsoleLogs() },
@@ -30,8 +32,8 @@ fun MainViewController(
     App(
         appVersionName = appVersionName,
         appVersionCode = appVersionCode,
-        additionalModules = remember(makeVoiceEngine, makeAiRequest) {
-            iosVoiceModules(makeVoiceEngine) + iosAiModules(makeAiRequest)
+        additionalModules = remember(makeVoiceEngine, makeTts, makeAiRequest) {
+            iosVoiceModules(makeVoiceEngine, makeTts) + iosAiModules(makeAiRequest)
         },
         assistantTools = { if (makeVoiceEngine != null) MobileVoiceLab() },
     )

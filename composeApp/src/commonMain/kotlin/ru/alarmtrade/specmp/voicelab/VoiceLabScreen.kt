@@ -93,6 +93,7 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.core.voice.SpeechVoice
 
 private const val TEXT_LIMIT = 1000
 private const val SECOND_MS = 1000
@@ -255,12 +256,14 @@ private fun SynthesisPanel(
                 maxLines = 3,
             )
             CmpTabRow(
-                selectedTabIndex = if (lab.female) 0 else 1,
+                selectedTabIndex = if (lab.voice == SpeechVoice.FEMALE) 0 else 1,
                 tabs = listOf(
                     CmpTabItem(stringResource(Strings.string.appsettings_voicelab_value_female)),
                     CmpTabItem(stringResource(Strings.string.appsettings_voicelab_value_male)),
                 ),
-                onTabSelect = { if (!lab.busy) lab.female = it == 0 },
+                onTabSelect = { index ->
+                    if (!lab.busy) lab.voice = if (index == 0) SpeechVoice.FEMALE else SpeechVoice.MALE
+                },
                 inset = 0.dp,
             )
             CmpRow(

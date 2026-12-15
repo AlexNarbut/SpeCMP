@@ -15,7 +15,7 @@ class SpeechInput {
 public:
     enum Event { Quiet, Speaking, Complete };
 
-    explicit SpeechInput(const std::string &path) : graph(path, "standalone.yaml") {
+    explicit SpeechInput(const std::string &path) : graph(checkedModelPath(path), "standalone.yaml") {
         graph.Subscribe<bool>({}, "is_speech", [this](bool value, const auto &) { voice = value; });
         graph.Subscribe<bool>({}, "is_eou", [this](bool value, const auto &) { end = value; });
     }

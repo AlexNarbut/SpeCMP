@@ -8,7 +8,7 @@ core/common, core/network ◄── core/specialist
 core/lifecycle, core/permissions, core/network, core/common — без зависимостей на проект
 core/common, core/localization, core/ui ◄── core/files
 core/common ◄── core/push
-core/common, core/localization, core/lifecycle ◄── core/speech
+core/common, core/localization, core/lifecycle, core/voice ◄── core/speech
 core/voice, core/common, core/lifecycle ◄── core/voice-local
 core/testing (→ core/common, core/lifecycle, core/speech) — только тестовые source set'ы
                     ▲
@@ -149,10 +149,13 @@ composition root подключает оба. Публичный вход UI-м�
   картинками (`PdfPageRasterizer`), сохранить / поделиться / открыть байты (`BinaryFileExporter`). Подробно — `core/AGENTS.md`
 
 ### core/speech
-- Пакет: `ru.alarmtrade.specmp.core.speech`
-- Озвучка голосом системы: `Speaker` (`speak(text, FLUSH | QUEUE)`, `stop()`, `availability`, `speaking`; уход
-  приложения в фон — `stop()`), флаг режима «Руки заняты» `HandsFreeSettings` (и флаг показанной подсказки); сигналы голосового ввода `VoiceFeedback` (тон + вибрация) и их переключатели `VoiceFeedbackSettings`; Android `TextToSpeech`, iOS `AVSpeechSynthesizer`, desktop — `say` (macOS) / PowerShell
-  `System.Speech` (Windows), Linux — `Unsupported`. Подключает `composeApp`. Подробно — `core/speech/AGENTS.md`
+
+`Speaker` обслуживает очередь подсказок режима «Руки заняты». `LocalSpeechEngine` получает
+только `SpeechSynthesizer` из `core/voice` и использует GigaEdge во всех сборках. При недоступной
+модели или ошибке до старта звука остаётся прежний маршрут Piper / системный синтез.
+Флаг, доступность, занятость, остановка при фоне и сигналы голосового ввода остаются в
+`core/speech`. Фичи выбирают текст и момент воспроизведения. Они не зависят от реализации
+движка. Правила очереди описаны в `core/speech/AGENTS.md`.
 
 ### core/ai
 
@@ -168,7 +171,8 @@ ViewModel принимает один или оба интерфейса чер�
 через `localVoiceModule`. Модуль `core/voice-local` содержит общие правила запуска, реализации для
 desktop, Android и iPhone, доступ к нативным библиотекам и процессам синтеза и распознавания. Платформа без локального движка возвращает `UNAVAILABLE`.
 
-- `synthesizer.speak(text, SpeechVoice.FEMALE)` ждёт окончания звука. Отмена корутины прерывает фразу.
+- `synthesizer.speak(text)` использует мужской голос (`SpeechVoice.MALE`) и ждёт окончания звука.
+  Для женского голоса передайте `SpeechVoice.FEMALE`. Отмена корутины прерывает фразу.
 - `recognizer.recognize().collect { event -> … }` слушает одну фразу до паузы. В режиме
   `RecognitionMode.MANUAL` вызов `stop()` запрашивает результат. В `CONTINUOUS` поток выдаёт
   несколько `RecognitionEvent.Final` до отмены. Готовая запись передаётся в `transcribe(pcm)`.

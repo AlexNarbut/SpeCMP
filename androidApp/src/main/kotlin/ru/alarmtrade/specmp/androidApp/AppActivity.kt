@@ -79,7 +79,7 @@ class AppActivity : FragmentActivity() {
                     appVersionName = versionName,
                     appVersionCode = versionCode,
                     additionalModules = storeModules,
-                    assistantTools = { AndroidVoiceLabEntry() },
+                    assistantTools = { if (BuildConfig.GIGA_EDGE_LAB) AndroidVoiceLabEntry() },
                     onThemeChange = { ThemeChanged(it) },
                 )
             }

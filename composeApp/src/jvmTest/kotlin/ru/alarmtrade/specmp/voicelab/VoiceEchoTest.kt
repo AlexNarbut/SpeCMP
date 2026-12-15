@@ -12,9 +12,20 @@ import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.specmp.core.ai.AiFailure
 import ru.alarmtrade.specmp.core.ai.AiResult
 import ru.alarmtrade.specmp.core.voice.RecognitionEvent
+import ru.alarmtrade.specmp.core.voice.SpeechVoice
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceEchoTest {
+    @Test
+    fun newSessionSpeaksWithMaleVoiceByDefault() = runTest {
+        val audio = FakeLabServices()
+        val lab = VoiceLabSession(this, audio.services)
+        lab.speak("Проверка")
+        runCurrent()
+        assertEquals(listOf("Проверка" to SpeechVoice.MALE), audio.spoken)
+        lab.close()
+    }
+
     @Test
     fun onlyACompleteLeadingAddressActivates() {
         assertEquals("", afterActivation("Слушай, Петрович!"))
@@ -29,7 +40,7 @@ class VoiceEchoTest {
         val audio = FakeLabServices()
         val lab = VoiceLabSession(this, audio.services)
         lab.selectAi(false)
-        lab.female = false
+        lab.voice = SpeechVoice.FEMALE
         lab.toggleEcho()
         audio.say("Посторонняя речь")
         audio.say("Слушай Петрович.")
@@ -43,12 +54,12 @@ class VoiceEchoTest {
         advanceTimeBy(999)
         assertTrue(audio.spoken.isEmpty())
         advanceTimeBy(2)
-        assertEquals(listOf(lab.transcript to false), audio.spoken)
+        assertEquals(listOf(lab.transcript to SpeechVoice.FEMALE), audio.spoken)
         advanceTimeBy(500)
         assertTrue(audio.listening)
         audio.say("Слушай, Петрович, новый текст!")
         advanceTimeBy(1100)
-        assertEquals("новый текст!" to false, audio.spoken.last())
+        assertEquals("новый текст!" to SpeechVoice.FEMALE, audio.spoken.last())
         assertTrue(audio.requests.isEmpty())
         lab.close()
     }
@@ -89,7 +100,7 @@ class VoiceEchoTest {
         assertEquals(listOf(voiceQuestion("сколько минут в часе?")), audio.requests)
         advanceTimeBy(600)
         assertEquals("В часе шестьдесят минут.", lab.answer)
-        assertEquals(listOf(lab.answer to true), audio.spoken)
+        assertEquals(listOf(lab.answer to SpeechVoice.MALE), audio.spoken)
         assertEquals(LabPhase.WAITING, lab.phase)
         assertTrue(audio.listening)
         lab.close()

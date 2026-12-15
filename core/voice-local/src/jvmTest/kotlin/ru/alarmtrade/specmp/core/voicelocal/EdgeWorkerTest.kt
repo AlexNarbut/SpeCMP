@@ -47,6 +47,23 @@ class EdgeWorkerTest {
         }
     }
 
+    @Test
+    fun packagedVoiceUsesOnlyTheBundledResources() {
+        val root = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val files = EdgeFiles(root, packaged = true)
+            files.executable.parentFile.mkdirs()
+            files.executable.createNewFile()
+            files.executable.setExecutable(true)
+            config(root.resolve("GigaEdge/models/tts/model"))
+            assertTrue(files.ready(EdgeModel.TTS))
+            assertFalse(files.ready(EdgeModel.ASR))
+            assertFalse(EdgeFiles(root).ready(EdgeModel.TTS))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     private fun config(dir: File) {
         dir.mkdirs()
         dir.resolve("standalone.yaml").createNewFile()

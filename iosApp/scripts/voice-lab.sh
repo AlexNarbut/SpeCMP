@@ -1,14 +1,17 @@
 #!/bin/sh
 set -eu
-[ "$CONFIGURATION" = Debug ] && [ "$PLATFORM_NAME" = iphoneos ] && [ "${GIGA_EDGE_LAB:-}" = YES ] || exit 0
+[ "$PLATFORM_NAME" = iphoneos ] || exit 0
 dest="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GigaEdge"
-models="$SRCROOT/../tools/gigaedge/.cache/models"
-case "${GIGA_EDGE_MODELS:-all}" in
-    all) parts="tts asr eou" ;;
-    tts) parts="tts" ;;
-    asr) parts="asr eou" ;;
-    *) echo "Invalid GIGA_EDGE_MODELS" >&2; exit 1 ;;
-esac
+voice="$SRCROOT/../tools/gigaedge"
+if ! cmp -s "$voice/ort.version" "$voice/.cache/$GIGA_EDGE_LIBRARY.version"; then
+    echo "error: Run tools/gigaedge/setup-ios.sh to rebuild $GIGA_EDGE_LIBRARY for ONNX Runtime $(cat "$voice/ort.version")" >&2
+    exit 1
+fi
+models="$voice/.cache/models"
+parts=tts
+if [ "$CONFIGURATION" = Debug ] && [ "${GIGA_EDGE_LAB:-}" = YES ]; then
+    parts="tts asr eou"
+fi
 stage=$(mktemp -d "$TEMP_DIR/voice-resources.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 for kind in $parts; do
@@ -20,6 +23,7 @@ if [ "$parts" != tts ]; then
 fi
 mkdir -p "$dest"
 rsync -aL --checksum --delete "$stage/" "$dest/"
+[ "$parts" != tts ] || exit 0
 mkdir -p "$dest/licenses"
 cp "$SRCROOT/../tools/gigaedge/.cache/tls/prefix/licenses/"*.txt "$dest/licenses/"
 ca="${VOICE_LLM_CA_FILE:-$HOME/.codex/pandora-ca.pem}"

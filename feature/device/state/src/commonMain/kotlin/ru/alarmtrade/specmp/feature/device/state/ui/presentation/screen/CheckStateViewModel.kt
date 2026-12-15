@@ -9,17 +9,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.speech.HandsFreeSettings
 import ru.alarmtrade.specmp.core.speech.Speaker
@@ -32,7 +33,6 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramMod
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
-import ru.alarmtrade.specmp.feature.device.presentation.core.voice.follow
 import ru.alarmtrade.specmp.feature.device.state.domain.model.CommandReply
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
@@ -69,8 +69,6 @@ class CheckStateViewModel(
             }
         pinCooldown.lockedFor(select { deviceId.takeIf { dialog is CheckStateDialog.Pin } })
             .collectIntoState { lock -> withPinLock(lock) }
-        // В быстром монтаже говорит мастер (чек-лист) — один голос.
-        if (!fastMount) intent { repeatOnSubscription { speakZones() } }
     }
 
     override fun onCleared() {
@@ -78,23 +76,15 @@ class CheckStateViewModel(
         super.onCleared()
     }
 
-    private suspend fun speakZones() = speaker.follow(
-        enabled = handsFree.enabled,
-        states = select { vehicle?.zoneValues() }.filterNotNull().settled(ZONE_SPEECH_WINDOW),
-        phrase = ::zonesPhrase,
-    )
-
     private suspend fun poll() = subIntent {
-        connectedDevice
-            .flatMapLatest { device ->
-                if (device == null) {
-                    emptyFlow()
-                } else {
-                    repository.states().flowOn(dispatchers.io)
-                        .onStart { reduce { copy(lastSnapshot = timeSource.markNow()) } }
-                }
-            }
-            .collect { onResponse(it) }
+        connectedDevice.flatMapLatest { device ->
+            if (device == null) return@flatMapLatest emptyFlow()
+            val vehicles = repository.states().flowOn(dispatchers.io)
+                .onStart { reduce { copy(lastSnapshot = timeSource.markNow()) } }
+                .mapNotNull { it.getValueIfSuccess() }
+            // В быстром монтаже чек-лист озвучивает сам мастер.
+            if (fastMount) vehicles else vehicles.withVoice(speaker, handsFree.enabled)
+        }.collect { onVehicle(it) }
     }
 
     private fun staleSecondsSince(mark: TimeMark): Flow<Int?> = flow {
@@ -111,6 +101,7 @@ class CheckStateViewModel(
 
     // Работа с блоком уже отменена (launchOnDevice); кнопки в отправке — «Нет связи», PIN закрыт.
     private suspend fun onConnectionLost() = subIntent {
+        if (!fastMount && currentState.vehicle != null) speaker.stop()
         reduce {
             val lost = pending?.let { it to CommandStatus.Finished(CommandOutcome.NO_LINK, resultSeq + 1) }
             copy(
@@ -123,10 +114,7 @@ class CheckStateViewModel(
         }
     }
 
-    private suspend fun onResponse(response: Response<VehicleState>) = subIntent {
-        // Ошибка одного опроса не обрывает экран: остаётся последний снимок, через порог — «Нет данных N с».
-        if (response !is Response.Success) return@subIntent
-        val vehicle = response.value
+    private suspend fun onVehicle(vehicle: VehicleState) = subIntent {
         reduce {
             val previous = this.vehicle
             copy(
@@ -354,9 +342,6 @@ class CheckStateViewModel(
         val TICK = 1.seconds
         val COMMAND_TIMEOUT = 15.seconds
         val RESULT_VISIBLE = 3.seconds
-
-        // Изменения зон в пределах окна звучат одной фразой; открыли и сразу закрыли — молчим.
-        val ZONE_SPEECH_WINDOW = 2.seconds
     }
 }
 

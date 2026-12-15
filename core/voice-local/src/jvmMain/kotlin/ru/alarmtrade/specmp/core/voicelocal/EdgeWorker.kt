@@ -11,16 +11,17 @@ import kotlinx.coroutines.isActive
 
 internal enum class EdgeModel(val directory: String) { TTS("tts"), ASR("asr") }
 
-class EdgeFiles(private val home: File) {
+class EdgeFiles(home: File, packaged: Boolean = false) {
+    private val root = home.resolve(if (packaged) "GigaEdge" else ".cache")
     private val suffix = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
-    internal val executable = home.resolve(".cache/native/voice-worker$suffix")
+    internal val executable = root.resolve("native/voice-worker$suffix")
 
-    internal fun directory(model: EdgeModel): File = home.resolve(".cache/models/${model.directory}/model")
+    internal fun directory(model: EdgeModel): File = root.resolve("models/${model.directory}/model")
 
     internal fun ready(model: EdgeModel): Boolean =
         executable.canExecute() && directory(model).resolve("standalone.yaml").isFile
 
-    internal fun detectionReady(): Boolean = home.resolve(".cache/models/eou/model/standalone.yaml").isFile
+    internal fun detectionReady(): Boolean = root.resolve("models/eou/model/standalone.yaml").isFile
 
     companion object {
         fun locate(): EdgeFiles {

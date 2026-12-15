@@ -69,6 +69,8 @@ actual fun rememberPlatformKoinModules(): List<Module> {
                         val services = VoiceLabServices(get(), get(), get(), diagnostics)
                         VoiceLabFactory(services, get<AppForegroundProvider>().backgroundEntries)
                     }
+                } else {
+                    single<LocalVoicePlatform> { AndroidVoicePlatform(appContext, get<AppDispatchers>().io) }
                 }
                 single<AppUpdateInstaller> {
                     StoreAppUpdateInstaller(

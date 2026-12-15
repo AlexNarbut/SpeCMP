@@ -20,7 +20,7 @@ import ru.alarmtrade.specmp.core.voice.SpeechVoice
 internal class FakeLabServices :
     AiClient,
     LabDiagnostics {
-    val spoken = mutableListOf<Pair<String, Boolean>>()
+    val spoken = mutableListOf<Pair<String, SpeechVoice>>()
     val input = Channel<RecognitionEvent>(Channel.UNLIMITED)
     val requests = mutableListOf<AiRequest>()
     var response: AiResult = AiResult.Answer("В часе шестьдесят минут.")
@@ -66,7 +66,7 @@ internal class FakeLabServices :
         override suspend fun speak(text: String, voice: SpeechVoice, onPlaybackStarted: () -> Unit): SpeechResult {
             check(!listening)
             onPlaybackStarted()
-            spoken.add(text to (voice == SpeechVoice.FEMALE))
+            spoken.add(text to voice)
             return SpeechResult.COMPLETED
         }
 

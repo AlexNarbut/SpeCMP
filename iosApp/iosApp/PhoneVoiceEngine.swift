@@ -1,29 +1,21 @@
-#if GIGA_EDGE_LAB
+#if GIGA_EDGE_TTS
 import AVFoundation
 import composeApp
 
-final class PhoneVoiceEngine: NSObject, IosVoiceEngine {
-    private let metrics = SPEVoiceModels()
-    private let recognition = ModelSlot()
-    private let synthesis = ModelSlot()
-    private let session = AVAudioSession.sharedInstance()
-    private let recording = FileManager.default.temporaryDirectory
-        .appendingPathComponent(UUID().uuidString).appendingPathExtension("wav")
-    private let liveInput = SpeechCapture()
-    private var recorder: AVAudioRecorder?
+class PhoneSynthesizer: NSObject, IosTtsBridge {
+    fileprivate let synthesis = ModelSlot()
+    fileprivate let session = AVAudioSession.sharedInstance()
     private var player: AVAudioPlayer?
     private var output: Data?
-    private var active = false
+    fileprivate var active = false
 
-    private func available(_ part: String) -> Bool {
+    fileprivate func available(_ part: String) -> Bool {
         Bundle.main.url(forResource: "standalone", withExtension: "yaml", subdirectory: "GigaEdge/\(part)") != nil
     }
 
     func ttsAvailable() -> Bool { available("tts") }
-    func asrAvailable() -> Bool { available("asr") }
-    func detectionAvailable() -> Bool { available("eou") }
     func prepareTts() -> Bool { synthesis.current.prepareTts() }
-    func prepareAsr() -> Bool { recognition.current.prepareAsr() }
+    func unloadTts() { synthesis.unload() }
 
     func synthesize(text: String, female: Bool) -> Bool {
         guard let pcm = synthesis.current.synthesize(text, female: female) else { return false }
@@ -55,6 +47,31 @@ final class PhoneVoiceEngine: NSObject, IosVoiceEngine {
     }
 
     func playing() -> Bool { player?.isPlaying == true }
+
+    func releaseAudio() {
+        player?.stop()
+        player = nil
+        output = nil
+        if active {
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            active = false
+        }
+    }
+}
+
+#if GIGA_EDGE_LAB
+final class PhoneVoiceEngine: PhoneSynthesizer, IosVoiceEngine {
+    private let metrics = SPEVoiceModels()
+    private let recognition = ModelSlot()
+    private let recording = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString).appendingPathExtension("wav")
+    private let liveInput = SpeechCapture()
+    private var recorder: AVAudioRecorder?
+
+    func asrAvailable() -> Bool { available("asr") }
+    func detectionAvailable() -> Bool { available("eou") }
+    func prepareAsr() -> Bool { recognition.current.prepareAsr() }
+    func unloadAsr() { recognition.unload() }
 
     private func activateMic() throws {
         try session.setCategory(.playAndRecord, mode: .measurement, options: [.allowBluetoothHFP, .defaultToSpeaker])
@@ -129,27 +146,15 @@ final class PhoneVoiceEngine: NSObject, IosVoiceEngine {
     func ttsLoaded() -> Bool { synthesis.current.ttsLoaded() }
     func asrLoaded() -> Bool { recognition.current.asrLoaded() }
 
-    func releaseAudio() {
+    override func releaseAudio() {
         liveInput.stop()
-        player?.stop()
-        player = nil
-        output = nil
         recorder?.stop()
         recorder = nil
-        clearRecording()
-        if active {
-            try? session.setActive(false, options: .notifyOthersOnDeactivation)
-            active = false
-        }
-    }
-
-    func unloadTts() { synthesis.unload() }
-    func unloadAsr() { recognition.unload() }
-
-    private func clearRecording() {
         try? FileManager.default.removeItem(at: recording)
+        super.releaseAudio()
     }
 }
+#endif
 
 private final class ModelSlot {
     private let lock = NSLock()
