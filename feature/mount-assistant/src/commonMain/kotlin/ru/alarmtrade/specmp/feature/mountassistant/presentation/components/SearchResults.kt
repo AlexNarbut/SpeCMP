@@ -98,7 +98,7 @@ internal fun SearchResultsPanel(
 }
 
 @Composable
-private fun PanelHead(head: DockHead, onClose: () -> Unit) {
+internal fun PanelHead(head: DockHead, onClose: () -> Unit) {
     CmpRow(
         modifier = Modifier.fillMaxWidth().heightIn(min = CmpSize.touchMin),
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),

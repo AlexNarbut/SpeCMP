@@ -1,6 +1,7 @@
 package ru.alarmtrade.specmp.feature.mountassistant.presentation.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -100,14 +101,7 @@ internal fun ActionTile(
 ) {
     val colors = CmpTheme.colors
     val filled = content.filled && !content.blocked
-    val pulse = remember { Animatable(0f) }
-    LaunchedEffect(pulseSeq) {
-        if (pulseSeq == null) return@LaunchedEffect
-        repeat(PULSE_REPEAT) {
-            pulse.snapTo(1f)
-            pulse.animateTo(0f, tween(durationMillis = PULSE_MILLIS))
-        }
-    }
+    val pulse = rememberTilePulse(pulseSeq)
     val tall = content.variant == TileVariant.HERO && width == null
     CmpClickableCard(
         onClick = onClick,
@@ -154,6 +148,20 @@ internal fun ActionTile(
             TileBottom(content, filled)
         }
     }
+}
+
+/** Новое значение [pulseSeq] мигает кольцом два раза; рисует [tileFrame]. */
+@Composable
+internal fun rememberTilePulse(pulseSeq: Long?): Animatable<Float, AnimationVector1D> {
+    val pulse = remember { Animatable(0f) }
+    LaunchedEffect(pulseSeq) {
+        if (pulseSeq == null) return@LaunchedEffect
+        repeat(PULSE_REPEAT) {
+            pulse.snapTo(1f)
+            pulse.animateTo(0f, tween(durationMillis = PULSE_MILLIS))
+        }
+    }
+    return pulse
 }
 
 // Значок перехода — в нижней строке: рядом с заголовком он отнимал ширину, и короткие слова рвались посередине.
@@ -250,7 +258,7 @@ private fun RowSubtitle(content: TileContent, filled: Boolean) {
 }
 
 @Composable
-private fun StatusTone.dotColor(): Color = when (this) {
+internal fun StatusTone.dotColor(): Color = when (this) {
     StatusTone.OK -> CmpTheme.colors.successDefault
     StatusTone.WARN, StatusTone.LOCK -> CmpTheme.colors.warningDefault
     StatusTone.OFF, StatusTone.NEUTRAL -> CmpTheme.colors.borderLight

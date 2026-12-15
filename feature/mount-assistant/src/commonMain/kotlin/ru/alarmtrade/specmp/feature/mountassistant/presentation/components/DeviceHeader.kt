@@ -213,7 +213,7 @@ private fun CollapsedHeader(facts: DeviceFacts, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun transportText(transport: AssistantTransport): String = stringResource(
+internal fun transportText(transport: AssistantTransport): String = stringResource(
     when (transport) {
         AssistantTransport.BLE -> Strings.string.mountassistant_header_value_ble
         AssistantTransport.USB -> Strings.string.mountassistant_header_value_usb

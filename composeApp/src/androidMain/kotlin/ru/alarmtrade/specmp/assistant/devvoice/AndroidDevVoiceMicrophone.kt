@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.AssistantVoiceException
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.AssistantVoiceException
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceFailure
 
 private const val BUFFER_FRAMES = 10
 

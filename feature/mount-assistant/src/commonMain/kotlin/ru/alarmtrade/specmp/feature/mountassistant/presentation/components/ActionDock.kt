@@ -159,7 +159,7 @@ internal fun DockTiles(
 private const val SLIDE_MILLIS = 260
 private const val SLIDE_PART = 6
 
-private fun DockHead.levelKey(): String = when (this) {
+internal fun DockHead.levelKey(): String = when (this) {
     DockHead.Home -> "home"
     is DockHead.Topic -> "topic:$topic"
     is DockHead.Found, DockHead.Nothing -> "search"
@@ -184,7 +184,7 @@ internal fun carouselTileHeight(screenHeight: Dp): Dp {
 
 /** Ленивый список не выравнивает плитки по самой высокой (intrinsic ему недоступен) — высота одна, от экрана. */
 @Composable
-private fun TileCarousel(
+internal fun TileCarousel(
     tiles: ImmutableList<DockTile>,
     firmwareVersion: String,
     tileHeight: Dp,
@@ -226,7 +226,7 @@ private fun TileRows(tiles: ImmutableList<DockTile>, firmwareVersion: String, on
 }
 
 @Composable
-private fun TileGrid(tiles: ImmutableList<DockTile>, firmwareVersion: String, onTile: (DockTile) -> Unit) {
+internal fun TileGrid(tiles: ImmutableList<DockTile>, firmwareVersion: String, onTile: (DockTile) -> Unit) {
     val hero = tiles.firstOrNull() as? DockTile.Hero
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         if (hero != null) {
@@ -252,7 +252,7 @@ private fun TileGrid(tiles: ImmutableList<DockTile>, firmwareVersion: String, on
     }
 }
 
-private fun DockTile.pulseSeq(): Long? = when (this) {
+internal fun DockTile.pulseSeq(): Long? = when (this) {
     is DockTile.Topic -> pulseSeq
     is DockTile.Hero -> pulseSeq
     else -> null

@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.map
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerChoice
 import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceRequest
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.repository.AssistantVoiceRepository
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceRequest
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.repository.AssistantVoiceRepository
 
 /**
  * Отладочная сборка: порт голоса идёт в SDK или в тестовый бэкенд по выбору в «Настройках». Фраза остаётся у того,

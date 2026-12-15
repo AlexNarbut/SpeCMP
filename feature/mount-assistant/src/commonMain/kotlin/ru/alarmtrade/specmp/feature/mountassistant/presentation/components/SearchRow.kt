@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,7 +40,6 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 internal const val SEARCH_FIELD_TAG = "mountassistant_search"
 internal const val SEARCH_SUBMIT_TAG = "mountassistant_search_submit"
 
-// Вид CmpSearchField, но через CmpTextField: у CmpSearchField нет onSearch, а Enter/«Поиск» отправляет запрос в ленту.
 @Composable
 internal fun SearchRow(
     query: String,
@@ -53,30 +53,48 @@ internal fun SearchRow(
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CmpTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f).focusRequester(focusRequester).testTag(SEARCH_FIELD_TAG),
-            placeholder = stringResource(Strings.string.mountassistant_search_placeholder_query),
-            singleLine = true,
-            leadingIcon = { CmpIcon(icon = CmpIcons.Search, contentDescription = null) },
-            trailingIcon = if (query.isNotEmpty()) {
-                {
-                    CmpIconButton(
-                        onClick = { onQueryChange("") },
-                        icon = CmpIcons.Close,
-                        contentDescription = stringResource(Strings.string.mountassistant_search_a11y_clear),
-                    )
-                }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+        SearchQueryField(
+            query = query,
+            onQueryChange = onQueryChange,
+            onSubmit = onSubmit,
             shape = RoundedCornerShape(CmpRadius.search),
+            modifier = Modifier.weight(1f).focusRequester(focusRequester).testTag(SEARCH_FIELD_TAG),
         )
         SubmitButton(active = query.isNotBlank(), onSubmit = onSubmit)
     }
+}
+
+// Вид CmpSearchField, но через CmpTextField: у CmpSearchField нет onSearch, а Enter/«Поиск» отправляет запрос в ленту.
+@Composable
+internal fun SearchQueryField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    CmpTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier,
+        placeholder = stringResource(Strings.string.mountassistant_search_placeholder_query),
+        singleLine = true,
+        leadingIcon = { CmpIcon(icon = CmpIcons.Search, contentDescription = null) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                CmpIconButton(
+                    onClick = { onQueryChange("") },
+                    icon = CmpIcons.Close,
+                    contentDescription = stringResource(Strings.string.mountassistant_search_a11y_clear),
+                )
+            }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+        shape = shape,
+    )
 }
 
 /** «Найти»: радиус кнопок; без запроса — ступень с рамкой, с запросом — заливка чернилами (Primary). */

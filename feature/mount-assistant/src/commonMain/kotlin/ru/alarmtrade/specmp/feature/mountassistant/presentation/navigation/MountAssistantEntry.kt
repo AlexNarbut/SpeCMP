@@ -30,6 +30,7 @@ import ru.alarmtrade.specmp.feature.mountassistant.presentation.model.DockTile
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.assistant.AssistantBody
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.assistant.AssistantScreenActions
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.assistant.MountAssistantEffect
+import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.assistant.MountAssistantState
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.assistant.MountAssistantViewModel
 
 /** Каркас (фон, top bar) — внутри записи навигации: ассистент — раздел графа расширенного монтажа. */
@@ -48,43 +49,7 @@ fun MountAssistantEntry(onBack: () -> Unit, onNavigate: (AssistantNavigationTarg
         viewModel.onScreenResumed()
         onPauseOrDispose {}
     }
-    val actions = remember(viewModel) {
-        AssistantScreenActions(
-            onTile = { tile ->
-                when (tile) {
-                    is DockTile.Hero -> viewModel.onActionClick(tile.step.action)
-                    is DockTile.Topic -> viewModel.onTopicClick(tile.topic)
-                    is DockTile.Action -> viewModel.onActionClick(tile.action)
-                    is DockTile.Passport -> viewModel.onActionClick(AssistantAction.MOUNT_PASSPORT)
-                    is DockTile.Setting -> viewModel.onSettingPick(tile.setting.id)
-                    is DockTile.SearchAll -> viewModel.onSearchSubmit(topic = null)
-                    is DockTile.ProductNumber -> viewModel.onProductNumber(tile.number)
-                }
-            },
-            onTopicBack = viewModel::onTopicBack,
-            onQueryChange = viewModel::onQueryChange,
-            onSubmit = viewModel::onSearchSubmit,
-            onDockToggle = viewModel::onDockToggle,
-            onFeedScrolledUp = viewModel::onFeedScrolledUp,
-            onHeaderToggle = viewModel::onHeaderToggle,
-            onCanUpdate = viewModel::onCanUpdateClick,
-            feed = FeedCallbacks(
-                onRetry = viewModel::onRetry,
-                onModuleArchive = viewModel::onModuleArchiveClick,
-                onModuleFlash = viewModel::onModuleFlashClick,
-                onEditStart = viewModel::onEditStart,
-                onDraftChange = viewModel::onDraftChange,
-                onEditCancel = viewModel::onEditCancel,
-                onEditNext = viewModel::onEditNext,
-                onOpenInSettings = viewModel::onOpenInSettings,
-                onWrite = viewModel::onWriteConfirm,
-                onWriteCancel = viewModel::onWriteCancel,
-                onSourcePick = viewModel::onSourcePick,
-                onAction = viewModel::onActionClick,
-                onProductOpen = viewModel::onProductOpen,
-            ),
-        )
-    }
+    val actions = remember(viewModel) { viewModel.screenActions() }
     CmpScaffold(
         topBar = {
             CmpTopAppBar(
@@ -111,11 +76,29 @@ fun MountAssistantEntry(onBack: () -> Unit, onNavigate: (AssistantNavigationTarg
             }
         }
     }
+    AssistantPrompts(
+        state = state,
+        onBlockDisarm = viewModel::onBlockDisarm,
+        onBlockDismiss = viewModel::onBlockDismiss,
+        onPinDismiss = viewModel::onPinDismiss,
+        onPinSubmit = viewModel::onPinSubmit,
+    )
+}
+
+/** Диалоги поверх ленты: блок не готов к режиму программирования, сервисный PIN. */
+@Composable
+internal fun AssistantPrompts(
+    state: MountAssistantState,
+    onBlockDisarm: () -> Unit,
+    onBlockDismiss: () -> Unit,
+    onPinDismiss: () -> Unit,
+    onPinSubmit: (String) -> Unit,
+) {
     state.block?.let { prompt ->
         ProgramModeBlockDialog(
             state = prompt.dialog,
-            onDisarm = viewModel::onBlockDisarm,
-            onDismiss = viewModel::onBlockDismiss,
+            onDisarm = onBlockDisarm,
+            onDismiss = onBlockDismiss,
             testTagPrefix = "mountassistant_block",
         )
     }
@@ -128,8 +111,46 @@ fun MountAssistantEntry(onBack: () -> Unit, onNavigate: (AssistantNavigationTarg
                 wrongCount = prompt.wrongCount,
                 lockedFor = prompt.lockedFor,
             ),
-            onDismiss = viewModel::onPinDismiss,
-            onSubmit = viewModel::onPinSubmit,
+            onDismiss = onPinDismiss,
+            onSubmit = onPinSubmit,
         )
+    }
+}
+
+internal fun MountAssistantViewModel.screenActions(): AssistantScreenActions = AssistantScreenActions(
+    onTile = ::onTile,
+    onTopicBack = ::onTopicBack,
+    onQueryChange = ::onQueryChange,
+    onSubmit = ::onSearchSubmit,
+    onDockToggle = ::onDockToggle,
+    onFeedScrolledUp = ::onFeedScrolledUp,
+    onHeaderToggle = ::onHeaderToggle,
+    onCanUpdate = ::onCanUpdateClick,
+    feed = FeedCallbacks(
+        onRetry = ::onRetry,
+        onModuleArchive = ::onModuleArchiveClick,
+        onModuleFlash = ::onModuleFlashClick,
+        onEditStart = ::onEditStart,
+        onDraftChange = ::onDraftChange,
+        onEditCancel = ::onEditCancel,
+        onEditNext = ::onEditNext,
+        onOpenInSettings = ::onOpenInSettings,
+        onWrite = ::onWriteConfirm,
+        onWriteCancel = ::onWriteCancel,
+        onSourcePick = ::onSourcePick,
+        onAction = ::onActionClick,
+        onProductOpen = ::onProductOpen,
+    ),
+)
+
+private fun MountAssistantViewModel.onTile(tile: DockTile) {
+    when (tile) {
+        is DockTile.Hero -> onActionClick(tile.step.action)
+        is DockTile.Topic -> onTopicClick(tile.topic)
+        is DockTile.Action -> onActionClick(tile.action)
+        is DockTile.Passport -> onActionClick(AssistantAction.MOUNT_PASSPORT)
+        is DockTile.Setting -> onSettingPick(tile.setting.id)
+        is DockTile.SearchAll -> onSearchSubmit(topic = null)
+        is DockTile.ProductNumber -> onProductNumber(tile.number)
     }
 }

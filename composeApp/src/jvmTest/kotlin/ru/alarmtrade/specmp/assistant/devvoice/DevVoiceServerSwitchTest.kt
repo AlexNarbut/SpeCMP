@@ -14,12 +14,12 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.testing.InMemorySettings
 import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerChoice
 import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEndReason
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceRequest
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceUnavailableReason
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.repository.AssistantVoiceRepository
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceEndReason
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceRequest
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceUnavailableReason
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.repository.AssistantVoiceRepository
 
 class DevVoiceServerSwitchTest {
 

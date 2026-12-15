@@ -17,10 +17,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.assistant.normalizedVoiceLevel
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.AssistantVoiceException
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceFailure
-import ru.alarmtrade.specmp.feature.mountassistantv2.domain.model.VoiceRequest
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.AssistantVoiceException
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceRequest
 
 /** Сроки ожидания по контракту: соединение, `ready`, `final` после `stop` (с `ping` посередине). */
 internal class DevVoiceTimeouts(

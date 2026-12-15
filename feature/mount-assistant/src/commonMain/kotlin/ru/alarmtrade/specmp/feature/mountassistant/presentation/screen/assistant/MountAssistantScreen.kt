@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,12 +94,53 @@ internal class AssistantScreenActions(
     val feed: FeedCallbacks,
 )
 
+/** Пульт, поиск и найденное: по умолчанию — «Ассистент», «Ассистент 2.0» (`presentation/v2`) их заменяет. */
+@Stable
+internal interface AssistantSkin {
+    @Composable
+    fun keyboardOpen(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
+    @Composable
+    fun Tiles(
+        dock: DockUi,
+        firmwareVersion: String,
+        onTile: (DockTile) -> Unit,
+        carouselHeight: Dp?,
+        horizontalPadding: Dp,
+        rows: Boolean,
+    ) = DockTiles(dock, firmwareVersion, onTile, carouselHeight, horizontalPadding, rows)
+
+    @Composable
+    fun Search(
+        query: String,
+        onQueryChange: (String) -> Unit,
+        onSubmit: () -> Unit,
+        focusRequester: FocusRequester,
+        horizontalPadding: Dp,
+        onFocus: () -> Unit,
+    ) = SearchRow(query, onQueryChange, onSubmit, focusRequester, horizontalPadding)
+
+    @Composable
+    fun Results(
+        results: DockUi,
+        query: String,
+        firmwareVersion: String,
+        onTile: (DockTile) -> Unit,
+        onClose: () -> Unit,
+        modifier: Modifier,
+        dense: Boolean,
+    ) = SearchResultsPanel(results, query, firmwareVersion, onTile, onClose, modifier)
+}
+
+internal object ClassicSkin : AssistantSkin
+
 @Composable
 internal fun AssistantBody(
     state: MountAssistantState,
     facts: DeviceFacts,
     actions: AssistantScreenActions,
     focusRequester: FocusRequester,
+    skin: AssistantSkin = ClassicSkin,
 ) {
     val texts = rememberCatalogTexts()
     val match =
@@ -125,12 +167,12 @@ internal fun AssistantBody(
             val results = dock.takeIf { state.query.isNotBlank() }
             if (layout == AssistantLayout.Low) {
                 val side = minOf(LowSideMax, maxWidth * LOW_SIDE_PART)
-                LowBody(state, facts, console, results, side, actions, focusRequester, submit)
+                LowBody(state, facts, console, results, side, actions, focusRequester, submit, skin)
             } else {
-                WideBody(state, facts, console, results, actions, focusRequester, submit)
+                WideBody(state, facts, console, results, actions, focusRequester, submit, skin)
             }
         } else {
-            NarrowBody(state, facts, dock, layout, carouselTileHeight(maxHeight), actions, focusRequester, submit)
+            NarrowBody(state, facts, dock, layout, carouselTileHeight(maxHeight), actions, focusRequester, submit, skin)
         }
     }
 }
@@ -144,6 +186,7 @@ private fun WideBody(
     actions: AssistantScreenActions,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
+    skin: AssistantSkin,
 ) {
     val colors = CmpTheme.colors
     val gutter = CmpSpacing.screenPaddingHMedium
@@ -161,7 +204,14 @@ private fun WideBody(
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
             ) {
                 DockLevelHead(dock.head, onBack = actions.onTopicBack, onCollapse = null)
-                DockTiles(dock, facts.firmwareVersion, onTile = actions.onTile)
+                skin.Tiles(
+                    dock,
+                    facts.firmwareVersion,
+                    onTile = actions.onTile,
+                    carouselHeight = null,
+                    horizontalPadding = CmpSpacing.screenPaddingH,
+                    rows = false,
+                )
             }
         }
         CmpDivider(modifier = Modifier.fillMaxHeight().width(CmpBorderWidth.listItem))
@@ -181,7 +231,7 @@ private fun WideBody(
                     modifier = Modifier.widthIn(max = FeedMaxWide).fillMaxSize(),
                 )
                 if (results != null) {
-                    SearchResultsPanel(
+                    skin.Results(
                         results = results,
                         query = state.query.trim(),
                         firmwareVersion = facts.firmwareVersion,
@@ -192,6 +242,7 @@ private fun WideBody(
                             .widthIn(max = ResultsMaxWidth)
                             .fillMaxWidth()
                             .heightIn(max = maxHeight * RESULTS_HEIGHT_PART),
+                        dense = false,
                     )
                 }
             }
@@ -203,7 +254,14 @@ private fun WideBody(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 CmpBox(modifier = Modifier.widthIn(max = FeedMaxWide).fillMaxWidth()) {
-                    SearchRow(state.query, actions.onQueryChange, onSubmit, focusRequester, horizontalPadding = gutter)
+                    skin.Search(
+                        state.query,
+                        actions.onQueryChange,
+                        onSubmit,
+                        focusRequester,
+                        horizontalPadding = gutter,
+                        onFocus = {},
+                    )
                 }
             }
         }
@@ -221,6 +279,7 @@ private fun LowBody(
     actions: AssistantScreenActions,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
+    skin: AssistantSkin,
 ) {
     val colors = CmpTheme.colors
     var headerOpen by rememberSaveable { mutableStateOf(false) }
@@ -250,7 +309,14 @@ private fun LowBody(
                         bottom = CmpSpacing.space16,
                     ),
                 ) {
-                    DockTiles(dock, facts.firmwareVersion, onTile = actions.onTile, rows = true)
+                    skin.Tiles(
+                        dock,
+                        facts.firmwareVersion,
+                        onTile = actions.onTile,
+                        carouselHeight = null,
+                        horizontalPadding = CmpSpacing.screenPaddingH,
+                        rows = true,
+                    )
                 }
             }
         }
@@ -271,7 +337,7 @@ private fun LowBody(
                     modifier = Modifier.widthIn(max = LowFeedMax).fillMaxSize(),
                 )
                 if (results != null) {
-                    SearchResultsPanel(
+                    skin.Results(
                         results = results,
                         query = state.query.trim(),
                         firmwareVersion = facts.firmwareVersion,
@@ -279,6 +345,7 @@ private fun LowBody(
                         onClose = { actions.onQueryChange("") },
                         modifier = Modifier.fillMaxSize()
                             .padding(start = CmpSpacing.space8, end = CmpSpacing.space8, top = CmpSpacing.space8),
+                        dense = true,
                     )
                 }
             }
@@ -290,12 +357,13 @@ private fun LowBody(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 CmpBox(modifier = Modifier.widthIn(max = LowFeedMax).fillMaxWidth()) {
-                    SearchRow(
+                    skin.Search(
                         state.query,
                         actions.onQueryChange,
                         onSubmit,
                         focusRequester,
                         horizontalPadding = CmpSpacing.screenPaddingH,
+                        onFocus = {},
                     )
                 }
             }
@@ -313,12 +381,12 @@ private fun NarrowBody(
     actions: AssistantScreenActions,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
+    skin: AssistantSkin,
 ) {
     val compact = layout == AssistantLayout.Compact
     val listState = rememberLazyListState()
     val scrolled by remember(listState) { derivedStateOf { listState.isScrolled() } }
-    val density = LocalDensity.current
-    val keyboard = WindowInsets.ime.getBottom(density) > 0
+    val keyboard = skin.keyboardOpen()
     val collapsedHeader = when (state.header) {
         HeaderMode.CLOSED -> true
         HeaderMode.OPEN -> false
@@ -358,7 +426,7 @@ private fun NarrowBody(
             modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = if (compact) Dp.Unspecified else FeedMaxMedium)
                 .nestedScroll(collapseOnScroll),
         )
-        BottomDock(state, facts, dock, compact, tileHeight, actions, focusRequester, onSubmit)
+        BottomDock(state, facts, dock, compact, tileHeight, actions, focusRequester, onSubmit, skin)
     }
 }
 
@@ -372,6 +440,7 @@ private fun BottomDock(
     actions: AssistantScreenActions,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
+    skin: AssistantSkin,
 ) {
     val colors = CmpTheme.colors
     val collapsed = state.dockCollapsed && state.query.isEmpty()
@@ -405,15 +474,23 @@ private fun BottomDock(
                     onCollapse = actions.onDockToggle,
                     modifier = Modifier.padding(start = gutter, end = CmpSpacing.space8),
                 )
-                DockTiles(
+                skin.Tiles(
                     dock,
                     facts.firmwareVersion,
                     onTile = actions.onTile,
                     carouselHeight = tileHeight,
                     horizontalPadding = gutter,
+                    rows = false,
                 )
             }
-            SearchRow(state.query, actions.onQueryChange, onSubmit, focusRequester, horizontalPadding = gutter)
+            skin.Search(
+                state.query,
+                actions.onQueryChange,
+                onSubmit,
+                focusRequester,
+                horizontalPadding = gutter,
+                onFocus = { if (state.dockCollapsed) actions.onDockToggle() },
+            )
         }
     }
 }
