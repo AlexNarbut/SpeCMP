@@ -279,7 +279,7 @@ actual fun platformName(): String = UIDevice.currentDevice.systemName()
 | Kotlinx Serialization | 1.9.0 | JSON |
 | Kotlinx Coroutines | 1.10.2 | Async |
 | Coil | 3.3.0 | Загрузка изображений |
-| Specialist SDK (`specialist`, `specialist-voice`) | 1.2.38 | Использует библиотеки `ru.alarmtrade.common` версии 2.0.145 |
+| Specialist SDK (`specialist`, `specialist-voice` — отдельный пакет той же версии) | 1.2.47 | Использует библиотеки `ru.alarmtrade.common` версии 2.0.150 |
 
 Актуальные версии — только в `gradle/libs.versions.toml`; таблица — ориентир. `usb-serial-for-android` (транзитивно из
 `serialport-android` SDK) приходит с JitPack — репозиторий подключён в корневом `build.gradle.kts` только для группы

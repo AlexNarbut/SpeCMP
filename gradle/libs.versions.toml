@@ -57,9 +57,7 @@ android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 
-alarmtrade-common-specialist = "1.2.46"
-# Временно: specialist-voice в mavenLocal есть только 1.2.24 (у origin — 1.2.38 со своего mavenLocal) — до публикации SDK feature/assistant-voice на версии specialist.
-alarmtrade-common-specialist-voice = "1.2.24"
+alarmtrade-common-specialist = "1.2.47"
 alarmtrade-common = "2.0.150"
 alarmtrade-permissions = "2.0.145"
 
@@ -145,7 +143,7 @@ pmd-cli = { module = "net.sourceforge.pmd:pmd-cli", version.ref = "pmd" }
 pmd-kotlin = { module = "net.sourceforge.pmd:pmd-kotlin", version.ref = "pmd" }
 
 alarmtrade-specialist = { module = "ru.alarmtrade.common:specialist", version.ref = "alarmtrade-common-specialist" }
-alarmtrade-specialist-voice = { module = "ru.alarmtrade.common:specialist-voice", version.ref = "alarmtrade-common-specialist-voice" }
+alarmtrade-specialist-voice = { module = "ru.alarmtrade.common:specialist-voice", version.ref = "alarmtrade-common-specialist" }
 alarmtrade-usb-common = { module = "ru.alarmtrade.common:usb-common", version.ref = "alarmtrade-common" }
 alarmtrade-devices = { module = "ru.alarmtrade.common:alarmtrade-devices", version.ref = "alarmtrade-common" }
 alarmtrade-usb = { module = "ru.alarmtrade.common:alarmtrade-usb", version.ref = "alarmtrade-common" }
