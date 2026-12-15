@@ -107,7 +107,6 @@ import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassResult
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassStep
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassStepKind
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AccentBorder
-import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartChatButton
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartIllustration
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartLayout
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartPrimaryButton
@@ -144,7 +143,6 @@ internal data class BypassActions(
     val onBlockDisarm: () -> Unit = {},
     val onExitConfirm: () -> Unit = {},
     val onOpenClone: () -> Unit = {},
-    val onOpenSupportChat: () -> Unit = {},
     val onOpenTechRequest: (origin: String, text: String) -> Unit = { _, _ -> },
 )
 
@@ -153,7 +151,6 @@ internal data class BypassActions(
 fun BypassLearningEntry(
     onBack: () -> Unit,
     onOpenClone: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     onOpenTechRequest: (origin: String, text: String) -> Unit,
 ) {
     val viewModel = koinViewModel<BypassLearningViewModel>()
@@ -163,7 +160,7 @@ fun BypassLearningEntry(
             BypassEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenClone, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenClone, onOpenTechRequest) {
         BypassActions(
             onBack = viewModel::onBack,
             onClose = onBack,
@@ -176,7 +173,6 @@ fun BypassLearningEntry(
                 onBack()
             },
             onOpenClone = onOpenClone,
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -191,7 +187,6 @@ fun BypassLearningStep(
     next: AutostartStepNext,
     onNext: (cloneRequired: Boolean) -> Unit,
     onBack: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     onOpenTechRequest: (origin: String, text: String) -> Unit,
 ) {
     val viewModel = koinViewModel<BypassLearningViewModel>(key = key)
@@ -201,7 +196,7 @@ fun BypassLearningStep(
             BypassEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenTechRequest) {
         BypassActions(
             onBack = viewModel::onBack,
             onClose = onBack,
@@ -210,7 +205,6 @@ fun BypassLearningStep(
             onPinSubmit = viewModel::onPinSubmit,
             onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = viewModel::onExitConfirm,
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -694,7 +688,6 @@ private fun footer(
                             { actions.onOpenTechRequest(origin, ticket) },
                             icon = CmpIcons.Call,
                         )
-                        AutostartChatButton(actions.onOpenSupportChat)
                     }
                 }
             }

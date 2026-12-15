@@ -258,7 +258,7 @@ function ConfirmCard({ onYes, onNo }) {
           <CmpInfoRow label="Важно" value="Не отключайте питание" accent last />
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <CmpButton type="Primary" size="XL" icon="system_update" text="Записать" fullWidth onClick={onYes} />
+          <CmpButton type="Accent" size="XL" icon="system_update" text="Записать" fullWidth onClick={onYes} />
           <CmpOutlinedButton text="Отмена" fullWidth onClick={onNo} />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, ...T("paragraph3"), color: "var(--on-surface-variant)" }}>
@@ -339,7 +339,7 @@ function Composer({ io, st, onMic }) {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ position: "relative", flex: "0 0 auto" }}><MicBtn st={st} size={56} onClick={onMic} /><Tap on={io.tap === "mic"} /></div>
-        <div style={{ position: "relative", flex: 1 }}><CmpButton type="Primary" icon="send" text="Отправить" fullWidth onClick={io.onSend} /><Tap on={io.tap === "send"} /></div>
+        <div style={{ position: "relative", flex: 1 }}><CmpButton type="Accent" icon="send" text="Отправить" fullWidth onClick={io.onSend} /><Tap on={io.tap === "send"} /></div>
       </div>
     </div>
   );

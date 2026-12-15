@@ -56,7 +56,6 @@ internal const val EXIT_DIALOG_CONFIRM_TAG = "firmware_exit_dialog_confirm"
 @Composable
 fun FirmwareUpdateScreen(
     onExit: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     onOpenArchive: (FirmwareArchiveRequest) -> Unit,
     filePicker: FirmwareFilePicker = NoFirmwareFilePicker,
     sources: FirmwareSources = FirmwareSources.All,
@@ -67,7 +66,6 @@ fun FirmwareUpdateScreen(
 
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
-            FirmwareUpdateEffect.OpenSupportChat -> onOpenSupportChat()
             is FirmwareUpdateEffect.OpenArchive -> onOpenArchive(effect.args)
             FirmwareUpdateEffect.Exit -> onExit()
             FirmwareUpdateEffect.ExitToSearch -> onExitToSearch()
@@ -95,7 +93,6 @@ fun FirmwareUpdateScreen(
             onSearchClick = viewModel::onSearchClick,
             onRetry = viewModel::onRetry,
             onExitBootClick = viewModel::onExitBootClick,
-            onSupportClick = viewModel::onSupportClick,
             onReconnect = viewModel::onReconnect,
             onDisconnect = viewModel::onDisconnect,
             onExitDialogDismiss = viewModel::onExitDialogDismiss,
@@ -182,11 +179,7 @@ private fun PhaseBody(state: FirmwareUpdateState, actions: FirmwareUpdateActions
 
         UpdatePhase.Done -> DoneBody(actions.onSearchClick)
 
-        is UpdatePhase.Error -> ErrorBody(
-            phase.failure,
-            actions.onRetry,
-            actions.onSupportClick.takeUnless { fileOnlyApp },
-        )
+        is UpdatePhase.Error -> ErrorBody(phase.failure, actions.onRetry)
 
         is UpdatePhase.Lost -> LostBody(phase.updating, actions.onReconnect, actions.onDisconnect)
     }

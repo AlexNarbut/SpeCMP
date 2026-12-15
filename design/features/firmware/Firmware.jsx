@@ -139,7 +139,7 @@ function ModCard({ m, onDesc, onEnter, onRefresh, i, wide }) {
           </div>
           <div style={{ display: "flex", gap: 10 }}>
             <CmpOutlinedButton text={L("Описание")} onClick={onDesc} style={{ ...btn48, flex: 1, whiteSpace: "nowrap", padding: "0 12px" }} />
-            <CmpButton text={L("Обновить")} icon="system_update" onClick={onEnter} style={{ ...btn48, flex: 1.4, whiteSpace: "nowrap" }} />
+            <CmpButton type="Accent" text={L("Обновить")} icon="system_update" onClick={onEnter} style={{ ...btn48, flex: 1.4, whiteSpace: "nowrap" }} />
           </div>
         </div>
       ) : s.k === "actual" ? (
@@ -184,7 +184,7 @@ function ModCardWide({ m, onDesc, onEnter, onRefresh, i }) {
         : <CmpText variant="bodyMedium" color="currentColor">{L("Описание отсутствует")}</CmpText>}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
         {s.desc && <CmpOutlinedButton text={L("Полное описание")} onClick={onDesc} style={{ ...btn48, whiteSpace: "nowrap" }} />}
-        <CmpButton text={L("Обновить")} icon="system_update" onClick={onEnter} style={{ height: 52, minWidth: 200, whiteSpace: "nowrap" }} />
+        <CmpButton type="Accent" text={L("Обновить")} icon="system_update" onClick={onEnter} style={{ height: 52, minWidth: 200, whiteSpace: "nowrap" }} />
       </div>
     </div>
   ) : s.k === "actual" ? row(
@@ -291,7 +291,7 @@ function FwPin({ err0, onCancel, onOk }) {
         <span style={{ minHeight: 22, color: "var(--error)", fontWeight: 700 }} aria-live="polite">{err ? L("Неверный PIN-код. Осталось попыток:") + " " + left : ""}</span>
       </span>}
       dismissButton={<CmpTextButton text={L("Отмена")} onClick={onCancel} style={btn48} />}
-      confirmButton={<CmpButton text={L("Продолжить")} disabled={pin.length < 4 || left === 0} onClick={submit} style={btn48} />} />
+      confirmButton={<CmpButton type="Accent" text={L("Продолжить")} disabled={pin.length < 4 || left === 0} onClick={submit} style={btn48} />} />
   );
 }
 
@@ -312,7 +312,7 @@ function FwCheck({ layout, scenario, dialog0, channel0, onBack, onEnter }) {
   const grid2 = layout === "expanded" && mods.length > 1;
   let body;
   if (state === "loading") body = <Center><CmpCircularProgressIndicator /><CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Читаем список модулей блока…")}</CmpText></Center>;
-  else if (state === "error") body = <Center><Hero icon="error_outline" tone="neutral" size={88} /><CmpText variant="titleLarge">{L("Не удалось получить список модулей")}</CmpText><CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Проверьте соединение с блоком и повторите попытку.")}</CmpText><CmpButton text={L("Повторить")} icon="refresh" fullWidth style={{ height: 52 }} onClick={() => setState("loading")} /></Center>;
+  else if (state === "error") body = <Center><Hero icon="error_outline" tone="neutral" size={88} /><CmpText variant="titleLarge">{L("Не удалось получить список модулей")}</CmpText><CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Проверьте соединение с блоком и повторите попытку.")}</CmpText><CmpButton type="Secondary" text={L("Повторить")} icon="refresh" fullWidth style={{ height: 52 }} onClick={() => setState("loading")} /></Center>;
   else body = (
     <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
       <div style={{ maxWidth: 1040, margin: "0 auto", padding: pad, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 16 }}>
@@ -352,7 +352,7 @@ function FwCheck({ layout, scenario, dialog0, channel0, onBack, onEnter }) {
         <CmpDialog open onDismissRequest={() => setDialog(null)} icon="power_settings_new" title={L("Перейти в режим обновления?")} style={{ maxWidth: 440 }}
           text={L("Блок перезагрузится, связь с ним пропадёт на несколько секунд. Обновление нужно довести до конца: пока блок в режиме обновления, он не работает как сигнализация. Не выключайте питание и не отключайте кабель.")}
           dismissButton={<CmpTextButton text={L("Отмена")} onClick={() => setDialog(null)} style={btn48} />}
-          confirmButton={<CmpButton text={L("Перейти")} onClick={() => { if (target === "bt") setDialog("pin"); else { setDialog(null); onEnter(channel); } }} style={btn48} />} />)}
+          confirmButton={<CmpButton type="Accent" text={L("Перейти")} onClick={() => { if (target === "bt") setDialog("pin"); else { setDialog(null); onEnter(channel); } }} style={btn48} />} />)}
       {(dialog === "pin" || dialog === "pinerr") && <FwPin err0={dialog === "pinerr"} onCancel={() => setDialog(null)} onOk={() => { setDialog(null); onEnter(channel); }} />}
     </React.Fragment>
   );
@@ -430,7 +430,7 @@ function FwUpdate({ layout, profile, phase0, channel0, reserve, live0 = false, n
     <Banner icon="power_settings_new">{L(FW_POWER)}</Banner></React.Fragment>;
   else if (phase === "dataerror") content = <React.Fragment>
     <CmpText variant="bodyLarge" color="var(--on-surface-variant)" style={{ textAlign: "center" }}>{L("Ошибка. Не найдена информация о подсистемах устройства")}</CmpText>
-    <CmpButton text={L("Повторить")} icon="refresh" fullWidth style={{ height: 52 }} onClick={() => setPhase("source")} /></React.Fragment>;
+    <CmpButton type="Secondary" text={L("Повторить")} icon="refresh" fullWidth style={{ height: 52 }} onClick={() => setPhase("source")} /></React.Fragment>;
   else if (phase === "source") content = <React.Fragment>
     <Field label={L("Подсистема:")}>
       {P.subs.length === 1
@@ -447,7 +447,7 @@ function FwUpdate({ layout, profile, phase0, channel0, reserve, live0 = false, n
       <CmpDropdown selectedValue={chName} options={FW_CHANNELS.map((c) => L(c[1]))} onOptionSelected={(i) => setChannel(FW_CHANNELS[i][0])} />
     </Field>
     {warnVer}
-    <CmpButton text={L("Скачать прошивку")} icon="download" fullWidth style={{ height: 52, marginTop: 4 }} onClick={start} />
+    <CmpButton type="Accent" text={L("Скачать прошивку")} icon="download" fullWidth style={{ height: 52, marginTop: 4 }} onClick={start} />
     <CmpOutlinedButton text={L("Архив прошивок")} icon="history" fullWidth style={{ height: 52 }} onClick={onArchive} />
     <div aria-hidden={!reserve} style={{ display: "flex", flexDirection: "column", gap: 10, visibility: reserve ? "visible" : "hidden" }}>
       <CmpOutlinedButton text={L("Файловый менеджер")} icon="folder_open" fullWidth style={{ height: 52 }} disabled={!reserve} />
@@ -480,7 +480,7 @@ function FwUpdate({ layout, profile, phase0, channel0, reserve, live0 = false, n
     {downgrade && <Banner icon="warning">{L("Выбрана версия старее установленной")}</Banner>}
     {warnVer}
     <div style={{ display: "flex", gap: 12, width: "100%", position: "sticky", bottom: 0, padding: "12px 0 4px", background: "var(--background)", zIndex: 2 }}>
-      <CmpButton text={L("Обновить")} style={{ height: 52, flex: 1 }} onClick={() => { setLive(true); setPct(0); setPhase("prepare"); }} />
+      <CmpButton type="Accent" text={L("Обновить")} style={{ height: 52, flex: 1 }} onClick={() => { setLive(true); setPct(0); setPhase("prepare"); }} />
       <CmpOutlinedButton text={L("Отмена")} style={{ height: 52, flex: 1 }} onClick={() => setPhase("source")} />
     </div></React.Fragment>;
   else if (running) content = (
@@ -506,7 +506,7 @@ function FwUpdate({ layout, profile, phase0, channel0, reserve, live0 = false, n
   else if (phase === "success") content = <React.Fragment>
     <CmpText variant="headlineSmall">{L("Обновление устройства завершено")}</CmpText>
     <CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Блок перезагрузится, связь пропадёт на несколько секунд. Приложение само вернётся в расширенный монтаж.")}</CmpText>
-    <CmpButton text="OK" fullWidth style={{ height: 52 }} onClick={() => setPhase("finishing")} /></React.Fragment>;
+    <CmpButton type="Accent" text="OK" fullWidth style={{ height: 52 }} onClick={() => setPhase("finishing")} /></React.Fragment>;
   else if (phase === "finishing") content = <React.Fragment>
     <CmpText variant="headlineSmall">{L("Завершаем обновление")}</CmpText>
     <CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Ожидаем блок. Это займёт около 5 секунд, затем откроется расширенный монтаж.")}</CmpText><Spin size={40} /></React.Fragment>;
@@ -514,12 +514,11 @@ function FwUpdate({ layout, profile, phase0, channel0, reserve, live0 = false, n
     <CmpText variant="headlineSmall">{L("Обновление не выполнено")}</CmpText>
     <Banner icon="error" tone="error">{L("Ошибка записи: блок не подтвердил приём данных (код 0x1A40)")}</Banner>
     <CmpText variant="bodyMedium" color="var(--on-surface-variant)">{L("Блок остался в режиме обновления. Повторите попытку: прошивка скачается заново.")}</CmpText>
-    <CmpButton text={L("Повторить")} icon="refresh" fullWidth style={{ height: 52 }} onClick={() => setPhase("source")} />
-    <CmpOutlinedButton text={L("Написать в поддержку")} icon="support_agent" fullWidth style={{ height: 52 }} /></React.Fragment>;
+    <CmpButton type="Secondary" text={L("Повторить")} icon="refresh" fullWidth style={{ height: 52 }} onClick={() => setPhase("source")} /></React.Fragment>;
   else if (phase === "lost") content = <React.Fragment>
     <CmpText variant="headlineSmall">{L("Связь с блоком прервана")}</CmpText>
     <CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Обновление остановлено, блок остался в режиме обновления. Проверьте питание и соединение, переподключитесь и повторите обновление.")}</CmpText>
-    <CmpButton text={L("Переподключиться")} icon="sync" fullWidth style={{ height: 52 }} onClick={() => setPhase("entering")} />
+    <CmpButton type="Accent" text={L("Переподключиться")} icon="sync" fullWidth style={{ height: 52 }} onClick={() => setPhase("entering")} />
     <CmpOutlinedButton text={L("Отключиться")} icon="link_off" fullWidth style={{ height: 52 }} onClick={onBack} /></React.Fragment>;
 
   const voice = (
@@ -541,7 +540,7 @@ function FwUpdate({ layout, profile, phase0, channel0, reserve, live0 = false, n
         <CmpDialog open onDismissRequest={() => setExit(false)} icon="warning" title={L("Выйти из режима обновления?")} style={{ maxWidth: 440 }}
           text={L("Блок останется в режиме обновления и не будет работать как сигнализация, пока прошивка не установлена или режим не отключён.")}
           dismissButton={<CmpTextButton text={L("Остаться")} onClick={() => setExit(false)} style={btn48} />}
-          confirmButton={<CmpButton text={L("Выйти")} onClick={() => { setExit(false); onBack(); }} style={btn48} />} />)}
+          confirmButton={<CmpButton type="Accent" text={L("Выйти")} onClick={() => { setExit(false); onBack(); }} style={btn48} />} />)}
     </React.Fragment>
   );
 }
@@ -792,7 +791,7 @@ function FwArchive({ layout, scenario, channel: ch0, dialog0, entry = "a", canSc
   if (state === "loading") stateEl = <Center><CmpCircularProgressIndicator /><CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Загружаем список версий…")}</CmpText></Center>;
   else if (state === "empty") stateEl = <Center><Hero icon="inventory_2" tone="neutral" size={88} /><CmpText variant="titleLarge">{L("Для данного устройства не найдено прошивок. Попробуйте позже")}</CmpText><CmpOutlinedButton text={L("Обновить")} icon="refresh" fullWidth style={btn52} onClick={() => setState("loading")} /></Center>;
   else if (state === "nofw") stateEl = <Center><Hero icon="inventory_2" tone="neutral" size={88} /><CmpText variant="titleLarge">{L("Для модели")} {model} {L("прошивок нет")}</CmpText><CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Проверьте модель на наклейке блока или выберите другую.")}</CmpText><CmpOutlinedButton text={L("Выбрать другую модель")} icon="swap_horiz" fullWidth style={btn52} onClick={onModel} /></Center>;
-  else if (state === "error") stateEl = <Center><Hero icon="cloud_off" tone="neutral" size={88} /><CmpText variant="titleLarge">{L("Нет связи с сервером")}</CmpText><CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Не удалось загрузить список версий. Проверьте интернет и повторите.")}</CmpText><CmpButton text={L("Повторить")} icon="refresh" fullWidth style={btn52} onClick={() => setState("loading")} /></Center>;
+  else if (state === "error") stateEl = <Center><Hero icon="cloud_off" tone="neutral" size={88} /><CmpText variant="titleLarge">{L("Нет связи с сервером")}</CmpText><CmpText variant="bodyLarge" color="var(--on-surface-variant)">{L("Не удалось загрузить список версий. Проверьте интернет и повторите.")}</CmpText><CmpButton type="Secondary" text={L("Повторить")} icon="refresh" fullWidth style={btn52} onClick={() => setState("loading")} /></Center>;
   else if (!list0.length) {
     const isBlk = entry === "a" && !!blk && f.src === "block";
     stateEl = (
@@ -800,7 +799,7 @@ function FwArchive({ layout, scenario, channel: ch0, dialog0, entry = "a", canSc
         <Hero icon="search_off" tone="neutral" size={88} />
         <CmpText variant="titleLarge">{L("Для CAN")} {f.can} {L("прошивок не найдено")}</CmpText>
         <CmpText variant="bodyLarge" color="var(--on-surface-variant)">{isBlk ? L("Под CAN-код блока сборок нет. Можно поискать под другим кодом: введите его в поле выше или выберите автомобиль.") : f.src === "car" && f.car ? `${f.car}: ${L("сборок под этот CAN-код пока нет.")}` : L("Проверьте код или выберите автомобиль из каталога.")}</CmpText>
-        <CmpButton text={L("Показать все версии")} icon="filter_alt_off" fullWidth style={btn52} onClick={() => setFilter({ can: "", src: entry === "b" ? "none" : "manual" })} />
+        <CmpButton type="Accent" text={L("Показать все версии")} icon="filter_alt_off" fullWidth style={btn52} onClick={() => setFilter({ can: "", src: entry === "b" ? "none" : "manual" })} />
         {isBlk && <CmpOutlinedButton text={L("Выбрать автомобиль")} icon="directions_car" fullWidth style={btn52} onClick={() => setCat(true)} />}
         {!isBlk && entry === "a" && blk && <CmpOutlinedButton text={L("Вернуть CAN блока")} icon="undo" fullWidth style={btn52} onClick={resetBlk} />}
       </Center>);
@@ -830,10 +829,10 @@ function FwArchive({ layout, scenario, channel: ch0, dialog0, entry = "a", canSc
         {k === "installed" && <Banner icon="info" tone="ok">{L("Эта версия уже установлена. Можно переустановить")}</Banner>}
         {entry === "b"
           ? <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <CmpButton text={busy ? L("Скачиваем…") : L("Скачать")} icon="download" disabled={busy} style={{ height: 52, minWidth: 200 }} onClick={() => download(sel)} />
+              <CmpButton type="Accent" text={busy ? L("Скачиваем…") : L("Скачать")} icon="download" disabled={busy} style={{ height: 52, minWidth: 200 }} onClick={() => download(sel)} />
               <CmpOutlinedButton text={L("Поделиться")} icon="share" style={{ height: 52, minWidth: 180 }} onClick={() => share(sel)} />
             </div>
-          : <CmpButton text={k === "installed" ? L("Переустановить") : L("Установить")} icon="system_update" style={{ height: 52, alignSelf: "flex-start", minWidth: 240 }} onClick={() => pick(sel)} />}
+          : <CmpButton type="Accent" text={k === "installed" ? L("Переустановить") : L("Установить")} icon="system_update" style={{ height: 52, alignSelf: "flex-start", minWidth: 240 }} onClick={() => pick(sel)} />}
       </div>);
   } else if (wide) detail = (
     <div style={{ height: "100%", minHeight: 240, display: "grid", placeItems: "center", borderRadius: "var(--r-card-medium-radius)", border: "1px dashed var(--outline-variant)", padding: 24, boxSizing: "border-box", textAlign: "center" }}>
@@ -863,7 +862,7 @@ function FwArchive({ layout, scenario, channel: ch0, dialog0, entry = "a", canSc
         <CmpDialog open onDismissRequest={() => setDialog(null)} icon="warning" title={L("Установить более старую версию?")} style={{ maxWidth: 440 }}
           text={<span>{L("Выбранная версия")} <Ver v={dialog.v} /> {L("старее установленной")} <Ver v={inst} />. {L("Новые функции и исправления в ней могут отсутствовать.")}</span>}
           dismissButton={<CmpTextButton text={L("Отмена")} onClick={() => setDialog(null)} style={btn48} />}
-          confirmButton={<CmpButton text={L("Установить")} onClick={() => { const it = dialog; setDialog(null); onPick(it, true, blk); }} style={btn48} />} />)}
+          confirmButton={<CmpButton type="Accent" text={L("Установить")} onClick={() => { const it = dialog; setDialog(null); onPick(it, true, blk); }} style={btn48} />} />)}
       {cat && (
         <CmpDialog open onDismissRequest={() => setCat(false)} icon="directions_car" title={L("Каталог автомобилей")} style={{ maxWidth: 460 }}
           text={<span style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -885,8 +884,8 @@ function FwArchive({ layout, scenario, channel: ch0, dialog0, entry = "a", canSc
           </span>}
           dismissButton={<CmpTextButton text={L("Готово")} onClick={() => setDl(null)} style={btn48} />}
           confirmButton={platform === "desktop"
-            ? <CmpButton text={L("Открыть папку")} onClick={() => { setDl(null); setToast(L("Папка откроется в проводнике")); }} style={btn48} />
-            : <CmpButton text={L("Поделиться")} onClick={() => { const it = dl.it; setDl(null); share(it); }} style={btn48} />} />)}
+            ? <CmpButton type="Accent" text={L("Открыть папку")} onClick={() => { setDl(null); setToast(L("Папка откроется в проводнике")); }} style={btn48} />
+            : <CmpButton type="Accent" text={L("Поделиться")} onClick={() => { const it = dl.it; setDl(null); share(it); }} style={btn48} />} />)}
       {toast && <div role="status" style={{ position: "absolute", left: 16, right: 16, bottom: 16, margin: "0 auto", maxWidth: 560, padding: "14px 16px", borderRadius: "var(--r-card-small-radius)", background: "var(--inverse-surface)", color: "var(--inverse-on-surface)", boxShadow: "var(--elevation-2)", zIndex: 30, font: "500 15px/1.35 var(--font-sans)", overflowWrap: "anywhere" }}>{toast}</div>}
     </React.Fragment>
   );

@@ -99,7 +99,6 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneFailure
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneResult
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneStage
-import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartChatButton
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartDialog
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartIllustration
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartPrimaryButton
@@ -132,18 +131,12 @@ internal data class CloneActions(
     val onPinSubmit: (String) -> Unit = {},
     val onBlockDisarm: () -> Unit = {},
     val onExitConfirm: () -> Unit = {},
-    val onOpenSupportChat: () -> Unit = {},
     val onOpenTechRequest: (origin: String, text: String) -> Unit = { _, _ -> },
 )
 
 /** [onOpenTechRequest] — «Заявка на техпомощь» при ошибке или без попыток: откуда открыто и текст для описания. */
 @Composable
-fun CloneEntry(
-    fromBypass: Boolean,
-    onBack: () -> Unit,
-    onOpenSupportChat: () -> Unit,
-    onOpenTechRequest: (origin: String, text: String) -> Unit,
-) {
+fun CloneEntry(fromBypass: Boolean, onBack: () -> Unit, onOpenTechRequest: (origin: String, text: String) -> Unit) {
     val viewModel = koinViewModel<CloneViewModel> { parametersOf(fromBypass) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     viewModel.sideEffect.collectSideEffect { effect ->
@@ -151,7 +144,7 @@ fun CloneEntry(
             CloneEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenTechRequest) {
         CloneActions(
             onBack = viewModel::onBack,
             onStart = viewModel::onStartClick,
@@ -163,7 +156,6 @@ fun CloneEntry(
                 viewModel.onExitConfirm()
                 onBack()
             },
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -178,7 +170,6 @@ fun CloneStep(
     next: AutostartStepNext,
     onNext: () -> Unit,
     onBack: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     onOpenTechRequest: (origin: String, text: String) -> Unit,
 ) {
     val viewModel = koinViewModel<CloneViewModel>(key = key) { parametersOf(false) }
@@ -188,7 +179,7 @@ fun CloneStep(
             CloneEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenTechRequest) {
         CloneActions(
             onBack = viewModel::onBack,
             onStart = viewModel::onStartClick,
@@ -197,7 +188,6 @@ fun CloneStep(
             onPinSubmit = viewModel::onPinSubmit,
             onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = viewModel::onExitConfirm,
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -458,7 +448,6 @@ private fun ColumnScope.CloneHelpButtons(
         AutostartPrimaryButton(Strings.string.autostart_common_btn_ticket, onTicket, icon = CmpIcons.Call)
         AutostartSecondaryButton(Strings.string.autostart_common_btn_close, onClose)
     }
-    AutostartChatButton(actions.onOpenSupportChat)
 }
 
 @Composable
@@ -514,7 +503,6 @@ private fun footer(
                     { actions.onOpenTechRequest(origin, ticket) },
                     icon = CmpIcons.Call,
                 )
-                AutostartChatButton(actions.onOpenSupportChat)
             }
         }
     }

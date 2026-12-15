@@ -247,8 +247,8 @@ class AdvancedMountRootViewModelTest {
             listOf(
                 MountSection.ASSISTANT,
                 MountSection.FIRMWARE_UPDATE,
-                MountSection.SUPPORT_CHAT,
                 MountSection.VEHICLES,
+                MountSection.SUPPORT_CHAT,
             ),
             content.sections,
         )

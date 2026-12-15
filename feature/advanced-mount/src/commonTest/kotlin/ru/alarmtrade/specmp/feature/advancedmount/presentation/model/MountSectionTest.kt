@@ -19,11 +19,11 @@ class MountSectionTest {
                 MountSection.FIRMWARE_UPDATE,
                 MountSection.SETTINGS,
                 MountSection.CONFIGURATOR,
+                MountSection.VEHICLES,
                 MountSection.MOUNT_PASSPORT,
+                MountSection.COMMUNITY_MAPS,
                 MountSection.TECH_REQUESTS,
                 MountSection.SUPPORT_CHAT,
-                MountSection.COMMUNITY_MAPS,
-                MountSection.VEHICLES,
             ),
             setOf(DeviceFeature.FIRMWARE_UPDATE, DeviceFeature.SETTINGS).toSections(bluetooth = false),
         )
@@ -34,9 +34,9 @@ class MountSectionTest {
         assertEquals(
             listOf(
                 MountSection.ASSISTANT,
+                MountSection.VEHICLES,
                 MountSection.MOUNT_PASSPORT,
                 MountSection.SUPPORT_CHAT,
-                MountSection.VEHICLES,
             ),
             emptySet<DeviceFeature>().toSections(bluetooth = false),
         )
@@ -113,9 +113,9 @@ class MountSectionTest {
     }
 
     @Test
-    fun `signal log tile follows system devices`() {
+    fun `signal log tile follows pairing`() {
         val sections = MountSection.entries
-        assertEquals(sections.indexOf(MountSection.SYSTEM_DEVICES) + 1, sections.indexOf(MountSection.SIGNAL_LOG))
+        assertEquals(sections.indexOf(MountSection.DYNAMIC_DEVICES) + 1, sections.indexOf(MountSection.SIGNAL_LOG))
     }
 
     @Test
@@ -124,8 +124,8 @@ class MountSectionTest {
             listOf(
                 MountSection.ASSISTANT,
                 MountSection.FIRMWARE_UPDATE,
-                MountSection.SUPPORT_CHAT,
                 MountSection.VEHICLES,
+                MountSection.SUPPORT_CHAT,
             ),
             (null as Set<DeviceFeature>?).toSections(bluetooth = true),
         )
@@ -139,9 +139,29 @@ class MountSectionTest {
     }
 
     @Test
-    fun `mount passport tile goes right before tech requests`() {
-        val sections = MountSection.entries
-        assertEquals(sections.indexOf(MountSection.TECH_REQUESTS) - 1, sections.indexOf(MountSection.MOUNT_PASSPORT))
+    fun `sections follow the owner order`() {
+        assertEquals(
+            listOf(
+                MountSection.ASSISTANT,
+                MountSection.FIRMWARE_UPDATE,
+                MountSection.CHECK_STATE,
+                MountSection.SETTINGS,
+                MountSection.CONFIGURATOR,
+                MountSection.BYPASS_LEARNING,
+                MountSection.CLONE,
+                MountSection.VEHICLES,
+                MountSection.SYSTEM_DEVICES,
+                MountSection.DYNAMIC_DEVICES,
+                MountSection.SIGNAL_LOG,
+            ) + diagnostics + listOf(
+                MountSection.MOUNT_PASSPORT,
+                MountSection.VOICE_FIRMWARE,
+                MountSection.COMMUNITY_MAPS,
+                MountSection.TECH_REQUESTS,
+                MountSection.SUPPORT_CHAT,
+            ),
+            MountSection.entries,
+        )
     }
 
     @Test

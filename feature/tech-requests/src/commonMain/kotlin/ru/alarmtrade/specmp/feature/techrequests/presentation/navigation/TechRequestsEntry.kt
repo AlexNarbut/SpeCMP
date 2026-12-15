@@ -33,12 +33,13 @@ import ru.alarmtrade.specmp.feature.techrequests.presentation.screen.requests.Te
 import ru.alarmtrade.specmp.feature.techrequests.presentation.screen.requests.TechRequestsViewModel
 
 /**
- * Экран заявок поверх текущего; [prefill] — открыть сразу «Новую заявку» с описанием (ошибка обхода, Clone…).
+ * Экран заявок поверх текущего; [prefill] — открыть сразу «Новую заявку» с описанием (ошибка обхода, Clone…);
+ * [openForm] — открыть «Новую заявку», если блок подключён в рабочем режиме, иначе список.
  * Из расширенного монтажа без предзаполнения — тот же [TechRequestsEntry] в слоте графа.
  */
 @Serializable
 @SerialName("tech-requests.TechRequestsRoute")
-data class TechRequestsRoute(val prefill: TechRequestPrefill? = null) : NavKey
+data class TechRequestsRoute(val prefill: TechRequestPrefill? = null, val openForm: Boolean = false) : NavKey
 
 /**
  * Сразу форма «Новая заявка». [origin] — откуда открыта («Бесключевой обход»; `null` — без плашки), [text] — текст
@@ -55,8 +56,9 @@ fun TechRequestsEntry(
     onConnectDevice: () -> Unit,
     onOpenChat: () -> Unit,
     prefill: TechRequestPrefill? = null,
+    openForm: Boolean = false,
 ) {
-    val viewModel = koinViewModel<TechRequestsViewModel> { parametersOf(prefill?.toDraftPrefill()) }
+    val viewModel = koinViewModel<TechRequestsViewModel> { parametersOf(prefill?.toDraftPrefill(), openForm) }
     val state = viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberCmpSnackbarHostState()
     val scope = rememberCoroutineScope()

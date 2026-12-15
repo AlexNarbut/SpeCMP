@@ -1264,7 +1264,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const checklist = hasChecks && <Checklist tasks={tasks} ts={ts} d={d} changed={changed} tick={tick} onSkip={skip} onAnswer={answer} bare={!wide || L2 === "split" || L2 === "low"} seq={mode === "quick"} />;
   const dock = mode === "quick" && (
     <div style={{ padding: "12px 14px 14px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)" }}>
-      <CmpButton text={hasChecks && closed < tasks.length ? `Далее · пройдено ${closed} из ${tasks.length}` : "Далее"} icon="arrow_forward" fullWidth onClick={next} style={BIG} />
+      <CmpButton type="Accent" text={hasChecks && closed < tasks.length ? `Далее · пройдено ${closed} из ${tasks.length}` : "Далее"} icon="arrow_forward" fullWidth onClick={next} style={BIG} />
     </div>
   );
 
@@ -1292,7 +1292,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
     </div>
   );
   const curTask = hasChecks && tasks.find((t) => ts[t.id] === "pending");
-  const nextBtn = (full) => <CmpButton text={hasChecks && closed < tasks.length ? `Далее · ${closed} из ${tasks.length}` : "Далее"} icon="arrow_forward" fullWidth={full} onClick={next} style={BIG} />;
+  const nextBtn = (full) => <CmpButton type="Accent" text={hasChecks && closed < tasks.length ? `Далее · ${closed} из ${tasks.length}` : "Далее"} icon="arrow_forward" fullWidth={full} onClick={next} style={BIG} />;
   const details = (min) => loading ? <Skel h={160} /> : (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <ZonesGrid d={d} changed={changed} tick={tick} onZone={onZone} min={min} />
@@ -1411,7 +1411,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
         </div>
         {dock && (
           <div style={{ padding: "12px 16px 16px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)", display: "flex", justifyContent: "flex-end" }}>
-            <div style={{ width: "100%", maxWidth: 400 }}><CmpButton text={hasChecks && closed < tasks.length ? `Далее · пройдено ${closed} из ${tasks.length}` : "Далее"} icon="arrow_forward" fullWidth onClick={next} style={BIG} /></div>
+            <div style={{ width: "100%", maxWidth: 400 }}><CmpButton type="Accent" text={hasChecks && closed < tasks.length ? `Далее · пройдено ${closed} из ${tasks.length}` : "Далее"} icon="arrow_forward" fullWidth onClick={next} style={BIG} /></div>
           </div>
         )}
       </React.Fragment>
@@ -1466,7 +1466,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
       {dialog && dialog.type === "exit" && (
         <Modal icon="warning" tone="warn" title="Выйти из проверки?" text={`Блок в ${modeName} — он не будет охранять. Выключить?`} onDismiss={() => setDialog(null)}
           actions={<>
-            <CmpButton text="Выключить и выйти" fullWidth style={BIG} onClick={() => { setDialog(null); if (d.service) send({ k: "service" }); if (d.prog) send({ k: "prog" }); later(onBack, 600); }} />
+            <CmpButton type="Accent" text="Выключить и выйти" fullWidth style={BIG} onClick={() => { setDialog(null); if (d.service) send({ k: "service" }); if (d.prog) send({ k: "prog" }); later(onBack, 600); }} />
             <CmpOutlinedButton text={both ? "Оставить включёнными" : "Оставить включённым"} fullWidth style={BIG} onClick={() => { setDialog(null); onBack(); }} />
             <CsTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={() => setDialog(null)} />
           </>} />
@@ -1474,21 +1474,21 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
       {dialog && dialog.type === "pin" && (
         <Modal icon="pin" title="Режим программирования" text="Введите сервисный PIN блока." onDismiss={() => setDialog(null)}
           actions={<>
-            <CmpButton text="Включить" fullWidth style={BIG} onClick={() => { setDialog(null); send({ k: "prog" }); }} />
+            <CmpButton type="Accent" text="Включить" fullWidth style={BIG} onClick={() => { setDialog(null); send({ k: "prog" }); }} />
             <CsTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={() => setDialog(null)} />
           </>}><PinBody /></Modal>
       )}
       {dialog && dialog.type === "finish" && (
         <Modal icon="playlist_add_check" tone="warn" title="Не все проверки пройдены. Завершить?" text={`Не пройдено: ${tasks.filter((t) => ts[t.id] === "pending").length} из ${tasks.length}.`} onDismiss={() => setDialog(null)}
           actions={<>
-            <CmpButton text="Продолжить проверку" fullWidth style={BIG} onClick={() => { setDialog(null); setTab("checks"); }} />
+            <CmpButton type="Accent" text="Продолжить проверку" fullWidth style={BIG} onClick={() => { setDialog(null); setTab("checks"); }} />
             <CmpOutlinedButton text="Завершить" fullWidth style={BIG} onClick={() => { setDialog(null); if (onDone) onDone(); else setSnack({ text: "Шаг «Проверка состояния» завершён" }); }} />
           </>} />
       )}
       {dialog && dialog.type === "back" && (
         <Modal icon="undo" title="Вернуться на предыдущий шаг?" text="Проверка состояния будет прервана." onDismiss={() => setDialog(null)}
           actions={<>
-            <CmpButton text="Вернуться" fullWidth style={BIG} onClick={() => { setDialog(null); onBack(); }} />
+            <CmpButton type="Accent" text="Вернуться" fullWidth style={BIG} onClick={() => { setDialog(null); onBack(); }} />
             <CsTextBtn text="Отмена" style={{ ...BIG, width: "100%" }} onClick={() => setDialog(null)} />
           </>} />
       )}

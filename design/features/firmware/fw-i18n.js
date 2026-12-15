@@ -117,7 +117,6 @@ window.FW_EN = {
  "Скачать прошивку": "Download firmware",
  "Файловый менеджер": "File manager",
  "Архив прошивок": "Firmware archive",
- "Написать в поддержку": "Contact support",
  "Переподключиться": "Reconnect",
  "Отключиться": "Disconnect",
  "Выход заблокирован до завершения": "Exit is locked until finished",

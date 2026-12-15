@@ -1120,6 +1120,35 @@ class SupportChatScreenViewModelTest {
 
     // endregion
 
+    // region Подсказка о заявке
+
+    @Test
+    fun `request hint is visible, hides on demand and returns with a new view model`() = runChatTest {
+        val first = createViewModel()
+        assertTrue(first.state.value.isRequestHintVisible)
+
+        first.onHideHint()
+        advanceUntilIdle()
+        assertFalse(first.state.value.isRequestHintVisible)
+
+        val second = createViewModel()
+        assertTrue(second.state.value.isRequestHintVisible)
+    }
+
+    @Test
+    fun `open tech request is a one-shot effect`() = runChatTest {
+        val viewModel = createViewModel()
+        val effects = collectEffects(viewModel)
+
+        viewModel.onOpenTechRequest()
+        advanceUntilIdle()
+
+        assertEquals(listOf<SupportChatEffect>(SupportChatEffect.OpenTechRequest), effects)
+        assertTrue(viewModel.state.value.isRequestHintVisible)
+    }
+
+    // endregion
+
     // region Хелперы
 
     private val createdViewModels = mutableListOf<SupportChatScreenViewModel>()

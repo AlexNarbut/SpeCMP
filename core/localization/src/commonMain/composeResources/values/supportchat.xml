@@ -50,4 +50,8 @@
     <string name="supportchat_notifications_msg_disabled">Allow notifications for Pandora Spec in macOS settings to see support chat messages while the app is in the background.</string>
     <string name="supportchat_notifications_btn_settings">Open Settings</string>
     <string name="supportchat_notifications_btn_later">Not now</string>
+    <string name="supportchat_chat_msg_request_hint">Installation question? A tech support request gets a more precise and faster answer — a specialist will call you back. Chat replies may take longer.</string>
+    <string name="supportchat_chat_btn_request">Submit a request</string>
+    <string name="supportchat_chat_a11y_hide_hint">Hide hint</string>
+    <string name="supportchat_chat_a11y_request_hint">Hint: tech support request</string>
 </resources>

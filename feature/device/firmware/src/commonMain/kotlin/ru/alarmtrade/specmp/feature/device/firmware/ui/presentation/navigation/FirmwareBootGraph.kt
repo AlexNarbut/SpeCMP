@@ -53,7 +53,6 @@ private val navConfig = SavedStateConfiguration {
 @Composable
 fun FirmwareBootGraph(
     onExit: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     archivePicker: FirmwareArchivePicker,
     filePicker: FirmwareFilePicker = NoFirmwareFilePicker,
     vehiclePicker: ArchiveVehiclePicker? = null,
@@ -77,7 +76,6 @@ fun FirmwareBootGraph(
             entry<FirmwareUpdateRoute> { _ ->
                 FirmwareUpdateScreen(
                     onExit = onExit,
-                    onOpenSupportChat = onOpenSupportChat,
                     filePicker = filePicker,
                     onOpenArchive = { request -> backStack.navigateSafe(FirmwareArchiveRoute(request)) },
                     sources = sources,

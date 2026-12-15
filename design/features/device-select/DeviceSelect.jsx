@@ -342,7 +342,7 @@ function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = fal
           {perms.map((p) => <PermissionRow key={p.label} {...p} />)}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", marginTop: 4 }}>
-          <CmpButton text="Разрешить" fullWidth onClick={() => setStep("scanning")} />
+          <CmpButton type="Accent" text="Разрешить" fullWidth onClick={() => setStep("scanning")} />
           <CmpTextButtonSafe text="Не сейчас" onClick={() => setStep("denied")} />
         </div>
       </CenterState>
@@ -361,7 +361,7 @@ function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = fal
         </div>
         <FixSteps platform={platform} />
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", marginTop: 4 }}>
-          <CmpButton text="Открыть настройки" icon="settings" fullWidth onClick={() => setStep("permission")} />
+          <CmpButton type="Accent" text="Открыть настройки" icon="settings" fullWidth onClick={() => setStep("permission")} />
         </div>
       </CenterState>
     );
@@ -378,7 +378,7 @@ function DeviceSelectScreen({ platform = "android", initialStep, demoEmpty = fal
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", marginTop: 4 }}>
-          <CmpButton text="Включить Bluetooth" icon="bluetooth" fullWidth onClick={() => setStep("scanning")} />
+          <CmpButton type="Accent" text="Включить Bluetooth" icon="bluetooth" fullWidth onClick={() => setStep("scanning")} />
         </div>
       </CenterState>
     );
@@ -556,7 +556,7 @@ function DetailPanel({ device, platform, onConnect }) {
         </div>
         <InfoRows rows={rows} />
         {INFO_NOTE[device.transport] && <CmpText variant="bodySmall" color="var(--on-surface-variant)">{INFO_NOTE[device.transport]}</CmpText>}
-        <CmpButton text="Подключить" icon="link" fullWidth onClick={onConnect} />
+        <CmpButton type="Accent" text="Подключить" icon="link" fullWidth onClick={onConnect} />
       </div>
     </CmpSurface>
   );

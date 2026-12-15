@@ -31,6 +31,7 @@ data object SupportChatRoute : NavKey
 @Composable
 fun SupportChatEntry(
     onBack: () -> Unit,
+    onOpenTechRequest: () -> Unit,
     filePicker: SupportChatFilePicker,
     fileSaver: SupportChatFileSaver,
     attachmentFiles: SupportChatAttachmentFiles,
@@ -41,6 +42,7 @@ fun SupportChatEntry(
     }
     val state = viewModel.state.collectAsStateWithLifecycle()
     val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnOpenTechRequest by rememberUpdatedState(onOpenTechRequest)
     val currentPicker by rememberUpdatedState(filePicker)
 
     // Поток, а не колбэк: на Android результат пикера может прийти уже в новый процесс.
@@ -62,6 +64,8 @@ fun SupportChatEntry(
             onMessagesVisible = viewModel::onMessagesVisible,
             onDownloadAttachment = viewModel::onDownloadAttachment,
             onOpenAttachment = viewModel::onOpenAttachment,
+            onOpenTechRequest = viewModel::onOpenTechRequest,
+            onHideRequestHint = viewModel::onHideHint,
         )
     }
 
@@ -69,6 +73,7 @@ fun SupportChatEntry(
         state = state,
         sideEffect = viewModel.sideEffect,
         actions = actions,
+        onOpenTechRequest = { currentOnOpenTechRequest() },
     )
 }
 

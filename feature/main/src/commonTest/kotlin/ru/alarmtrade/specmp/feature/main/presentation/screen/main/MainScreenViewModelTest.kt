@@ -443,6 +443,33 @@ class MainScreenViewModelTest {
     }
 
     @Test
+    fun `home tiles follow the owner order and tech requests stay a tool tile`() {
+        val all = MainHomeAction.visibleActions(
+            features = MainUserAppFeatures(hasOrdersRequest = true, hasProductSearch = true),
+            commercial = MainUserCommercial(warehouse1CUrl = "https://1c"),
+        )
+
+        assertEquals(
+            listOf(
+                MainHomeAction.QuickMount,
+                MainHomeAction.AdvancedMount,
+                MainHomeAction.Configurator,
+                MainHomeAction.Cars,
+                MainHomeAction.ProductInfo,
+                MainHomeAction.FirmwareArchive,
+                MainHomeAction.CommunityMaps,
+                MainHomeAction.Warehouse1C,
+                MainHomeAction.MountPassports,
+                MainHomeAction.TechRequests,
+                MainHomeAction.Feedback,
+            ),
+            all,
+        )
+        assertEquals(MainHomeActionGroup.Tool, MainHomeAction.TechRequests.group)
+        assertEquals(MainNavigationTarget.TechRequests, MainHomeAction.TechRequests.target)
+    }
+
+    @Test
     fun `home action and settings navigate`() = runTest(dispatcher) {
         val vm = viewModel()
         val effects = mutableListOf<MainScreenEffect>()
@@ -464,9 +491,9 @@ class MainScreenViewModelTest {
     }
 
     @Test
-    fun `mount passports tool is always shown after product info and opens the archive`() = runTest(dispatcher) {
+    fun `mount passports tool is always shown before tech requests and opens the archive`() = runTest(dispatcher) {
         val all = MainHomeAction.visibleActions(features = MainUserAppFeatures(hasProductSearch = true))
-        assertEquals(all.indexOf(MainHomeAction.ProductInfo) + 1, all.indexOf(MainHomeAction.MountPassports))
+        assertEquals(all.indexOf(MainHomeAction.TechRequests) - 1, all.indexOf(MainHomeAction.MountPassports))
         assertEquals(MainHomeActionGroup.Tool, MainHomeAction.MountPassports.group)
         val vm = viewModel()
         assertTrue(MainHomeAction.MountPassports in vm.state.value.visibleActions)

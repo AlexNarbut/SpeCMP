@@ -31,6 +31,8 @@ function SupportChatApp({
   const [typing, setTyping] = useState(null);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState([]);
+  // «Скрыть подсказку» — только на этот вход в экран (как флаг во ViewModel): remount = снова видна.
+  const [hint, setHint] = useState(true);
   const seq = useRef(0);
   const replyIdx = useRef(0);
   const fileIdx = useRef(0);
@@ -121,6 +123,13 @@ function SupportChatApp({
     if (window.psHas && window.psHas(key)) window.psGo(key);
   };
 
+  // «Оформить заявку» → заявки с заменой экрана (чат не остаётся в стеке): в продукте блок подключён — форма
+  // новой заявки, нет — список. В макете — список заявок для этой платформы (location.replace).
+  const onOpenRequest = () => {
+    const key = platform === "desktop" ? "tech-requests-desktop" : platform === "tablet" ? "tech-requests-tablet" : "tech-requests";
+    if (window.psHas && window.psHas(key)) location.replace(window.PS_ROOT + window.PS_LINKS[key]);
+  };
+
   return (
     <ChatScreen
       variant={variant}
@@ -130,6 +139,9 @@ function SupportChatApp({
       offline={offline}
       onRetry={onRetry}
       onBack={onBack}
+      hint={hint}
+      onOpenRequest={onOpenRequest}
+      onHideHint={() => setHint(false)}
       draft={draft}
       onDraft={setDraft}
       onSend={onSend}

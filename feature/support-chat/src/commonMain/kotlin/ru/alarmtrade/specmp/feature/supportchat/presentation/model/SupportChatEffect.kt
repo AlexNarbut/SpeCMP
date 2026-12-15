@@ -16,4 +16,6 @@ sealed interface SupportChatEffect {
     data class AttachmentOpenFailed(val noApp: Boolean) : SupportChatEffect
 
     data class AttachmentRejected(val tooLarge: Boolean) : SupportChatEffect
+
+    data object OpenTechRequest : SupportChatEffect
 }

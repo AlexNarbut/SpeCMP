@@ -1035,15 +1035,14 @@ class FirmwareUpdateViewModelTest {
     }
 
     @Test
-    fun `support and archive are one-shot effects and archive opens only from the source step`() = test {
+    fun `archive is a one-shot effect and opens only from the source step`() = test {
         prepareMain()
         val (vm, effects) = viewModel()
 
         vm.onArchiveClick()
-        vm.onSupportClick()
         runCurrent()
         assertEquals(
-            listOf(
+            listOf<FirmwareUpdateEffect>(
                 FirmwareUpdateEffect.OpenArchive(
                     FirmwareArchiveRequest(
                         1,
@@ -1054,7 +1053,6 @@ class FirmwareUpdateViewModelTest {
                         deviceName = "DX4G",
                     ),
                 ),
-                FirmwareUpdateEffect.OpenSupportChat,
             ),
             effects,
         )

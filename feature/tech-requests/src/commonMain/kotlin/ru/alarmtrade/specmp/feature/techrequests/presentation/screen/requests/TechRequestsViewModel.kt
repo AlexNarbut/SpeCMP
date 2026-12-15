@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.feature.techrequests.presentation.screen.requests
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -12,7 +13,9 @@ import ru.alarmtrade.specmp.core.common.phone.PhoneNumbers
 import ru.alarmtrade.specmp.core.localization.AppLocaleStore
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.account.domain.repository.AccountRepository
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.displayFirmwareVersion
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
@@ -33,6 +36,7 @@ internal class TechRequestsViewModel(
     private val dispatchers: AppDispatchers,
     localeStore: AppLocaleStore,
     prefill: DraftPrefill? = null,
+    private val openForm: Boolean = false,
 ) : BaseDeviceViewModel<TechRequestsState, TechRequestsEffect>(
     deviceSession,
     prefill.initialState(localeStore.current()),
@@ -40,11 +44,9 @@ internal class TechRequestsViewModel(
 
     override suspend fun IntentScope.onStart() {
         launchReplacing(UPDATES) { collectUpdates() }
+        if (openForm) launchReplacing(OPEN_FORM) { openFormIfAttached() }
         connectedDevice
-            .map { device ->
-                device?.takeIf { it.mode == DeviceOperationMode.MAIN }
-                    ?.let { AttachedDevice(it.systemName, it.displayFirmwareVersion) }
-            }
+            .map { it.toAttached() }
             .distinctUntilChanged()
             .collectIntoState { device -> copy(device = device) }
         // Отправку уже отменил launchOnDevice; без этого финала экран застрял бы в «Отправляем…».
@@ -227,6 +229,12 @@ internal class TechRequestsViewModel(
         }
     }
 
+    // Connecting — ещё не известно, есть ли блок: без подписчиков сессия начинает с него и перечитывает режим.
+    private suspend fun openFormIfAttached() = subIntent {
+        val settled = deviceSession.state.first { it != DeviceSessionState.Connecting }
+        if ((settled as? DeviceSessionState.Ready)?.device.toAttached() != null) reduce { copy(formOpen = true) }
+    }
+
     private suspend fun loadPrefill() = subIntent {
         when (val profile = withContext(dispatchers.io) { accountRepository.currentProfile() }) {
             is Response.Success -> reduce {
@@ -281,6 +289,10 @@ internal class TechRequestsViewModel(
         }
     }
 
+    private fun AlarmDevice?.toAttached(): AttachedDevice? = this?.takeIf {
+        it.mode == DeviceOperationMode.MAIN
+    }?.let { AttachedDevice(it.systemName, it.displayFirmwareVersion) }
+
     private val RequestAction.resultStatus: TechRequestStatus
         get() = when (this) {
             RequestAction.Cancel -> TechRequestStatus.CANCELED_BY_USER
@@ -291,6 +303,7 @@ internal class TechRequestsViewModel(
         const val UPDATES = "updates"
         const val PAGE = "page"
         const val PREFILL = "prefill"
+        const val OPEN_FORM = "open_form"
         const val SUBMIT = "submit"
         const val HIGHLIGHT = "highlight"
         const val HIGHLIGHT_MILLIS = 4_000L

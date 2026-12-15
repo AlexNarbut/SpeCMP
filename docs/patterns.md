@@ -1420,7 +1420,7 @@ val myFeatureModule = module {
 val viewModel = koinViewModel<MyViewModel>()
 
 // В корне композиции (composeApp/flasherApp) — и дальше параметром
-FirmwareBootGraph(onExit = onExit, onOpenSupportChat = {}, archivePicker = koinInject())
+FirmwareBootGraph(onExit = onExit, archivePicker = koinInject())
 ```
 
 **Правила:**
