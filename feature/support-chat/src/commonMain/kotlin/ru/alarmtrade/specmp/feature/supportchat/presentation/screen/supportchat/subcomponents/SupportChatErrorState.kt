@@ -10,6 +10,7 @@ import ru.alarmtrade.specmp.core.localization.resources.supportchat_chat_error_h
 import ru.alarmtrade.specmp.core.localization.resources.supportchat_common_btn_retry
 import ru.alarmtrade.specmp.core.ui.error.message
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
@@ -38,6 +39,7 @@ internal fun SupportChatErrorState(error: SupportChatError, onRetry: () -> Unit,
             CmpButton(
                 text = stringResource(Strings.string.supportchat_common_btn_retry),
                 onClick = onRetry,
+                type = CmpButtonType.Secondary,
             )
         }
     }

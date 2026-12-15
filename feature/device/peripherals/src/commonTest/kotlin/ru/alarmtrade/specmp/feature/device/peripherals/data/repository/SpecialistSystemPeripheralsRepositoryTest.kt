@@ -14,7 +14,11 @@ import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceInfor
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceStatus
 import ru.alarmtrade.devices.domain.errors.PeripheralInformationTimeoutException
 import ru.alarmtrade.devices.domain.errors.PeripheralProgramModeException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralException
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralFailure
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralLink
@@ -139,4 +143,15 @@ class SpecialistSystemPeripheralsRepositoryTest {
         signalLevel = -67,
         voltage = 2.95f,
     )
+
+    @Test
+    fun `a unit state that blocks program mode keeps the blockers on firmware mode`() = runTest {
+        dataSource.command = SpecialistResponse.Error.Bluetooth(
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ENGINE_RUNNING)),
+        )
+
+        val error = assertIs<Response.Error>(repository.enterFirmwareMode("A1"))
+
+        assertEquals(setOf(ProgramModeBlocker.ENGINE_RUNNING), error.exception.programModeBlockers)
+    }
 }

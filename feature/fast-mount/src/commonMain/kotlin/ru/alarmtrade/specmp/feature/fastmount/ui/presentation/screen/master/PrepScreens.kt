@@ -3,10 +3,12 @@ package ru.alarmtrade.specmp.feature.fastmount.ui.presentation.screen.master
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,7 +35,6 @@ import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_outd
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_ready
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_unsupported_alarms
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_unsupported_database
-import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_msg_unsupported_microbot
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_title_card
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_title_factory
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_check_title_no_access
@@ -73,6 +74,8 @@ import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CMP_CAR_PHOTO_RATIO
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -370,7 +373,8 @@ private fun SummaryBody(state: FastMountState, configuration: FastMountConfigura
             }
         }
         state.plan?.let { PlanCard(it) }
-        if (state.usb) {
+        // У Микробота проверки системы нет ни по одному транспорту — подсказка про Bluetooth не к месту.
+        if (state.usb && !state.microbot) {
             CmpBanner(
                 tone = CmpBannerTone.Info,
                 icon = CmpIcons.Usb,
@@ -404,13 +408,22 @@ private fun SummaryUnitCard(state: FastMountState, modifier: Modifier) {
 @Composable
 private fun SummaryCarCard(car: MountCar?, modifier: Modifier) {
     car ?: return
-    InfoCard(
-        title = stringResource(Strings.string.fastmount_summary_title_car),
-        icon = CmpIcons.DirectionsCar,
-        modifier = modifier,
-    ) {
-        KeyValue(stringResource(Strings.string.fastmount_summary_label_car), car.title)
-        if (car.canCode.isNotBlank()) KeyValue(stringResource(Strings.string.fastmount_summary_label_can), car.canCode)
+    InfoCard(title = stringResource(Strings.string.fastmount_summary_title_car), modifier = modifier) {
+        CmpRow(
+            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CmpCarPhoto(
+                url = car.imageUrl,
+                modifier = Modifier.width(SummaryCarPhotoWidth).aspectRatio(CMP_CAR_PHOTO_RATIO),
+            )
+            CmpColumn(modifier = Modifier.weight(1f)) {
+                KeyValue(stringResource(Strings.string.fastmount_summary_label_car), car.title)
+                if (car.canCode.isNotBlank()) {
+                    KeyValue(stringResource(Strings.string.fastmount_summary_label_can), car.canCode)
+                }
+            }
+        }
     }
 }
 
@@ -546,12 +559,12 @@ private fun PlanRow(key: RailKey?, number: Int, optional: Boolean) {
 }
 
 private val PlanRowHeight = 52.dp
+private val SummaryCarPhotoWidth = 80.dp
 private val PlanMarkerSize = 36.dp
 private val PlanMarkerRing = 2.dp
 
 private fun UnsupportedReason.message() = when (this) {
     UnsupportedReason.NOT_ALARM -> Strings.string.fastmount_check_msg_unsupported_alarms
-    UnsupportedReason.MICROBOT -> Strings.string.fastmount_check_msg_unsupported_microbot
     UnsupportedReason.NOT_IN_DATABASE -> Strings.string.fastmount_check_msg_unsupported_database
 }
 

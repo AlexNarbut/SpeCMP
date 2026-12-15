@@ -8,6 +8,7 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
@@ -32,15 +33,14 @@ actual fun rememberImagePicker(dispatchers: AppDispatchers): ImagePicker {
             override val canTakePhoto: Boolean = false
 
             override suspend fun pick(source: ImageSource): ImagePickResult {
-                val file = withContext(dispatchers.main) {
-                    val chooser = imageChooser(filterLabel).apply { dialogTitle = title }
-                    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
-                } ?: return ImagePickResult.Cancelled
-                val bytes = withContext(dispatchers.io) {
-                    guarded { file.takeIf { it.isFile && it.canRead() }?.let { ImageIO.read(it) }?.previewJpeg() }
-                }
-                return pickedImage(bytes, file.name, dispatchers)
+                val file = choose(multiple = false).firstOrNull() ?: return ImagePickResult.Cancelled
+                return readImage(file)
             }
+
+            override suspend fun pickMany(maxItems: Int): List<ImagePickResult> =
+                choose(multiple = maxItems > 1).take(maxItems).map { readImage(it) }
+
+            override suspend fun read(paths: List<String>): List<ImagePickResult> = paths.map { readImage(File(it)) }
 
             override suspend fun prepare(image: PickedImage, crop: ImageCropRect?, maxSide: Int): ImagePrepareResult {
                 val bytes = withContext(dispatchers.io) {
@@ -48,13 +48,29 @@ actual fun rememberImagePicker(dispatchers: AppDispatchers): ImagePicker {
                 }
                 return preparedImage(bytes, image)
             }
+
+            private suspend fun choose(multiple: Boolean): List<File> = withContext(dispatchers.main) {
+                val chooser = imageChooser(filterLabel, multiple).apply { dialogTitle = title }
+                when {
+                    chooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION -> emptyList()
+                    multiple -> chooser.selectedFiles.toList()
+                    else -> listOfNotNull(chooser.selectedFile)
+                }
+            }
+
+            private suspend fun readImage(file: File): ImagePickResult {
+                val bytes = withContext(dispatchers.io) {
+                    guarded { file.takeIf { it.isFile && it.canRead() }?.let { ImageIO.read(it) }?.previewJpeg() }
+                }
+                return pickedImage(bytes, file.name, dispatchers)
+            }
         }
     }
 }
 
-private fun imageChooser(filterLabel: String) = JFileChooser().apply {
+private fun imageChooser(filterLabel: String, multiple: Boolean) = JFileChooser().apply {
     fileSelectionMode = JFileChooser.FILES_ONLY
-    isMultiSelectionEnabled = false
+    isMultiSelectionEnabled = multiple
     fileFilter = FileNameExtensionFilter(filterLabel, "jpg", "jpeg", "png", "gif", "bmp")
 }
 

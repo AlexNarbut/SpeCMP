@@ -10,7 +10,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
+import ru.alarmtrade.specmp.core.localization.resources.login_common_a11y_hide_password
+import ru.alarmtrade.specmp.core.localization.resources.login_common_a11y_show_password
 import ru.alarmtrade.specmp.core.localization.resources.login_common_label_email
+import ru.alarmtrade.specmp.core.localization.resources.login_common_label_password
 import ru.alarmtrade.specmp.core.localization.resources.login_common_loading_auth
 import ru.alarmtrade.specmp.core.localization.resources.login_login_btn_submit
 import ru.alarmtrade.specmp.core.localization.resources.login_login_link_forgot_password
@@ -25,13 +28,13 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.input.CmpPasswordField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpTextField
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.login.presentation.components.AuthLayoutMode
-import ru.alarmtrade.specmp.feature.login.presentation.components.AuthPasswordField
 import ru.alarmtrade.specmp.feature.login.presentation.components.AuthSubmitButton
 import ru.alarmtrade.specmp.feature.login.presentation.components.formTail
 import ru.alarmtrade.specmp.feature.login.presentation.components.rememberAuthFormTail
@@ -99,11 +102,15 @@ fun LoginScreen(
             },
         )
 
-        AuthPasswordField(
+        CmpPasswordField(
             value = state.password,
             onValueChange = onPasswordChange,
             isPasswordVisible = state.isPasswordVisible,
             onPasswordVisibilityChange = onPasswordVisibilityChange,
+            showDescription = stringResource(Strings.string.login_common_a11y_show_password),
+            hideDescription = stringResource(Strings.string.login_common_a11y_hide_password),
+            label = stringResource(Strings.string.login_common_label_password),
+            leadingIcon = CmpIcons.Lock,
             modifier = Modifier.fillMaxWidth().revealsFormTail(formTail),
             enabled = !state.isAuthLoading,
             isError = isAuthError,

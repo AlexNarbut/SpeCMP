@@ -154,12 +154,12 @@ function ErrorBanner({ text }) {
 function SubmitButton({ loading, disabled, text, onClick, icon }) {
   if (loading) {
     return (
-      <CmpButton fullWidth onClick={undefined} style={{ ...BIG_BTN, cursor: "default", pointerEvents: "none" }}>
+      <CmpButton type="Accent" fullWidth onClick={undefined} style={{ ...BIG_BTN, cursor: "default", pointerEvents: "none" }}>
         <CmpCircularProgressIndicator size={24} strokeWidth={3} color="var(--on-primary)" />
       </CmpButton>
     );
   }
-  return <CmpButton fullWidth text={text} icon={icon} disabled={disabled} onClick={onClick} style={BIG_BTN} />;
+  return <CmpButton type="Accent" fullWidth text={text} icon={icon} disabled={disabled} onClick={onClick} style={BIG_BTN} />;
 }
 
 // ── Shared chrome: layered backdrop + top bar + loading bar + body + dialog ───
@@ -259,7 +259,7 @@ function AuthRootScreen({ t, lang, setLang, state = "loading", onRetry }) {
             <CmpText variant="titleLarge">{t("rootErrorTitle")}</CmpText>
             <CmpText variant="bodyMedium" color="var(--on-surface-variant)">{t("rootErrorText")}</CmpText>
             <div style={{ paddingTop: "var(--space-s)" }}>
-              <CmpButton text={t("retry")} icon="Refresh" onClick={onRetry} />
+              <CmpButton type="Secondary" text={t("retry")} icon="Refresh" onClick={onRetry} />
             </div>
           </div>
         ) : (
@@ -365,7 +365,7 @@ function RegisterScreen(props) {
           icon="CheckCircle"
           title={t("regSuccessTitle")}
           text={t("regSuccessText")}
-          primary={<CmpButton fullWidth text={t("goToLogin")} onClick={onGoLogin} style={BIG_BTN} />}
+          primary={<CmpButton type="Accent" fullWidth text={t("goToLogin")} onClick={onGoLogin} style={BIG_BTN} />}
         />
       </AuthBody>
     );
@@ -442,7 +442,7 @@ function ForgotScreen(props) {
           icon="Email"
           title={t("forgotSuccessTitle")}
           text={t("forgotSuccessText")}
-          primary={<CmpButton fullWidth text={t("goToLogin")} onClick={onGoLogin} style={BIG_BTN} />}
+          primary={<CmpButton type="Accent" fullWidth text={t("goToLogin")} onClick={onGoLogin} style={BIG_BTN} />}
         />
       </AuthBody>
     );

@@ -11,6 +11,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.VersionRelation
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.WriteFailureReason
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.displayTitle
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.relationTo
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.supportsCanFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootRequest
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwarePreselect
@@ -28,7 +29,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.title
 // Без VM и корутин: VM меняет [UpdateCore], поля экрана пересчитываются в том же `reduce` ([toState]).
 
 @Immutable
-class BootBlock(
+data class BootBlock(
     val kind: UpdateProfile,
     val target: BootModeTarget,
     val deviceName: String,
@@ -40,6 +41,8 @@ class BootBlock(
     val overBle: Boolean,
     val can: FirmwareCan? = null,
     val factoryCan: Boolean = false,
+    /** Модулей устройства в базе нет: прошить можно только из файла. */
+    val fileOnly: Boolean = false,
 )
 
 @Immutable
@@ -52,6 +55,7 @@ data class UpdateCore(
     val localFile: FirmwareFilePickResult.Picked? = null,
     val fileError: FileError? = null,
     val sourceError: FirmwareError? = null,
+    val sourceNotFound: SourceNotFoundUi? = null,
     val exitDialog: Boolean = false,
     val exitError: Boolean = false,
     val acknowledged: Boolean = false,
@@ -60,14 +64,24 @@ data class UpdateCore(
     val session: DeviceSessionState = DeviceSessionState.Disconnected,
     val reboot: DeviceReboot? = null,
     val preselect: FirmwarePreselect? = null,
+    /** Подключена не сигнализация: в рабочий режим для приложения не вернётся — после прошивки сценарий окончен. */
+    val peripheral: Boolean = false,
 ) {
-    val isAlarmMain: Boolean
-        get() = profile?.modules?.firstOrNull { it.id == selectedModuleId }?.kind == FirmwareModuleKind.AlarmMain
+    val selectedCanFiltered: Boolean
+        get() = profile?.modules?.firstOrNull { it.id == selectedModuleId }?.kind?.supportsCanFilter == true
 
-    /** Передача по BLE, которую SDK продолжит после переподключения. */
+    /** Передача по BLE, которую SDK продолжит после переподключения; на 0% продолжать нечего. */
     val resumable: Boolean
-        get() = running && stage is UpdatePhase.Transfer && profile?.overBle == true
+        get() = running && stage is UpdatePhase.Transfer && (stage.percent ?: 0) > 0 && profile?.overBle == true
+
+    /** Ждём возврата блока в рабочий режим после выхода из загрузчика или успешной прошивки. */
+    val finishing: Boolean
+        get() = reboot == DeviceReboot.ToMain && acknowledged
 }
+
+/** Процесс запущен, но в блок ещё ничего не записано. */
+internal fun UpdatePhase.notStarted(): Boolean =
+    this == UpdatePhase.Prepare || (this is UpdatePhase.Transfer && (percent ?: 0) == 0)
 
 internal sealed interface UpdateSource {
     data class Server(val version: FirmwareVersion) : UpdateSource
@@ -108,41 +122,64 @@ internal fun DeviceSessionState.bootSource(): BootSource? = when (this) {
     else -> null
 }
 
-/** Выбор модуля сохраняется, если он среди подсистем. */
+/**
+ * Выбор модуля сохраняется, если он среди подсистем. [modules] `null` — базу прочитать не удалось. Загрузчик
+ * Bluetooth без модулей в базе (устройства в ней нет или нет прошиваемого по BLE модуля) — только файл.
+ */
 internal fun UpdateCore.withBlock(
     source: BootSource,
-    modules: List<FirmwareModule>,
+    modules: List<FirmwareModule>?,
     transport: ConnectionTransport,
-): UpdateCore = copy(
-    profile = BootBlock(
-        source.kind,
-        source.target,
-        source.deviceName,
-        source.title,
-        source.current,
-        modules,
-        canExit = transport == ConnectionTransport.BLE,
-        overBle = transport == ConnectionTransport.BLE,
-        can = source.can,
-        factoryCan = source.factoryCan,
-    ),
-    selectedModuleId = selectedModuleId?.takeIf { id -> modules.any { it.id == id } } ?: modules.firstOrNull()?.id,
-    stage = if (stage == UpdatePhase.Loading) {
-        if (modules.isEmpty()) UpdatePhase.DataError else UpdatePhase.Source
-    } else {
-        stage
-    },
-)
+): UpdateCore {
+    val known = modules.orEmpty()
+    val fileOnly = modules != null && known.isEmpty() && source.kind == UpdateProfile.Bluetooth
+    return copy(
+        profile = BootBlock(
+            source.kind,
+            source.target,
+            source.deviceName,
+            source.title,
+            source.current,
+            known,
+            canExit = transport == ConnectionTransport.BLE || source.isMicrobotOverUsb(known, transport),
+            overBle = transport == ConnectionTransport.BLE,
+            can = source.can,
+            factoryCan = source.factoryCan,
+            fileOnly = fileOnly,
+        ),
+        selectedModuleId = selectedModuleId?.takeIf { id -> known.any { it.id == id } } ?: known.firstOrNull()?.id,
+        stage = if (stage == UpdatePhase.Loading) {
+            if (known.isEmpty() && !fileOnly) UpdatePhase.DataError else UpdatePhase.Source
+        } else {
+            stage
+        },
+    )
+}
+
+/** Блок перечитан (после прошивки): версия и CAN — из нового ответа, модули и выбор остаются. */
+internal fun UpdateCore.withBlockInfo(source: BootSource): UpdateCore {
+    val block = profile ?: return this
+    if (block.kind != source.kind || block.target != source.target) return this
+    return copy(profile = block.copy(currentVersion = source.current, can = source.can, factoryCan = source.factoryCan))
+}
+
+// Микробот выходит из загрузчика командой и по USB; остальные блоки на USB перезагружают по питанию.
+private fun BootSource.isMicrobotOverUsb(modules: List<FirmwareModule>, transport: ConnectionTransport): Boolean =
+    transport == ConnectionTransport.USB &&
+        target == BootModeTarget.MainProgram &&
+        modules.any { it.kind == FirmwareModuleKind.Microbot }
 
 internal fun FirmwareBootRequest?.initialUpdateState(
     session: DeviceSessionState,
     reboot: DeviceReboot?,
+    peripheral: Boolean = false,
 ): FirmwareUpdateState = UpdateCore(
     selectedModuleId = this?.moduleId,
     channel = this?.channel ?: FirmwareChannel.RELEASE,
     session = session,
     reboot = reboot,
     preselect = this?.preselect,
+    peripheral = peripheral,
 ).toState()
 
 internal fun UpdateCore.toState(): FirmwareUpdateState {
@@ -167,11 +204,13 @@ internal fun UpdateCore.toState(): FirmwareUpdateState {
         channel = core.channel,
         confirm = confirmOf(core, current),
         sourceError = core.sourceError,
+        sourceNotFound = core.sourceNotFound,
         exitDialog = core.exitDialog,
         inBoot = core.session.isBoot,
         canExitBoot = profile?.canExit == true,
         exitError = core.exitError,
         fileError = core.fileError,
+        fileOnly = profile?.fileOnly == true,
         blockCan = blockCanOf(profile),
         core = core,
     )
@@ -211,9 +250,12 @@ internal fun phaseOf(core: UpdateCore): UpdatePhase {
     val inBoot = session.isBoot
     val linkDown = session.isLinkDown
     return when {
+        // Итог не зависит от связи: устройство перезагружается, сессию закроет кнопка.
+        core.stage == UpdatePhase.Done -> UpdatePhase.Done
+
         reboot == DeviceReboot.ToBoot && !inBoot -> UpdatePhase.Entering
 
-        reboot == DeviceReboot.ToMain && core.acknowledged -> UpdatePhase.Finishing
+        core.finishing -> UpdatePhase.Finishing
 
         // Блок перезагрузился после применения и вернулся в рабочий режим, а результата SDK не было — успех.
         core.stage == UpdatePhase.Apply && session is DeviceSessionState.Ready -> UpdatePhase.Success

@@ -4,6 +4,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassEvent
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassLearningException
 import ru.alarmtrade.specmp.feature.device.autostart.domain.repository.BypassLearningRepository
@@ -23,4 +25,7 @@ internal class FakeBypassRepository : BypassLearningRepository {
     fun send(vararg event: BypassEvent) = event.forEach { events.trySend(Response.Success(it)) }
 
     fun fail() = events.trySend(Response.Error(BypassLearningException()))
+
+    fun block(vararg blockers: ProgramModeBlocker) =
+        events.trySend(Response.Error(ProgramModeBlockedException(blockers.toSet())))
 }

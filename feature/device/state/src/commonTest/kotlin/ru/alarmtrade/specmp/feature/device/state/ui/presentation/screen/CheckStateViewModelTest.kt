@@ -28,6 +28,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.jetbrains.compose.resources.getString
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zones_format_chip
 import ru.alarmtrade.specmp.core.speech.SpeechMode
@@ -36,9 +38,11 @@ import ru.alarmtrade.specmp.core.testing.FakeSpeaker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ProgramModeResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
@@ -46,6 +50,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.CommandReply
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
@@ -62,6 +67,7 @@ class CheckStateViewModelTest {
     private val sessionRepository = FakeDeviceSessionRepository()
     private val repository = FakeDeviceStateRepository()
     private val programMode = FakeProgramModeRepository()
+    private val disarm = FakeDisarmRepository()
     private val time = TestTimeSource()
     private val cooldown = ServicePinCooldown(time)
     private val viewModels = mutableListOf<CheckStateViewModel>()
@@ -95,6 +101,7 @@ class CheckStateViewModelTest {
             entry,
             programMode,
             cooldown,
+            disarm,
             dispatchers,
             speaker,
             handsFree,
@@ -387,5 +394,175 @@ class CheckStateViewModelTest {
             getString(zone.label),
             getString(zoneValueRes(zone.kind, value)),
         )
+    }
+
+    private fun blocked(vararg blockers: ProgramModeBlocker): Response<ProgramModeResult> =
+        Response.Error(ProgramModeBlockedException(blockers.toSet()))
+
+    private fun TestScope.blockedViewModel(vararg blockers: ProgramModeBlocker): CheckStateViewModel {
+        programMode.results = listOf(blocked(*blockers), Response.Success(ProgramModeResult.ENTERED))
+        val vm = viewModel()
+        emit(vehicle())
+        vm.onCommand(StateCommand.PROGRAM_MODE_ON)
+        runCurrent()
+        return vm
+    }
+
+    @Test
+    fun `an armed unit blocks program mode with a disarm dialog and no pin`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertEquals(setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON), block.blockers)
+        assertTrue(block.canDisarm)
+        assertNull(vm.state.value.pending)
+        assertEquals(CommandStatus.Idle, vm.state.value.status(StateCommand.PROGRAM_MODE_ON))
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `disarming from the dialog enters program mode again`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertEquals(2, programMode.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(
+            CheckStateEffect.CommandFinished(StateCommand.PROGRAM_MODE_ON, CommandOutcome.DONE),
+            effects.last(),
+        )
+    }
+
+    @Test
+    fun `other reasons left after disarming come back in the dialog`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED, ProgramModeBlocker.ENGINE_RUNNING)
+        programMode.results = listOf(blocked(ProgramModeBlocker.ENGINE_RUNNING))
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertEquals(setOf(ProgramModeBlocker.ENGINE_RUNNING), block.blockers)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.ARMED)
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertTrue(block.disarmFailed)
+        assertEquals(1, programMode.calls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        val vm = blockedViewModel(ProgramModeBlocker.SERVICE_MODE)
+
+        val block = assertIs<CheckStateDialog.Blocked>(vm.state.value.dialog).block
+        assertTrue(!block.canDisarm)
+        vm.onBlockDisarm()
+        runCurrent()
+        assertEquals(0, disarm.calls)
+
+        vm.onDialogDismiss()
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(1, programMode.calls)
+    }
+
+    private fun simVehicle(sims: Int, active: Int = 0, gsmLevel: Int? = 2) =
+        vehicle().let { it.copy(link = it.link.copy(gsmLevel = gsmLevel, simCount = sims, activeSim = active)) }
+
+    private fun CheckStateViewModel.has(command: StateCommand) = state.value.commands.any { it.command == command }
+
+    @Test
+    fun `sim commands follow the number of sims and the gsm modem`() = test {
+        val vm = viewModel()
+        emit(simVehicle(sims = 2))
+        assertTrue(vm.has(StateCommand.SELECT_SIM))
+        assertTrue(vm.has(StateCommand.REQUEST_SIM_BALANCE))
+        val tail = vm.state.value.commands.takeLast(2).map { it.command }
+        assertEquals(listOf(StateCommand.SELECT_SIM, StateCommand.REQUEST_SIM_BALANCE), tail)
+
+        emit(simVehicle(sims = 1))
+        assertTrue(!vm.has(StateCommand.SELECT_SIM))
+        assertTrue(vm.has(StateCommand.REQUEST_SIM_BALANCE))
+
+        emit(simVehicle(sims = 2, gsmLevel = null))
+        assertTrue(!vm.has(StateCommand.SELECT_SIM))
+        assertTrue(!vm.has(StateCommand.REQUEST_SIM_BALANCE))
+
+        emit(simVehicle(sims = 0))
+        assertTrue(!vm.has(StateCommand.REQUEST_SIM_BALANCE))
+    }
+
+    @Test
+    fun `fast mount has no sim commands`() = test {
+        val vm = viewModel(fastMount = true)
+        emit(simVehicle(sims = 2))
+        assertTrue(!vm.has(StateCommand.SELECT_SIM))
+        assertTrue(!vm.has(StateCommand.REQUEST_SIM_BALANCE))
+    }
+
+    @Test
+    fun `select sim opens the list and sends the picked sim`() = test {
+        val vm = viewModel()
+        emit(simVehicle(sims = 2, active = 1))
+
+        vm.onCommand(StateCommand.SELECT_SIM)
+        runCurrent()
+        assertEquals(CheckStateDialog.SelectSim(count = 2, active = 1), vm.state.value.dialog)
+        assertTrue(repository.activeSimRequests.isEmpty())
+
+        vm.onSimSelected(0)
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(listOf(0), repository.activeSimRequests)
+        assertEquals(CheckStateEffect.CommandFinished(StateCommand.SELECT_SIM, CommandOutcome.DONE), effects.last())
+    }
+
+    @Test
+    fun `balance request is sent as a command`() = test {
+        val vm = viewModel()
+        emit(simVehicle(sims = 1))
+
+        vm.onCommand(StateCommand.REQUEST_SIM_BALANCE)
+        runCurrent()
+
+        assertEquals(listOf(StateCommand.REQUEST_SIM_BALANCE), repository.sent)
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `the latest balance answer replaces the shown one until dismissed`() = test {
+        val vm = viewModel()
+        emit(simVehicle(sims = 2))
+
+        repository.balances.trySend(Response.Success(SimBalance(simNumber = 1, text = "100 р")))
+        runCurrent()
+        assertEquals(SimBalance(1, "100 р"), vm.state.value.simBalance)
+
+        repository.balances.trySend(Response.Success(SimBalance(simNumber = 2, text = "5 р")))
+        runCurrent()
+        assertEquals(SimBalance(2, "5 р"), vm.state.value.simBalance)
+
+        vm.onSimBalanceDismiss()
+        runCurrent()
+        assertNull(vm.state.value.simBalance)
+    }
+
+    @Test
+    fun `a failed balance stream shows nothing`() = test {
+        val vm = viewModel()
+        repository.balances.trySend(Response.Error(IllegalStateException("no link")))
+        runCurrent()
+        assertNull(vm.state.value.simBalance)
     }
 }

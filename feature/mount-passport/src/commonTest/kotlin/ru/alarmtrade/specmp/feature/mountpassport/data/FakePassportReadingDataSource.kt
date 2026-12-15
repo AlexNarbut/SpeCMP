@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.feature.mountpassport.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
+import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemWithDefaultSettings
 import ru.alarmtrade.specialist.domain.mountPassport.MountPassport as SdkMountPassport
 import ru.alarmtrade.specialist.domain.mountPassport.MountPassportFiles
 import ru.alarmtrade.specialist.domain.mountPassport.MountPassportReadState
@@ -24,7 +25,7 @@ internal class FakePassportReadingDataSource : PassportReadingDataSource {
     var findRequest: FindMountPassportUnitRequest? = null
     var findResponse: SpecialistResponse<MountPassportUnitLookup> =
         SpecialistResponse.Success(MountPassportUnitLookup.NotFound)
-    var models: SpecialistResponse<List<String>>? = SpecialistResponse.Success(emptyList())
+    var models: SpecialistResponse<List<SubsystemWithDefaultSettings>>? = SpecialistResponse.Success(emptyList())
     var createRequest: CreateMountPassportWithoutUnitRequest? = null
 
     override fun read(request: ReadMountPassportUnitRequest): Flow<SpecialistResponse<MountPassportReadState>> {
@@ -50,7 +51,7 @@ internal class FakePassportReadingDataSource : PassportReadingDataSource {
         return findResponse
     }
 
-    override suspend fun unitModels(): SpecialistResponse<List<String>>? = models
+    override suspend fun unitModels(): SpecialistResponse<List<SubsystemWithDefaultSettings>>? = models
 
     override suspend fun createWithoutUnit(
         request: CreateMountPassportWithoutUnitRequest,

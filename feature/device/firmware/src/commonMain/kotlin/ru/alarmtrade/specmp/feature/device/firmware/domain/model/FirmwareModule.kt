@@ -15,6 +15,9 @@ data class FirmwareModule(
 
 val FirmwareModule.displayTitle: String get() = "$title ($systemName)"
 
+val FirmwareModuleKind.isMainProgram: Boolean
+    get() = this == FirmwareModuleKind.AlarmMain || this == FirmwareModuleKind.Microbot
+
 enum class FirmwareModuleKind {
     AlarmMain,
     BluetoothModule,

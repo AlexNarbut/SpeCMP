@@ -1,14 +1,17 @@
 package ru.alarmtrade.specmp.feature.mountpassport.presentation.screen.editor
 
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.files.ImagePickResult
 import ru.alarmtrade.specmp.core.files.ImagePicker
@@ -60,6 +63,11 @@ internal class PassportEditorViewModel(
             .map { it?.systemId?.toString() }
             .collectIntoState { id -> copy(connectedSystemId = id) }
         load()
+        launch {
+            withContext(dispatchers.io) { reading.unitModels() }
+                .onError { logger.w(it) { "Unit models not loaded, model shown as stored" } }
+                .getValueIfSuccess()?.let { models -> reduce { copy(unitModels = models.toImmutableList()) } }
+        }
         launchReplacing(OUTSIDE) {
             repository.observeAll()
                 .map { response ->

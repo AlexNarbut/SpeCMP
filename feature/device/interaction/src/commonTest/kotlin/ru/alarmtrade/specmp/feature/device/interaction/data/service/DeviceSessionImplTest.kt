@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.feature.device.interaction.data.service
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -198,6 +199,27 @@ class DeviceSessionImplTest {
     }
 
     @Test
+    fun `peripheral mark is set by attach and cleared on close and by the next attach`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val session = testSession(FakeDeviceSessionRepository(), FakeDeviceConnectionRepository())
+            assertEquals(false, session.peripheral.value)
+
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            assertEquals(true, session.peripheral.value)
+
+            session.closeAndAwait()
+            assertEquals(false, session.peripheral.value)
+
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            session.close()
+            assertEquals(false, session.peripheral.value)
+
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            session.attach(ConnectionTransport.USB)
+            assertEquals(false, session.peripheral.value)
+        }
+
+    @Test
     fun `boot mode command is repeated after a pause`() = runTest(UnconfinedTestDispatcher()) {
         val repository = FakeDeviceSessionRepository()
         val session = testSession(repository, FakeDeviceConnectionRepository())
@@ -282,7 +304,6 @@ class DeviceSessionImplTest {
 
     @Test
     fun `reboot to main waits for both the block and the acknowledgement`() = runTest(UnconfinedTestDispatcher()) {
-        val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
         val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
             readResults = listOf(Response.Success(bootDevice))
         }
@@ -312,7 +333,6 @@ class DeviceSessionImplTest {
 
     @Test
     fun `acknowledgement before the block returns clears the reboot on return`() = runTest(UnconfinedTestDispatcher()) {
-        val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
         val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
             readResults = listOf(Response.Success(bootDevice))
         }
@@ -473,8 +493,6 @@ class DeviceSessionImplTest {
 
     @Test
     fun `serial - silent board keeps the port and is polled until it answers from the bootloader`() = runTest {
-        val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
-        val silent = Response.Error(IllegalStateException("no answer"))
         val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
             // detectMode: 3 попытки — молчит; опрос: ещё раз молчит, затем загрузчик отвечает
             readResults = listOf(silent, silent, silent, silent, Response.Success(bootDevice))
@@ -506,7 +524,6 @@ class DeviceSessionImplTest {
 
     @Test
     fun `main program in bootloader gives FirmwareBoot`() = runTest(UnconfinedTestDispatcher()) {
-        val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
         val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
             readResults =
                 listOf(Response.Success(bootDevice))
@@ -536,7 +553,6 @@ class DeviceSessionImplTest {
         assertEquals(DeviceSessionState.BluetoothBoot(testManufacturer), session.state.value)
 
         // BLE-модуль в рабочем режиме, основная программа — в загрузчике.
-        val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
         repository.link.value = DeviceLinkState.DISCONNECTED
         repository.bluetoothModule = Response.Success(BluetoothModule(BluetoothModuleMode.MAIN, testManufacturer))
         repository.readResults = listOf(Response.Success(bootDevice))
@@ -555,7 +571,6 @@ class DeviceSessionImplTest {
     @Test
     fun `firmware transfer keeps the bootloader mode across reconnects without reading the block`() =
         runTest(UnconfinedTestDispatcher()) {
-            val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
             val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
                 readResults = listOf(Response.Success(bootDevice))
             }
@@ -618,7 +633,6 @@ class DeviceSessionImplTest {
     @Test
     fun `refresh mode rereads the block on a ready link without showing Connecting`() =
         runTest(UnconfinedTestDispatcher()) {
-            val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
             val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
                 readResults = listOf(Response.Success(bootDevice))
             }
@@ -638,10 +652,10 @@ class DeviceSessionImplTest {
         }
 
     @Test
-    fun `refresh mode keeps the state when the block does not answer`() = runTest(UnconfinedTestDispatcher()) {
+    fun `refresh mode on usb keeps the state when the block does not answer`() = runTest(UnconfinedTestDispatcher()) {
         val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
         val session = testSession(repository)
-        session.attach(ConnectionTransport.SERIAL)
+        session.attach(ConnectionTransport.USB)
         backgroundScope.launch { session.state.collect {} }
         runCurrent()
         val reads = repository.readCount
@@ -657,6 +671,133 @@ class DeviceSessionImplTest {
     }
 
     @Test
+    fun `serial - refresh mode with a silent block is a link loss until it answers`() = runTest {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.SERIAL)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+
+        repository.readResults = listOf(silent)
+        session.refreshMode()
+        advanceTimeBy(5_000)
+        assertEquals(DeviceSessionState.Disconnected, session.state.value)
+        assertEquals(0, repository.disconnectCount)
+
+        repository.readResults = listOf(Response.Success(bootDevice))
+        advanceTimeBy(1_100)
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+    }
+
+    @Test
+    fun `serial - idle block that stops answering is a link loss, its answer restores the mode`() = runTest {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.SERIAL)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+
+        // Кабель к блоку вынут: порт жив, событий связи нет.
+        repository.readResults = listOf(silent)
+        advanceTimeBy(3_001)
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        advanceTimeBy(3_000)
+        assertEquals(DeviceSessionState.Disconnected, session.state.value)
+
+        repository.readResults = listOf(Response.Success(bootDevice))
+        advanceTimeBy(1_100)
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+        assertEquals(0, repository.disconnectCount)
+    }
+
+    @Test
+    fun `serial - block that leaves the bootloader by itself switches the mode`() = runTest {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            readResults = listOf(Response.Success(bootDevice))
+        }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.SERIAL)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+
+        repository.readResults = listOf(Response.Success(testDevice))
+        advanceTimeBy(3_001)
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+    }
+
+    @Test
+    fun `serial - adapter removal is a link loss and its return reads the mode again`() = runTest {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.SERIAL)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertEquals(DeviceSessionState.Disconnected, session.state.value)
+
+        repository.readResults = listOf(Response.Success(bootDevice))
+        repository.link.value = DeviceLinkState.READY
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+    }
+
+    @Test
+    fun `serial - block is not polled while the firmware is written`() = runTest {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.SERIAL)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        session.beginFirmwareTransfer()
+        assertTrue(session.firmwareTransfer.value)
+        val reads = repository.readCount
+        repository.readResults = listOf(silent)
+        advanceTimeBy(30_000)
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(reads, repository.readCount)
+
+        session.endFirmwareTransfer()
+        assertFalse(session.firmwareTransfer.value)
+        advanceTimeBy(6_100)
+        assertEquals(DeviceSessionState.Disconnected, session.state.value)
+    }
+
+    @Test
+    fun `usb and ble idle blocks are not polled`() = runTest {
+        for (transport in listOf(ConnectionTransport.USB, ConnectionTransport.BLE)) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+            val session = testSession(repository)
+            session.attach(transport)
+            val subscriber = backgroundScope.launch { session.state.collect {} }
+            runCurrent()
+            val reads = repository.readCount
+
+            advanceTimeBy(30_000)
+            assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+            assertEquals(reads, repository.readCount)
+            subscriber.cancel()
+        }
+    }
+
+    @Test
+    fun `firmware transfer flag is reset by attach and close`() = runTest(UnconfinedTestDispatcher()) {
+        val session = testSession()
+        session.beginFirmwareTransfer()
+        session.attach(ConnectionTransport.SERIAL)
+        assertFalse(session.firmwareTransfer.value)
+
+        session.beginFirmwareTransfer()
+        session.close()
+        assertFalse(session.firmwareTransfer.value)
+    }
+
+    @Test
     fun `refresh mode is ignored while the link is not ready`() = runTest(UnconfinedTestDispatcher()) {
         val repository = FakeDeviceSessionRepository(DeviceLinkState.CONNECTING)
         val session = testSession(repository)
@@ -669,6 +810,46 @@ class DeviceSessionImplTest {
 
         assertEquals(DeviceSessionState.Connecting, session.state.value)
         assertEquals(0, repository.readCount)
+    }
+
+    @Test
+    fun `refresh mode in the ble bootloader publishes the version read from the block`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+                readResults = listOf(Response.Success(bootDevice))
+            }
+            val session = testSession(repository)
+            session.attach(ConnectionTransport.BLE)
+            backgroundScope.launch { session.state.collect {} }
+            runCurrent()
+            val flashed = bootDevice.copy(firmwareVersion = "VER3.61")
+            repository.readResults = listOf(Response.Success(flashed))
+            val reads = repository.readCount
+
+            session.refreshMode()
+            runCurrent()
+
+            assertEquals(DeviceSessionState.FirmwareBoot(flashed), session.state.value)
+            assertEquals(reads + 1, repository.readCount)
+        }
+
+    @Test
+    fun `refresh mode during a ble link loss keeps reconnecting`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertEquals(1, repository.reconnectCount)
+
+        session.refreshMode()
+        runCurrent()
+        advanceTimeBy(2_001)
+
+        assertEquals(3, repository.reconnectCount)
+        assertEquals(DeviceSessionState.Disconnected, session.state.value)
     }
 
     @Test
@@ -701,7 +882,6 @@ class DeviceSessionImplTest {
         runCurrent()
 
         session.beginFirmwareTransfer()
-        val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
         repository.readResults = listOf(Response.Success(bootDevice))
         repository.link.value = DeviceLinkState.DISCONNECTED
         repository.link.value = DeviceLinkState.READY
@@ -709,6 +889,132 @@ class DeviceSessionImplTest {
 
         assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
     }
+
+    @Test
+    fun `exit from the loader closes after the device drops the link itself and does not reconnect`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(repository, connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+            backgroundScope.launch { session.state.collect {} }
+            session.expectReboot(DeviceReboot.ToMain)
+            runCurrent()
+
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            // Повторное нажатие: сессия уже снята.
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            runCurrent()
+
+            assertEquals(listOf(BootModeTarget.BluetoothModule), repository.exitTargets)
+            assertNull(session.transport.value)
+            assertEquals(false, session.peripheral.value)
+            assertNull(session.reboot.value)
+            // Команда принята: связь не рвём, пока устройство не перезагрузится.
+            advanceTimeBy(500)
+            assertEquals(0, connection.closeCount)
+
+            repository.link.value = DeviceLinkState.DISCONNECTED
+            runCurrent()
+
+            assertEquals(1, connection.closeCount)
+            advanceTimeBy(5_000)
+            assertEquals(0, repository.reconnectCount)
+            assertEquals(0, repository.disconnectCount)
+        }
+
+    @Test
+    fun `exit from the loader closes by the timeout when the device keeps the link`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(FakeDeviceSessionRepository(DeviceLinkState.READY), connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            advanceTimeBy(1_999)
+            assertEquals(0, connection.closeCount)
+
+            advanceTimeBy(2)
+            assertEquals(1, connection.closeCount)
+        }
+
+    @Test
+    fun `failed exit command closes at once`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            exitResult = Response.Error(IllegalStateException("no link"))
+        }
+        val connection = FakeDeviceConnectionRepository()
+        val session = testSession(repository, connection)
+        session.attach(ConnectionTransport.BLE, peripheral = true)
+
+        session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+        runCurrent()
+
+        assertEquals(1, connection.closeCount)
+    }
+
+    @Test
+    fun `silent device closes after the command timeout without waiting for the link`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply { exitHangs = true }
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(repository, connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+
+            session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+            runCurrent()
+
+            assertNull(session.transport.value)
+            assertEquals(0, connection.closeCount)
+            advanceTimeBy(3_001)
+            assertEquals(1, connection.closeCount)
+        }
+
+    @Test
+    fun `close during the wait for the device does not drop the link earlier`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val connection = FakeDeviceConnectionRepository()
+        val session = testSession(repository, connection)
+        session.attach(ConnectionTransport.BLE, peripheral = true)
+
+        session.exitBootModeAndClose(BootModeTarget.BluetoothModule)
+        // Хост закрывает сессию при уходе с экрана, поиск ждёт закрытия перед новым подключением.
+        session.close()
+        val awaited = async { session.closeAndAwait() }
+        advanceTimeBy(1_000)
+        assertEquals(0, connection.closeCount)
+        assertEquals(false, awaited.isCompleted)
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+
+        assertEquals(3, connection.closeCount)
+        assertEquals(Response.Success(Unit), awaited.await())
+    }
+
+    @Test
+    fun `unawaited exit command keeps the session and holds a later close until the device drops the link`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+            val connection = FakeDeviceConnectionRepository()
+            val session = testSession(repository, connection)
+            session.attach(ConnectionTransport.BLE, peripheral = true)
+
+            session.exitBootModeUnawaited(BootModeTarget.BluetoothModule)
+            assertEquals(listOf(BootModeTarget.BluetoothModule), repository.exitTargets)
+            assertEquals(ConnectionTransport.BLE, session.transport.value)
+
+            // Кнопка нажата сразу: закрытие не обгоняет команду.
+            session.close()
+            advanceTimeBy(1_000)
+            assertEquals(0, connection.closeCount)
+            advanceTimeBy(1_001)
+            assertEquals(1, connection.closeCount)
+
+            // На закрытой сессии команду слать некуда.
+            session.exitBootModeUnawaited(BootModeTarget.BluetoothModule)
+            assertEquals(1, repository.exitTargets.size)
+        }
 
     @Test
     fun `reboot is published to observers`() = runTest(UnconfinedTestDispatcher()) {
@@ -826,7 +1132,215 @@ class DeviceSessionImplTest {
         assertEquals(1, maxInFlight.value)
     }
 
+    @Test
+    fun `usb boot mode command is not repeated`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository()
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+
+        assertEquals(Response.Success(BootModeResult.Entered), session.setBootMode(BootModeTarget.MainProgram))
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals(1, repository.bootModeCount)
+    }
+
+    @Test
+    fun `usb reboot without link events is found by the mode poll`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        repository.readResults = listOf(Response.Success(bootDevice))
+        advanceTimeBy(2_501)
+        runCurrent()
+
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+        assertNull(session.reboot.value)
+        val reads = repository.readCount
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(reads, repository.readCount)
+    }
+
+    @Test
+    fun `usb poll errors keep the state and the link until the block answers`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            readResults = listOf(Response.Success(bootDevice))
+        }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        session.expectReboot(DeviceReboot.ToMain)
+        repository.readResults = listOf(silent)
+        advanceTimeBy(7_501)
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+        assertEquals(0, repository.disconnectCount)
+        assertEquals(DeviceReboot.ToMain, session.reboot.value)
+
+        repository.readResults = listOf(Response.Success(testDevice))
+        advanceTimeBy(2_500)
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(DeviceReboot.ToMain, session.reboot.value)
+        session.acknowledgeReboot()
+        assertNull(session.reboot.value)
+    }
+
+    @Test
+    fun `usb poll stops on the reboot timeout, cancel and close`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        advanceTimeBy(60_001)
+        runCurrent()
+        assertNull(session.reboot.value)
+        val afterTimeout = repository.readCount
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(afterTimeout, repository.readCount)
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        session.cancelReboot()
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(afterTimeout, repository.readCount)
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        session.closeAndAwait()
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(afterTimeout, repository.readCount)
+    }
+
+    @Test
+    fun `usb poll does not interrupt mode detection on the ready link`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply { readHangs = true }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.USB)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        advanceTimeBy(7_501)
+        runCurrent()
+
+        assertEquals(1, repository.readCount)
+        assertEquals(DeviceSessionState.Connecting, session.state.value)
+    }
+
+    @Test
+    fun `reboot is not polled over ble`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        val reads = repository.readCount
+
+        session.expectReboot(DeviceReboot.ToBoot)
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals(reads, repository.readCount)
+    }
+
+    @Test
+    fun `ble ready syncs the time once, a reconnect syncs it again`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(1, repository.syncTimeCount)
+
+        session.refreshMode()
+        runCurrent()
+        assertEquals(1, repository.syncTimeCount)
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        repository.link.value = DeviceLinkState.READY
+        runCurrent()
+
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(2, repository.syncTimeCount)
+    }
+
+    @Test
+    fun `time is not synced in the bootloaders`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            bluetoothModule = Response.Success(BluetoothModule(BluetoothModuleMode.BOOT, testManufacturer))
+        }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+        assertEquals(DeviceSessionState.BluetoothBoot(testManufacturer), session.state.value)
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        repository.bluetoothModule = Response.Success(BluetoothModule(BluetoothModuleMode.MAIN, testManufacturer))
+        repository.readResults = listOf(Response.Success(bootDevice))
+        repository.link.value = DeviceLinkState.READY
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+
+        session.beginFirmwareTransfer()
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        repository.link.value = DeviceLinkState.READY
+        runCurrent()
+        assertEquals(DeviceSessionState.FirmwareBoot(bootDevice), session.state.value)
+
+        assertEquals(0, repository.syncTimeCount)
+    }
+
+    @Test
+    fun `time is synced over ble only`() = runTest(UnconfinedTestDispatcher()) {
+        listOf(ConnectionTransport.SERIAL, ConnectionTransport.USB).forEach { transport ->
+            val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+            val session = testSession(repository)
+            session.attach(transport)
+            val collector = backgroundScope.launch { session.state.collect {} }
+            runCurrent()
+
+            assertEquals(DeviceSessionState.Ready(testDevice), session.state.value, "$transport")
+            assertEquals(0, repository.syncTimeCount, "$transport")
+            collector.cancel()
+        }
+    }
+
+    @Test
+    fun `failed time sync keeps the session ready and connected`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY).apply {
+            syncTimeResult = Response.Error(IllegalStateException("no answer"))
+        }
+        val session = testSession(repository)
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        assertEquals(1, repository.syncTimeCount)
+        assertEquals(DeviceSessionState.Ready(testDevice), session.state.value)
+        assertEquals(0, repository.disconnectCount)
+        assertEquals(0, repository.reconnectCount)
+        assertEquals(1, repository.readCount)
+    }
+
     private companion object {
         const val PARALLEL_CALLS = 32
     }
+
+    private val silent = Response.Error(IllegalStateException("no answer"))
+    private val bootDevice = testDevice.copy(mode = DeviceOperationMode.BOOT)
 }

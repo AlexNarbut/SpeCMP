@@ -26,8 +26,8 @@
     <string name="main_main_msg_product_info">Find product and package information</string>
     <string name="main_main_title_mount_passports">Mount passports</string>
     <string name="main_main_msg_mount_passports">Find, open and send again</string>
-    <string name="main_main_title_tech_support_chat">Tech support chat</string>
-    <string name="main_main_msg_tech_support_chat">Message our specialist in chat about your issue</string>
+    <string name="main_main_title_community_maps">Community map requests</string>
+    <string name="main_main_msg_community_maps">Share your installation experience</string>
     <string name="main_main_title_tech_requests">Tech support requests</string>
     <string name="main_main_msg_tech_requests">Specialist call back and request history</string>
     <string name="main_main_title_warehouse_1c">Warehouse 1C</string>
@@ -36,12 +36,6 @@
     <string name="main_drawer_label_profile">Profile</string>
     <string name="main_drawer_btn_avatar_change">Change profile photo</string>
     <string name="main_drawer_a11y_avatar_uploading">Profile photo is uploading</string>
-    <string name="main_drawer_title_avatar_source">Profile photo</string>
-    <string name="main_drawer_btn_avatar_camera">Camera</string>
-    <string name="main_drawer_btn_avatar_gallery">Gallery</string>
-    <string name="main_drawer_error_avatar_upload">Could not upload the photo. Try again.</string>
-    <string name="main_drawer_error_avatar_image">Could not open the image</string>
-    <string name="main_drawer_error_avatar_camera">No camera access. Allow it in settings.</string>
     <string name="main_drawer_label_name_missing">Name not specified</string>
     <string name="main_drawer_label_email_missing">Email not specified</string>
     <string name="main_drawer_label_theme">Dark theme</string>
@@ -51,6 +45,8 @@
     <string name="main_drawer_label_app_update_checking">Checking updates...</string>
     <string name="main_drawer_title_app_update_available">New version available</string>
     <string name="main_drawer_subtitle_app_update_available">%1$s · tap to update</string>
+    <string name="main_drawer_label_account">Account</string>
+    <string name="main_drawer_a11y_account">Account: %1$s</string>
     <string name="main_drawer_label_settings">Settings</string>
     <string name="main_drawer_label_appearance">Appearance</string>
     <string name="main_drawer_btn_refresh_profile">Refresh profile</string>
@@ -73,8 +69,4 @@
     <string name="main_toast_msg_app_update">Version %1$s available</string>
     <string name="main_toast_btn_app_update">Update</string>
     <string name="main_topbar_a11y_app_update_required">App update required</string>
-    <string name="main_crop_title_screen">Profile photo</string>
-    <string name="main_crop_label_hint">Move and zoom the photo — the avatar is what is inside the circle</string>
-    <string name="main_crop_btn_cancel">Cancel</string>
-    <string name="main_crop_btn_done">Done</string>
 </resources>

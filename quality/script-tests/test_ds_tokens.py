@@ -50,6 +50,11 @@ class DsTokensTest(unittest.TestCase):
     def test_three_digit_hex(self):
         self.assertIn("staticBlack = Color(0xFF000000)", self.gen.gen_colors(colors("  --static-black: #000;")))
 
+    def test_rating_tokens_are_semantic_fields(self):
+        out = self.gen.gen_colors(colors("  --rating-default: #B87900;", "  --rating-default: #FFBE3D;"))
+        self.assertIn("val ratingDefault: Color", out)
+        self.assertIn("ratingDefault = Color(0xFFFFBE3D)", out[out.index("DarkCmpColors"):])
+
     def test_m3_aliases_are_not_semantic_fields(self):
         out = self.gen.gen_colors(colors("  --border-light: #111111;"))
         self.assertNotIn("val primary:", out)
@@ -80,6 +85,15 @@ class DsTokensTest(unittest.TestCase):
         self.assertIn("val paragraph1 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Medium)\n", out)
         self.assertIn("val title1 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Bold)\n", out)
 
+    def test_style_weight_overrides_default(self):
+        out = self.gen.gen_type(self.type_css("  --weight-bold: 700;\n  --t-mono0-weight: var(--weight-bold);"))
+        self.assertIn("val mono0 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Bold, mono = true)", out)
+        self.assertIn("val mono1 = CmpTypeSpec(10.sp, 12.sp, FontWeight.Medium, mono = true)", out)
+
+    def test_style_weight_must_be_known(self):
+        with self.assertRaises(self.gen.TokenError):
+            self.gen.gen_type(self.type_css("  --t-mono0-weight: 600;"))
+
     def test_mono_styles_need_mono_font(self):
         with self.assertRaises(self.gen.TokenError):
             self.gen.gen_type(self.type_css(mono_font=False))
@@ -102,6 +116,15 @@ class DsTokensTest(unittest.TestCase):
         css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
         css = css.replace("--screen-padding-h: 32px", "--screen-padding-h: 40px")
         self.assertIn("screenPaddingHMedium: Dp = 40.dp", self.gen.gen_dimens(css))
+
+    def test_icon_sizes_include_extra_small_and_skip_legacy_icon_size(self):
+        css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
+        size = self.gen.gen_dimens(css)
+        size = size[size.index("object CmpSize"):size.index("object CmpBlur")]
+        self.assertIn("    val iconXs: Dp = 12.dp", size)
+        self.assertLess(size.index("iconXs"), size.index("iconS:"))
+        self.assertIn("    val iconXxl: Dp = 56.dp", size)
+        self.assertNotIn("iconSize", size)
 
     def test_radius_reads_theme_and_holder_keeps_css_defaults(self):
         css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")

@@ -146,6 +146,7 @@ private fun VinField(vin: String, error: VinError?, onValueChange: (String) -> U
 @Composable
 internal fun EquipmentBody(
     passport: MountPassport,
+    modelName: String,
     rereadVisible: Boolean,
     rereading: PassportReadStage?,
     onReread: (PassportReadStage) -> Unit,
@@ -154,7 +155,7 @@ internal fun EquipmentBody(
     SectionColumn {
         if (passport.withoutUnit) {
             AutoCard(source = null) {
-                Line(stringResource(Strings.string.mountpassport_editor_label_model), unit.systemName)
+                Line(stringResource(Strings.string.mountpassport_editor_label_model), modelName)
                 Line(stringResource(Strings.string.mountpassport_editor_label_device_id), unit.systemId, last = true)
             }
             Note(CmpIcons.Edit, stringResource(Strings.string.mountpassport_editor_msg_manual_unit))
@@ -166,7 +167,7 @@ internal fun EquipmentBody(
             } else {
                 stringResource(Strings.string.mountpassport_editor_label_source_unit, time)
             }
-            AutoCard(source = source) { EquipmentLines(passport, missing) }
+            AutoCard(source = source) { EquipmentLines(passport, modelName, missing) }
             if (missing) {
                 RereadRow(
                     text = stringResource(Strings.string.mountpassport_editor_error_parameters),
@@ -181,11 +182,11 @@ internal fun EquipmentBody(
 }
 
 @Composable
-private fun EquipmentLines(passport: MountPassport, missing: Boolean) {
+private fun EquipmentLines(passport: MountPassport, modelName: String, missing: Boolean) {
     val unit = passport.unit
     val bluetooth = unit.transport == PassportTransport.BLUETOOTH
     val lines = buildList {
-        add(stringResource(Strings.string.mountpassport_editor_label_model) to unit.systemName)
+        add(stringResource(Strings.string.mountpassport_editor_label_model) to modelName)
         add(stringResource(Strings.string.mountpassport_editor_label_device_id) to unit.systemId)
         unit.firmwareVersion?.let { add(stringResource(Strings.string.mountpassport_editor_label_firmware) to it) }
         val bootloader = unit.bluetoothModule?.bootloaderVersion?.takeIf { bluetooth }

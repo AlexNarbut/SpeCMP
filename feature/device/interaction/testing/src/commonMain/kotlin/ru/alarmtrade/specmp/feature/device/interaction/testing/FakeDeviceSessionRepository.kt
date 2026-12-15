@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.device.interaction.testing
 
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -53,6 +54,9 @@ class FakeDeviceSessionRepository(
         private set
     val exitTargets = mutableListOf<BootModeTarget>()
 
+    /** Устройство не отвечает на команду выхода из загрузчика. */
+    var exitHangs = false
+
     val pins = mutableListOf<ServicePin>()
 
     override fun linkState(): Flow<Response<DeviceLinkState>> = link.map { Response.Success(it) }
@@ -60,7 +64,16 @@ class FakeDeviceSessionRepository(
     override suspend fun readBluetoothModule(): Response<BluetoothModule> =
         bluetoothVersions[minOf(bluetoothReads++, bluetoothVersions.lastIndex)]
 
-    override suspend fun readDevice(): Response<AlarmDevice> = Response.Success(device)
+    var deviceReads = 0
+        private set
+
+    /** Не `null` — блок не отвечает на чтение (например, перезагружается). */
+    var deviceReadError: Throwable? = null
+
+    override suspend fun readDevice(): Response<AlarmDevice> {
+        deviceReads++
+        return deviceReadError?.let { Response.Error(it) } ?: Response.Success(device)
+    }
 
     override suspend fun syncDeviceDatabase(): Response<Unit> = Response.Success(Unit)
 
@@ -83,11 +96,21 @@ class FakeDeviceSessionRepository(
 
     override suspend fun exitBootMode(target: BootModeTarget): Response<Unit> {
         exitTargets += target
+        if (exitHangs) awaitCancellation()
         return exitResults[minOf(exitCalls++, exitResults.lastIndex)]
     }
 
     override suspend fun setServicePin(pin: ServicePin): Response<Unit> {
         pins += pin
         return Response.Success(Unit)
+    }
+
+    var syncTimeResult: Response<Unit> = Response.Success(Unit)
+    var syncTimeCount = 0
+        private set
+
+    override suspend fun syncTime(): Response<Unit> {
+        syncTimeCount++
+        return syncTimeResult
     }
 }

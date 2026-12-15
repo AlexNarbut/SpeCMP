@@ -47,6 +47,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.time.currentTimeZone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
@@ -240,6 +241,7 @@ private fun JumpToLatest(unseen: Int, listState: LazyListState, onJump: () -> Un
         icon = CmpIcons.KeyboardArrowDown,
         uppercase = false,
         modifier = modifier.padding(CmpSpacing.space16).testTag(SIGNAL_LOG_JUMP_TAG),
+        type = CmpButtonType.Primary,
     )
 }
 

@@ -35,9 +35,11 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.image.CMP_CAR_PHOTO_RATIO
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTabItem
@@ -48,19 +50,21 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeatureGroup
-import ru.alarmtrade.specmp.feature.vehicle.domain.model.fullName
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.FadeContent
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.LoadFailed
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.PHOTO_RATIO
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.model.CatalogError
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CardActions
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CardTab
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CardUi
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.CatalogLevel
+import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.HtmlSource
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.screen.select.tabs
 
-/** [wide] — раскладка шапки и матрицы по ширине самой панели; [pick] — закреплённая снизу кнопка «Выбрать». */
+/**
+ * [wide] — раскладка шапки и матрицы по ширине самой панели; [pick] — сводка для выбора с закреплённой снизу кнопкой
+ * «Выбрать», вкладки — за строкой «Подробнее об автомобиле» ([CardUi.details]).
+ */
 @Composable
 internal fun CardPane(
     card: LCEState<CarCard, CatalogError>,
@@ -101,16 +105,27 @@ private fun CardPaneState(
         }, modifier = modifier)
 
         is LCEState.Content -> CmpColumn(modifier = modifier.fillMaxSize().testTag(VehicleTestTags.CARD)) {
-            CardContent(
-                card = card.content,
-                ui = ui,
-                groups = groups,
-                wide = wide,
-                actions = actions,
-                padding = padding,
-                modifier = Modifier.weight(1f),
-            )
-            if (pick) PickBar(card = card.content, padding = padding, onPick = onPick)
+            if (pick && !ui.details) {
+                PickSummary(
+                    card = card.content,
+                    wide = wide,
+                    actions = actions,
+                    padding = padding,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                CardContent(
+                    card = card.content,
+                    ui = ui,
+                    groups = groups,
+                    wide = wide,
+                    showHeader = !pick,
+                    actions = actions,
+                    padding = padding,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (pick) PickBar(card = card.content, wide = wide, padding = padding, onPick = onPick)
         }
     }
 }
@@ -122,11 +137,12 @@ private fun CardContent(
     ui: CardUi,
     groups: Set<CarFeatureGroup>,
     wide: Boolean,
+    showHeader: Boolean,
     actions: CardActions,
     padding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val tabs = card.tabs()
+    val tabs = card.tabs(withEmptyManuals = actions.onProposeUserManual != null)
     val tab = ui.tab?.takeIf { it in tabs } ?: tabs.firstOrNull()
     val colors = CmpTheme.colors
     // Фильтр и раскладка функций по группам — один раз на карточку и фильтр, не на каждую рекомпозицию.
@@ -139,13 +155,20 @@ private fun CardContent(
         contentPadding = PaddingValues(bottom = padding + CmpSpacing.space8),
     ) {
         item(key = "header") {
-            CardHeader(
-                card = card,
-                wide = wide,
-                notesExpanded = ui.notesExpanded,
-                actions = actions,
+            CmpColumn(
                 modifier = Modifier.padding(start = padding, end = padding, top = padding),
-            )
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
+            ) {
+                if (showHeader) CardHeader(card = card, wide = wide, actions = actions)
+                if (card.notes.isNotEmpty()) {
+                    Notes(
+                        notes = card.notes,
+                        expanded = ui.notesExpanded,
+                        onToggle = actions.onNotesToggle,
+                        onOpenDetails = { index -> actions.onHtmlOpen(HtmlSource.Note(index)) },
+                    )
+                }
+            }
         }
         if (tab == null) {
             item(key = "no-tabs") { NoTabs(Modifier.padding(padding)) }
@@ -210,7 +233,12 @@ private fun TabBody(card: CarCard, tab: CardTab, ui: CardUi, actions: CardAction
 
         CardTab.MAPS -> DocumentsList(documents = card.mountingMaps, onOpen = actions.onOpenDocument)
 
-        CardTab.USER_MANUALS -> UserManualsList(manuals = card.userManuals, onOpen = actions.onOpenUserManual)
+        CardTab.USER_MANUALS -> UserManualsList(
+            card = card,
+            onOpen = actions.onOpenUserManual,
+            onOpenAll = actions.onOpenAllUserManuals,
+            onPropose = actions.onProposeUserManual,
+        )
     }
 }
 
@@ -243,16 +271,18 @@ private fun NoTabs(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PickBar(card: CarCard, padding: Dp, onPick: (Int) -> Unit) {
+private fun PickBar(card: CarCard, wide: Boolean, padding: Dp, onPick: (Int) -> Unit) {
     CmpSurface(color = CmpTheme.colors.backgroundPagePrimary, modifier = Modifier.fillMaxWidth()) {
         CmpColumn {
             CmpDivider()
             CmpButton(
-                text = stringResource(Strings.string.vehicle_card_btn_pick, card.summary.fullName()),
+                text = stringResource(Strings.string.vehicle_card_btn_pick),
                 onClick = { onPick(card.summary.id) },
+                type = CmpButtonType.Accent,
                 icon = CmpIcons.Check,
-                fullWidth = true,
+                fullWidth = !wide,
                 modifier = Modifier
+                    .align(if (wide) Alignment.End else Alignment.CenterHorizontally)
                     .padding(horizontal = padding, vertical = CmpSpacing.space12)
                     .testTag(VehicleTestTags.CARD_PICK),
             )
@@ -269,7 +299,7 @@ internal fun CardSkeleton(wide: Boolean, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CmpSkeleton(
-                Modifier.width(if (wide) 200.dp else 120.dp).aspectRatio(PHOTO_RATIO),
+                Modifier.width(if (wide) 200.dp else 120.dp).aspectRatio(CMP_CAR_PHOTO_RATIO),
                 shape = shape,
             )
             CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {

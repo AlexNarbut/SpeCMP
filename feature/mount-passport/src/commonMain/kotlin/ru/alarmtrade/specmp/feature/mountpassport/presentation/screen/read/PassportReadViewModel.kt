@@ -1,9 +1,12 @@
 package ru.alarmtrade.specmp.feature.mountpassport.presentation.screen.read
 
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportInstaller
@@ -30,6 +33,11 @@ internal class PassportReadViewModel(
 
     override suspend fun IntentScope.onStart() {
         start()
+        launch {
+            withContext(dispatchers.io) { reading.unitModels() }
+                .onError { logger.w(it) { "Unit models not loaded, model shown as read" } }
+                .getValueIfSuccess()?.let { models -> reduce { copy(unitModels = models.toImmutableList()) } }
+        }
     }
 
     fun onRetry() {

@@ -20,17 +20,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.speech.HandsFreeSettings
 import ru.alarmtrade.specmp.core.speech.Speaker
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.ProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntryResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.follow
 import ru.alarmtrade.specmp.feature.device.state.domain.model.CommandReply
@@ -47,6 +51,7 @@ class CheckStateViewModel(
     private val programMode: ProgramModeEntry,
     private val programModeRepository: ProgramModeRepository,
     private val pinCooldown: ServicePinCooldown,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
     private val speaker: Speaker,
     private val handsFree: HandsFreeSettings,
@@ -61,6 +66,7 @@ class CheckStateViewModel(
         onEachDeviceReady(::onDeviceReady)
         onDeviceLost(::onConnectionLost)
         intent { repeatOnSubscription { poll() } }
+        if (!fastMount) intent { repeatOnSubscription { collectSimBalances() } }
         select { lastSnapshot }
             .flatMapLatest { mark -> if (mark == null) flowOf(null) else staleSecondsSince(mark) }
             .distinctUntilChanged()
@@ -97,6 +103,23 @@ class CheckStateViewModel(
             .collect { onResponse(it) }
     }
 
+    // Ответ оператора приходит не на команду, а позже отдельным пакетом; новый заменяет показанный.
+    private suspend fun collectSimBalances() = subIntent {
+        connectedDevice
+            .flatMapLatest { device ->
+                if (device ==
+                    null
+                ) {
+                    emptyFlow()
+                } else {
+                    repository.simBalances().flowOn(dispatchers.io)
+                }
+            }
+            .collect { response ->
+                if (response is Response.Success) reduce { copy(simBalance = response.value) }
+            }
+    }
+
     private fun staleSecondsSince(mark: TimeMark): Flow<Int?> = flow {
         while (currentCoroutineContext().isActive) {
             val elapsed = mark.elapsedNow()
@@ -118,7 +141,7 @@ class CheckStateViewModel(
                 statuses = if (lost != null) statuses + lost else statuses,
                 resultSeq = lost?.second?.seq ?: resultSeq,
                 staleSeconds = null,
-                dialog = dialog.takeUnless { it is CheckStateDialog.Pin },
+                dialog = dialog.takeUnless { it is CheckStateDialog.Pin || it is CheckStateDialog.Blocked },
             )
         }
     }
@@ -172,6 +195,18 @@ class CheckStateViewModel(
         }
     }
 
+    fun onSimSelected(index: Int) {
+        intent {
+            if (currentState.dialog !is CheckStateDialog.SelectSim || currentState.pending != null) return@intent
+            reduce { copy(dialog = null) }
+            execute(StateCommand.SELECT_SIM) { repository.setActiveSim(index) }
+        }
+    }
+
+    fun onSimBalanceDismiss() {
+        intent { reduce { copy(simBalance = null) } }
+    }
+
     /** «Повторить» в снэкбаре — без повторного подтверждения: его уже дали. */
     fun onRetry(command: StateCommand) {
         if (currentState.pending != null) return
@@ -189,9 +224,24 @@ class CheckStateViewModel(
     fun onDialogDismiss() {
         intent {
             reduce {
-                val sending = (dialog as? CheckStateDialog.Pin)?.pin?.sending == true
-                if (sending) this else copy(dialog = null)
+                val busy = when (val current = dialog) {
+                    is CheckStateDialog.Pin -> current.pin.sending
+                    is CheckStateDialog.Blocked -> current.block.disarming
+                    else -> false
+                }
+                if (busy) this else copy(dialog = null)
             }
+        }
+    }
+
+    /** Снято с охраны — вход повторяется сам: остались другие причины — диалог вернётся уже с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val block = (currentState.dialog as? CheckStateDialog.Blocked)?.block
+            val disarmed = disarm.disarmFrom(block, dispatchers) { next ->
+                reduce { copy(dialog = next?.let(CheckStateDialog::Blocked)) }
+            }
+            if (disarmed) enterProgramMode(pin = null)
         }
     }
 
@@ -265,7 +315,15 @@ class CheckStateViewModel(
         when (command) {
             StateCommand.PROGRAM_MODE_ON -> enterProgramMode(pin = null)
             StateCommand.PROGRAM_MODE_OFF -> execute(command) { programModeRepository.exit().toReply() }
+            StateCommand.SELECT_SIM -> openSimSheet()
             else -> execute(command) { repository.send(command) }
+        }
+    }
+
+    private fun openSimSheet() {
+        intent {
+            val link = currentState.vehicle?.link ?: return@intent
+            reduce { copy(dialog = CheckStateDialog.SelectSim(count = link.simCount, active = link.activeSim)) }
         }
     }
 
@@ -291,15 +349,17 @@ class CheckStateViewModel(
                     dialog = dialog?.let { pinDialog -> pinDialog.copy(pin = pinDialog.pin.copy(sending = true)) },
                 )
             }
-            when (withContext(dispatchers.io) { programMode.enter(systemId, pin) }) {
-                ProgramModeEntryResult.ENTERED -> finish(command, CommandOutcome.DONE)
+            when (val result = withContext(dispatchers.io) { programMode.enter(systemId, pin) }) {
+                ProgramModeEntryResult.Entered -> finish(command, CommandOutcome.DONE)
 
-                ProgramModeEntryResult.PIN_LOCKED -> showPin(dialog, wrong = false)
+                ProgramModeEntryResult.PinLocked -> showPin(dialog, wrong = false)
 
-                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111) — просто запрос PIN.
-                ProgramModeEntryResult.WRONG_PIN -> showPin(dialog, wrong = pin != null)
+                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111/2222) — запрос PIN.
+                ProgramModeEntryResult.WrongPin -> showPin(dialog, wrong = pin != null)
 
-                ProgramModeEntryResult.FAILED -> finish(command, CommandOutcome.NO_REPLY)
+                is ProgramModeEntryResult.Blocked -> showBlocked(result.blockers)
+
+                ProgramModeEntryResult.Failed -> finish(command, CommandOutcome.NO_REPLY)
             }
         }
         if (job == null) finish(command, CommandOutcome.NO_LINK)
@@ -316,6 +376,16 @@ class CheckStateViewModel(
                 dialog = CheckStateDialog.Pin(
                     ServicePinDialogState(wrong = wrong, wrongCount = count, lockedFor = lockedFor),
                 ),
+            )
+        }
+    }
+
+    private suspend fun showBlocked(blockers: Set<ProgramModeBlocker>) = subIntent {
+        reduce {
+            copy(
+                pending = null,
+                statuses = statuses - StateCommand.PROGRAM_MODE_ON,
+                dialog = CheckStateDialog.Blocked(ProgramModeBlockState(blockers)),
             )
         }
     }

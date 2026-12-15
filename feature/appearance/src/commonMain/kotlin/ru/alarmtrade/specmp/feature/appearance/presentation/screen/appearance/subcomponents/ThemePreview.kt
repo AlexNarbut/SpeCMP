@@ -91,11 +91,7 @@ internal fun ThemePreview(mode: ThemeModeSpec, isDark: Boolean, modifier: Modifi
                 CmpChip(text = stringResource(Strings.string.appearance_preview_value_can), onClick = {
                 }, selected = true)
                 CmpChip(text = stringResource(Strings.string.appearance_preview_value_lin), onClick = {})
-                CmpChip(
-                    text = stringResource(Strings.string.appearance_preview_value_scheme),
-                    onClick = {},
-                    icon = CmpIcons.Info,
-                )
+                CmpChip(text = stringResource(Strings.string.appearance_preview_value_scheme), onClick = {})
             }
             CmpButton(
                 text = stringResource(Strings.string.appearance_preview_btn_start),

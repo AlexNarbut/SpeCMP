@@ -4,11 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -48,13 +50,16 @@ private const val DISABLED_ALPHA = 0.4f
 private val StatusDotSize = 12.dp
 private val StatusDotRing = 2.dp
 private val CompactInfoRow = 72.dp
+private val BadgeOverhang = 6.dp
 
 /**
  * Строка списка (kit ListItem): от 80dp, ступень чернил 5% + рамка 1dp, иконка в круге 48, заголовок Headline2,
  * подзаголовок Paragraph3 60%, справа [trailing] (по умолчанию шеврон, если строка нажимается).
  * [leading] — свой элемент слева вместо [icon] (фото, логотип), [below] — содержимое под подзаголовком (кнопка).
- * [selected] — выбранная строка (master-detail), [titleMaxLines] — перенос заголовка, [annotatedTitle] — заголовок
- * с выделением (подсветка совпадения поиска; [title] — для доступности и тестов).
+ * [status] — точка в правом нижнем углу иконки/[leading], [badge] — значок в кружке в правом верхнем углу (выступает
+ * за край на 6dp; нейтральный: `backgroundSurfaceMediumHighlight`, кольцо цвета страницы), [badgeContentDescription] —
+ * его подпись для доступности. [selected] — выбранная строка (master-detail), [titleMaxLines] — перенос заголовка,
+ * [annotatedTitle] — заголовок с выделением (подсветка совпадения поиска; [title] — для доступности и тестов).
  * [flat] — пункт меню: без фона и рамки, иконка 24 без круга, от 56dp, заголовок Paragraph1.
  */
 @Composable
@@ -64,6 +69,8 @@ fun CmpListItem(
     subtitle: String? = null,
     icon: CmpIcons? = null,
     status: CmpListItemStatus? = null,
+    badge: CmpIcons? = null,
+    badgeContentDescription: String? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     flat: Boolean = false,
@@ -88,7 +95,12 @@ fun CmpListItem(
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ListItemLeading(leading = leading, icon = icon, flat = flat, status = status)
+        ListItemLeading(
+            leading = leading,
+            icon = icon,
+            flat = flat,
+            marks = LeadingMarks(status, badge, badgeContentDescription),
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
             ListItemTitle(title, annotatedTitle, flat, titleMaxLines)
             if (subtitle != null) {
@@ -115,15 +127,44 @@ fun CmpListItem(
     }
 }
 
+private class LeadingMarks(val status: CmpListItemStatus?, val badge: CmpIcons?, val badgeContentDescription: String?)
+
 @Composable
-private fun ListItemIcon(icon: CmpIcons, status: CmpListItemStatus?) {
+private fun BoxScope.LeadingMarksOverlay(marks: LeadingMarks) {
+    marks.badge?.let { ListItemBadge(it, marks.badgeContentDescription, Modifier.align(Alignment.TopEnd)) }
+    marks.status?.let { StatusDot(it, Modifier.align(Alignment.BottomEnd)) }
+}
+
+@Composable
+private fun ListItemIcon(icon: CmpIcons, marks: LeadingMarks) {
     val colors = CmpTheme.colors
     Box(
         modifier = Modifier.size(CmpSize.touchMin).background(colors.backgroundSurfaceHighlight, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         CmpIcon(icon = icon, contentDescription = null, modifier = Modifier.size(CmpSize.iconM))
-        if (status != null) StatusDot(status, Modifier.align(Alignment.BottomEnd))
+        LeadingMarksOverlay(marks)
+    }
+}
+
+@Composable
+private fun ListItemBadge(icon: CmpIcons, contentDescription: String?, modifier: Modifier) {
+    val colors = CmpTheme.colors
+    Box(
+        modifier = modifier
+            .offset(x = BadgeOverhang, y = -BadgeOverhang)
+            .background(colors.backgroundPagePrimary, CircleShape)
+            .padding(StatusDotRing)
+            .size(CmpSize.iconS)
+            .background(colors.backgroundSurfaceMediumHighlight, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        CmpIcon(
+            icon = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(CmpSize.iconXs),
+            tint = colors.foregroundOnDarkPrimaryDefault,
+        )
     }
 }
 
@@ -285,16 +326,11 @@ private fun listItemFrame(selected: Boolean, flat: Boolean, shape: Shape): Modif
 }
 
 @Composable
-private fun ListItemLeading(
-    leading: (@Composable () -> Unit)?,
-    icon: CmpIcons?,
-    flat: Boolean,
-    status: CmpListItemStatus?,
-) {
+private fun ListItemLeading(leading: (@Composable () -> Unit)?, icon: CmpIcons?, flat: Boolean, marks: LeadingMarks) {
     when {
         leading != null -> Box {
             leading()
-            if (status != null) StatusDot(status, Modifier.align(Alignment.BottomEnd))
+            LeadingMarksOverlay(marks)
         }
 
         icon == null -> Unit
@@ -306,7 +342,7 @@ private fun ListItemLeading(
             modifier = Modifier.size(CmpSize.iconM),
         )
 
-        else -> ListItemIcon(icon, status)
+        else -> ListItemIcon(icon, marks)
     }
 }
 

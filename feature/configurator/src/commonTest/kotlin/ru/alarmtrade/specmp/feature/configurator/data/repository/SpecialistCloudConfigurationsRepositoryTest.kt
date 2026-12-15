@@ -22,6 +22,7 @@ import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
 import ru.alarmtrade.specmp.feature.configurator.data.datasource.CloudConfigurationsDataSource
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationSummary
 import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationAttachment
@@ -56,13 +57,29 @@ class SpecialistCloudConfigurationsRepositoryTest {
     }
 
     @Test
-    fun `card keeps only attachments with links`() = runTest {
+    fun `card keeps only attachments with links, labels and kinds them`() = runTest {
         val result = assertIs<Response.Success<CloudConfiguration>>(repository.card(5)).value
 
         assertEquals(listOf<Any>(ConfigurationRequest(5)), requests)
         assertEquals("<p>Полное</p>", result.fullDescriptionHtml)
-        assertEquals(ConfigurationAttachment("Карта", null, "https://files/map.pdf"), result.mountingManual)
-        assertEquals(listOf(ConfigurationAttachment("Схема", null, "https://img/1.png")), result.attachments)
+        assertEquals(
+            ConfigurationAttachment("Карта", null, "https://files/map.pdf", AttachmentKind.PDF),
+            result.mountingManual,
+        )
+        assertEquals(
+            listOf(
+                ConfigurationAttachment("Схема", null, "https://img/1.png", AttachmentKind.IMAGE),
+                ConfigurationAttachment("dx-90-key.pdf", null, "https://img/2", AttachmentKind.PDF),
+                ConfigurationAttachment(
+                    "Схема.jpg",
+                    "https://img/s_prev.jpg",
+                    "https://img/%D0%A1%D1%85%D0%B5%D0%BC%D0%B0.jpg",
+                    AttachmentKind.IMAGE,
+                ),
+                ConfigurationAttachment("doc.zip", null, "https://img/doc.zip", AttachmentKind.OTHER),
+            ),
+            result.attachments,
+        )
     }
 
     @Test
@@ -110,5 +127,14 @@ private fun configuration() = CarConfiguration(
     images = listOf(
         ConfigurationImage(1, "Схема", "", previewUrl = "", url = "https://img/1.png"),
         ConfigurationImage(2, "Пустая", "", previewUrl = "https://img/p.png", url = ""),
+        ConfigurationImage(3, "", "", previewUrl = "", url = "https://img/2", name = "dx-90-key.pdf"),
+        ConfigurationImage(
+            4,
+            "",
+            "",
+            previewUrl = "https://img/s_prev.jpg",
+            url = "https://img/%D0%A1%D1%85%D0%B5%D0%BC%D0%B0.jpg",
+        ),
+        ConfigurationImage(5, "", "", previewUrl = "", url = "https://img/doc.zip"),
     ),
 )

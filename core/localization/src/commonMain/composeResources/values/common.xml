@@ -28,4 +28,11 @@
     <string name="common_banner_a11y_close">Close</string>
     <string name="common_btn_export_pdf">Export PDF</string>
     <string name="common_btn_export_zip">Export ZIP</string>
+    <string name="common_gallery_format_counter" translatable="false">%1$d / %2$d</string>
+    <string name="common_gallery_a11y_close">Close</string>
+    <string name="common_gallery_a11y_prev">Previous photo</string>
+    <string name="common_gallery_a11y_next">Next photo</string>
+    <string name="common_gallery_a11y_zoom">Zoom</string>
+    <string name="common_html_a11y_back">Back</string>
+    <string name="common_attachment_a11y_open">Open “%1$s”</string>
 </resources>

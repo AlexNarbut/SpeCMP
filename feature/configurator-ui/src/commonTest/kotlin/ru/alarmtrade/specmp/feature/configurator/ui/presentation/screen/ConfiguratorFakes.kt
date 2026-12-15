@@ -1,7 +1,9 @@
 package ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.LocalDateTime
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationSummary
 import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationCar
@@ -40,25 +42,28 @@ internal fun localConfiguration(id: Long, name: String = "Моя $id", deviceNam
     LocalConfiguration(id, name, "", deviceName, testTime, testTime)
 
 internal class FakeModelsRepository : DeviceModelsRepository {
-    var models: Response<List<String>> = Response.Success(listOf("DX-4GS", "DX-9X"))
+    var models: Response<List<DeviceModel>> =
+        Response.Success(listOf(DeviceModel("DX-4GS", "DX-4GS"), DeviceModel("DX-9X", "Pro (DX-9X)")))
     var modelsCalls = 0
-    val recentList = mutableListOf("DX-4GS")
+    var modelsGate: CompletableDeferred<Unit>? = null
+    val recentList = mutableListOf(DeviceModel("DX-4GS", "DX-4GS"))
 
-    override suspend fun models(): Response<List<String>> {
+    override suspend fun models(): Response<List<DeviceModel>> {
         modelsCalls++
+        modelsGate?.await()
         return models
     }
 
-    override suspend fun recent(): Response<List<String>> = Response.Success(recentList.toList())
+    override suspend fun recent(): Response<List<DeviceModel>> = Response.Success(recentList.toList())
 
-    override suspend fun pushRecent(deviceName: String): Response<List<String>> {
-        recentList.remove(deviceName)
-        recentList.add(0, deviceName)
+    override suspend fun pushRecent(model: DeviceModel): Response<List<DeviceModel>> {
+        recentList.removeAll { it.name == model.name }
+        recentList.add(0, model)
         return Response.Success(recentList.toList())
     }
 
-    override suspend fun removeRecent(deviceName: String): Response<List<String>> {
-        recentList.remove(deviceName)
+    override suspend fun removeRecent(model: DeviceModel): Response<List<DeviceModel>> {
+        recentList.removeAll { it.name == model.name }
         return Response.Success(recentList.toList())
     }
 }
@@ -84,6 +89,12 @@ internal class FakeSettingsRepository :
     val opened = mutableListOf<SettingsSource>()
     val closed = mutableListOf<SettingsSource>()
     val discarded = mutableListOf<SettingsSource.File>()
+    var unitSnapshot: Response<SettingsSource.File> =
+        Response.Success(SettingsSource.File("/tmp/unit.dxs", "DX-9X", fromDevice = true))
+    val deviceReads = mutableListOf<String>()
+
+    /** Пока не завершён — чтение блока «идёт» (отмена, повторные нажатия). */
+    var readGate: CompletableDeferred<Unit>? = null
 
     override suspend fun open(source: SettingsSource, reload: Boolean): Response<SettingsSection> {
         opened += source
@@ -108,7 +119,17 @@ internal class FakeSettingsRepository :
         saveChanges: Boolean,
     ): Response<SettingsSection> = Response.Error(UnsupportedOperationException())
 
-    override suspend fun snapshot(from: SettingsSource, deviceName: String): Response<SettingsSource.File> = snapshot
+    override suspend fun snapshot(
+        from: SettingsSource,
+        deviceName: String,
+        sizeReference: SettingsSource?,
+    ): Response<SettingsSource.File> = snapshot
+
+    override suspend fun readDevice(deviceName: String): Response<SettingsSource.File> {
+        deviceReads += deviceName
+        readGate?.await()
+        return unitSnapshot
+    }
 
     override fun discardSession(source: SettingsSource) = Unit
 

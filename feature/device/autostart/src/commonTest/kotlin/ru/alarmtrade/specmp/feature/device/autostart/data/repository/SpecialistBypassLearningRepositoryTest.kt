@@ -13,7 +13,11 @@ import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.BypassLearningError
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.BypassLearningState
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.BypassLearningStatus
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassEvent
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassLearningException
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassResult
@@ -71,4 +75,14 @@ class SpecialistBypassLearningRepositoryTest {
     }
 
     private fun state(status: BypassLearningStatus) = BypassLearningState(status, BypassLearningError.NO_ERROR, 0)
+
+    @Test
+    fun `a unit state that blocks program mode ends the flow with the blockers`() = runTest {
+        val blocked = SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.IGNITION_ON))
+        dataSource.bypass = flowOf(SpecialistResponse.Error.Bluetooth(blocked))
+
+        val error = assertIs<Response.Error>(repository.learn().toList().single())
+
+        assertEquals(setOf(ProgramModeBlocker.IGNITION_ON), error.exception.programModeBlockers)
+    }
 }

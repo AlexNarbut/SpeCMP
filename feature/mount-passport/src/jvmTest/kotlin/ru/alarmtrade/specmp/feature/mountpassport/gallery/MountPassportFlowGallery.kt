@@ -14,6 +14,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import ru.alarmtrade.specmp.core.barcode.BarcodeScannerAccess
 import ru.alarmtrade.specmp.core.common.device.DeviceIdQueryError
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.MountPassport
@@ -277,8 +278,13 @@ class MountPassportFlowGallery {
         PassportLookupScreen(state, lookupActions, CmpSnackbarHostState(), scanAvailable = true)
     }
 
-    private val models: LCEState<ImmutableList<String>, PassportError> =
-        LCEState.Content(persistentListOf("Pandora DX-4GS", "Pandora DX-91", "Pandora VX-4G"))
+    private val models: LCEState<ImmutableList<DeviceModel>, PassportError> = LCEState.Content(
+        persistentListOf(
+            DeviceModel("DX-4GS", "Pandora DX-4GS (DX-4GS)"),
+            DeviceModel("X-1000BT", "Mini (X-1000BT)"),
+            DeviceModel("VX-4G", "VX-4G"),
+        ),
+    )
 
     @Test
     fun lookupInput() = lookup("60-lookup", PassportLookupState())
@@ -311,7 +317,7 @@ class MountPassportFlowGallery {
             lookup = UnitLookupStatus.NotFound,
             searchedId = "7654321",
             models = models,
-            model = "Pandora DX-4GS",
+            model = DeviceModel("DX-4GS", "Pandora DX-4GS (DX-4GS)"),
         ),
     )
 

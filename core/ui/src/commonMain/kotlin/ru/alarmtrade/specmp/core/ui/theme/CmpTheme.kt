@@ -15,6 +15,7 @@ import ru.alarmtrade.specmp.core.ui.resources.Res
 import ru.alarmtrade.specmp.core.ui.resources.ibm_plex_sans_bold
 import ru.alarmtrade.specmp.core.ui.resources.ibm_plex_sans_medium
 import ru.alarmtrade.specmp.core.ui.resources.ibm_plex_sans_regular
+import ru.alarmtrade.specmp.core.ui.resources.roboto_mono_bold
 import ru.alarmtrade.specmp.core.ui.resources.roboto_mono_medium
 import ru.alarmtrade.specmp.core.ui.theme.custom.LocalCmpColors
 import ru.alarmtrade.specmp.core.ui.theme.custom.LocalCmpTextScale
@@ -61,6 +62,7 @@ internal class CmpTypography(
     val additional0 = style(CmpTypeScale.additional0)
     val additional1 = style(CmpTypeScale.additional1)
     val additional2 = style(CmpTypeScale.additional2)
+    val mono0 = style(CmpTypeScale.mono0)
     val mono1 = style(CmpTypeScale.mono1)
     val mono2 = style(CmpTypeScale.mono2)
 
@@ -79,6 +81,7 @@ internal class CmpTypography(
         CmpTextStyle.Additional0 to additional0,
         CmpTextStyle.Additional1 to additional1,
         CmpTextStyle.Additional2 to additional2,
+        CmpTextStyle.Mono0 to mono0,
         CmpTextStyle.Mono1 to mono1,
         CmpTextStyle.Mono2 to mono2,
     )
@@ -129,5 +132,6 @@ internal fun rememberCmpTypography(scale: Float = 1f): CmpTypography {
 @Composable
 private fun rememberCmpMonoFontFamily(): FontFamily {
     val medium = Font(Res.font.roboto_mono_medium, FontWeight.Medium)
-    return remember(medium) { FontFamily(medium) }
+    val bold = Font(Res.font.roboto_mono_bold, FontWeight.Bold)
+    return remember(medium, bold) { FontFamily(medium, bold) }
 }

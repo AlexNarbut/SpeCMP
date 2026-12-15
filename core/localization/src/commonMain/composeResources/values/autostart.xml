@@ -2,7 +2,6 @@
 <resources>
     <string name="autostart_common_a11y_back">Back</string>
     <string name="autostart_common_a11y_locked">You can’t leave until writing is finished</string>
-    <string name="autostart_common_btn_chat">Write to support chat</string>
     <string name="autostart_common_btn_retry">Retry</string>
     <string name="autostart_common_btn_next">Next</string>
     <string name="autostart_common_btn_close">Close</string>
@@ -142,7 +141,7 @@
     <string name="autostart_clone_title_screen">Clone procedure</string>
     <string name="autostart_clone_subtitle_start">The unit sends immobilizer data, our server calculates the key, the app writes it to the unit. You just wait.</string>
     <string name="autostart_clone_label_attempts">CLONE attempts left</string>
-    <string name="autostart_clone_msg_attempts_zero">No CLONE attempts left. Contact technical support</string>
+    <string name="autostart_clone_msg_attempts_zero">No CLONE attempts left. Submit a tech support request.</string>
     <string name="autostart_clone_msg_attempts_unknown">Couldn’t get the number of attempts left. You can still start the procedure.</string>
     <string name="autostart_clone_item_how_server">The key is calculated on our server, internet is required</string>
     <string name="autostart_clone_item_how_queue">The task may wait in a queue: the procedure takes a few minutes</string>

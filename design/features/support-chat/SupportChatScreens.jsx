@@ -17,7 +17,7 @@
 const SC_DS = window.PandoraSpecDesignSystem_b8d6e1;
 const {
   CmpTopAppBar, CmpIconButton, CmpText, CmpIcon, CmpSurface,
-  CmpLinearProgressIndicator,
+  CmpLinearProgressIndicator, CmpButton,
 } = SC_DS;
 
 // ── Icons (Material Icons filled ligatures / catalog names) ──────────────────
@@ -35,6 +35,7 @@ const SC_ICON = {
   empty: "forum",
   close: "Close",
   support: "support_agent",
+  request: "phone_callback",
 };
 
 // ── Demo data ─────────────────────────────────────────────────────────────────
@@ -375,6 +376,26 @@ function OfflineBanner({ onRetry }) {
   );
 }
 
+// ── Request hint: «вопрос по монтажу → заявка» под шапкой (tech-requests-promo, вариант A) ──
+// В потоке (не перекрывает историю и поле). Скрытие живёт в состоянии экрана — при следующем входе плашка снова есть.
+const SC_HINT_TEXT = "Вопрос по монтажу? В заявке ответят точнее и быстрее — специалист перезвонит. В чате ответа можно ждать дольше.";
+function RequestHint({ onOpen, onHide, maxW = 840 }) {
+  return (
+    <div role="note" aria-label="Подсказка: заявка на техпомощь" style={{ flex: "0 0 auto", background: "var(--background-surface-card)", borderBottom: "1px solid var(--border-highlight)" }}>
+      <div style={{ maxWidth: maxW, margin: "0 auto", display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 4px 4px 16px", boxSizing: "border-box" }}>
+        <CmpIcon icon={SC_ICON.request} size={22} color="var(--on-surface-variant)" style={{ marginTop: 2 }} />
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          <CmpText variant="bodyMedium" color="var(--on-surface)" style={{ textWrap: "pretty" }}>{SC_HINT_TEXT}</CmpText>
+          <div style={{ display: "flex", marginLeft: -12 }}>
+            <CmpButton type="Tertiary" size="S" text="Оформить заявку" icon={SC_ICON.request} onClick={onOpen} />
+          </div>
+        </div>
+        <CmpIconButton icon={SC_ICON.close} contentDescription="Скрыть подсказку" onClick={onHide} style={{ marginTop: -6 }} />
+      </div>
+    </div>
+  );
+}
+
 // ── Pending attachment chip (above the input row) ────────────────────────────
 function PendingAttachment({ att, onRemove }) {
   return (
@@ -516,6 +537,8 @@ function ChatScreen({
   offline = false,
   onRetry,
   onBack = () => {},
+  // подсказка «заявка на техпомощь»: hint — не скрыта на этом входе в экран
+  hint = false, onOpenRequest = () => {}, onHideHint = () => {},
   // composer
   draft = "", onDraft = () => {}, onSend = () => {},
   attachments = [], onAttachFile = () => {}, onAttachPhoto = () => {}, onRemoveAttachment = () => {},
@@ -526,12 +549,17 @@ function ChatScreen({
   const maxW = chatColumnMax(mode);
   const pad = mode === "compact" ? 12 : mode === "medium" ? 24 : 32;
   const empty = !loading && rows.length === 0;
+  // Телефон/планшет: пока поле в фокусе (клавиатура), плашка уступает место; на desktop остаётся.
+  const [composerFocused, setComposerFocused] = React.useState(false);
+  const composerRef = React.useRef(null);
+  const showHint = hint && (isDesktop || !composerFocused);
 
   // Keep the newest message in view (plain scrollTop — never scrollIntoView).
+  // Плашка меняет высоту истории — после её появления/скрытия тоже докручиваем вниз.
   React.useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [rows.length, typing, loading]);
+  }, [rows.length, typing, loading, showHint]);
 
   return (
     <div ref={rootRef} data-screen-label="Чат техподдержки" style={{ position: "relative", height: "100%", width: "100%", display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--background)", color: "var(--on-background)" }}>
@@ -554,6 +582,7 @@ function ChatScreen({
       />
       {loading && <CmpLinearProgressIndicator />}
       {offline && <OfflineBanner onRetry={onRetry} />}
+      {showHint && <RequestHint onOpen={onOpenRequest} onHide={onHideHint} maxW={maxW} />}
 
       <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
         {/* Wallpaper: near-transparent keys, chaotic angles; tint from tokens via mask */}
@@ -588,6 +617,9 @@ function ChatScreen({
         </div>
       </div>
 
+      <div ref={composerRef} style={{ flex: "0 0 auto" }}
+        onFocusCapture={() => setComposerFocused(true)}
+        onBlurCapture={(e) => { if (!composerRef.current.contains(e.relatedTarget)) setComposerFocused(false); }}>
       <Composer
         value={draft}
         onChange={onDraft}
@@ -600,6 +632,7 @@ function ChatScreen({
         maxW={maxW}
         isDesktop={isDesktop}
       />
+      </div>
     </div>
   );
 }
@@ -607,6 +640,6 @@ function ChatScreen({
 window.SupportChatScreens = {
   useChatMode, ChatScreen, Composer, MessageBubble, TypingIndicator,
   DateDivider, MsgStatus, DocAttachment, ImageAttachment,
-  EmptyChat, ChatSkeleton, OfflineBanner, PendingAttachment,
+  EmptyChat, ChatSkeleton, OfflineBanner, RequestHint, PendingAttachment,
   SC_ICON, SC_AGENTS, SC_HISTORY, SC_REPLIES, SC_MOCK_FILES, SC_MOCK_PHOTOS,
 };

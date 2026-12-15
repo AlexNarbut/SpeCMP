@@ -499,7 +499,13 @@ internal fun AutostartDialog(
             )
         },
         confirmButton = {
-            CmpButton(text = confirmText, onClick = onConfirmClick, size = CmpButtonSize.S, modifier = confirmModifier)
+            CmpButton(
+                text = confirmText,
+                onClick = onConfirmClick,
+                size = CmpButtonSize.S,
+                modifier = confirmModifier,
+                type = CmpButtonType.Accent,
+            )
         },
     )
 }

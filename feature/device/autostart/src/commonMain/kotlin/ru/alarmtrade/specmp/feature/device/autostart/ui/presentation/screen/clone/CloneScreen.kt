@@ -78,7 +78,6 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneFailure
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneResult
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneStage
-import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartChatButton
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartDialog
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartIllustration
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartPrimaryButton
@@ -95,6 +94,7 @@ import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.Autost
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.AutostartStepNext
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.HandsFreeVoice
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.rememberHandsFreeVoice
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.text
@@ -111,19 +111,14 @@ internal data class CloneActions(
     val onConfirm: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
     val onExitConfirm: () -> Unit = {},
-    val onOpenSupportChat: () -> Unit = {},
     val onOpenTechRequest: (origin: String, text: String) -> Unit = { _, _ -> },
 )
 
 /** [onOpenTechRequest] — «Заявка на техпомощь» при ошибке или без попыток: откуда открыто и текст для описания. */
 @Composable
-fun CloneEntry(
-    fromBypass: Boolean,
-    onBack: () -> Unit,
-    onOpenSupportChat: () -> Unit,
-    onOpenTechRequest: (origin: String, text: String) -> Unit,
-) {
+fun CloneEntry(fromBypass: Boolean, onBack: () -> Unit, onOpenTechRequest: (origin: String, text: String) -> Unit) {
     val viewModel = koinViewModel<CloneViewModel> { parametersOf(fromBypass) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     viewModel.sideEffect.collectSideEffect { effect ->
@@ -131,18 +126,18 @@ fun CloneEntry(
             CloneEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenTechRequest) {
         CloneActions(
             onBack = viewModel::onBack,
             onStart = viewModel::onStartClick,
             onConfirm = viewModel::onConfirm,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = {
                 viewModel.onExitConfirm()
                 onBack()
             },
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -157,7 +152,6 @@ fun CloneStep(
     next: AutostartStepNext,
     onNext: () -> Unit,
     onBack: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     onOpenTechRequest: (origin: String, text: String) -> Unit,
 ) {
     val viewModel = koinViewModel<CloneViewModel>(key = key) { parametersOf(false) }
@@ -167,15 +161,15 @@ fun CloneStep(
             CloneEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenTechRequest) {
         CloneActions(
             onBack = viewModel::onBack,
             onStart = viewModel::onStartClick,
             onConfirm = viewModel::onConfirm,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = viewModel::onExitConfirm,
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -416,13 +410,12 @@ private fun ColumnScope.CloneHelpButtons(
     val onTicket = { actions.onOpenTechRequest(origin, ticket) }
     // Повтор — только там, где он может помочь, и пока есть попытки.
     if (result is CloneResult.Failed && result.failure.retryable && canStart) {
-        AutostartPrimaryButton(Strings.string.autostart_common_btn_retry, actions.onStart, icon = CmpIcons.Refresh)
+        AutostartSecondaryButton(Strings.string.autostart_common_btn_retry, actions.onStart, icon = CmpIcons.Refresh)
         AutostartSecondaryButton(Strings.string.autostart_common_btn_ticket, onTicket, icon = CmpIcons.Call)
     } else {
         AutostartPrimaryButton(Strings.string.autostart_common_btn_ticket, onTicket, icon = CmpIcons.Call)
         AutostartSecondaryButton(Strings.string.autostart_common_btn_close, onClose)
     }
-    AutostartChatButton(actions.onOpenSupportChat)
 }
 
 @Composable
@@ -460,7 +453,6 @@ private fun footer(
                     { actions.onOpenTechRequest(origin, ticket) },
                     icon = CmpIcons.Call,
                 )
-                AutostartChatButton(actions.onOpenSupportChat)
             }
         }
     }
@@ -523,6 +515,13 @@ private fun CloneDialogHost(state: CloneState, actions: CloneActions) {
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
             testTagPrefix = "autostart_pin",
+        )
+
+        is CloneDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "autostart_block",
         )
 
         CloneDialog.Exit -> ExitDialog(onStay = actions.onDialogDismiss, onExit = actions.onExitConfirm)

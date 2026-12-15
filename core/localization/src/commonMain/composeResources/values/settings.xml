@@ -124,9 +124,7 @@
     <string name="settings_menu_item_save_file_as">Save as file…</string>
     <string name="settings_menu_item_save_mine">Save to my configurations</string>
     <string name="settings_menu_item_copy">Make a copy</string>
-    <string name="settings_menu_item_write_device">Write to unit</string>
     <string name="settings_editor_btn_save">Save</string>
-    <string name="settings_editor_btn_save_as">Save as…</string>
     <string name="settings_common_value_source_mine">My configurations</string>
     <string name="settings_common_value_source_file">File</string>
     <string name="settings_common_value_source_cloud">Cloud</string>
@@ -189,6 +187,13 @@
     <string name="settings_overwrite_title">Overwrite the file?</string>
     <string name="settings_overwrite_msg">File “%1$s” will be replaced with the current settings.</string>
     <string name="settings_overwrite_btn">Overwrite</string>
+    <string name="settings_savewrite_title">Save changes</string>
+    <string name="settings_savewrite_msg">Unit %1$s is connected. Write the settings to it as well?</string>
+    <string name="settings_savewrite_btn_write">Save and write to unit</string>
+    <string name="settings_savewrite_btn_save">Save only</string>
+    <string name="settings_writeunit_title">Write to unit</string>
+    <string name="settings_writeunit_msg">No changes. Write the configuration settings to unit %1$s?</string>
+    <string name="settings_writeunit_btn_write">Write to unit</string>
     <string name="settings_exit_title_save">Save changes?</string>
     <string name="settings_exit_msg_save">Settings changed: %1$d. If you do not save, the changes are lost.</string>
     <string name="settings_exit_msg_save_as">Settings changed: %1$d. The original configuration cannot be changed — save the result as a new one.</string>
@@ -198,4 +203,26 @@
     <string name="settings_common_msg_saved">Saved</string>
     <string name="settings_common_msg_saved_file">File “%1$s” saved</string>
     <string name="settings_common_format_copy_name">Copy — %1$s</string>
+    <string name="settings_editor_label_changed_as_new">Changed: %1$d · will be saved as new to “My configurations”</string>
+    <string name="settings_editor_btn_discard">Discard changes</string>
+    <string name="settings_discard_title">Discard changes?</string>
+    <plurals name="settings_discard_msg">
+        <item quantity="one">%1$d setting will return to its original value.</item>
+        <item quantity="other">%1$d settings will return to their original values.</item>
+    </plurals>
+    <string name="settings_discard_btn_keep">Keep</string>
+    <string name="settings_unit_title_progress">Reading unit settings</string>
+    <string name="settings_unit_title_replacing">Replacing with unit settings…</string>
+    <string name="settings_unit_msg_progress">Unit %1$s. Keep it connected until reading is complete.</string>
+    <string name="settings_unit_title_read_error">Could not read the settings</string>
+    <string name="settings_unit_msg_read_error">Unit %1$s did not respond. Check the connection and try again.</string>
+    <string name="settings_unit_title_replace">Replace with unit settings?</string>
+    <string name="settings_unit_msg_replace">The settings of “%1$s” will be replaced with the current settings of unit %2$s. The name and description will stay.</string>
+    <string name="settings_unit_btn_replace">Replace</string>
+    <string name="settings_unit_msg_replaced">Configuration updated from the unit</string>
+    <string name="settings_menu_item_replace_unit">Replace with unit settings</string>
+    <string name="settings_menu_subtitle_other_model">Other model: %1$s</string>
+    <string name="settings_menu_subtitle_unit_busy">Unit is busy</string>
+    <string name="settings_common_value_source_unit">Unit</string>
+    <string name="settings_source_title_unit">Unit %1$s</string>
 </resources>

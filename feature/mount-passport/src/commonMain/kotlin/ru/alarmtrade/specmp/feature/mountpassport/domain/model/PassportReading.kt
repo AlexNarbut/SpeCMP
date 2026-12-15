@@ -27,7 +27,12 @@ enum class PassportReadCommand { RETRY, CONTINUE_WITHOUT, SKIP }
 enum class PassportUnavailableReason { NOT_SUPPORTED, FACTORY_CAN }
 
 sealed interface PassportStepSummary {
-    data class Block(val systemName: String, val systemId: String, val firmwareVersion: String?) : PassportStepSummary
+    data class Block(
+        val systemName: String,
+        val systemId: String,
+        val firmwareVersion: String?,
+        val productName: String? = null,
+    ) : PassportStepSummary
 
     data class Params(val imei: String?, val bluetoothFirmware: String?, val bluetoothBootloader: String?) :
         PassportStepSummary
@@ -72,12 +77,13 @@ sealed interface PassportReadPhase {
     data class Done(val passportId: String) : PassportReadPhase
 }
 
-/** [unitName] — модель читаемого блока для подзаголовка экрана. */
+/** [unitName] и [unitProductName] — модель читаемого блока для подзаголовка экрана. */
 data class PassportReadState(
     val steps: List<PassportStepState>,
     val phase: PassportReadPhase = PassportReadPhase.Reading,
     val transport: PassportTransport? = null,
     val unitName: String? = null,
+    val unitProductName: String? = null,
 ) {
     fun status(step: PassportReadStep): PassportStepStatus =
         steps.firstOrNull { it.step == step }?.status ?: PassportStepStatus.Waiting

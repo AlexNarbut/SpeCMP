@@ -19,7 +19,6 @@
     <string name="advancedmount_sections_title_assistant">Assistant</string>
     <string name="advancedmount_sections_subtitle_assistant">Pick an action — the result and the next step appear in the feed</string>
     <string name="advancedmount_sections_subtitle_assistant_limited">Fewer actions are available for this unit: firmware, vehicles, support chat</string>
-    <string name="advancedmount_sections_label_new">New</string>
     <string name="advancedmount_sections_title_firmware_update">Firmware check</string>
     <string name="advancedmount_sections_subtitle_firmware_update">Update system firmware to the latest versions</string>
     <string name="advancedmount_sections_title_settings">Advanced settings</string>
@@ -36,6 +35,19 @@
     <string name="advancedmount_sections_subtitle_system_devices">Status of tags, relays and sensors</string>
     <string name="advancedmount_sections_title_signal_log">Status log</string>
     <string name="advancedmount_sections_subtitle_signal_log">Why the alarm, remote start or a sensor misbehaves — from the unit records</string>
+    <string name="advancedmount_sections_title_climate">Climate control</string>
+    <string name="advancedmount_sections_subtitle_climate">Heating, air conditioning and climate — command and live status</string>
+    <string name="advancedmount_sections_title_can_diagnostics">CAN diagnostics</string>
+    <string name="advancedmount_sections_subtitle_can_diagnostics">Locks, windows, lights, horn — a command to the car over CAN</string>
+    <string name="advancedmount_sections_title_outputs_diagnostics">Outputs diagnostics</string>
+    <string name="advancedmount_sections_subtitle_outputs_diagnostics">A pulse on a unit output — check the wire on the harness</string>
+    <string name="advancedmount_sections_title_heater">Pre-start heater</string>
+    <string name="advancedmount_sections_subtitle_heater">Status, temperature, errors; start and stop</string>
+    <string name="advancedmount_sections_title_idle_speed">Idle speed learning</string>
+    <string name="advancedmount_sections_subtitle_idle_speed">Record the idle speed for remote start</string>
+    <string name="advancedmount_sections_title_fuel_calibration">Fuel calibration</string>
+    <string name="advancedmount_sections_subtitle_fuel_calibration">Level points for an analog sensor</string>
+    <string name="advancedmount_sections_hint_firmware">Depends on the unit firmware version</string>
     <string name="advancedmount_sections_title_tech_requests">Tech support requests</string>
     <string name="advancedmount_sections_subtitle_tech_requests">View request history or create a request</string>
     <string name="advancedmount_sections_title_mount_passport">Mount passport</string>

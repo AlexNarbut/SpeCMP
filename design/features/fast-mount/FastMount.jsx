@@ -206,12 +206,12 @@ function Chip({ icon, text, tone }) {
 // Главная кнопка. busy — состояние ожидания ответа: спиннер, повторный тап невозможен.
 function MainBtn({ text, icon, onClick, disabled, busy, busyText, outlined }) {
   if (busy) return (
-    <CmpButton disabled fullWidth style={BIG}>
+    <CmpButton type="Accent" disabled fullWidth style={BIG}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><CmpCircularProgressIndicator size={20} strokeWidth={2.5} color="currentColor" />{busyText || text}</span>
     </CmpButton>
   );
   if (outlined) return <CmpOutlinedButton text={text} icon={icon} fullWidth disabled={disabled} onClick={onClick} style={BIG} />;
-  return <CmpButton text={text} icon={icon} fullWidth disabled={disabled} onClick={onClick} style={BIG} />;
+  return <CmpButton type="Accent" text={text} icon={icon} fullWidth disabled={disabled} onClick={onClick} style={BIG} />;
 }
 function Dock({ children, wide, note }) {
   return (
@@ -279,15 +279,15 @@ function StdDialog({ k, onOk, onCancel }) {
   // Безопасное действие — заливкой; уход с шага — контуром.
   return (
     <Modal icon={d.icon} tone={d.tone} title={d.title} text={d.text} onDismiss={onCancel}
-      actions={d.primaryOk ? <><CmpButton text={d.ok} fullWidth style={BIG} onClick={onOk} /><TextBtn text={d.cancel} style={BIGW} onClick={onCancel} /></>
-        : <><CmpButton text={d.cancel} fullWidth style={BIG} onClick={onCancel} /><CmpOutlinedButton text={d.ok} fullWidth style={BIG} onClick={onOk} /></>} />
+      actions={d.primaryOk ? <><CmpButton type="Accent" text={d.ok} fullWidth style={BIG} onClick={onOk} /><TextBtn text={d.cancel} style={BIGW} onClick={onCancel} /></>
+        : <><CmpButton type="Accent" text={d.cancel} fullWidth style={BIG} onClick={onCancel} /><CmpOutlinedButton text={d.ok} fullWidth style={BIG} onClick={onOk} /></>} />
   );
 }
 function PinDialog({ onOk, onCancel }) {
   const [v, setV] = React.useState("");
   return (
     <Modal icon="lock" title="Введите PIN-код программирования" text="PIN нужен, чтобы записать настройки в блок." onDismiss={onCancel}
-      actions={<><CmpButton text="Продолжить" fullWidth disabled={v.length < 4} style={BIG} onClick={onOk} /><TextBtn text="Отмена" style={BIGW} onClick={onCancel} /></>}>
+      actions={<><CmpButton type="Accent" text="Продолжить" fullWidth disabled={v.length < 4} style={BIG} onClick={onOk} /><TextBtn text="Отмена" style={BIGW} onClick={onCancel} /></>}>
       <input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="••••" aria-label="PIN-код"
         style={{ height: 60, borderRadius: "var(--r-card-small-radius)", border: "2px solid var(--primary)", background: "var(--surface)", color: "var(--on-surface)", fontFamily: "var(--font-mono)", fontSize: "var(--t-title2-size)", letterSpacing: ".4em", textAlign: "center", outline: "none" }} />
     </Modal>
@@ -516,7 +516,7 @@ function PdfPreview({ state, onOpen, onRetry }) {
           <CmpText variant="bodyMedium" color={err ? "var(--on-error-container)" : "var(--on-surface-variant)"}>{err ? "Нет связи с сервером" : dl ? "Откроется, когда скачается" : "3,4 МБ · 6 страниц"}</CmpText>
         </span>
         <span style={{ flex: "1 1 220px", maxWidth: 320 }}>
-          {err ? <CmpOutlinedButton text="Повторить" icon="refresh" fullWidth onClick={onRetry} style={BIG} /> : dl ? <MainBtn busy text="Открыть карту" busyText="Скачиваем…" /> : <CmpButton text="Открыть карту" icon="open_in_new" fullWidth onClick={onOpen} style={BIG} />}
+          {err ? <CmpOutlinedButton text="Повторить" icon="refresh" fullWidth onClick={onRetry} style={BIG} /> : dl ? <MainBtn busy text="Открыть карту" busyText="Скачиваем…" /> : <CmpButton type="Accent" text="Открыть карту" icon="open_in_new" fullWidth onClick={onOpen} style={BIG} />}
         </span>
       </div>
     </CmpSurface>
@@ -923,7 +923,7 @@ function FastMountApp({ preset = "F1", conn: connProp = "ble", bypassResult = "c
       </Hero>;
       if (vv === "start") dock = <Dock wide={wide}><MainBtn text={isC ? "Начать Clone" : "Начать обучение"} icon="play_arrow" onClick={() => go(screen, "run")} /></Dock>;
       if (vv === "ok" || vv === "clone") dock = <Dock wide={wide}><MainBtn text="Далее" icon="arrow_forward" onClick={() => startReboot(screen, nextAfter(screen, conn, cloneNeeded))} /></Dock>;
-      if (vv === "error") dock = <Dock wide={wide} note="Шаг нельзя пропустить"><MainBtn text="Повторить" icon="refresh" onClick={() => go(screen, "start")} /><MainBtn outlined text="Заявка на техпомощь" icon="phone_callback" onClick={() => window.psTicket && window.psTicket(isC ? "Быстрый монтаж · Clone" : "Быстрый монтаж · обход", `${T[0]}. ${T[1]}`)} /><TextBtn text="Написать в чат поддержки" icon="support_agent" fullWidth style={{ height: 48 }} onClick={() => window.psGo && window.psGo("support-chat")} /></Dock>;
+      if (vv === "error") dock = <Dock wide={wide} note="Шаг нельзя пропустить"><MainBtn text="Повторить" icon="refresh" onClick={() => go(screen, "start")} /><MainBtn outlined text="Заявка на техпомощь" icon="phone_callback" onClick={() => window.psTicket && window.psTicket(isC ? "Быстрый монтаж · Clone" : "Быстрый монтаж · обход", `${T[0]}. ${T[1]}`)} /></Dock>;
       break;
     }
     case "slave": {

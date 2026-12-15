@@ -2,7 +2,7 @@
 <resources>
     <string name="appsettings_main_title">Settings</string>
     <string name="appsettings_main_a11y_back">Back</string>
-    <string name="appsettings_main_label_language">Language</string>
+    <string name="appsettings_main_label_language">App language</string>
     <string name="appsettings_main_value_language_en" translatable="false">English</string>
     <string name="appsettings_main_value_language_ru" translatable="false">Русский</string>
     <string name="appsettings_main_btn_apply">Apply</string>
@@ -27,4 +27,12 @@
     <string name="appsettings_main_value_voice_server_test">Test backend</string>
     <string name="appsettings_main_label_voice_server_url">Test backend URL</string>
     <string name="appsettings_main_hint_voice_server_url">Over Wi‑Fi: http://&lt;Mac IP&gt;:8085 (the backend run.sh prints it). Emulator or adb reverse: http://localhost:8085</string>
+    <string name="appsettings_main_title_general">General</string>
+    <string name="appsettings_main_title_data">Data exchange</string>
+    <string name="appsettings_main_label_secure_ble">Secure Bluetooth transfer</string>
+    <string name="appsettings_main_subtitle_secure_ble">Slower, but more reliable when the connection drops</string>
+    <string name="appsettings_main_hint_secure_ble">Takes effect from the next connection to the unit.</string>
+    <string name="appsettings_main_title_secure_ble_confirm">Turn on secure transfer?</string>
+    <string name="appsettings_main_msg_secure_ble_confirm">Saving settings and updating firmware will become noticeably slower: data will be sent in small packets with pauses, as in the old app.\n\nTurn it on if the connection drops on this phone or tablet while saving settings or flashing firmware. It takes effect from the next connection to the unit.</string>
+    <string name="appsettings_main_btn_turn_on">Turn on</string>
 </resources>

@@ -5,12 +5,10 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
-import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersionPage
 import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.FirmwareRepository
-import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BluetoothModule
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 
 internal class FakeFirmwareRepository : FirmwareRepository {
@@ -37,22 +35,18 @@ internal class FakeFirmwareRepository : FirmwareRepository {
     var mainModule: Response<Long?> = Response.Success(null)
     val mainModuleCalls = mutableListOf<String>()
 
-    /** Bluetooth-модуль модели (архив без блока). */
-    var bluetoothModule: Response<Long?> = Response.Success(null)
-    val moduleCalls = mutableListOf<Pair<String, FirmwareModuleKind>>()
+    override suspend fun mainModuleId(deviceName: String): Response<Long?> {
+        mainModuleCalls += deviceName
+        return mainModule
+    }
 
-    override suspend fun moduleId(deviceName: String, kind: FirmwareModuleKind): Response<Long?> {
-        moduleCalls += deviceName to kind
-        return when (kind) {
-            FirmwareModuleKind.AlarmMain -> {
-                mainModuleCalls += deviceName
-                mainModule
-            }
+    /** Модуль для COM; вызовы — по имени блока. */
+    var serialModule: Response<Long?> = Response.Success(null)
+    val serialModuleCalls = mutableListOf<String>()
 
-            FirmwareModuleKind.BluetoothModule -> bluetoothModule
-
-            else -> Response.Success(null)
-        }
+    override suspend fun serialModuleId(deviceName: String): Response<Long?> {
+        serialModuleCalls += deviceName
+        return serialModule
     }
 
     /** Системы базы устройств. */

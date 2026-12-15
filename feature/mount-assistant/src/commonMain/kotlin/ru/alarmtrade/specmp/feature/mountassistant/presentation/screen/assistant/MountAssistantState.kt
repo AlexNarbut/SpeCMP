@@ -2,6 +2,7 @@ package ru.alarmtrade.specmp.feature.mountassistant.presentation.screen.assistan
 
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.mountassistant.domain.model.AssistantTopic
 import ru.alarmtrade.specmp.feature.mountassistant.domain.model.DeviceFacts
 import ru.alarmtrade.specmp.feature.mountassistant.domain.model.FoundSetting
@@ -22,6 +23,7 @@ data class MountAssistantState(
     val header: HeaderMode = HeaderMode.AUTO,
     val pulse: Pulse? = null,
     val pin: PinPrompt? = null,
+    val block: BlockPrompt? = null,
     val awaitingReturn: Boolean = false,
     val archiveCard: Long? = null,
     val passportChecked: Boolean = false,
@@ -40,6 +42,10 @@ enum class HeaderMode { AUTO, OPEN, CLOSED }
 /** Плитка темы мигает один раз; [seq] перезапускает мигание для той же темы. */
 @Immutable
 data class Pulse(val topic: AssistantTopic, val seq: Long)
+
+/** Диалог «Блок не готов к программированию» для записи настройки из карточки [entryId]. */
+@Immutable
+data class BlockPrompt(val entryId: Long, val dialog: ProgramModeBlockState)
 
 /** Диалог PIN для записи настройки из карточки [entryId]. */
 @Immutable

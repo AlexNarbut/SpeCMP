@@ -5,13 +5,15 @@
   реализации — `.claude/tasks/ai-mount/ai-mount-plan.md` (раздел 11), макет — `design/features/assistant`,
   `design/changelog/ai-mount/assistant.md`. Слово «ИИ» в интерфейсе не используется.
 - **Ядро — чистый Kotlin** (`domain/model`, `domain/engine`): каталог `AssistantAction` (тема, вид IN_FEED/HANDOFF,
-  нужные возможности, сеть, «закрыто заводским CAN», только BLE), `availability` (порядок: модели нет в базе → нет
-  возможности/не BLE → «Обновить прошивку» без найденного обновления → «Обновить CAN» без CAN → заводской CAN → нет
-  сети), `topics`, `nextStep` (CAN → прошивка → статус обхода → обход → Clone → состояние → настройки / поддержка),
-  `topicStatus`, `snapshotOf`/`diffTo`, `stemsOf`/`matchCatalog` (названия и ключевые слова — строки
+  нужные возможности, сеть, «закрыто заводским CAN», только BLE, «не у Микробота» — `notForMicrobot`), `availability`
+  (порядок: модели нет в базе → нет возможности/не BLE/Микробот (`DeviceFacts.microbot`) → «Обновить прошивку» без
+  найденного обновления → «Обновить CAN» без CAN → заводской CAN → нет сети), `topics`, `nextStep` (CAN → прошивка →
+  статус обхода → обход → Clone → состояние (только BLE, не у Микробота: у него проверки состояния в ассистенте нет
+  вовсе — ни в ленте, ни в быстрых действиях, ни в маршруте) → настройки / поддержка), `topicStatus`, `snapshotOf`/`diffTo`, `stemsOf`/`matchCatalog` (названия и ключевые слова — строки
   `mountassistant_search_value_keywords_<тема>`, ядро языка не знает). Работает от возможностей устройства
   (`DeviceFacts.capabilities`, `can`, транспорт, сеть), без допущения «это сигнализация»; «CAN не заводской» — только
-  если CAN есть. Микробот и навигационный модуль — вне v1 (для них — свои адаптеры портов, ядро не меняется).
+  если CAN есть. Микробот поддерживается без проверок состояния (нет «Состояния», «Проверки состояния» и «Устройств системы»);
+  навигационный модуль — вне v1 (для него — свои адаптеры портов, ядро не меняется).
 - **Порты** (`domain/repository`): `AssistantDeviceRepository` (реализация в модуле — сессия + `NetworkMonitor`,
   монитора нет → сеть доступна), `AssistantSettingsRepository` (в модуле, над `DeviceSettingsRepository`),
   `AssistantFirmwareRepository` / `AssistantAutostartRepository` / `AssistantStateRepository` /
@@ -19,7 +21,7 @@
   обособленных `firmware`/`autostart`/`state`/`product-info`. Товар идёт через `AssistantDeviceRepository` (`product()`,
   флаг `DeviceFacts.productSearch` — функция аккаунта `PRODUCT_SEARCH`): конструктор VM уже на пределе Konsist (12).
   Модели портов — свои, типы других фич в домен ассистента не протекают.
-- **Темы**: прошивка · обход и Clone · настройки · состояние · **устройства** (устройства системы — только BLE; приживление — `DYNAMIC_DEVICES`, закрыто заводским CAN; **информация о товаре** — `PRODUCT_INFO`, IN_FEED, нужна сеть и `productSearch`, от модели и CAN не зависит: карточка товара блока, «Подробнее» / «Искать по другому номеру» → `AssistantNavigationTarget.ProductInfo` → `ProductInfoRoute` поверх монтажа; номер из 6–19 цифр в поиске — первая строка «№…» (`DockTile.ProductNumber`, группа `PRODUCT`), Enter с номером — сразу на экран) · автомобиль · **поддержка** (заявка на техпомощь — первой, мои заявки, чат). Заявка — `AssistantNavigationTarget.TechRequestNew` → форма «Новая заявка» поверх монтажа (`composeApp`, `TechRequestsRoute(prefill)`), «Мои заявки» — раздел `TECH_REQUESTS`. Возврат без изменений после прошивки, CAN, обхода и Clone (`AssistantAction.NeedsHelpOnFailure`) показывает чипы «Заявка на техпомощь» и «Чат поддержки» (`FeedCallbacks.onAction`); «Ничего не найдено» предлагает их же. Устройства системы, приживление и заявки — «тихие» возвраты (снимок их не видит).
+- **Темы**: прошивка · обход и Clone · настройки · состояние · **устройства** (устройства системы — только BLE и не у Микробота; приживление — `DYNAMIC_DEVICES`, закрыто заводским CAN; **информация о товаре** — `PRODUCT_INFO`, IN_FEED, нужна сеть и `productSearch`, от модели и CAN не зависит: карточка товара блока, «Подробнее» / «Искать по другому номеру» → `AssistantNavigationTarget.ProductInfo` → `ProductInfoRoute` поверх монтажа; номер из 6–19 цифр в поиске — первая строка «№…» (`DockTile.ProductNumber`, группа `PRODUCT`), Enter с номером — сразу на экран) · автомобиль · **поддержка** (заявка на техпомощь — первой, мои заявки, чат). Заявка — `AssistantNavigationTarget.TechRequestNew` → форма «Новая заявка» поверх монтажа (`composeApp`, `TechRequestsRoute(prefill)`), «Мои заявки» — раздел `TECH_REQUESTS`. Возврат без изменений после прошивки, CAN, обхода и Clone (`AssistantAction.NeedsHelpOnFailure`) показывает чипы «Заявка на техпомощь» и «Чат поддержки» (`FeedCallbacks.onAction`); «Ничего не найдено» предлагает их же. Устройства системы, приживление и заявки — «тихие» возвраты (снимок их не видит).
 - **Паспорт монтажа** — `AssistantAction.MOUNT_PASSPORT` (HANDOFF, тема «Состояние», `standalone`: своя плитка
   пульта `DockTile.Passport` сразу после «Состояния», в списке темы и в совпадениях по теме его нет; без требований к
   возможностям, CAN, сети и транспорту; модели нет в базе — скрыт). Поиск — свои ключевые слова действия
@@ -49,7 +51,9 @@
 - **Настройки** — общая сессия `SettingsSource.Device`: `open(reload = false)`, ассистент её не закрывает во время
   работы, `discardSession(Device)` — в `onCleared` VM. Запись — `setValue` → `save`; неверный PIN приходит как
   `SettingsWrongPinException` (`device:settings`) → `AssistantWriteException(WRONG_PIN)` → `ServicePinDialog` →
-  `setServicePin` → `save`; отмена после попытки — `revert` старого значения. SDK пишет сессию целиком: чужие
+  `setServicePin` → `save`; блок не готов к режиму программирования — `ProgramModeBlockedException` как есть → общий
+  диалог причин (`BlockPrompt`), карточка остаётся в «Повторить», после снятия с охраны
+  (`AssistantSettingsRepository.disarm`) запись повторяется сама; отмена после попытки — `revert` старого значения. SDK пишет сессию целиком: чужие
   несохранённые правки — предупреждением. «Открыть в настройках» — редактор на разделе настройки
   (`focusSettingId`, без прокрутки и подсветки строки), загрузка — редактор с меню «Загрузить из…» (`openLoadMenu`).
 - **Граф ассистента** (`presentation/navigation/MountAssistantNavGraph.kt`): `MountAssistantEntry(onBack, onNavigate, resumed)` — свой `NavDisplay`: `MountAssistantVoiceRoute` (первый экран, голосовой HUD) и поверх него `MountAssistantFeedRoute` (лента и пульт, `AssistantFeedEntry`; кнопка «Лента ответов» в шапке голосового экрана). `MountAssistantViewModel` — одна на граф (хранилище записи расширенного монтажа), её эффекты собирает запись ленты; `resumed` (ждём возврата после загрузчика, `rememberAssistantResume`) — стек сразу `[Voice, Feed]`.

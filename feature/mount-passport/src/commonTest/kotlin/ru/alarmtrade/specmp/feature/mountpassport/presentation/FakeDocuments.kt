@@ -25,14 +25,17 @@ internal class FakePassportDocumentRepository(private val passports: FakeMountPa
     PassportDocumentRepository {
     var html: Response<String> = Response.Success("<html>p1</html>")
     val builds = mutableListOf<Pair<PassportDocumentStrings, PassportDocumentFormat>>()
+    val unitModelNames = mutableListOf<String?>()
     var issuedCalls = 0
 
     override suspend fun buildHtml(
         id: String,
         strings: PassportDocumentStrings,
         format: PassportDocumentFormat,
+        unitModelName: String?,
     ): Response<String> {
         builds += strings to format
+        unitModelNames += unitModelName
         return html
     }
 

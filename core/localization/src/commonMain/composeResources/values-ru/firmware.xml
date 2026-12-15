@@ -41,7 +41,10 @@
     <string name="firmware_check_btn_update">Обновить</string>
     <string name="firmware_check_label_actual">Актуальная</string>
     <string name="firmware_check_btn_reinstall">Переустановить</string>
-    <string name="firmware_check_error_server">Не удалось получить версию с сервера. Проверьте интернет и повторите.</string>
+    <string name="firmware_check_error_no_server">Нет связи с сервером</string>
+    <string name="firmware_check_label_not_found">Прошивок нет</string>
+    <string name="firmware_check_label_not_found_can">Нет прошивки для CAN %1$s</string>
+    <string name="firmware_check_btn_enter_boot">В режим обновления</string>
     <string name="firmware_check_label_unsupported">Не поддерживается</string>
     <string name="firmware_check_msg_unsupported_hint">Обновление этого модуля в приложении пока недоступно</string>
     <string name="firmware_check_msg_boot_failed">Не удалось перейти в режим обновления. Проверьте связь с блоком и повторите.</string>
@@ -65,6 +68,8 @@
     <string name="firmware_update_error_file">Не удалось открыть выбранный файл. Выберите другой.</string>
     <string name="firmware_update_error_file_too_large">Файл слишком большой для прошивки (до 16 МБ). Выберите другой.</string>
     <string name="firmware_update_error_source">Не удалось получить прошивку с сервера. Проверьте интернет и повторите.</string>
+    <string name="firmware_update_msg_not_found">Нет прошивки для этого блока в канале «%1$s»</string>
+    <string name="firmware_update_msg_not_found_can">Нет прошивки для этого блока (CAN %1$s) в канале «%2$s»</string>
     <string name="firmware_update_error_data">Ошибка. Не найдена информация о подсистемах устройства</string>
     <string name="firmware_update_title_entering">Блок перезагружается в режим обновления</string>
     <string name="firmware_update_msg_entering">Связь пропадёт на несколько секунд и вернётся сама. Ничего нажимать не нужно.</string>
@@ -94,6 +99,9 @@
     <string name="firmware_update_btn_ok">OK</string>
     <string name="firmware_update_title_finishing">Завершаем обновление</string>
     <string name="firmware_update_msg_finishing">Ожидаем блок. Это может занять несколько минут, затем откроется расширенный монтаж.</string>
+    <string name="firmware_update_title_done">Прошивка установлена</string>
+    <string name="firmware_update_msg_done">Устройство перезагрузится само. Вернитесь к поиску, чтобы выбрать другое устройство.</string>
+    <string name="firmware_update_btn_search">К поиску устройств</string>
     <string name="firmware_update_error_title">Обновление не выполнено</string>
     <string name="firmware_update_error_msg">Блок остался в режиме обновления. Повторите попытку: прошивка скачается заново.</string>
     <string name="firmware_update_error_failure_crc">Блок получил повреждённые данные (ошибка контрольной суммы).</string>
@@ -104,7 +112,6 @@
     <string name="firmware_update_error_failure_applying">Блок не смог применить прошивку.</string>
     <string name="firmware_update_error_failure_preparation">Не удалось скачать или разобрать файл прошивки. Проверьте интернет.</string>
     <string name="firmware_update_error_failure_unknown">Неизвестная ошибка обновления.</string>
-    <string name="firmware_update_btn_support">Написать в поддержку</string>
     <string name="firmware_update_title_lost">Связь с блоком прервана</string>
     <string name="firmware_update_msg_lost_updating">Обновление остановлено, блок остался в режиме обновления. Проверьте питание и соединение, переподключитесь и повторите обновление.</string>
     <string name="firmware_update_msg_lost_idle">Блок остался в режиме обновления. Проверьте питание и соединение и переподключитесь.</string>
@@ -135,7 +142,7 @@
     <string name="firmware_archive_msg_rollback">Выбранная версия %1$s старее установленной %2$s. Новые функции и исправления в ней могут отсутствовать.</string>
     <string name="firmware_update_btn_exit_boot">Выйти из обновления</string>
     <string name="firmware_update_error_exit">Не удалось перезагрузить блок. Проверьте связь и повторите.</string>
-    <string name="firmware_update_msg_success_boot_ble">Блок остаётся в режиме обновления. Нажмите «Выйти из обновления», чтобы он перезагрузился в рабочий режим, или выберите другую прошивку.</string>
+    <string name="firmware_update_msg_success_boot_exit">Блок остаётся в режиме обновления. Нажмите «Выйти из обновления», чтобы он перезагрузился в рабочий режим, или выберите другую прошивку.</string>
     <string name="firmware_update_msg_success_boot_usb">Блок остаётся в режиме обновления. Перезагрузите его по питанию, чтобы вернуться в рабочий режим, или выберите другую прошивку.</string>
     <string name="firmware_check_label_channel">Канал: %1$s</string>
     <string name="firmware_archive_hint_can">4 цифры</string>
@@ -215,9 +222,8 @@
 
     <!-- Прошивка по COM-порту (приложение прошивки) -->
     <string name="firmware_serial_title_screen">Прошивка по COM-порту</string>
-    <string name="firmware_serial_title_ready">Готово к прошивке</string>
-    <string name="firmware_serial_msg_ready">Выберите файл прошивки .frm. После запуска перезагрузите блок по питанию.</string>
-    <string name="firmware_serial_msg_ready_boot">Выберите файл прошивки .frm — блок уже в загрузчике, обновление начнётся сразу.</string>
+    <string name="firmware_serial_msg_ready">По COM-порту записывается прошивка в файле .frm. После запуска перезагрузите блок по питанию — он войдёт в загрузчик.</string>
+    <string name="firmware_serial_msg_ready_boot">Блок уже в загрузчике — обновление начнётся сразу.</string>
     <string name="firmware_serial_label_boot_mode">Блок в загрузчике</string>
     <string name="firmware_serial_title_boot">Перезагрузите блок</string>
     <string name="firmware_serial_msg_boot">Отключите и снова подключите питание блока — обновление начнётся, как только он перейдёт в загрузчик.</string>
@@ -234,4 +240,6 @@
     <string name="firmware_serial_error_applying">Блок не смог применить прошивку.</string>
     <string name="firmware_serial_error_connection">COM-порт пропал. Подключите кабель и начните заново.</string>
     <string name="firmware_serial_error_unknown">Обновление не удалось.</string>
+    <string name="firmware_serial_error_no_module">На сервере нет прошивок для этого блока. Выберите файл .frm.</string>
+    <string name="firmware_serial_error_server_file">Прошивка с сервера — не файл .frm, по COM-порту её не записать. Выберите другую версию или файл.</string>
 </resources>

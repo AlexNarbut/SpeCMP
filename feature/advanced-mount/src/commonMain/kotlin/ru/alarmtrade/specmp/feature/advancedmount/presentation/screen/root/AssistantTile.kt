@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_label_new
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_assistant_limited
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
@@ -28,8 +27,6 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpClickableCard
-import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
-import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.model.MountSection
@@ -69,22 +66,12 @@ internal fun AssistantTile(limited: Boolean, onClick: () -> Unit, modifier: Modi
                 )
             }
             CmpColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
-                CmpRow(
-                    horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CmpText(
-                        text = sectionTitle(MountSection.ASSISTANT),
-                        style = CmpTextStyle.Headline1,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    CmpTag(
-                        text = stringResource(Strings.string.advancedmount_sections_label_new),
-                        tone = CmpTagTone.Brand,
-                    )
-                }
+                CmpText(
+                    text = sectionTitle(MountSection.ASSISTANT),
+                    style = CmpTextStyle.Headline1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 CmpText(
                     text = if (limited) {
                         stringResource(Strings.string.advancedmount_sections_subtitle_assistant_limited)

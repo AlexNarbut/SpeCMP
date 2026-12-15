@@ -244,12 +244,8 @@ internal fun AdvancedMountRootContent(state: AdvancedMountRootState, actions: Ad
     }
 
     when (state.dialog) {
-        MountDialog.CAN_UPDATE -> WarningDialog(
-            title = stringResource(Strings.string.advancedmount_dialog_title_attention),
-            text = stringResource(Strings.string.advancedmount_dialog_msg_can_update),
-            confirmText = stringResource(Strings.string.advancedmount_common_btn_go_update),
-            onConfirm = actions.onCanUpdateConfirm,
-            dismissText = stringResource(Strings.string.advancedmount_common_btn_cancel),
+        MountDialog.CAN_UPDATE -> CanUpdateDialog(
+            onUpdate = actions.onCanUpdateConfirm,
             onDismiss = actions.onDialogDismiss,
         )
 
@@ -346,7 +342,7 @@ private fun DeviceTile(transport: ConnectionTransport?, size: Dp) {
     ) {
         CmpBox(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CmpIcon(
-                icon = if (transport == ConnectionTransport.BLE) CmpIcons.Sensors else CmpIcons.Memory,
+                icon = if (transport == ConnectionTransport.BLE) CmpIcons.Sensors else CmpIcons.AlarmUnit,
                 contentDescription = null,
                 modifier = Modifier.size(CmpSize.iconL),
                 tint = colors.foregroundOnDarkSecondaryDefault,
@@ -439,21 +435,29 @@ private fun HeaderRow(label: String, value: String, trailing: (@Composable () ->
 @Composable
 private fun SectionsArea(state: AdvancedMountRootState, layout: MountLayout, actions: AdvancedMountRootActions) {
     when (val content = state.content) {
-        LCEState.None, LCEState.Loading -> LoadingBlock()
+        LCEState.None, LCEState.Loading, is LCEState.Error -> LoadingBlock()
 
-        is LCEState.Error -> CmpStateBox(
-            icon = CmpIcons.WifiOff,
-            title = when (val error = content.error) {
-                is MountError.Common -> error.error.message()
-                MountError.VerifyFailed -> stringResource(Strings.string.advancedmount_common_error_title)
-            },
-            text = stringResource(Strings.string.advancedmount_common_error_subtitle),
-        ) {
-            RefreshButton(stringResource(Strings.string.advancedmount_common_btn_fix), actions.onRetry)
+        is LCEState.Content -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+            content.updateError?.let { VerifyErrorBanner(it, actions.onRetry) }
+            AccessArea(content.content, state, layout, actions)
         }
-
-        is LCEState.Content -> AccessArea(content.content, state, layout, actions)
     }
+}
+
+@Composable
+private fun VerifyErrorBanner(error: MountError, onRetry: () -> Unit) {
+    CmpBanner(
+        title = when (error) {
+            is MountError.Common -> error.error.message()
+            MountError.VerifyFailed -> stringResource(Strings.string.advancedmount_common_error_title)
+        },
+        text = stringResource(Strings.string.advancedmount_common_error_subtitle),
+        tone = CmpBannerTone.Error,
+        icon = CmpIcons.WifiOff,
+        actionLabel = stringResource(Strings.string.advancedmount_common_btn_fix),
+        onAction = onRetry,
+        modifier = Modifier.testTag(VERIFY_ERROR_TAG),
+    )
 }
 
 @Composable
@@ -506,7 +510,7 @@ private fun LoadingBlock() {
 
 @Composable
 private fun RefreshButton(text: String, onClick: () -> Unit) {
-    CmpButton(text = text, onClick = onClick, icon = CmpIcons.Refresh, fullWidth = true)
+    CmpButton(text = text, onClick = onClick, icon = CmpIcons.Refresh, fullWidth = true, type = CmpButtonType.Secondary)
 }
 
 @Composable
@@ -529,6 +533,19 @@ private fun UnsupportedBanner(modelNotInDatabase: Boolean) {
         tone = CmpBannerTone.Error,
         icon = CmpIcons.Warning,
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Заводской CAN: раздел закрыт до обновления прошивки под CAN автомобиля. */
+@Composable
+fun CanUpdateDialog(onUpdate: () -> Unit, onDismiss: () -> Unit) {
+    WarningDialog(
+        title = stringResource(Strings.string.advancedmount_dialog_title_attention),
+        text = stringResource(Strings.string.advancedmount_dialog_msg_can_update),
+        confirmText = stringResource(Strings.string.advancedmount_common_btn_go_update),
+        onConfirm = onUpdate,
+        dismissText = stringResource(Strings.string.advancedmount_common_btn_cancel),
+        onDismiss = onDismiss,
     )
 }
 
@@ -605,3 +622,4 @@ private fun ProductInfoButton(tile: Boolean, onClick: () -> Unit) {
 }
 
 private const val PRODUCT_INFO_TAG = "advancedmount_product_info"
+private const val VERIFY_ERROR_TAG = "advancedmount_verify_error"

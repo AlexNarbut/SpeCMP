@@ -112,6 +112,7 @@ private fun ProductBody(entryId: Long, product: AssistantProduct, onOpen: (Strin
             modifier = Modifier.testTag(productDetailsTag(entryId)),
             size = CmpButtonSize.S,
             icon = CmpIcons.OpenInNew,
+            type = CmpButtonType.Accent,
         )
     }
 }

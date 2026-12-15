@@ -1,20 +1,26 @@
 package ru.alarmtrade.specmp.feature.device.interaction.data.service
 
 import co.touchlab.kermit.Logger
+import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -30,6 +36,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.onError
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BluetoothModule
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BluetoothModuleMode
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeResult
@@ -73,9 +80,13 @@ internal class DeviceSessionImpl(
 
     private val _transport = MutableStateFlow<ConnectionTransport?>(null)
 
+    private val _peripheral = MutableStateFlow(false)
+
     // Идёт передача прошивки — её режим. На переподключении BLE режим не перечитываем: SDK занят передачей (чтение
     // блока ждало бы протокол и рвало связь по тайм-ауту) и сам продолжает её. attach/close сбрасывают.
     private val transferMode = MutableStateFlow<DeviceSessionState?>(null)
+
+    private val _firmwareTransfer = MutableStateFlow(false)
 
     private val expectation = MutableStateFlow<RebootExpectation?>(null)
 
@@ -83,6 +94,12 @@ internal class DeviceSessionImpl(
     private val lastLink = MutableStateFlow<DeviceLinkState?>(null)
 
     private val modeRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private val modeProbes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private val detectingMode = MutableStateFlow(false)
+
+    private val rebootPoll = MutableStateFlow<Job?>(null)
 
     private val started = MutableStateFlow(false)
 
@@ -92,23 +109,42 @@ internal class DeviceSessionImpl(
 
     override val transport: StateFlow<ConnectionTransport?> = _transport.asStateFlow()
 
+    override val peripheral: StateFlow<Boolean> = _peripheral.asStateFlow()
+
+    override val firmwareTransfer: StateFlow<Boolean> = _firmwareTransfer.asStateFlow()
+
     override val state: StateFlow<DeviceSessionState> = merge(
         sessionRepository.linkState()
             .map { it.getValueIfSuccess() ?: DeviceLinkState.DISCONNECTED }
             .distinctUntilChanged()
             .map { SessionEvent.Link(it) },
-        modeRefreshes.map { SessionEvent.RefreshMode },
+        // Отсев до transformLatest: иначе запрос без готовой связи отменял бы цикл переподключения BLE.
+        modeRefreshes.filter { lastLink.value == DeviceLinkState.READY }.map { SessionEvent.RefreshMode },
+        modeProbes.filter { !detectingMode.value }.map { SessionEvent.ProbeMode },
     )
         .transformLatest { event ->
+            if (event == SessionEvent.ProbeMode) {
+                detecting {
+                    probeMode()?.let { mode ->
+                        emit(mode)
+                        onModeReached(mode, source = "reboot poll")
+                    }
+                }
+                return@transformLatest
+            }
             if (event == SessionEvent.RefreshMode) {
-                if (lastLink.value != DeviceLinkState.READY) return@transformLatest
-                // Тихо: экран остаётся на месте; блок не ответил — прежнее состояние (связь при этом не трогаем).
-                logStage { "refreshMode start" }
-                val mode = detectMode()
-                logStage { "refreshMode result=${mode?.let { it::class.simpleName }}" }
-                if (mode != null) {
-                    emit(mode)
-                    onModeReached(mode)
+                // Тихо: экран остаётся на месте. BLE/USB: блок не ответил — прежнее состояние (связь не трогаем);
+                // COM: молчание — обрыв (кабель к блоку, питание), дальше ждём ответа.
+                detecting {
+                    logStage { "refreshMode start" }
+                    val mode = detectMode()
+                    logStage { "refreshMode result=${mode?.let { it::class.simpleName }}" }
+                    if (_transport.value == ConnectionTransport.SERIAL) {
+                        followSerialBoard(mode)
+                    } else if (mode != null) {
+                        emit(mode)
+                        onModeReached(mode, source = "refreshMode")
+                    }
                 }
                 return@transformLatest
             }
@@ -123,7 +159,7 @@ internal class DeviceSessionImpl(
                     reconnectWhileBle()
                 }
 
-                DeviceLinkState.READY -> {
+                DeviceLinkState.READY -> detecting {
                     val reconnect = isBleReconnect()
                     wasReady.update { true }
                     if (!reconnect) emit(DeviceSessionState.Connecting)
@@ -136,16 +172,12 @@ internal class DeviceSessionImpl(
                         detectMode()
                     }
                     logStage { "detectMode result=${mode?.let { it::class.simpleName }}" }
-                    if (mode != null) {
+                    if (_transport.value == ConnectionTransport.SERIAL) {
+                        followSerialBoard(mode)
+                    } else if (mode != null) {
                         emit(mode)
-                        onModeReached(mode)
-                    } else if (_transport.value == ConnectionTransport.SERIAL) {
-                        // COM: порт открыт, а блок молчит (выключен, ещё не в загрузчике). Порт не рвём — serial-сессия
-                        // SDK после disconnect сама его не откроет; ждём, пока блок ответит (перезагрузили по питанию).
-                        emit(DeviceSessionState.Disconnected)
-                        val answered = awaitSerialBoard()
-                        emit(answered)
-                        onModeReached(answered)
+                        onModeReached(mode, source = "link READY")
+                        if (mode is DeviceSessionState.Ready && _transport.value == ConnectionTransport.BLE) syncTime()
                     } else {
                         // Связь «готова», а блок не отвечает (сессия SDK не поднялась) — рвём соединение:
                         // связь уйдёт в DISCONNECTED, и BLE-цикл переподключения подключится заново.
@@ -167,13 +199,16 @@ internal class DeviceSessionImpl(
         expectation.onEach { expected -> _reboot.update { expected?.kind } }.launchIn(scope)
     }
 
-    override fun attach(transport: ConnectionTransport) {
+    override fun attach(transport: ConnectionTransport, peripheral: Boolean) {
         stageClock.update { TimeSource.Monotonic.markNow() }
         wasReady.update { false }
         databaseSynced.update { false }
         expectation.update { null }
+        stopRebootPoll()
         transferMode.update { null }
-        logStage { "attach transport=$transport" }
+        _firmwareTransfer.update { false }
+        logStage { "attach transport=$transport peripheral=$peripheral" }
+        _peripheral.update { peripheral }
         _transport.update { transport }
     }
 
@@ -184,11 +219,53 @@ internal class DeviceSessionImpl(
 
     override suspend fun closeAndAwait(): Response<Unit> = startClosing().await()
 
+    override fun exitBootModeAndClose(target: BootModeTarget) {
+        // Сессия уже закрыта или закрывается (повторное нажатие) — команду слать некуда.
+        if (_transport.value == null) return
+        logStage { "exit boot mode and close requested" }
+        detach()
+        scope.launch {
+            sessionMutex.withLock {
+                sendExitBootMode(target)
+                connectionRepository.closeSessions().onError { logger.w(it) { "Failed to close device session" } }
+                logStage { "close done" }
+            }
+        }
+    }
+
+    override fun exitBootModeUnawaited(target: BootModeTarget) {
+        if (_transport.value == null) return
+        logStage { "exit boot mode requested" }
+        scope.launch { sessionMutex.withLock { sendExitBootMode(target) } }
+    }
+
+    /**
+     * Под [sessionMutex]: закрытие сессии ждёт конца. SDK отвечает успехом, как только запись передана системе
+     * (write without response), — разрыв связи сразу после ответа отменяет её до выхода в эфир. Поэтому после успеха
+     * ждём, пока устройство само оборвёт связь перезагрузкой.
+     */
+    private suspend fun sendExitBootMode(target: BootModeTarget) {
+        val response = withTimeoutOrNull(EXIT_COMMAND_TIMEOUT_MILLIS) { sessionRepository.exitBootMode(target) }
+        logStage { "exit boot mode response=${response?.let { it::class.simpleName } ?: "timeout"}" }
+        if (response !is Response.Success) return
+        val dropped = withTimeoutOrNull(EXIT_LINK_DROP_TIMEOUT_MILLIS) {
+            sessionRepository.linkState().first { it.getValueIfSuccess() != DeviceLinkState.READY }
+        }
+        logStage { "exit boot mode link ${if (dropped != null) "dropped by the device" else "still up: timeout"}" }
+    }
+
+    private fun detach() {
+        _transport.update { null }
+        _peripheral.update { false }
+        expectation.update { null }
+        stopRebootPoll()
+        transferMode.update { null }
+        _firmwareTransfer.update { false }
+    }
+
     private fun startClosing(): Deferred<Response<Unit>> {
         logStage { "close requested" }
-        _transport.update { null }
-        expectation.update { null }
-        transferMode.update { null }
+        detach()
         return scope.async {
             sessionMutex.withLock {
                 connectionRepository.closeSessions().also { logStage { "close done" } }
@@ -223,7 +300,9 @@ internal class DeviceSessionImpl(
 
     override suspend fun setBootMode(target: BootModeTarget): Response<BootModeResult> {
         val response = sessionRepository.setBootMode(target)
-        if (response is Response.Success && response.value == BootModeResult.Entered) {
+        val entered = response is Response.Success && response.value == BootModeResult.Entered
+        // USB: повтор попадает в перезагрузку блока; возврат блока ловит pollRebootMode, а не повтор команды.
+        if (entered && _transport.value != ConnectionTransport.USB) {
             scope.launch {
                 delay(BOOT_MODE_RETRY_DELAY_MILLIS)
                 sessionRepository.setBootMode(target).onError {
@@ -235,25 +314,96 @@ internal class DeviceSessionImpl(
     }
 
     override fun expectReboot(kind: DeviceReboot) {
-        val expected = RebootExpectation(kind)
+        val expected = RebootExpectation(kind, startedAt = TimeSource.Monotonic.markNow())
         expectation.update { expected }
+        logStage { "reboot $kind expected transport=${_transport.value}" }
+        startRebootPoll(expected)
         scope.launch {
             delay(REBOOT_TIMEOUT_MILLIS)
-            expectation.update { current -> if (current === expected && !current.reached) null else current }
+            // По токену: acknowledgeReboot заменяет ожидание копией, а тайм-аут должен снять и её.
+            val before = expectation.getAndUpdate { current -> current.expiredFor(expected) }
+            if (before != null && before.expiredFor(expected) == null) {
+                logStage { "reboot $kind timeout: no mode reached in ${REBOOT_TIMEOUT_MILLIS}ms" }
+            }
+        }
+    }
+
+    private fun RebootExpectation?.expiredFor(expected: RebootExpectation): RebootExpectation? =
+        if (this?.token === expected.token && !reached) null else this
+
+    private fun startRebootPoll(expected: RebootExpectation) {
+        val polled = expected.kind == DeviceReboot.ToBoot || expected.kind == DeviceReboot.ToMain
+        val job = if (polled && _transport.value == ConnectionTransport.USB) {
+            scope.launch { pollRebootMode(expected) }
+        } else {
+            null
+        }
+        rebootPoll.getAndUpdate { job }?.cancel()
+    }
+
+    private fun stopRebootPoll() {
+        rebootPoll.getAndUpdate { null }?.cancel()
+    }
+
+    /**
+     * USB: SDK может не прислать событий связи о перезагрузке блока — тогда режим перечитываем сами. Не пересекается с
+     * определением режима по событию связи: пока оно идёт, опрос пропускает такт.
+     */
+    private suspend fun pollRebootMode(expected: RebootExpectation) {
+        logStage { "reboot poll start every ${REBOOT_POLL_INTERVAL_MILLIS}ms" }
+        while (currentCoroutineContext().isActive) {
+            delay(REBOOT_POLL_INTERVAL_MILLIS)
+            val current = expectation.value
+            if (current?.token !== expected.token || current.reached || _transport.value != ConnectionTransport.USB) {
+                break
+            }
+            val idle = !detectingMode.value && !_firmwareTransfer.value && lastLink.value != DeviceLinkState.CONNECTING
+            if (idle) modeProbes.tryEmit(Unit)
+        }
+        logStage { "reboot poll stop" }
+    }
+
+    /** Одно короткое чтение: блок на перезагрузке не отвечает, это не обрыв — состояние и связь не трогаем. */
+    private suspend fun probeMode(): DeviceSessionState? {
+        val answer = withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { sessionRepository.readDevice() }
+        logStage {
+            val result = when (answer) {
+                null -> "timeout"
+                is Response.Success -> "ok mode=${answer.value.mode}"
+                is Response.Error -> "error ${answer.exception::class.simpleName}: ${answer.exception.message}"
+            }
+            "reboot poll read $result"
+        }
+        return if (answer is Response.Success) detectMode() else null
+    }
+
+    private inline fun detecting(block: () -> Unit) {
+        detectingMode.update { true }
+        try {
+            block()
+        } finally {
+            detectingMode.update { false }
         }
     }
 
     override fun beginFirmwareTransfer() {
         // Уже держим — не трогаем: прогресс может прийти, когда сессия уже увидела обрыв.
         transferMode.update { it ?: state.value.takeIf { current -> current.isBoot } }
+        _firmwareTransfer.update { true }
+        logStage { "firmware transfer begin" }
     }
 
     override fun endFirmwareTransfer() {
         transferMode.update { null }
+        _firmwareTransfer.update { false }
+        logStage { "firmware transfer end" }
     }
 
     override fun cancelReboot() {
-        expectation.update { null }
+        val before = expectation.getAndUpdate { null }
+        if (before != null) {
+            logStage { "reboot ${before.kind} cancelled after ${before.startedAt.elapsedNow().inWholeMilliseconds}ms" }
+        }
     }
 
     override fun acknowledgeReboot() {
@@ -266,21 +416,26 @@ internal class DeviceSessionImpl(
         }
     }
 
-    private fun onModeReached(mode: DeviceSessionState) {
-        expectation.update { current ->
-            when {
-                current == null -> null
-
-                current.kind == DeviceReboot.ToBoot && mode.isBoot -> null
-
-                current.kind == DeviceReboot.Restart && mode is DeviceSessionState.Ready -> null
-
-                current.kind == DeviceReboot.ToMain && mode is DeviceSessionState.Ready ->
-                    if (current.acknowledged) null else current.copy(reached = true)
-
-                else -> current
-            }
+    private fun onModeReached(mode: DeviceSessionState, source: String) {
+        val before = expectation.getAndUpdate { it.reachedBy(mode) }
+        if (before == null || before.reached || before.reachedBy(mode) == before) return
+        logStage {
+            "reboot ${before.kind} done: mode=${mode::class.simpleName} " +
+                "in ${before.startedAt.elapsedNow().inWholeMilliseconds}ms via $source"
         }
+    }
+
+    private fun RebootExpectation?.reachedBy(mode: DeviceSessionState): RebootExpectation? = when {
+        this == null -> null
+
+        kind == DeviceReboot.ToBoot && mode.isBoot -> null
+
+        kind == DeviceReboot.Restart && mode is DeviceSessionState.Ready -> null
+
+        kind == DeviceReboot.ToMain && mode is DeviceSessionState.Ready ->
+            if (acknowledged) null else copy(reached = true)
+
+        else -> this
     }
 
     /**
@@ -326,10 +481,84 @@ internal class DeviceSessionImpl(
             logStage { "device database sync ${if (synced is Response.Success) "ok" else "failed"}" }
             if (synced is Response.Success) device = readWithRetry { sessionRepository.readDevice() } ?: device
         }
-        return when (device.mode) {
-            DeviceOperationMode.MAIN -> DeviceSessionState.Ready(device)
-            DeviceOperationMode.BOOT -> DeviceSessionState.FirmwareBoot(device)
+        return device.toSessionState()
+    }
+
+    private fun syncTime() {
+        scope.launch {
+            val response = withTimeoutOrNull(READ_TIMEOUT_MILLIS) { sessionRepository.syncTime() }
+            logStage { "time sync response=${response?.let { it::class.simpleName } ?: "timeout"}" }
+            if (response is Response.Error) logger.w(response.exception) { "Failed to sync device time" }
         }
+    }
+
+    private fun AlarmDevice.toSessionState(): DeviceSessionState = when (mode) {
+        DeviceOperationMode.MAIN -> DeviceSessionState.Ready(this)
+        DeviceOperationMode.BOOT -> DeviceSessionState.FirmwareBoot(this)
+    }
+
+    /**
+     * COM: событий связи при живом порту нет (вынут кабель к блоку, снято питание) — блок опрашиваем сами. Молчит —
+     * `Disconnected` и ждём ответа; порт не рвём: serial-сессия SDK после disconnect сама его не откроет. Не
+     * возвращается: следит, пока поток не отменит новое событие связи или [refreshMode].
+     */
+    private suspend fun FlowCollector<DeviceSessionState>.followSerialBoard(detected: DeviceSessionState?) {
+        var mode = detected
+        while (currentCoroutineContext().isActive) {
+            val current = mode ?: run {
+                logStage { "serial board silent -> Disconnected, polling every ${SERIAL_POLL_INTERVAL_MILLIS}ms" }
+                emit(DeviceSessionState.Disconnected)
+                awaitSerialBoard().also { logStage { "serial board answered mode=${it::class.simpleName}" } }
+            }
+            emit(current)
+            onModeReached(current, source = "serial watch")
+            logStage { "serial watch start mode=${current::class.simpleName}" }
+            mode = watchSerialBoard(current)
+            logStage {
+                "serial watch end -> ${mode?.let { "mode changed to ${it::class.simpleName}" } ?: "board lost"}"
+            }
+        }
+    }
+
+    /**
+     * Раз в [SERIAL_WATCH_INTERVAL_MILLIS] читает блок; [SERIAL_WATCH_MISSES] пропусков подряд — `null` (замолчал),
+     * ответ в другом режиме — новое состояние. Пока идёт прошивка, не опрашивает: SDK держит порт сам, а блок молчит,
+     * пока его перезагружают в загрузчик.
+     */
+    private suspend fun watchSerialBoard(current: DeviceSessionState): DeviceSessionState? {
+        var misses = 0
+        while (misses < SERIAL_WATCH_MISSES) {
+            delay(SERIAL_WATCH_INTERVAL_MILLIS)
+            val answer = if (_firmwareTransfer.value) {
+                null
+            } else {
+                withTimeoutOrNull(SERIAL_POLL_TIMEOUT_MILLIS) { sessionRepository.readDevice() }
+            }
+            logStage {
+                val result = when (answer) {
+                    null -> if (_firmwareTransfer.value) "skipped: firmware transfer" else "timeout"
+                    is Response.Success -> "ok mode=${answer.value.mode}"
+                    is Response.Error -> "error ${answer.exception::class.simpleName}: ${answer.exception.message}"
+                }
+                "serial watch read $result"
+            }
+            when {
+                // Прошивка идёт или началась, пока чтение ждало очереди PcBase в SDK: молчание пропуском не считаем.
+                _firmwareTransfer.value -> misses = 0
+
+                answer is Response.Success -> {
+                    misses = 0
+                    val answered = answer.value.toSessionState()
+                    if (answered != current) return answered
+                }
+
+                else -> {
+                    misses++
+                    logStage { "serial watch miss $misses/$SERIAL_WATCH_MISSES" }
+                }
+            }
+        }
+        return null
     }
 
     /** COM: опрос короткий (одно чтение с малым тайм-аутом), чтобы экран сменился вскоре после перезагрузки блока. */
@@ -371,12 +600,16 @@ internal class DeviceSessionImpl(
         data class Link(val state: DeviceLinkState) : SessionEvent
 
         data object RefreshMode : SessionEvent
+
+        data object ProbeMode : SessionEvent
     }
 
     private data class RebootExpectation(
         val kind: DeviceReboot,
+        val startedAt: TimeMark,
         val acknowledged: Boolean = false,
         val reached: Boolean = false,
+        val token: Any = Any(),
     )
 
     private companion object {
@@ -387,9 +620,15 @@ internal class DeviceSessionImpl(
         const val SYNC_TIMEOUT_MILLIS = 30_000L
         const val BOOT_MODE_RETRY_DELAY_MILLIS = 3_000L
         const val REBOOT_TIMEOUT_MILLIS = 60_000L
+        const val REBOOT_POLL_INTERVAL_MILLIS = 2_500L
+        const val PROBE_TIMEOUT_MILLIS = 2_000L
         const val RECONNECT_INTERVAL_MILLIS = 1_000L
         const val RECONNECT_TIMEOUT_MILLIS = 15_000L
+        const val EXIT_COMMAND_TIMEOUT_MILLIS = 3_000L
+        const val EXIT_LINK_DROP_TIMEOUT_MILLIS = 2_000L
         const val SERIAL_POLL_INTERVAL_MILLIS = 1_000L
         const val SERIAL_POLL_TIMEOUT_MILLIS = 2_000L
+        const val SERIAL_WATCH_INTERVAL_MILLIS = 3_000L
+        const val SERIAL_WATCH_MISSES = 2
     }
 }

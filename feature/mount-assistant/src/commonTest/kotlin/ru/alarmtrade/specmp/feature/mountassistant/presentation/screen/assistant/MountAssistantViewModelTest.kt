@@ -6,6 +6,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -30,6 +31,8 @@ import kotlinx.datetime.Instant
 import ru.alarmtrade.specmp.core.common.AppException
 import ru.alarmtrade.specmp.core.common.PlatformError
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.FixedClock
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
@@ -143,6 +146,18 @@ class MountAssistantViewModelTest {
         assertEquals(1, autostart.calls)
         assertEquals((autostart.status as Response.Success).value, journal.state.value.progress.autostart)
         assertEquals(testFacts, vm.state.value.facts)
+    }
+
+    @Test
+    fun `a blocked background autostart status shows no dialog and leaves the status unknown`() = test {
+        autostart.status = Response.Error(ProgramModeBlockedException(setOf(ProgramModeBlocker.ARMED)))
+        val (vm, _) = viewModel()
+
+        assertEquals(1, autostart.calls)
+        assertNull(vm.state.value.block)
+        assertNull(vm.state.value.pin)
+        assertNull(journal.state.value.progress.autostart)
+        assertEquals(listOf<JournalEntry>(JournalEntry.Greeting(1)), entries())
     }
 
     @Test
@@ -528,6 +543,75 @@ class MountAssistantViewModelTest {
         )
         assertEquals(1, journal.state.value.progress.settingsChanged)
         assertEquals(AssistantTopic.SETTINGS, vm.state.value.pulse?.topic)
+    }
+
+    private fun blocked(vararg blockers: ProgramModeBlocker): Response<Unit> =
+        Response.Error(ProgramModeBlockedException(blockers.toSet()))
+
+    @Test
+    fun `an armed unit blocks the write with a disarm dialog and no pin`() = test {
+        settings.writeResults += blocked(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+        val (vm, _) = viewModel()
+        val confirm = pendingConfirm(vm)
+        vm.onWriteConfirm(confirm.id)
+        runCurrent()
+
+        val prompt = assertNotNull(vm.state.value.block)
+        assertEquals(confirm.id, prompt.entryId)
+        assertTrue(prompt.dialog.canDisarm)
+        assertNull(vm.state.value.pin)
+        assertEquals(WriteStatus.ERROR, (entries().last() as JournalEntry.Confirm).status)
+    }
+
+    @Test
+    fun `disarming from the dialog writes the session`() = test {
+        settings.writeResults += blocked(ProgramModeBlocker.ARMED)
+        val (vm, _) = viewModel()
+        val confirm = pendingConfirm(vm)
+        vm.onWriteConfirm(confirm.id)
+        runCurrent()
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, settings.disarms)
+        assertEquals(1, settings.saves)
+        assertNull(vm.state.value.block)
+        assertEquals(WriteStatus.DONE, (entries().last() as JournalEntry.Confirm).status)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        settings.writeResults += blocked(ProgramModeBlocker.ARMED)
+        settings.disarmResults += Response.Error(IllegalStateException("no answer"))
+        val (vm, _) = viewModel()
+        val confirm = pendingConfirm(vm)
+        vm.onWriteConfirm(confirm.id)
+        runCurrent()
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertTrue(assertNotNull(vm.state.value.block).dialog.disarmFailed)
+        assertEquals(0, settings.saves)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes and the card can retry`() = test {
+        settings.writeResults += blocked(ProgramModeBlocker.SERVICE_MODE)
+        val (vm, _) = viewModel()
+        val confirm = pendingConfirm(vm)
+        vm.onWriteConfirm(confirm.id)
+        runCurrent()
+
+        assertFalse(assertNotNull(vm.state.value.block).dialog.canDisarm)
+        vm.onBlockDisarm()
+        vm.onBlockDismiss()
+        runCurrent()
+
+        assertEquals(0, settings.disarms)
+        assertNull(vm.state.value.block)
+        assertEquals(WriteStatus.ERROR, (entries().last() as JournalEntry.Confirm).status)
     }
 
     @Test

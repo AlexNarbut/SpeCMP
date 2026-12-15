@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Обратная связь</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
+@keyframes fbSpin{to{transform:rotate(360deg)}}
+@keyframes fbUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+textarea::placeholder{color:var(--foreground-on-dark-tertiary)}
+[role=radiogroup]:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--border-focus);outline-offset:2px}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:16px;padding:{{ outerPad }};height:{{ outerH }};min-height:{{ outerMinH }}">
+  <sc-if value="{{ showControls }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:1280px">
+      <sc-for list="{{ ctrlGroups }}" as="g" hint-placeholder-count="5">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;background:#ffffffaa;border-radius:14px">
+          <span style="padding:0 6px 0 8px;font:700 13px var(--font-sans);color:#0a1a3a99">{{ g.label }}</span>
+          <sc-for list="{{ g.items }}" as="f" hint-placeholder-count="3">
+            <button onClick="{{ f.pick }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;font:700 15px var(--font-sans);cursor:pointer;background:{{ f.bg }};color:{{ f.fg }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+      </sc-for>
+      <a href="FeedbackStates.dc.html" style="font:700 15px var(--font-sans);padding:0 8px">Все состояния →</a>
+    </div>
+  </sc-if>
+
+  <div data-theme="{{ theme }}" data-screen-label="Обратная связь" style="position:relative;flex:none;width:{{ frameW }};max-width:100%;height:{{ frameH }};border-radius:{{ frameR }};overflow:hidden;box-shadow:{{ frameShadow }};background:var(--background);color:var(--on-surface);font-family:var(--font-sans);display:flex;flex-direction:column">
+    <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+      <button onClick="{{ goBack }}" aria-label="{{ t.back }}" title="{{ t.back }}" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
+      <h1 style="margin:0;padding-left:4px;flex:1;min-width:0;font-size:{{ titleSize }};line-height:{{ titleLine }};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.title }}</h1>
+    </header>
+
+    <div style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain">
+      <sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+        <div style="box-sizing:border-box;width:100%;max-width:{{ colW }};margin:0 auto;padding:{{ bodyPad }};display:flex;flex-direction:column;gap:24px">
+          <p style="margin:0;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ t.intro }}</p>
+
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 8px 16px;border-radius:var(--r-card-medium-radius);background:var(--background-surface-card);border:{{ rateBorder }}">
+            <div role="radiogroup" aria-label="{{ t.rateAria }}" aria-invalid="{{ rateErr }}" tabIndex="0" onKeyDown="{{ onRateKey }}" onMouseLeave="{{ clearHover }}" style="display:flex;gap:4px;border-radius:16px;opacity:{{ lockOp }}">
+              <sc-for list="{{ stars }}" as="st" hint-placeholder-count="5">
+                <span role="radio" aria-checked="{{ st.checked }}" aria-label="{{ st.label }}" onClick="{{ st.pick }}" onMouseEnter="{{ st.hover }}" style="width:56px;height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;cursor:{{ st.cursor }}" style-active="background:var(--rating-highlight);transform:scale(.9)"><span class="material-icons" aria-hidden="true" style="font-size:48px;color:{{ st.color }}">{{ st.icon }}</span></span>
+              </sc-for>
+            </div>
+            <span role="{{ rateRole }}" style="min-height:24px;display:flex;align-items:center;gap:6px;font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700;color:{{ capColor }}">
+              <sc-if value="{{ rateErr }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:20px">error</span></sc-if>{{ caption }}
+            </span>
+          </div>
+
+          <label style="display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ t.fieldLabel }}</span>
+            <textarea ref="{{ taRef }}" value="{{ text }}" onChange="{{ onText }}" onKeyDown="{{ onTaKey }}" disabled="{{ busy }}" maxLength="1000" placeholder="{{ t.placeholder }}" aria-invalid="{{ textErr }}" style="field-sizing:content;min-height:176px;max-height:{{ taMax }};resize:none;box-sizing:border-box;width:100%;padding:14px 16px;border-radius:var(--r-inputs-radius);border:{{ taBorder }};background:var(--background-surface-card);color:var(--on-surface);font:500 var(--t-paragraph1-size)/var(--t-paragraph1-line) var(--font-sans);outline:none;opacity:{{ lockOp }}" style-focus="border-color:var(--border-focus);box-shadow:0 0 0 3px var(--brand-primary-highlight)"></textarea>
+            <span style="display:flex;align-items:flex-start;gap:12px">
+              <span style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:700;color:var(--error)"><sc-if value="{{ textErr }}" hint-placeholder-val="{{ false }}"><span class="material-icons" style="font-size:20px">error</span>{{ t.errText }}</sc-if></span>
+              <span style="flex:none;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);font-variant-numeric:tabular-nums">{{ counter }}</span>
+            </span>
+          </label>
+
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+        <div style="box-sizing:border-box;min-height:100%;max-width:{{ colW }};margin:0 auto;padding:32px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;animation:{{ doneAnim }}">
+          <span style="width:112px;height:112px;border-radius:56px;background:var(--rating-highlight);color:var(--rating-default);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:60px">volunteer_activism</span></span>
+          <h2 style="margin:8px 0 0;font-size:var(--t-title1-size);line-height:var(--t-title1-line);font-weight:700;text-wrap:balance">{{ t.thanks }}</h2>
+          <p style="margin:0;max-width:420px;font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">{{ t.thanksBody }}</p>
+        </div>
+      </sc-if>
+    </div>
+
+    <footer style="flex:none;border-top:1px solid var(--border-highlight);background:var(--background)">
+      <div style="box-sizing:border-box;width:100%;max-width:{{ colW }};margin:0 auto;padding:{{ footPad }};display:flex;flex-direction:column;gap:12px">
+        <sc-if value="{{ failOn }}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:var(--r-card-small-radius);background:var(--error-highlight)">
+            <span class="material-icons" style="font-size:24px;color:var(--error)">{{ failIcon }}</span>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">{{ failTitle }}</span>
+              <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ t.failBody }}</span>
+            </div>
+          </div>
+        </sc-if>
+        <button onClick="{{ mainClick }}" disabled="{{ busy }}" style="height:56px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;border:0;border-radius:var(--r-buttons-radius);background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)">
+          <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid color-mix(in srgb,var(--on-primary) 35%,transparent);border-top-color:var(--on-primary);animation:fbSpin .8s linear infinite"></span></sc-if>
+          <sc-if value="{{ mainIco }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px">{{ mainIcon }}</span></sc-if>
+          {{ mainLabel }}
+        </button>
+        <sc-if value="{{ kbdHint }}" hint-placeholder-val="{{ false }}">
+          <span style="align-self:center;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ t.kbd }}</span>
+        </sc-if>
+      </div>
+    </footer>
+
+    <sc-if value="{{ leave }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ stay }}" style="position:absolute;inset:0;z-index:40;background:var(--background-overlay);display:flex;align-items:center;justify-content:center;padding:24px">
+        <div role="alertdialog" aria-label="{{ t.leaveTitle }}" onClick="{{ stop }}" style="width:100%;max-width:420px;box-sizing:border-box;padding:24px;border-radius:var(--r-dialog-radius);background:var(--background);display:flex;flex-direction:column;gap:12px;animation:{{ dlgAnim }}">
+          <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ t.leaveTitle }}</h2>
+          <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ t.leaveBody }}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+            <button onClick="{{ doLeave }}" style="height:56px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--background-surface-ultra-highlight)">{{ t.leaveYes }}</button>
+            <button onClick="{{ stay }}" style="height:56px;border-radius:var(--r-buttons-radius);border:0;background:var(--primary);color:var(--on-primary);font:700 var(--t-headline3-size) var(--font-sans);cursor:pointer" style-hover="background:var(--brand-primary-hover)">{{ t.leaveNo }}</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;empty&quot;,&quot;options&quot;:[&quot;empty&quot;,&quot;filled&quot;,&quot;errors&quot;,&quot;error-text&quot;,&quot;sending&quot;,&quot;fail&quot;,&quot;offline&quot;,&quot;done&quot;,&quot;leave&quot;,&quot;hover&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;win&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;phone&quot;,&quot;options&quot;:[&quot;phone&quot;,&quot;tablet&quot;,&quot;desktop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;lang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;ru&quot;,&quot;options&quot;:[&quot;ru&quot;,&quot;en&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;bare&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const T = {
+  ru: {
+    back: 'Назад', title: 'Обратная связь',
+    intro: 'Расскажите, что мешает в работе и что улучшить. Если что-то не работает — опишите подробно: что делали и что произошло.',
+    rateAria: 'Оценка приложения', rate0: 'Оцените приложение', labels: ['Очень плохо', 'Плохо', 'Нормально', 'Хорошо', 'Отлично'],
+    errRate: 'Поставьте оценку', fieldLabel: 'Отзыв', placeholder: 'Ваш отзыв', errText: 'Напишите отзыв',
+    helpQ: 'Нужна помощь?', helpLink: 'Напишите в чат поддержки',
+    send: 'Отправить', sending: 'Отправляем…', retry: 'Повторить', done: 'Готово',
+    failSend: 'Не удалось отправить отзыв', failNet: 'Нет подключения к интернету', failBody: 'Оценка и текст сохранены. Повторите отправку.',
+    thanks: 'Спасибо за отзыв!', thanksBody: 'Мы читаем каждый отзыв и учитываем его в следующих версиях.',
+    leaveTitle: 'Не отправлять отзыв?', leaveBody: 'Оценка и текст не сохранятся.', leaveYes: 'Выйти', leaveNo: 'Остаться',
+    kbd: 'Ctrl + Enter — отправить',
+    sample: 'В поиске авто по марке не находится Lada Vesta 2023, приходится искать по VIN. Было бы удобно видеть последние машины, с которыми работал.'
+  },
+  en: {
+    back: 'Back', title: 'Feedback',
+    intro: 'Tell us what gets in the way and what to improve. If something doesn\u2019t work, describe it in detail: what you did and what happened.',
+    rateAria: 'App rating', rate0: 'Rate the app', labels: ['Very bad', 'Bad', 'Okay', 'Good', 'Excellent'],
+    errRate: 'Choose a rating', fieldLabel: 'Feedback', placeholder: 'Your feedback', errText: 'Write your feedback',
+    helpQ: 'Need help?', helpLink: 'Message support chat',
+    send: 'Send', sending: 'Sending…', retry: 'Retry', done: 'Done',
+    failSend: 'Couldn\u2019t send feedback', failNet: 'No internet connection', failBody: 'Your rating and text are kept. Try sending again.',
+    thanks: 'Thank you for your feedback!', thanksBody: 'We read every review and take it into account in future versions.',
+    leaveTitle: 'Discard feedback?', leaveBody: 'Your rating and text won\u2019t be saved.', leaveYes: 'Leave', leaveNo: 'Stay',
+    kbd: 'Ctrl + Enter to send',
+    sample: 'Vehicle search by make doesn\u2019t find Lada Vesta 2023, I have to search by VIN. It would help to see the recent cars I worked on.'
+  }
+};
+const WINS = { phone: { w: 412, h: 915, label: 'Телефон 412' }, tablet: { w: 800, h: 1280, label: 'Планшет 800' }, desktop: { w: 1280, h: 800, label: 'Desktop 1280' } };
+const truthy = v => v === true || v === 'true' || v === '1' || v === 1;
+const qp = k => { try { return new URLSearchParams(location.search).get(k); } catch (_) { return null; } };
+
+class Component extends DCLogic {
+  taRef = React.createRef();
+  timers = [];
+  state = this.init(this.props || {});
+
+  init(p) {
+    const bare = truthy(p.bare);
+    const lang = p.lang || 'ru';
+    const s = {
+      win: p.win || (!bare && qp('win')) || 'phone', theme: p.theme || 'light', lang,
+      rating: 0, hover: 0, text: '', submitted: false, phase: 'form', fail: null, leave: false, result: 'ok'
+    };
+    const fill = () => { s.rating = 4; s.text = T[lang].sample; };
+    switch (p.scenario) {
+      case 'filled': fill(); break;
+      case 'errors': s.submitted = true; break;
+      case 'error-text': s.rating = 2; s.submitted = true; break;
+      case 'sending': fill(); s.phase = 'sending'; break;
+      case 'fail': fill(); s.fail = 'send'; break;
+      case 'offline': fill(); s.fail = 'net'; break;
+      case 'done': s.phase = 'done'; break;
+      case 'leave': fill(); s.leave = true; break;
+      case 'hover': s.hover = 3; break;
+    }
+    return s;
+  }
+  get bare() { return truthy(this.props.bare); }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); if (this._esc) window.removeEventListener('keydown', this._esc); }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+
+  submit() {
+    const s = this.state;
+    if (s.phase !== 'form') return;
+    if (!s.rating || !s.text.trim()) return this.setState({ submitted: true });
+    this.setState({ phase: 'sending', fail: null });
+    this.later(() => {
+      const r = this.state.result;
+      if (r === 'ok') this.setState({ phase: 'done' });
+      else this.setState({ phase: 'form', fail: r === 'net' ? 'net' : 'send' });
+    }, 1500);
+  }
+  home() {
+    const w = this.state.win;
+    if (window.psGo) window.psGo(w === 'desktop' ? 'home-desktop' : w === 'tablet' ? 'home-tablet' : 'home');
+  }
+
+  renderVals() {
+    const s = this.state, p = this.props, bare = this.bare;
+    const win = bare ? (p.win || 'phone') : s.win;
+    const theme = bare ? (p.theme || 'light') : s.theme;
+    const lang = bare ? (p.lang || 'ru') : s.lang;
+    const t = T[lang], W = WINS[win] || WINS.phone, compact = win === 'phone';
+    const busy = s.phase === 'sending', form = s.phase !== 'done';
+    const rateErr = s.submitted && !s.rating, textErr = s.submitted && !s.text.trim();
+    const shown = busy ? s.rating : s.hover || s.rating;
+    const setRating = n => { if (!busy) this.setState({ rating: Math.max(1, Math.min(5, n)), hover: 0 }); };
+    const stars = [1, 2, 3, 4, 5].map(n => ({
+      icon: n <= shown ? 'star' : 'star_border', checked: n === s.rating, label: t.labels[n - 1],
+      color: n <= shown ? 'var(--rating-default)' : rateErr ? 'var(--error)' : 'var(--on-surface-variant)',
+      cursor: busy ? 'default' : 'pointer', pick: () => setRating(n), hover: () => { if (!busy && !compact) this.setState({ hover: n }); }
+    }));
+    const dirty = !!(s.rating || s.text.trim());
+    const on = a => ({ bg: a ? '#2F6BFF' : 'transparent', fg: a ? '#FFFFFF' : '#0A1A3A' });
+    const grp = (label, key, opts, extra) => ({ label, items: opts.map(([k, l]) => ({ label: l, ...on(s[key] === k), pick: () => this.setState({ [key]: k, ...(extra || {}) }) })) });
+    const ctrlGroups = bare ? [] : [
+      grp('Окно', 'win', Object.keys(WINS).map(k => [k, WINS[k].label])),
+      grp('Тема', 'theme', [['light', 'Светлая'], ['dark', 'Тёмная']]),
+      grp('Язык', 'lang', [['ru', 'RU'], ['en', 'EN']]),
+      grp('Отправка', 'result', [['ok', 'Успех'], ['send', 'Ошибка'], ['net', 'Нет сети']]),
+      { label: 'Демо', items: [
+        { label: 'Заполнить', ...on(false), pick: () => this.setState({ rating: 4, text: T[s.lang].sample, phase: 'form', submitted: false, fail: null }) },
+        { label: 'Сброс', ...on(false), pick: () => this.setState({ rating: 0, hover: 0, text: '', phase: 'form', submitted: false, fail: null, leave: false }) }
+      ] }
+    ];
+    return {
+      t, theme, showControls: !bare, ctrlGroups,
+      outerPad: bare ? '0' : '24px 16px', outerH: bare ? '100%' : 'auto', outerMinH: bare ? '0' : '100vh',
+      frameW: bare ? '100%' : W.w + 'px', frameH: bare ? '100%' : W.h + 'px', frameR: bare ? '0' : '28px', frameShadow: bare ? 'none' : '0 20px 60px #0a1a3a40',
+      titleSize: compact ? 'var(--t-headline2-size)' : 'var(--t-headline1-size)', titleLine: compact ? 'var(--t-headline2-line)' : 'var(--t-headline1-line)',
+      colW: compact ? '100%' : '608px', bodyPad: compact ? '20px 16px 24px' : '32px 24px', footPad: compact ? '12px 16px' : '16px 24px',
+      taMax: compact ? '300px' : '360px',
+      isForm: form, isDone: !form, busy, lockOp: busy ? .55 : 1,
+      stars, rateErr, textErr, rateRole: rateErr ? 'alert' : 'status',
+      caption: rateErr ? t.errRate : shown ? t.labels[shown - 1] : t.rate0,
+      capColor: rateErr ? 'var(--error)' : shown ? 'var(--on-surface)' : 'var(--on-surface-variant)',
+      rateBorder: rateErr ? '2px solid var(--error)' : '1px solid var(--border-highlight)',
+      onRateKey: e => {
+        const k = e.key, v = s.rating;
+        if (k === 'ArrowRight' || k === 'ArrowUp') { e.preventDefault(); setRating(v + 1); }
+        else if (k === 'ArrowLeft' || k === 'ArrowDown') { e.preventDefault(); setRating((v || 2) - 1); }
+        else if (k === 'Home') { e.preventDefault(); setRating(1); }
+        else if (k === 'End') { e.preventDefault(); setRating(5); }
+      },
+      clearHover: () => { if (s.hover) this.setState({ hover: 0 }); },
+      text: s.text, taRef: this.taRef, counter: s.text.length + ' / 1000',
+      taBorder: textErr ? '2px solid var(--error)' : '1px solid var(--border-tertiary)',
+      onText: e => this.setState({ text: e.target.value.slice(0, 1000) }),
+      onTaKey: e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.submit(); } },
+      openChat: () => { if (window.psGo) window.psGo(win === 'desktop' ? 'support-chat-desktop' : win === 'tablet' ? 'support-chat-tablet' : 'support-chat'); },
+      failOn: form && !!s.fail && !busy, failIcon: s.fail === 'net' ? 'wifi_off' : 'error', failTitle: s.fail === 'net' ? t.failNet : t.failSend,
+      mainClick: () => form ? this.submit() : this.home(),
+      mainIco: !busy, mainIcon: !form ? 'check' : s.fail ? 'refresh' : 'send',
+      mainLabel: !form ? t.done : busy ? t.sending : s.fail ? t.retry : t.send,
+      kbdHint: win === 'desktop' && form,
+      doneAnim: bare ? 'none' : 'fbUp .25s ease-out', dlgAnim: bare ? 'none' : 'fbUp .18s ease-out',
+      goBack: () => { if (form && dirty && !busy) this.setState({ leave: true }); else if (!busy) this.home(); },
+      leave: s.leave, stay: () => this.setState({ leave: false }), doLeave: () => { this.setState({ leave: false }); this.home(); },
+      stop: e => e.stopPropagation()
+    };
+  }
+
+  componentDidMount() {
+    this._esc = e => { if (e.key === 'Escape' && this.state.leave) this.setState({ leave: false }); };
+    if (!this.bare) window.addEventListener('keydown', this._esc);
+  }
+  componentDidUpdate() {}
+}
+
+</script>
+</body>
+</html>

@@ -118,12 +118,14 @@ internal fun TechRequestsEmpty(
                     onClick = onCreate,
                     icon = CmpIcons.Add,
                     modifier = Modifier.testTag(TechRequestsTags.CREATE),
+                    type = CmpButtonType.Accent,
                 )
             } else {
                 CmpButton(
                     text = stringResource(Strings.string.techrequests_list_btn_connect),
                     onClick = onConnectDevice,
                     icon = CmpIcons.Bluetooth,
+                    type = CmpButtonType.Accent,
                 )
             }
             CmpButton(
@@ -152,6 +154,7 @@ internal fun TechRequestsLoadError(error: TechRequestsError, onRetry: () -> Unit
             onClick = onRetry,
             icon = CmpIcons.Refresh,
             modifier = Modifier.testTag(TechRequestsTags.RETRY),
+            type = CmpButtonType.Secondary,
         )
     }
 }

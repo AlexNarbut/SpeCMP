@@ -3,9 +3,11 @@ package ru.alarmtrade.specmp.feature.mountpassport.data
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
+import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemWithDefaultSettings
 import ru.alarmtrade.specialist.domain.errors.MountPassportStageNotReadException
 import ru.alarmtrade.specialist.domain.errors.MountPassportUnitMismatchException
 import ru.alarmtrade.specialist.domain.mountPassport.MountPassportReadCommand
@@ -23,6 +25,7 @@ import ru.alarmtrade.specialist.domain.mountPassport.PassportTransport as SdkTra
 import ru.alarmtrade.specialist.domain.mountPassport.PassportUnit as SdkUnit
 import ru.alarmtrade.specialist.domain.mountPassport.PassportWorksSource
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.feature.mountpassport.data.repository.SpecialistPassportReadingRepository
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.MountPassport
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportFastMountResult
@@ -220,23 +223,112 @@ class SpecialistPassportReadingRepositoryTest {
     }
 
     @Test
-    fun unitModelsAreSortedWithoutBlanks() = runTest {
-        source.models = SpecialistResponse.Success(listOf("Pandora DX-91", " ", "Pandora DX-4GS", "Pandora DX-91"))
+    fun unitModelsShowFullNameAndKeepSystemName() = runTest {
+        source.models = SpecialistResponse.Success(
+            listOf(
+                SubsystemWithDefaultSettings(91, "DX-91", "DX-91"),
+                SubsystemWithDefaultSettings(1, "Ghost", " "),
+                SubsystemWithDefaultSettings(101, "Mini", "X-1000BT"),
+                SubsystemWithDefaultSettings(88, "X-1000 BT", "X-1000BT"),
+                SubsystemWithDefaultSettings(92, "DX-91", "DX-91"),
+            ),
+        )
 
         assertEquals(
-            listOf("Pandora DX-4GS", "Pandora DX-91"),
-            assertIs<Response.Success<List<String>>>(repository.unitModels()).value,
+            listOf(
+                DeviceModel("DX-91", "DX-91", subsystemId = 91, title = "DX-91"),
+                DeviceModel("X-1000BT", "Mini (X-1000BT)", subsystemId = 101, title = "Mini"),
+                DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)", subsystemId = 88, title = "X-1000 BT"),
+            ),
+            assertIs<Response.Success<List<DeviceModel>>>(repository.unitModels()).value,
         )
     }
 
     @Test
     fun withoutUnitIsCreatedWithInstaller() = runTest {
-        val created = repository.createWithoutUnit("Pandora DX-91", "1234567", PassportInstaller(name = "Алексей"))
+        val created = repository.createWithoutUnit(
+            systemName = "Pandora DX-91",
+            systemId = "1234567",
+            installer = PassportInstaller(name = "Алексей"),
+            subsystemId = null,
+            productName = null,
+        )
 
         assertEquals("p1", assertIs<Response.Success<MountPassport>>(created).value.id)
         val request = requireNotNull(source.createRequest)
         assertEquals("Pandora DX-91", request.systemName)
         assertEquals("1234567", request.systemId)
         assertEquals("Алексей", request.installer.name)
+    }
+
+    @Test
+    fun withoutUnitSendsSubsystemOfChosenModel() = runTest {
+        repository.createWithoutUnit(
+            "X-1000BT",
+            "1234567",
+            PassportInstaller(),
+            subsystemId = 101,
+            productName = "Mini",
+        )
+
+        val request = requireNotNull(source.createRequest)
+        assertEquals("X-1000BT", request.systemName)
+        assertEquals(101L, request.subsystemId)
+        assertEquals("Mini", request.productName)
+    }
+
+    @Test
+    fun withoutUnitOfTypedModelSendsNoSubsystem() = runTest {
+        repository.createWithoutUnit(
+            "Моя модель",
+            "1234567",
+            PassportInstaller(),
+            subsystemId = null,
+            productName = null,
+        )
+
+        val request = requireNotNull(source.createRequest)
+        assertNull(request.subsystemId)
+        assertNull(request.productName)
+    }
+
+    @Test
+    fun readStateCarriesProductNameOfBlockAndUnit() = runTest {
+        val sdk = sdkState().let { state ->
+            state.copy(
+                steps = state.steps.map { step ->
+                    if (step.step != MountPassportReadStep.BLOCK) {
+                        step
+                    } else {
+                        MountPassportStepState(
+                            MountPassportReadStep.BLOCK,
+                            MountPassportStepStatus.Done(
+                                MountPassportStepSummary.Block(
+                                    "Pandora DX-91",
+                                    "1234567",
+                                    "3.57",
+                                    productName = "DX-91 Pro",
+                                ),
+                            ),
+                        )
+                    }
+                },
+                unit = state.unit?.copy(subsystemId = 135, productName = "DX-91 Pro"),
+            )
+        }
+        source.states.emit(SpecialistResponse.Success(sdk))
+
+        val state = assertIs<Response.Success<PassportReadState>>(
+            repository.read(PassportReadSource.AdvancedMount, PassportInstaller()).first(),
+        ).value
+
+        assertEquals(
+            PassportStepStatus.Done(
+                PassportStepSummary.Block("Pandora DX-91", "1234567", "3.57", productName = "DX-91 Pro"),
+            ),
+            state.status(PassportReadStep.BLOCK),
+        )
+        assertEquals("Pandora DX-91", state.unitName)
+        assertEquals("DX-91 Pro", state.unitProductName)
     }
 }

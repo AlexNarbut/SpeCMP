@@ -139,7 +139,7 @@ class FirmwareSystemsViewModelTest {
     }
 
     @Test
-    fun `picked subsystem opens its archive, can filter only for the alarm main program`() {
+    fun `picked subsystem opens its archive, can filter only for the alarm, microbot and can module`() {
         val alarm = archiveRequestOf(dx, main)
         assertEquals(10L, alarm.moduleId)
         assertEquals(true, alarm.noUnit)
@@ -151,5 +151,11 @@ class FirmwareSystemsViewModelTest {
         assertEquals(UpdateProfile.Bluetooth, bt.profile)
         assertEquals(false, bt.canFilterAllowed)
         assertEquals(false, archiveRequestOf(bt760, tag).canFilterAllowed)
+
+        val microbot = FirmwareSubsystem(30, "Основная программа", "MB2", FirmwareModuleKind.Microbot)
+        val canModule = FirmwareSubsystem(31, "CAN-модуль", "CAN", FirmwareModuleKind.CanModule)
+        val mb = FirmwareSystem(3, "MicroBot 2", listOf(microbot, canModule))
+        assertEquals(true, archiveRequestOf(mb, microbot).canFilterAllowed)
+        assertEquals(true, archiveRequestOf(mb, canModule).canFilterAllowed)
     }
 }

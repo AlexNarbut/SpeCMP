@@ -24,6 +24,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSess
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.MountPassportSummary
 import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.MountPassportRepository
+import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.PassportReadingRepository
 import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.PassportTransferRepository
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportError
 
@@ -34,6 +35,7 @@ internal class PassportListViewModel(
     deviceSession: DeviceSession,
     private val repository: MountPassportRepository,
     private val transfer: PassportTransferRepository,
+    private val reading: PassportReadingRepository,
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<PassportListState, PassportListEffect>(deviceSession, PassportListState(mode)) {
 
@@ -56,6 +58,11 @@ internal class PassportListViewModel(
         connectedDevice
             .map { device -> device?.let { ConnectedUnit(it.systemId.toString(), it.systemName) } }
             .collectIntoState { unit -> copy(connected = unit) }
+        launch {
+            withContext(dispatchers.io) { reading.unitModels() }
+                .onError { logger.w(it) { "Unit models not loaded, models shown as stored" } }
+                .getValueIfSuccess()?.let { models -> reduce { copy(unitModels = models.toImmutableList()) } }
+        }
     }
 
     fun onQueryChange(text: String) {

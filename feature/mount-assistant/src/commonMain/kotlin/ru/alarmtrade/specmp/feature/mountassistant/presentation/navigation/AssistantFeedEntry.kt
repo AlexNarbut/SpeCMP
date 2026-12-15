@@ -29,6 +29,7 @@ import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.mountassistant.domain.model.AssistantAction
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.components.rememberKeyboardOpen
 import ru.alarmtrade.specmp.feature.mountassistant.presentation.model.DockTile
@@ -97,6 +98,14 @@ internal fun AssistantFeedEntry(
                 )
             }
         }
+    }
+    state.block?.let { prompt ->
+        ProgramModeBlockDialog(
+            state = prompt.dialog,
+            onDisarm = pin.onBlockDisarm,
+            onDismiss = pin.onBlockDismiss,
+            testTagPrefix = "mountassistant_block",
+        )
     }
     state.pin?.let { prompt ->
         ServicePinDialog(

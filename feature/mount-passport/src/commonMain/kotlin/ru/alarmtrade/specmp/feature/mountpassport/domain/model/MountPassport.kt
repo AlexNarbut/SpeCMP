@@ -51,7 +51,10 @@ data class PassportVehicle(
 /** Автомобиль из каталога для предотчёта: [title] — строка «марка модель годы», правится как текст. */
 data class PassportVehiclePick(val catalogCarId: String, val title: String)
 
-/** [manual] — данные блока внесены вручную, блок не считывался. */
+/**
+ * [manual] — данные блока внесены вручную, блок не считывался. [subsystemId] и [productName] — подсистема модели,
+ * сохранённая в паспорте (`null` — не определена: старый паспорт, модель вписана или неоднозначна).
+ */
 data class PassportUnit(
     val systemName: String,
     val systemId: String,
@@ -61,6 +64,8 @@ data class PassportUnit(
     val bluetoothModule: PassportBluetoothModule?,
     val transport: PassportTransport?,
     val manual: Boolean,
+    val subsystemId: Long? = null,
+    val productName: String? = null,
 )
 
 data class PassportCan(val version: String?, val code: String?, val factory: Boolean)

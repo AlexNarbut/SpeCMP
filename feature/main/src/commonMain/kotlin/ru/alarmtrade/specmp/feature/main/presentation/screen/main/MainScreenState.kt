@@ -1,8 +1,6 @@
 package ru.alarmtrade.specmp.feature.main.presentation.screen.main
 
 import androidx.compose.runtime.Immutable
-import ru.alarmtrade.specmp.core.files.ImageSource
-import ru.alarmtrade.specmp.core.files.PickedImage
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.main.domain.model.MainAppUpdate
@@ -11,7 +9,6 @@ import ru.alarmtrade.specmp.feature.main.domain.model.MainDatabaseSyncStatus
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserAppFeatures
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserCommercial
 import ru.alarmtrade.specmp.feature.main.presentation.model.MAIN_UNKNOWN_APP_VERSION
-import ru.alarmtrade.specmp.feature.main.presentation.model.MainAvatarError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainDatabaseSyncBadge
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainHomeAction
@@ -33,20 +30,8 @@ data class MainScreenState(
     /** Уведомление при старте (desktop) — один раз за сессию главного. */
     val updateToastVersion: String? = null,
     val isUpdateToastShown: Boolean = false,
-    val chatAvailabilityState: LCEState<Boolean, MainError> = LCEState.None,
     val visibleActions: List<MainHomeAction> = MainHomeAction.visibleActions(),
     val logoutState: LCEState<Unit, MainError> = LCEState.None,
-    /** Выбор «Камера / Галерея»; без камеры (desktop) не показывается — сразу файл. */
-    val isAvatarSourceChoiceOpen: Boolean = false,
-    /**
-     * Источник, выбранный в шторке; пикер стартует, когда шторка ушла из композиции (iOS: нативный пикер
-     * нельзя показывать из закрывающегося окна шторки — презентация теряется, CMP-10135).
-     */
-    val pendingAvatarPick: ImageSource? = null,
-    val isAvatarUploading: Boolean = false,
-    val avatarError: MainAvatarError? = null,
-    /** Выбранное изображение на экране обрезки; `null` — экран закрыт. */
-    val avatarCrop: PickedImage? = null,
 ) {
     val logoutError: MainError? get() = (logoutState as? LCEState.Error)?.error
 
@@ -96,10 +81,6 @@ data class MainScreenState(
     val userCommercial: MainUserCommercial
         get() = userCommercialState.content ?: MainUserCommercial()
 
-    /** Плитку чата прячет только явный ответ сервера «недоступен»; пока ответа нет или нет сети — она видна. */
-    val chatAvailability: Boolean
-        get() = chatAvailabilityState.content ?: true
-
     val isAppUpdateChecking: Boolean
         get() = appUpdate.update == MainAppUpdate.Checking
 
@@ -123,6 +104,5 @@ internal fun MainScreenState.withActions(): MainScreenState = copy(
     visibleActions = MainHomeAction.visibleActions(
         features = appFeatures,
         commercial = userCommercial,
-        showChat = chatAvailability,
     ),
 )

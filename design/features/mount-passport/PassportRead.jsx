@@ -163,11 +163,11 @@ function PassportRead({ context = "fast", conn = "bt", state = "live", onDone, o
       </div>
 
       <div style={{ flex: "none", borderTop: "1px solid var(--border-highlight)" }}><div style={{ padding: "12px 20px 16px", display: "flex", flexDirection: "column", gap: 8, maxWidth: 640, margin: "0 auto", boxSizing: "border-box" }}>
-        {m.stop === "blockFail" && <React.Fragment><PrButton text="Повторить" icon="refresh" size="XL" fullWidth /><PrOutlined text="Отмена" fullWidth onClick={onCancel} /></React.Fragment>}
-        {m.stop === "lost" && <React.Fragment><PrButton text="Повторить" icon="refresh" size="XL" fullWidth /><PrOutlined text="Продолжить без этих данных" fullWidth onClick={onDone} /></React.Fragment>}
-        {m.stop === "offline" && <React.Fragment><PrButton text="Повторить" icon="refresh" size="XL" fullWidth /><PrOutlined text="Оформить без считывания" fullWidth onClick={onDone} /></React.Fragment>}
+        {m.stop === "blockFail" && <React.Fragment><PrButton type="Secondary" text="Повторить" icon="refresh" size="XL" fullWidth /><PrOutlined text="Отмена" fullWidth onClick={onCancel} /></React.Fragment>}
+        {m.stop === "lost" && <React.Fragment><PrButton type="Secondary" text="Повторить" icon="refresh" size="XL" fullWidth /><PrOutlined text="Продолжить без этих данных" fullWidth onClick={onDone} /></React.Fragment>}
+        {m.stop === "offline" && <React.Fragment><PrButton type="Secondary" text="Повторить" icon="refresh" size="XL" fullWidth /><PrOutlined text="Оформить без считывания" fullWidth onClick={onDone} /></React.Fragment>}
         {!m.stop && (m.done
-          ? <PrButton text="Открываем паспорт…" size="XL" fullWidth loading />
+          ? <PrButton type="Accent" text="Открываем паспорт…" size="XL" fullWidth loading />
           : <PrOutlined text="Отмена" fullWidth onClick={onCancel} />)}
       </div></div>
     </div>

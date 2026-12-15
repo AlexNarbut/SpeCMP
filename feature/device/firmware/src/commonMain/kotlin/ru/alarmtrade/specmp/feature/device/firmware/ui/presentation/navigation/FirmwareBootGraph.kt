@@ -46,15 +46,18 @@ private val navConfig = SavedStateConfiguration {
     }
 }
 
-/** Слот `bootContent` хоста устройства: хост показывает граф, пока блок в загрузчике или ждёт перезагрузку. */
+/**
+ * Слот `bootContent` хоста устройства: хост показывает граф, пока блок в загрузчике или ждёт перезагрузку.
+ * [onExitToSearch] — выход после прошивки не сигнализации: корень закрывает flow и открывает поиск устройств.
+ */
 @Composable
 fun FirmwareBootGraph(
     onExit: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     archivePicker: FirmwareArchivePicker,
     filePicker: FirmwareFilePicker = NoFirmwareFilePicker,
     vehiclePicker: ArchiveVehiclePicker? = null,
     sources: FirmwareSources = FirmwareSources.All,
+    onExitToSearch: () -> Unit = onExit,
 ) {
     val backStack = rememberNavBackStack(navConfig, FirmwareUpdateRoute)
 
@@ -73,10 +76,10 @@ fun FirmwareBootGraph(
             entry<FirmwareUpdateRoute> { _ ->
                 FirmwareUpdateScreen(
                     onExit = onExit,
-                    onOpenSupportChat = onOpenSupportChat,
                     filePicker = filePicker,
                     onOpenArchive = { request -> backStack.navigateSafe(FirmwareArchiveRoute(request)) },
                     sources = sources,
+                    onExitToSearch = onExitToSearch,
                 )
             }
             entry<FirmwareArchiveRoute> { key ->

@@ -13,6 +13,7 @@ data class DeviceFacts(
     val can: CanFacts?,
     val online: Boolean,
     val productSearch: Boolean = false,
+    val microbot: Boolean = false,
 ) {
     val inDatabase: Boolean get() = capabilities != null
 

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Аккаунт: все состояния</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A}a{color:#2F6BFF}a:hover{color:#1F57E6}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:72px;width:max-content">
+  <header style="display:flex;flex-direction:column;gap:12px;max-width:1040px">
+    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">Аккаунт — все состояния</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">ТЗ: uploads/account-feedback-design-brief.md, раздел 1. Интерактивный прототип с переключателями окна, темы, языка и ответа сервера — <a href="Account.dc.html">Account.dc.html</a>. Вход из бокового меню — <a href="../home/Home.html">Home.html</a> (меню) и <a href="../home/HomeParts.html">HomeParts.html</a> (drawer).</p>
+  </header>
+
+  <section style="display:flex;gap:40px;align-items:flex-start">
+    <div style="width:560px;display:flex;flex-direction:column;gap:10px;padding:32px;border-radius:28px;background:#F3F6FB">
+      <span style="font-size:19px;font-weight:700">Решения</span>
+      <sc-for list="{{ decisions }}" as="dd" hint-placeholder-count="8">
+        <span style="font-size:15px;line-height:21px;font-weight:500">— {{ dd }}</span>
+      </sc-for>
+    </div>
+  </section>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="6">
+    <section style="display:flex;flex-direction:column;gap:24px">
+      <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">{{ g.title }}</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;max-width:{{ g.maxW }}">
+        <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;gap:12px;width:{{ c.w }}">
+            <div style="display:flex;flex-direction:column;gap:2px;min-height:44px">
+              <span style="font:700 17px var(--font-sans)">{{ c.code }} · {{ c.title }}</span>
+              <span style="font-size:14px;line-height:19px;font-weight:500;color:#0A1A3AA6">{{ c.note }}</span>
+            </div>
+            <div style="width:{{ c.w }};height:{{ c.h }};border-radius:{{ c.r }};overflow:hidden;box-shadow:0 12px 40px #0a1a3a33">
+              <dc-import name="Account" bare="true" scenario="{{ c.sc }}" win="{{ c.win }}" theme="{{ c.theme }}" lang="{{ c.lang }}" style="width:100%;height:100%" hint-size="412px,915px"></dc-import>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const SZ = { phone: ['412px', '915px', '28px'], tablet: ['800px', '1280px', '24px'], desktop: ['1280px', '800px', '12px'] };
+let n = 0;
+const C = (prefix, sc, title, note, win, theme, lang) => { const z = SZ[win || 'phone']; return { code: prefix + (++n), sc, title, note: note || '', win: win || 'phone', theme: theme || 'light', lang: lang || 'ru', w: z[0], h: z[1], r: z[2] }; };
+const G = (title, prefix, list, maxW) => { n = 0; return { title, maxW: maxW || '2400px', items: list.map(a => C(prefix, ...a)) }; };
+
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      decisions: [
+        'Вход из меню — оба способа: тап по блоку профиля (с шевроном) и пункт «Аккаунт» над «Настройками». Блок профиля — привычный жест, пункт — для тех, кто ищет в списке.',
+        '«Выход» остаётся только в меню, на экране аккаунта не дублируется.',
+        'Шапка: аватар 112/128 с кнопкой-камерой + тональная кнопка «Изменить фото». Телефон — шторка «Сделать фото / Выбрать из галереи», desktop — сразу системный выбор файла. Дальше — существующая обрезка из меню. Удаления фото нет: API нет (решение владельца 2026-12-14).',
+        'E-mail — строка без шеврона и без hover, с замком и подписью «Это логин для входа».',
+        'Дата регистрации нужна: тихой строкой над «Удалить аккаунт». Пригодится поддержке при идентификации.',
+        'Редактирование имени и телефона — шторка на телефоне, диалог на планшете и desktop. Отдельный экран для одного поля избыточен.',
+        '«Сохранить» серый, пока значение не изменилось. Enter — сохранить, Esc — закрыть.',
+        'Смена пароля — ошибки полей после первой попытки, дальше пересчитываются на лету. «Неверный текущий пароль» — у поля, остальные ошибки сервера — плашкой над формой.',
+        'Удаление — диалог + чекбокс «Понимаю…»: кнопка активна после отметки. Пароль не спрашиваем. После удаления — экран входа со снекбаром «Аккаунт удалён» (на стороне auth).',
+        'Широкие окна: колонка 768 (аккаунт) / 608 (пароль) по центру, шапка в строку.'
+      ],
+      groups: [
+        G('Экран «Аккаунт» — телефон, светлая', 'A', [
+          ['content', 'Контент', 'Имя, телефон, e-mail, пароль, дата регистрации, удаление'],
+          ['loading', 'Загрузка', 'Скелетон в раскладке экрана'],
+          ['error', 'Ошибка загрузки', 'Полноэкранная, «Повторить»'],
+          ['empty', 'Пустые имя и телефон', 'Без имени — иконка вместо инициалов, e-mail в шапке'],
+          ['photo', 'С фото', 'Плейсхолдер фото'],
+          ['refresh', 'Обновление свайпом', 'Индикатор над контентом'],
+          ['photo-sheet', 'Изменить фото', 'Шторка: камера / галерея'],
+          ['saved', 'Сохранено', 'Снекбар после редактирования']
+        ]),
+        G('Редактирование имени и телефона — телефон, светлая', 'E', [
+          ['edit-name', 'Имя', '«Сохранить» неактивна, пока значение не изменилось'],
+          ['edit-name-error', 'Имя · ошибка', '«Введите имя»'],
+          ['edit-name-saving', 'Имя · сохранение', 'Индикатор на кнопке, поле заблокировано'],
+          ['edit-name-fail', 'Имя · ошибка сервера', 'Текст в шторке, введённое сохранено'],
+          ['edit-phone', 'Телефон', 'Маска и подсказка про техподдержку'],
+          ['edit-phone-error', 'Телефон · ошибка', '«Введите номер в международном формате»'],
+          ['edit-phone-saving', 'Телефон · сохранение', '']
+        ]),
+        G('Смена пароля — телефон, светлая', 'P', [
+          ['password', 'Пустая форма', 'Три поля с «глазом», подсказка у нового'],
+          ['password-errors', 'Ошибки полей', 'После первой попытки'],
+          ['password-same', 'Совпадает с текущим', ''],
+          ['password-wrong', 'Неверный текущий', 'Ошибка сервера у поля'],
+          ['password-fail', 'Не удалось сменить', 'Плашка над формой'],
+          ['password-offline', 'Нет интернета', ''],
+          ['password-saving', 'Сохранение', ''],
+          ['password-done', 'Успех', 'Возврат в аккаунт, снекбар «Пароль изменён»']
+        ]),
+        G('Удаление аккаунта — телефон, светлая', 'D', [
+          ['delete', 'Подтверждение', 'Кнопка неактивна до отметки'],
+          ['delete-checked', 'Отмечено «Понимаю»', ''],
+          ['deleting', 'Удаление', 'Индикатор в диалоге'],
+          ['delete-fail', 'Ошибка', 'Аккаунт остаётся']
+        ]),
+        G('Desktop 1280×800', 'K', [
+          ['content', 'Контент', 'Колонка 768 по центру, шапка в строку', 'desktop'],
+          ['content', 'Контент · тёмная', '', 'desktop', 'dark'],
+          ['edit-phone', 'Телефон · диалог · тёмная', 'Отмена / Сохранить, Enter / Esc', 'desktop', 'dark'],
+          ['password-errors', 'Смена пароля · тёмная', '', 'desktop', 'dark'],
+          ['delete-checked', 'Удаление', '', 'desktop']
+        ], '2700px'),
+        G('Планшет 800×1280', 'T', [
+          ['content', 'Контент', '', 'tablet'],
+          ['edit-name-error', 'Имя · диалог · тёмная', '', 'tablet', 'dark']
+        ]),
+        G('Телефон — тёмная', 'N', [
+          ['content', 'Контент', '', 'phone', 'dark'],
+          ['loading', 'Загрузка', '', 'phone', 'dark'],
+          ['edit-name-error', 'Имя · ошибка', '', 'phone', 'dark'],
+          ['password-errors', 'Ошибки пароля', '', 'phone', 'dark'],
+          ['delete-checked', 'Удаление', '', 'phone', 'dark']
+        ]),
+        G('EN', 'L', [
+          ['content', 'Account', '', 'phone', 'light', 'en'],
+          ['edit-phone-error', 'Phone · error', '', 'phone', 'light', 'en'],
+          ['password-errors', 'Change password', '', 'phone', 'light', 'en'],
+          ['delete', 'Delete account', '', 'phone', 'light', 'en']
+        ])
+      ]
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -18,12 +19,15 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationAttachment
 import ru.alarmtrade.specmp.feature.configurator.testing.FakeLocalConfigurationsRepository
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.FakeCloudRepository
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.FakeModelsRepository
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.FakeSettingsRepository
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.cloudSummary
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.testDevice
@@ -43,9 +47,11 @@ class CloudCardViewModelTest {
     private val cloud = FakeCloudRepository()
     private val settings = FakeSettingsRepository()
     private val configurations = FakeLocalConfigurationsRepository()
-    private val image = ConfigurationAttachment("Схема", "https://x/s.png", "https://x/full.png")
-    private val pdf = ConfigurationAttachment("Карта", null, "https://x/map.pdf?v=1")
-    private val card = CloudConfiguration(cloudSummary(3), "<p>html</p>", null, listOf(image, pdf))
+    private val deviceModels = FakeModelsRepository()
+    private val image = ConfigurationAttachment("Схема", "https://x/s.png", "https://x/full.png", AttachmentKind.IMAGE)
+    private val pdf = ConfigurationAttachment("Карта", null, "https://x/map.pdf?v=1", AttachmentKind.PDF)
+    private val other = ConfigurationAttachment("Архив", null, "https://x/doc.zip", AttachmentKind.OTHER)
+    private val card = CloudConfiguration(cloudSummary(3), "<p>html</p>", null, listOf(image, pdf, other))
     private val source = SettingsSource.RemoteConfiguration(3, "DX-9X", "Конфигурация 3")
 
     @BeforeTest
@@ -73,6 +79,7 @@ class CloudCardViewModelTest {
             cloud = cloud,
             settings = settings,
             configurations = configurations,
+            deviceModels = deviceModels,
             deviceSession = testDeviceSession(FakeDeviceSessionRepository(testDevice, link), dispatcher = dispatcher),
             dispatchers = testDispatchers(dispatcher),
         )
@@ -115,13 +122,17 @@ class CloudCardViewModelTest {
     }
 
     @Test
-    fun `pdf opens by url, picture opens the viewer`() = runTest(dispatcher) {
+    fun `pdf and other files open by url, picture opens the viewer`() = runTest(dispatcher) {
         val (vm, effects) = viewModel()
 
         vm.onAttachmentOpen(pdf)
+        vm.onAttachmentOpen(other)
         vm.onAttachmentOpen(image)
 
-        assertEquals(listOf<CloudCardEffect>(CloudCardEffect.OpenUrl(pdf.url)), effects)
+        assertEquals(
+            listOf<CloudCardEffect>(CloudCardEffect.OpenUrl(pdf.url), CloudCardEffect.OpenUrl(other.url)),
+            effects,
+        )
         assertEquals(image, vm.state.value.viewer)
         vm.onViewerClose()
         assertNull(vm.state.value.viewer)
@@ -171,5 +182,52 @@ class CloudCardViewModelTest {
         vm.onSaveRequest()
         vm.onSaveDismiss()
         assertNull(vm.state.value.saveForm)
+    }
+
+    @Test
+    fun `card shows the full model name`() = runTest(dispatcher) {
+        val (vm, _) = viewModel()
+
+        assertEquals("Pro (DX-9X)", vm.state.value.modelName)
+    }
+
+    @Test
+    fun `ambiguous or unknown card model is shown as is`() = runTest(dispatcher) {
+        deviceModels.models = Response.Success(
+            listOf(DeviceModel("DX-9X", "Pro (DX-9X)"), DeviceModel("DX-9X", "Old (DX-9X)")),
+        )
+        val (vm, _) = viewModel()
+        assertEquals("DX-9X", vm.state.value.modelName)
+
+        cloud.card = Response.Success(card.copy(summary = cloudSummary(3, deviceName = "Mini")))
+        deviceModels.models = Response.Success(listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)")))
+        val (old, _) = viewModel()
+        assertEquals("Mini", old.state.value.modelName)
+    }
+
+    @Test
+    fun `model list failure or delay keeps the stored model without an error`() = runTest(dispatcher) {
+        deviceModels.models = Response.Error(IllegalStateException("offline"))
+        val (failed, _) = viewModel()
+        assertEquals("DX-9X", failed.state.value.modelName)
+        assertIs<LCEState.Content<*, *>>(failed.state.value.card)
+
+        deviceModels.models = Response.Success(listOf(DeviceModel("DX-9X", "Pro (DX-9X)")))
+        val gate = CompletableDeferred<Unit>()
+        deviceModels.modelsGate = gate
+        val (late, _) = viewModel()
+        assertEquals("DX-9X", late.state.value.modelName)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("Pro (DX-9X)", late.state.value.modelName)
+    }
+
+    @Test
+    fun `retry does not reload the model list`() = runTest(dispatcher) {
+        val (vm, _) = viewModel()
+
+        vm.onRetry()
+
+        assertEquals(1, deviceModels.modelsCalls)
     }
 }

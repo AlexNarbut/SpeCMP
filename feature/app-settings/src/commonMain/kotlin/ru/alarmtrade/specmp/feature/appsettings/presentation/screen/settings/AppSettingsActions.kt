@@ -16,4 +16,6 @@ internal class AppSettingsActions(
     val onAssistantVibrationToggle: (Boolean) -> Unit,
     val onVoiceServerSelect: (VoiceServerKind) -> Unit,
     val onVoiceServerUrlChange: (String) -> Unit,
+    val onBleSafeTransferChange: (Boolean) -> Unit,
+    val onBleSafeTransferConfirm: () -> Unit,
 )

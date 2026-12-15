@@ -5,11 +5,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import ru.alarmtrade.specmp.core.specialist.logging.installDesktopFileLogging
 import ru.alarmtrade.specmp.core.ui.render.DesktopGraphicsConfig
 import ru.alarmtrade.specmp.flasher.FlasherApp
 
 fun main() {
     DesktopGraphicsConfig.apply(restoreSavedSettings = false)
+    installDesktopFileLogging("SpeCMPFlasher")
     application {
         val (versionName, versionCode) = loadDesktopAppVersion()
 

@@ -79,7 +79,11 @@ private fun screenPadding(layout: FirmwareLayout): Dp =
     if (layout == FirmwareLayout.Compact) CmpSpacing.screenPaddingH else CmpSpacing.screenPaddingHMedium
 
 typealias ArchiveVehiclePicker =
-    @Composable (deviceName: String?, onPick: (canCode: String, carTitle: String) -> Unit, onBack: () -> Unit) -> Unit
+    @Composable (
+        deviceName: String?,
+        onPick: (canCode: String, carTitle: String, carImageUrl: String?) -> Unit,
+        onBack: () -> Unit,
+    ) -> Unit
 
 @Composable
 fun FirmwareArchiveEntry(

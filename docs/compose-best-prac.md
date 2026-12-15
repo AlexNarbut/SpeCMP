@@ -138,6 +138,7 @@ Strong Skipping (Kotlin 2.0+, включён по умолчанию): все re
 | State экрана, `presentation/model` | `@Immutable` / `@Stable` | помечать сразу при создании |
 | Доменные модели (`feature/**/domain/model`) | конфиг `stability.conf` (крайняя мера: domain собирается без Compose, аннотацию не поставить) | аннотации в domain **не** ставить; идентичность экземпляров — всё равно кодом (§3.4) |
 | Общие ошибки `AppError` / `ApiError` / `PlatformError` | конфиг | — |
+| Модель блока `DeviceModel` (`core/common/device`) | конфиг | — |
 | `kotlinx.datetime.*`, `IntRange` | конфиг | — |
 | SDK-типы | нестабильны | в composable не передавать: маппинг в presentation/domain-модель (`docs/patterns.md`, «Domain») |
 | Коллекции параметром composable | `List`/`Set`/`Map` — нестабильны | `ImmutableList` (`kotlinx-collections-immutable`) или поле `@Immutable`-класса state |

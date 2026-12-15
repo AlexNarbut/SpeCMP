@@ -21,6 +21,7 @@ val techRequestsModule = module {
             dispatchers = get(),
             localeStore = get(),
             prefill = params.getOrNull(),
+            openForm = params.getOrNull<Boolean>() ?: false,
         )
     }
 }

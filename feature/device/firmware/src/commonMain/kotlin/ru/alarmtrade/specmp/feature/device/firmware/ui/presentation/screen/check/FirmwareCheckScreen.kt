@@ -55,6 +55,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.subcomponents.ModulesLoading
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.subcomponents.PinDialog
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 
 private val ContentMaxWidth = 1040.dp
 
@@ -76,6 +77,7 @@ fun FirmwareCheckScreen(onBack: () -> Unit, autoBoot: FirmwareAutoBoot? = null) 
             onDialogDismiss = viewModel::onDialogDismiss,
             onConfirmBoot = viewModel::onConfirmBoot,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
         )
     }
     FirmwareCheckContent(
@@ -282,6 +284,13 @@ private fun CheckDialogHost(dialog: CheckDialog?, actions: FirmwareCheckActions)
             dialog = dialog,
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
+        )
+
+        is CheckDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "firmware_block",
         )
     }
 }

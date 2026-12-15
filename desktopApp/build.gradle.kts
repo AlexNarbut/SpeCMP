@@ -37,6 +37,7 @@ sourceSets.main { resources.srcDir(generateVersionProperties) }
 
 dependencies {
     implementation(project(":composeApp"))
+    implementation(project(":core:specialist"))
     implementation(project(":core:ui"))
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)

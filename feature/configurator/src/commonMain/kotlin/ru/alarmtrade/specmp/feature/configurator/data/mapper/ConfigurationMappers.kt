@@ -3,6 +3,9 @@ package ru.alarmtrade.specmp.feature.configurator.data.mapper
 import ru.alarmtrade.specialist.domain.alarmDevice.settings.LocalSettingsConfigurationInfo
 import ru.alarmtrade.specialist.domain.configuration.CarConfiguration
 import ru.alarmtrade.specialist.domain.configuration.CarConfigurationInfo
+import ru.alarmtrade.specialist.domain.configuration.ConfigurationFileType
+import ru.alarmtrade.specmp.core.common.file.fileLabel
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationSummary
 import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationAttachment
@@ -27,16 +30,23 @@ internal fun CarConfiguration.toDomain() = CloudConfiguration(
     summary = info.toSummary(),
     fullDescriptionHtml = info.fullDescription,
     mountingManual = info.mountingManualFile.takeIf { it.url.isNotBlank() }?.let {
-        ConfigurationAttachment(title = it.name, previewUrl = null, url = it.url)
+        ConfigurationAttachment(title = it.name, previewUrl = null, url = it.url, kind = AttachmentKind.PDF)
     },
     attachments = images.filter { it.url.isNotBlank() }.map { image ->
         ConfigurationAttachment(
-            title = image.shortDescription,
+            title = fileLabel(image.shortDescription, image.name, image.url),
             previewUrl = image.previewUrl.takeIf { it.isNotBlank() },
             url = image.url,
+            kind = image.type.toKind(),
         )
     },
 )
+
+private fun ConfigurationFileType.toKind() = when (this) {
+    ConfigurationFileType.IMAGE -> AttachmentKind.IMAGE
+    ConfigurationFileType.PDF -> AttachmentKind.PDF
+    ConfigurationFileType.OTHER -> AttachmentKind.OTHER
+}
 
 internal fun LocalSettingsConfigurationInfo.toDomain() = LocalConfiguration(
     id = id,

@@ -7,10 +7,12 @@ import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.InstalledVersionSource
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.canFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.displayTitle
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.installedCanVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.installedVersionSource
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.isUpdateFor
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareCan
@@ -23,6 +25,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.displayFirmwareVersion
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 
 /** Серверная версия запрашивается только после текущей: результат сравнения считается в момент ответа. */
@@ -106,6 +109,9 @@ class FirmwareCheckViewModel(
                 }
             }
 
+            InstalledVersionSource.CAN ->
+                device.installedCanVersion?.let { CurrentVersionUi.Known(it) } ?: CurrentVersionUi.Absent
+
             InstalledVersionSource.NONE -> CurrentVersionUi.Absent
         }
 
@@ -120,25 +126,32 @@ class FirmwareCheckViewModel(
             if (this.channel != channel) {
                 this
             } else {
-                withCard(moduleId) { card -> card.copy(status = statusOf(response, card.currentVersion)) }
+                withCard(moduleId) { card -> card.copy(status = statusOf(response, card.currentVersion, can?.code)) }
             }
         }
     }
 
-    private fun statusOf(response: Response<FirmwareVersion>, current: CurrentVersionUi): CardStatusUi =
-        when (response) {
-            is Response.Error -> CardStatusUi.Failed(FirmwareError.from(response.exception))
+    private fun statusOf(
+        response: Response<FirmwareVersion>,
+        current: CurrentVersionUi,
+        canCode: String?,
+    ): CardStatusUi = when (response) {
+        is Response.Error -> if (response.exception is FirmwareNotFoundException) {
+            CardStatusUi.NotFound(canCode)
+        } else {
+            CardStatusUi.Failed(FirmwareError.from(response.exception))
+        }
 
-            is Response.Success -> {
-                val server = response.value
-                val installed = (current as? CurrentVersionUi.Known)?.version
-                if (installed != null && !server.isUpdateFor(installed)) {
-                    CardStatusUi.Actual(installed)
-                } else {
-                    CardStatusUi.UpdateAvailable(server.version, server.description)
-                }
+        is Response.Success -> {
+            val server = response.value
+            val installed = (current as? CurrentVersionUi.Known)?.version
+            if (installed != null && !server.isUpdateFor(installed)) {
+                CardStatusUi.Actual(installed)
+            } else {
+                CardStatusUi.UpdateAvailable(server.version, server.description)
             }
         }
+    }
 
     fun onRetry() {
         val device = currentDevice ?: return
@@ -183,7 +196,7 @@ class FirmwareCheckViewModel(
         }
     }
 
-    /** Без PIN — SDK сам пробует сохранённый или `1111`. */
+    /** Без PIN — SDK сам пробует сохранённый или заводской (`1111`, у Микробота `2222`). */
     fun onConfirmBoot() {
         val dialog = currentState.dialog as? CheckDialog.ConfirmBoot ?: return
         startBoot(dialog.moduleId, pin = null)
@@ -194,6 +207,17 @@ class FirmwareCheckViewModel(
         val dialog = currentState.dialog as? CheckDialog.Pin ?: return
         val servicePin = ServicePin.parseOrNull(pin) ?: return
         startBoot(dialog.moduleId, servicePin)
+    }
+
+    /** Снято с охраны — вход в загрузчик повторяется сам: остались другие причины — диалог вернётся с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val dialog = currentState.dialog as? CheckDialog.Blocked ?: return@launchOnDevice
+            val disarmed = disarmFrom(dialog.block, dispatchers, bootEntry::disarm) { next ->
+                reduce { copy(dialog = next?.let { dialog.copy(block = it) }) }
+            }
+            if (disarmed) startBoot(dialog.moduleId, pin = null)
+        }
     }
 
     private fun startBoot(moduleId: Long, pin: ServicePin?) {
@@ -211,11 +235,12 @@ class FirmwareCheckViewModel(
         reduce { copy(dialog = dialog.replacedBy(dialog.sending(moduleId, pin != null)), bootFailed = false) }
         val preselect = autoBoot?.takeIf { it.moduleId == moduleId }?.preselect
         val request = FirmwareBootRequest(moduleId, currentState.channel, preselect)
-        when (bootEntry.enter(request, target, systemId, pin)) {
+        when (val result = bootEntry.enter(request, target, systemId, pin)) {
             BootEntryResult.Entered -> reduce { copy(dialog = null) }
             BootEntryResult.Failed -> reduce { copy(dialog = null, bootFailed = true) }
             BootEntryResult.PinLocked -> showPin(moduleId)
             BootEntryResult.WrongPin -> showPin(moduleId, wrongPin = pin != null)
+            is BootEntryResult.Blocked -> reduce { copy(dialog = blockedDialog(moduleId, result.blockers)) }
         }
     }
 

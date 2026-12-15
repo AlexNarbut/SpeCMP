@@ -9,11 +9,14 @@ import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.devices.domain.alarmDevice.information.AlarmDeviceInformation
 import ru.alarmtrade.devices.domain.alarmDevice.information.ModemInformation
 import ru.alarmtrade.devices.interactors.alarmDeviceInteractor.requests.SetPcBasePinRequest
+import ru.alarmtrade.specialist.domain.alarmDevice.information.DeviceInformation
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemFeature
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
 import ru.alarmtrade.specialist.domain.bluetooth.ConnectionState
 import ru.alarmtrade.specialist.interactors.appUpdates.AppUpdatesInteractor
 import ru.alarmtrade.specialist.interactors.bluetoothAlarmDevice.BluetoothAlarmDeviceInteractor
+import ru.alarmtrade.specialist.interactors.deviceInformation.DeviceInformationInteractor
+import ru.alarmtrade.specialist.interactors.deviceInformation.requests.GetDeviceInformationRequest
 import ru.alarmtrade.specmp.core.specialist.sdk.resolveOrNull
 
 // Ответ null — интерактор недоступен на платформе.
@@ -23,6 +26,7 @@ internal interface DeviceSessionDataSource {
     suspend fun bluetoothOperationMode(): SpecialistResponse<BluetoothOperationMode>?
     suspend fun deviceInformation(): SpecialistResponse<AlarmDeviceInformation>?
     suspend fun appFeatures(): SpecialistResponse<List<SubsystemFeature>>?
+    suspend fun modelInformation(request: GetDeviceInformationRequest): SpecialistResponse<DeviceInformation>?
     fun synchronizeSettingsVersion(): Flow<SpecialistResponse<SettingsUpdatingStatus>>?
     suspend fun modemInformation(): SpecialistResponse<ModemInformation>?
     suspend fun connect(): SpecialistResponse<Unit>?
@@ -32,11 +36,13 @@ internal interface DeviceSessionDataSource {
     suspend fun exitAlarmDeviceBootMode(): SpecialistResponse<Unit>?
     suspend fun exitBluetoothModemBootMode(): SpecialistResponse<Unit>?
     suspend fun setPcBasePin(request: SetPcBasePinRequest): SpecialistResponse<Unit>?
+    suspend fun syncTime(): SpecialistResponse<Unit>?
 }
 
 internal class SpecialistDeviceSessionDataSource(
     private val alarmDevice: () -> BluetoothAlarmDeviceInteractor,
     private val appUpdates: () -> AppUpdatesInteractor,
+    private val models: () -> DeviceInformationInteractor,
 ) : DeviceSessionDataSource {
     override fun connectionState(): Flow<SpecialistResponse<ConnectionState>>? =
         alarmDevice.resolveOrNull()?.let { interactor ->
@@ -54,6 +60,10 @@ internal class SpecialistDeviceSessionDataSource(
 
     override suspend fun appFeatures(): SpecialistResponse<List<SubsystemFeature>>? =
         alarmDevice.resolveOrNull()?.getAlarmDeviceAppFeaturesUseCase?.execute()
+
+    override suspend fun modelInformation(
+        request: GetDeviceInformationRequest,
+    ): SpecialistResponse<DeviceInformation>? = models.resolveOrNull()?.getDeviceInformation?.execute(request)
 
     override fun synchronizeSettingsVersion(): Flow<SpecialistResponse<SettingsUpdatingStatus>>? =
         appUpdates.resolveOrNull()?.let { interactor ->
@@ -82,4 +92,6 @@ internal class SpecialistDeviceSessionDataSource(
 
     override suspend fun setPcBasePin(request: SetPcBasePinRequest): SpecialistResponse<Unit>? =
         alarmDevice.resolveOrNull()?.setPcBasePinUseCase?.execute(request)
+
+    override suspend fun syncTime(): SpecialistResponse<Unit>? = alarmDevice.resolveOrNull()?.syncTimeUseCase?.execute()
 }

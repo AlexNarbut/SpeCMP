@@ -26,8 +26,8 @@
     <string name="main_main_msg_product_info">Найти информацию о товаре и комплектации</string>
     <string name="main_main_title_mount_passports">Паспорта монтажа</string>
     <string name="main_main_msg_mount_passports">Найти, открыть и отправить снова</string>
-    <string name="main_main_title_tech_support_chat">Чат тех. поддержки</string>
-    <string name="main_main_msg_tech_support_chat">Напишите в чат нашему специалисту о вашей проблеме</string>
+    <string name="main_main_title_community_maps">Заявки народных карт</string>
+    <string name="main_main_msg_community_maps">Делитесь своим опытом монтажа</string>
     <string name="main_main_title_tech_requests">Заявки на техпомощь</string>
     <string name="main_main_msg_tech_requests">Обратный звонок специалиста и история заявок</string>
     <string name="main_main_title_warehouse_1c">Склад 1С</string>
@@ -36,12 +36,6 @@
     <string name="main_drawer_label_profile">Профиль</string>
     <string name="main_drawer_btn_avatar_change">Сменить фото профиля</string>
     <string name="main_drawer_a11y_avatar_uploading">Фото профиля загружается</string>
-    <string name="main_drawer_title_avatar_source">Фото профиля</string>
-    <string name="main_drawer_btn_avatar_camera">Камера</string>
-    <string name="main_drawer_btn_avatar_gallery">Галерея</string>
-    <string name="main_drawer_error_avatar_upload">Не удалось загрузить фото. Попробуйте снова.</string>
-    <string name="main_drawer_error_avatar_image">Не удалось открыть изображение</string>
-    <string name="main_drawer_error_avatar_camera">Нет доступа к камере. Разрешите его в настройках.</string>
     <string name="main_drawer_label_name_missing">Имя не указано</string>
     <string name="main_drawer_label_email_missing">Email не указан</string>
     <string name="main_drawer_label_theme">Тёмная тема</string>
@@ -51,6 +45,8 @@
     <string name="main_drawer_label_app_update_checking">Проверка обновлений...</string>
     <string name="main_drawer_title_app_update_available">Доступна новая версия</string>
     <string name="main_drawer_subtitle_app_update_available">%1$s · нажмите, чтобы обновить</string>
+    <string name="main_drawer_label_account">Аккаунт</string>
+    <string name="main_drawer_a11y_account">Аккаунт: %1$s</string>
     <string name="main_drawer_label_settings">Настройки</string>
     <string name="main_drawer_label_appearance">Оформление</string>
     <string name="main_drawer_btn_refresh_profile">Обновить данные профиля</string>
@@ -73,8 +69,4 @@
     <string name="main_toast_msg_app_update">Доступна версия %1$s</string>
     <string name="main_toast_btn_app_update">Обновить</string>
     <string name="main_topbar_a11y_app_update_required">Нужно обновить приложение</string>
-    <string name="main_crop_title_screen">Фото профиля</string>
-    <string name="main_crop_label_hint">Перемещайте и масштабируйте фото — в аватар попадёт то, что внутри круга</string>
-    <string name="main_crop_btn_cancel">Отмена</string>
-    <string name="main_crop_btn_done">Готово</string>
 </resources>

@@ -58,6 +58,7 @@ import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpSurface
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.HandsFreeVoice
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.rememberHandsFreeVoice
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountCar
@@ -186,6 +187,8 @@ internal fun FastMountScreen(
         onToastHide = viewModel::onToastShown,
         onExit = viewModel::onExit,
         passportExport = slots.passport.export,
+        onBlockDisarm = viewModel::onBlockDisarm,
+        onBlockDismiss = viewModel::onBlockDismiss,
     )
 }
 
@@ -319,11 +322,13 @@ internal fun FastMountContent(
     onExit: () -> Unit,
     passportExport: PassportExportSlot,
     rebootSecondsOverride: Int? = null,
+    onBlockDisarm: () -> Unit = {},
+    onBlockDismiss: () -> Unit = {},
 ) {
     val rebooting = state.screen == WizardScreen.MASTER && state.master.screen == MasterScreen.REBOOTING
     val rebootSeconds = rebootSecondsOverride ?: rememberRebootSeconds(rebooting)
     val position = state.railPosition()
-    val model = railModel(railPath(state.plan, state.usb), position, state.master.cloneNeeded)
+    val model = railModel(railPath(state.plan, state.usb, state.microbot), position, state.master.cloneNeeded)
     val slot = state.slotScreen()
     if (slot == null && state.wrongDevice == null) {
         NavigationBackHandler(
@@ -365,6 +370,14 @@ internal fun FastMountContent(
             }
         }
         state.dialog?.let { WizardDialogView(it, onConfirm = onDialogConfirm, onDismiss = onDialogDismiss) }
+        state.block?.let { block ->
+            ProgramModeBlockDialog(
+                state = block,
+                onDisarm = onBlockDisarm,
+                onDismiss = onBlockDismiss,
+                testTagPrefix = "fastmount_block",
+            )
+        }
         state.wrongDevice?.let { connected -> WrongDeviceOverlay(state.fixed?.title.orEmpty(), connected, onExit) }
     }
 }
@@ -432,7 +445,7 @@ private fun MasterState.railPosition(): RailPosition = when (screen) {
 private fun FastMountState.railCar(): RailCar? {
     val car = car ?: return null
     val configuration = configuration ?: return null
-    return RailCar(title = car.title, configuration = configuration.name, usb = usb)
+    return RailCar(title = car.title, configuration = configuration.name, imageUrl = car.imageUrl)
 }
 
 @Composable

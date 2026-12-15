@@ -71,7 +71,13 @@ fun MountAssistantEntry(
     }
     val feedActions = remember(viewModel) { viewModel.screenActions() }
     val pinActions = remember(viewModel) {
-        AssistantPinActions(viewModel::onScreenResumed, viewModel::onPinDismiss, viewModel::onPinSubmit)
+        AssistantPinActions(
+            onScreenResumed = viewModel::onScreenResumed,
+            onDismiss = viewModel::onPinDismiss,
+            onSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
+            onBlockDismiss = viewModel::onBlockDismiss,
+        )
     }
     NavDisplay(
         transitionSpec = cmpForwardTransition(),

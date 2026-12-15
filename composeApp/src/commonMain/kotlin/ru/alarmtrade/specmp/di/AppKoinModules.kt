@@ -9,14 +9,17 @@ import ru.alarmtrade.specmp.core.push.di.pushPlatformModule
 import ru.alarmtrade.specmp.core.specialist.di.specialistModules
 import ru.alarmtrade.specmp.core.speech.di.speechModule
 import ru.alarmtrade.specmp.feature.account.di.accountModule
+import ru.alarmtrade.specmp.feature.account.ui.di.accountUiModule
 import ru.alarmtrade.specmp.feature.advancedmount.di.advancedMountModule
 import ru.alarmtrade.specmp.feature.appearance.di.appearanceModule
 import ru.alarmtrade.specmp.feature.appsettings.di.appSettingsModule
 import ru.alarmtrade.specmp.feature.appupdate.di.appUpdateModule
 import ru.alarmtrade.specmp.feature.authstate.di.authStateModule
+import ru.alarmtrade.specmp.feature.communitymaps.di.communityMapsModule
 import ru.alarmtrade.specmp.feature.configurator.di.configuratorModule
 import ru.alarmtrade.specmp.feature.configurator.ui.di.configuratorUiModule
 import ru.alarmtrade.specmp.feature.device.autostart.di.deviceAutostartModule
+import ru.alarmtrade.specmp.feature.device.diagnostics.di.diagnosticsModule
 import ru.alarmtrade.specmp.feature.device.firmware.di.deviceFirmwareModule
 import ru.alarmtrade.specmp.feature.device.interaction.di.deviceInteractionModule
 import ru.alarmtrade.specmp.feature.device.interaction.ui.di.deviceInteractionUiModule
@@ -28,6 +31,7 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.di.deviceSettingsUiModule
 import ru.alarmtrade.specmp.feature.device.signallog.di.signalLogModule
 import ru.alarmtrade.specmp.feature.device.state.di.deviceStateModule
 import ru.alarmtrade.specmp.feature.fastmount.di.fastMountModule
+import ru.alarmtrade.specmp.feature.feedback.di.feedbackModule
 import ru.alarmtrade.specmp.feature.login.di.loginModule
 import ru.alarmtrade.specmp.feature.main.di.mainModule
 import ru.alarmtrade.specmp.feature.mountassistant.di.mountAssistantModule
@@ -56,6 +60,9 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(mainModule)
     add(supportChatModule)
     add(techRequestsModule)
+    add(feedbackModule)
+    add(communityMapsModule)
+    add(communityMapsPortsModule)
     add(productInfoModule)
     add(appUpdateModule)
     add(deviceSelectionModule)
@@ -64,10 +71,12 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(deviceAutostartModule)
     add(deviceStateModule)
     add(signalLogModule)
+    add(diagnosticsModule)
     add(devicePeripheralsModule)
     add(deviceSettingsModule)
     add(vehicleModule)
     add(accountModule)
+    add(accountUiModule)
     add(pushModule)
     add(pushUiModule)
     add(vehicleUiModule)

@@ -2,11 +2,18 @@
 
 package ru.alarmtrade.specmp.core.permissions
 
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.location.LocationManager
 import android.os.Build
 import android.provider.Settings
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import ru.alarmtrade.permissions.common.Permission
@@ -32,6 +39,23 @@ internal class AndroidPermissionsProvider(private val applicationContext: Contex
                 manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
         }
     }
+
+    override fun adapterChanges(): Flow<Unit> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
+            }
+        }
+        val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED).apply {
+            addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            applicationContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            applicationContext.registerReceiver(receiver, filter)
+        }
+        awaitClose { applicationContext.unregisterReceiver(receiver) }
+    }.conflate()
 
     override fun openLocationSettings() {
         startSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)

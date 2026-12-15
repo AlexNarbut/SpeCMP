@@ -63,7 +63,12 @@ class AdvancedMountStatesGallery {
     @Test
     fun verifyError() = render(
         "02_verify_error",
-        moduleBase.copy(content = LCEState.Error(MountError.Common(ApiError.NoConnection))),
+        moduleBase.copy(
+            content = LCEState.Content(
+                MountAccess.Ready(module.features.toSections(bluetooth = false), unsupported = false),
+                updateError = MountError.Common(ApiError.NoConnection),
+            ),
+        ),
     )
 
     @Test
@@ -115,6 +120,30 @@ class AdvancedMountStatesGallery {
             device = alarm.copy(can = CanInfo("12.05", "0A1F", isFactory = false)),
             unreadCount = 0,
             remoteAvailable = false,
+        ),
+    )
+
+    @Test
+    fun diagnosticsTiles() = render(
+        "12_ble_diagnostics_tiles",
+        alarmReady.copy(
+            device = alarm.copy(can = CanInfo("12.05", "0A1F", isFactory = false)),
+            content = LCEState.Content(
+                MountAccess.Ready(
+                    listOf(
+                        MountSection.CHECK_STATE,
+                        MountSection.CLIMATE,
+                        MountSection.CAN_DIAGNOSTICS,
+                        MountSection.OUTPUTS_DIAGNOSTICS,
+                        MountSection.HEATER,
+                        MountSection.IDLE_SPEED,
+                        MountSection.FUEL_CALIBRATION,
+                        MountSection.SETTINGS,
+                        MountSection.COMMUNITY_MAPS,
+                    ),
+                    unsupported = false,
+                ),
+            ),
         ),
     )
 

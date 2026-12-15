@@ -99,8 +99,8 @@ function PtExport({ items, platform = "mobile", wide, onClose, onDone }) {
   const cur = Math.min(items.length, Math.floor(prog * items.length) + 1);
 
   const footer = phase === "form" ? (desk
-    ? <React.Fragment><PtButton text="Сохранить файл" icon="download" type="Primary" size="L" onClick={() => start("save")} /><PtTextBtn text="Отмена" onClick={onClose} /></React.Fragment>
-    : <React.Fragment><PtButton text="Поделиться" icon="share" type="Primary" size="XL" fullWidth onClick={() => start("share")} /><PtOutlined text="Сохранить файл" icon="download" fullWidth onClick={() => start("save")} /></React.Fragment>) : null;
+    ? <React.Fragment><PtButton text="Сохранить файл" icon="download" type="Accent" size="L" onClick={() => start("save")} /><PtTextBtn text="Отмена" onClick={onClose} /></React.Fragment>
+    : <React.Fragment><PtButton text="Поделиться" icon="share" type="Accent" size="XL" fullWidth onClick={() => start("share")} /><PtOutlined text="Сохранить файл" icon="download" fullWidth onClick={() => start("save")} /></React.Fragment>) : null;
 
   return (
     <PtModal wide={wide} title={many ? `Экспорт: ${ptPass(items.length)}` : "Экспорт паспорта"} onClose={onClose} footer={footer} busy={phase !== "form"}>
@@ -200,7 +200,7 @@ function PtImport({ platform = "mobile", wide, scenario = "ok", existing = [], o
         </div>
       </div>
     );
-    footer = <React.Fragment><PtButton text="Выбрать другой файл" icon="folder_open" type="Primary" size={wide ? "L" : "XL"} fullWidth={!wide} onClick={() => setPhase("pick")} /><PtTextBtn text="Отмена" onClick={onClose} /></React.Fragment>;
+    footer = <React.Fragment><PtButton text="Выбрать другой файл" icon="folder_open" type="Accent" size={wide ? "L" : "XL"} fullWidth={!wide} onClick={() => setPhase("pick")} /><PtTextBtn text="Отмена" onClick={onClose} /></React.Fragment>;
   } else if (phase === "summary") {
     body = (
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -240,7 +240,7 @@ function PtImport({ platform = "mobile", wide, scenario = "ok", existing = [], o
         )}
       </div>
     );
-    footer = <React.Fragment><PtButton text={willAdd ? `Импортировать ${ptPass(willAdd)}` : "Нечего импортировать"} icon="download_done" type="Primary" size={wide ? "L" : "XL"} fullWidth={!wide} disabled={!willAdd} onClick={run} /><PtTextBtn text="Отмена" onClick={onClose} /></React.Fragment>;
+    footer = <React.Fragment><PtButton text={willAdd ? `Импортировать ${ptPass(willAdd)}` : "Нечего импортировать"} icon="download_done" type="Accent" size={wide ? "L" : "XL"} fullWidth={!wide} disabled={!willAdd} onClick={run} /><PtTextBtn text="Отмена" onClick={onClose} /></React.Fragment>;
   } else {
     body = (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "28px 0 20px", textAlign: "center" }}>

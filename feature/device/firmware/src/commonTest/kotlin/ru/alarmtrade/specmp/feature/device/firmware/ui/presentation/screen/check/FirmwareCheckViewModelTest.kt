@@ -25,12 +25,15 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootRequest
@@ -50,6 +53,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 
 class FirmwareCheckViewModelTest {
@@ -123,7 +127,7 @@ class FirmwareCheckViewModelTest {
         val vm = FirmwareCheckViewModel(
             session,
             repository,
-            FirmwareBootEntry(session, requester, cooldown, dispatchers),
+            FirmwareBootEntry(session, requester, cooldown, disarm, dispatchers),
             dispatchers,
             autoBoot,
         )
@@ -186,6 +190,53 @@ class FirmwareCheckViewModelTest {
         assertEquals(CurrentVersionUi.Absent, vm.card(2).currentVersion)
         // Текущая версия BLE-модуля неизвестна — обновление предлагается (лучше предложить, чем скрыть).
         assertEquals(CardStatusUi.Failed(FirmwareError.LoadFailed), vm.card(2).status)
+    }
+
+    @Test
+    fun `no firmware on the server is not found with the can code of the unit`() = test {
+        sessionRepository.device = device.copy(can = CanInfo("1.03", "1124", isFactory = false, version = 103))
+        repository.modulesResult = Response.Success(listOf(alarmModule))
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        val vm = viewModel()
+
+        assertEquals(CardStatusUi.NotFound(canCode = "1124"), vm.card(1).status)
+    }
+
+    @Test
+    fun `no firmware without a can filter is not found without a code`() = test {
+        repository.modulesResult = Response.Success(listOf(alarmModule, bluetoothModule))
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        repository.latest[2L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        val vm = viewModel()
+
+        assertEquals(CardStatusUi.NotFound(canCode = null), vm.card(1).status)
+        assertEquals(CardStatusUi.NotFound(canCode = null), vm.card(2).status)
+    }
+
+    @Test
+    fun `update mode is offered when the server has no firmware or does not answer`() = test {
+        repository.modulesResult = Response.Success(listOf(alarmModule, bluetoothModule))
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        repository.latest[2L to FirmwareChannel.RELEASE] = Response.Error(IllegalStateException("503"))
+        val vm = viewModel()
+        assertIs<CardStatusUi.NotFound>(vm.card(1).status)
+        assertIs<CardStatusUi.Failed>(vm.card(2).status)
+
+        vm.onUpdateClick(1)
+        runCurrent()
+        assertEquals(CheckDialog.ConfirmBoot(1), vm.state.value.dialog)
+        vm.onConfirmBoot()
+        runCurrent()
+        assertEquals(FirmwareBootRequest(1, FirmwareChannel.RELEASE), requester.take())
+
+        vm.onUpdateClick(2)
+        runCurrent()
+        assertEquals(CheckDialog.ConfirmBoot(2), vm.state.value.dialog)
+        vm.onConfirmBoot()
+        runCurrent()
+        assertEquals(FirmwareBootRequest(2, FirmwareChannel.RELEASE), requester.take())
+        val targets = sessionRepository.bootTargets.distinct()
+        assertEquals(listOf(BootModeTarget.MainProgram, BootModeTarget.BluetoothModule), targets)
     }
 
     @Test
@@ -336,7 +387,7 @@ class FirmwareCheckViewModelTest {
         val dialog = vm.state.value.dialog
         assertIs<CheckDialog.Pin>(dialog)
         assertEquals(2L, dialog.moduleId)
-        // Молчаливая попытка (сохранённый PIN или 1111) — пользователь PIN ещё не вводил.
+        // Молчаливая попытка (сохранённый PIN или заводской: 1111, у Микробота 2222) — пользователь PIN ещё не вводил.
         assertEquals(false, dialog.wrong)
         assertEquals(0, dialog.wrongCount)
         assertEquals(15.seconds, dialog.lockedFor)
@@ -495,6 +546,22 @@ class FirmwareCheckViewModelTest {
     }
 
     @Test
+    fun `microbot and can module are looked up under the block can, can module shows the can version`() = test {
+        sessionRepository.device = device.copy(can = CanInfo("1.03", "2154", isFactory = false, version = 103))
+        val microbot = alarmModule.copy(id = 5, kind = FirmwareModuleKind.Microbot, systemName = "MB2")
+        val canModule = alarmModule.copy(id = 6, kind = FirmwareModuleKind.CanModule, systemName = "CAN")
+        repository.modulesResult = Response.Success(listOf(microbot, canModule))
+        repository.latest[5L to FirmwareChannel.RELEASE] = Response.Success(version("3.61"))
+        repository.latest[6L to FirmwareChannel.RELEASE] = Response.Success(version("1.03"))
+        val vm = viewModel()
+
+        assertEquals(CurrentVersionUi.Known("3.57"), vm.card(5).currentVersion)
+        assertEquals(CurrentVersionUi.Known("1.03"), vm.card(6).currentVersion)
+        assertEquals(CardStatusUi.Actual("1.03"), vm.card(6).status)
+        assertEquals(List<FirmwareCan?>(2) { FirmwareCan("2154", 103, "1.03") }, repository.latestCans)
+    }
+
+    @Test
     fun `factory can settings look up the latest version without a can filter`() = test {
         sessionRepository.device = device.copy(can = CanInfo("0.00", "0000", isFactory = true))
         repository.modulesResult = Response.Success(listOf(alarmModule))
@@ -522,5 +589,73 @@ class FirmwareCheckViewModelTest {
         assertIs<CardStatusUi.UpdateAvailable>(vm.card(1).status)
         assertEquals(1, repository.latestCalls.size)
         screen.cancel()
+    }
+
+    private val disarm = FakeDisarmRepository()
+
+    private fun TestScope.blockedBoot(vararg blockers: ProgramModeBlocker) = run {
+        repository.modulesResult = Response.Success(listOf(alarmModule))
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Success(version("3.61"))
+        sessionRepository.bootResults = listOf(
+            Response.Error(ProgramModeBlockedException(blockers.toSet())),
+            Response.Success(BootModeResult.Entered),
+        )
+        val vm = viewModel()
+        vm.onUpdateClick(1)
+        runCurrent()
+        vm.onConfirmBoot()
+        runCurrent()
+        vm
+    }
+
+    @Test
+    fun `an armed unit blocks boot mode with a disarm dialog, no pin and no expected reboot`() = test {
+        val vm = blockedBoot(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+
+        val dialog = assertIs<CheckDialog.Blocked>(vm.state.value.dialog)
+        assertEquals(true, dialog.block.canDisarm)
+        assertEquals(false, vm.state.value.bootFailed)
+        assertNull(session.reboot.value)
+        assertNull(requester.take())
+        assertEquals(1, sessionRepository.bootCalls)
+    }
+
+    @Test
+    fun `disarming from the dialog sends the boot command again`() = test {
+        val vm = blockedBoot(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(DeviceReboot.ToBoot, session.reboot.value)
+        assertEquals(2, sessionRepository.bootCalls)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+        val vm = blockedBoot(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(true, assertIs<CheckDialog.Blocked>(vm.state.value.dialog).block.disarmFailed)
+        assertEquals(1, sessionRepository.bootCalls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        val vm = blockedBoot(ProgramModeBlocker.ENGINE_RUNNING)
+
+        assertEquals(false, assertIs<CheckDialog.Blocked>(vm.state.value.dialog).block.canDisarm)
+        vm.onBlockDisarm()
+        vm.onDialogDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(1, sessionRepository.bootCalls)
     }
 }

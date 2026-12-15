@@ -105,7 +105,6 @@ import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassResult
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassStep
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassStepKind
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AccentBorder
-import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartChatButton
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartIllustration
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartLayout
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.components.AutostartPrimaryButton
@@ -123,6 +122,7 @@ import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.Autost
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.AutostartStepNext
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.HandsFreeVoice
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.rememberHandsFreeVoice
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.text
@@ -141,9 +141,9 @@ internal data class BypassActions(
     val onStart: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
     val onExitConfirm: () -> Unit = {},
     val onOpenClone: () -> Unit = {},
-    val onOpenSupportChat: () -> Unit = {},
     val onOpenTechRequest: (origin: String, text: String) -> Unit = { _, _ -> },
 )
 
@@ -152,7 +152,6 @@ internal data class BypassActions(
 fun BypassLearningEntry(
     onBack: () -> Unit,
     onOpenClone: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     onOpenTechRequest: (origin: String, text: String) -> Unit,
 ) {
     val viewModel = koinViewModel<BypassLearningViewModel>()
@@ -162,19 +161,19 @@ fun BypassLearningEntry(
             BypassEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenClone, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenClone, onOpenTechRequest) {
         BypassActions(
             onBack = viewModel::onBack,
             onClose = onBack,
             onStart = viewModel::onStartClick,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = {
                 viewModel.onExitConfirm()
                 onBack()
             },
             onOpenClone = onOpenClone,
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -189,7 +188,6 @@ fun BypassLearningStep(
     next: AutostartStepNext,
     onNext: (cloneRequired: Boolean) -> Unit,
     onBack: () -> Unit,
-    onOpenSupportChat: () -> Unit,
     onOpenTechRequest: (origin: String, text: String) -> Unit,
 ) {
     val viewModel = koinViewModel<BypassLearningViewModel>(key = key)
@@ -199,15 +197,15 @@ fun BypassLearningStep(
             BypassEffect.Close -> onBack()
         }
     }
-    val actions = remember(viewModel, onBack, onOpenSupportChat, onOpenTechRequest) {
+    val actions = remember(viewModel, onBack, onOpenTechRequest) {
         BypassActions(
             onBack = viewModel::onBack,
             onClose = onBack,
             onStart = viewModel::onStartClick,
             onDialogDismiss = viewModel::onDialogDismiss,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
             onExitConfirm = viewModel::onExitConfirm,
-            onOpenSupportChat = onOpenSupportChat,
             onOpenTechRequest = onOpenTechRequest,
         )
     }
@@ -272,6 +270,13 @@ internal fun BypassContent(
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
             testTagPrefix = "autostart_pin",
+        )
+
+        is BypassDialog.Blocked -> ProgramModeBlockDialog(
+            state = state.dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "autostart_block",
         )
 
         BypassDialog.Exit -> ExitDialog(onStay = actions.onDialogDismiss, onExit = actions.onExitConfirm)
@@ -665,7 +670,11 @@ private fun footer(
                     BypassResult.NotSupported -> AutostartPrimaryButton(txt.autostart_common_btn_close, actions.onClose)
 
                     is BypassResult.Error -> {
-                        AutostartPrimaryButton(txt.autostart_common_btn_retry, actions.onStart, icon = CmpIcons.Refresh)
+                        AutostartSecondaryButton(
+                            txt.autostart_common_btn_retry,
+                            actions.onStart,
+                            icon = CmpIcons.Refresh,
+                        )
                         val origin = stringResource(
                             if (step != null) {
                                 txt.autostart_bypass_label_ticket_origin_fast
@@ -682,7 +691,6 @@ private fun footer(
                             { actions.onOpenTechRequest(origin, ticket) },
                             icon = CmpIcons.Call,
                         )
-                        AutostartChatButton(actions.onOpenSupportChat)
                     }
                 }
             }

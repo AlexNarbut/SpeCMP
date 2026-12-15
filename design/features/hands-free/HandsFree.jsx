@@ -161,8 +161,8 @@ function HfNoVoice({ os = "android", lang = "ru", host, onClose }) {
   const wide = host ? host.clientWidth >= 600 : false;
   const paths = L.nvPath[os];
   const actions = os === "android"
-    ? [<CmpButton key="i" text={L.nvInstall} icon="settings" fullWidth onClick={onClose} style={{ height: 56, fontSize: 17 }} />, <CmpTextButton key="l" text={L.nvLater} onClick={onClose} style={{ height: 56, width: "100%", fontSize: 17 }} />]
-    : [<CmpButton key="o" text={L.nvOk} fullWidth onClick={onClose} style={{ height: 56, fontSize: 17 }} />];
+    ? [<CmpButton type="Accent" key="i" text={L.nvInstall} icon="settings" fullWidth onClick={onClose} style={{ height: 56, fontSize: 17 }} />, <CmpTextButton key="l" text={L.nvLater} onClick={onClose} style={{ height: 56, width: "100%", fontSize: 17 }} />]
+    : [<CmpButton type="Accent" key="o" text={L.nvOk} fullWidth onClick={onClose} style={{ height: 56, fontSize: 17 }} />];
   const body = (
     <React.Fragment>
       <span style={{ width: 56, height: 56, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--tertiary-container)", color: "var(--on-tertiary-container)" }}><CmpIcon icon="voice_over_off" size={30} color="currentColor" /></span>

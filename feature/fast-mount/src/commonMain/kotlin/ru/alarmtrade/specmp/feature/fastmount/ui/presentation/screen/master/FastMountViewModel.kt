@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.speech.HandsFreeSettings
 import ru.alarmtrade.specmp.core.speech.Speaker
@@ -17,8 +18,11 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.isLinkDown
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.title
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.ProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.follow
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountConfiguration
@@ -40,10 +44,12 @@ class FastMountViewModel(
     private val repository: FastMountRepository,
     private val passports: FastMountPassportRepository,
     private val programMode: ProgramModeRepository,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
     private val speaker: Speaker,
     private val handsFree: HandsFreeSettings,
-) : BaseDeviceViewModel<FastMountState, FastMountEffect>(deviceSession, FastMountState()) {
+    htmlBaseUrl: String,
+) : BaseDeviceViewModel<FastMountState, FastMountEffect>(deviceSession, FastMountState(htmlBaseUrl = htmlBaseUrl)) {
 
     override suspend fun IntentScope.onStart() {
         onEachDeviceReady(::onDeviceReady)
@@ -87,18 +93,19 @@ class FastMountViewModel(
         reduce { copy(check = check) }
     }
 
-    private suspend fun runCheck(device: AlarmDevice): UnitCheck {
+    private suspend fun runCheck(device: AlarmDevice): UnitCheck = subIntent {
         // Без модели в базе класс не определить (DeviceSession уже пробовал синхронизировать базу).
-        if (!device.modelInDatabase) return UnitCheck.Unsupported(UnsupportedReason.NOT_IN_DATABASE)
+        if (!device.modelInDatabase) return@subIntent UnitCheck.Unsupported(UnsupportedReason.NOT_IN_DATABASE)
         val deviceClass = when (val response = io { repository.deviceClass(device.systemName) }) {
             is Response.Success -> response.value
-            is Response.Error -> return UnitCheck.Failed(FastMountError.from(response.exception))
+            is Response.Error -> return@subIntent UnitCheck.Failed(FastMountError.from(response.exception))
         }
-        when (deviceClass) {
-            MountDeviceClass.ALARM -> Unit
-            MountDeviceClass.MICROBOT -> return UnitCheck.Unsupported(UnsupportedReason.MICROBOT)
-            MountDeviceClass.OTHER -> return UnitCheck.Unsupported(UnsupportedReason.NOT_ALARM)
-        }
+        if (deviceClass == MountDeviceClass.OTHER) return@subIntent UnitCheck.Unsupported(UnsupportedReason.NOT_ALARM)
+        reduce { copy(microbot = deviceClass == MountDeviceClass.MICROBOT) }
+        accessVerdict(device)
+    }
+
+    private suspend fun accessVerdict(device: AlarmDevice): UnitCheck {
         val access = when (
             val response = io { repository.verify(device.systemId, device.systemName, device.firmwareVersion) }
         ) {
@@ -167,7 +174,11 @@ class FastMountViewModel(
     }
 
     private suspend fun applyConfiguration(configuration: FastMountConfiguration) = subIntent {
-        val plan = fastMountPlan(configuration, currentState.fixed?.transport ?: ConnectionTransport.BLE)
+        val plan = fastMountPlan(
+            configuration,
+            currentState.fixed?.transport ?: ConnectionTransport.BLE,
+            microbot = currentState.microbot,
+        )
         val map = configuration.mountingMap
         reduce {
             copy(
@@ -373,6 +384,18 @@ class FastMountViewModel(
         }
     }
 
+    /** Снято с охраны — шаг повторяется сам: остались другие причины — диалог вернётся уже с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val disarmed = disarm.disarmFrom(currentState.block, dispatchers) { next -> reduce { copy(block = next) } }
+            if (disarmed) onRetryStep()
+        }
+    }
+
+    fun onBlockDismiss() {
+        intent { reduce { if (block?.disarming == true) this else copy(block = null) } }
+    }
+
     private fun next() {
         intent { transition { io { repository.next() } } }
     }
@@ -399,8 +422,15 @@ class FastMountViewModel(
 
     private suspend fun finishCall(response: Response<Unit>?) = subIntent {
         val error = response as? Response.Error
-        reduce { copy(master = master.copy(busy = false, error = error?.let { FastMountError.from(it.exception) })) }
-        if (error != null) logger.w(error.exception) { "Fast mount transition failed" }
+        // Блок не готов к режиму программирования — общий диалог причин поверх ошибки шага («Повторить» остаётся).
+        val blocked = error?.exception?.programModeBlockers?.let(::ProgramModeBlockState)
+        reduce {
+            copy(
+                master = master.copy(busy = false, error = error?.let { FastMountError.from(it.exception) }),
+                block = blocked ?: block,
+            )
+        }
+        if (error != null && blocked == null) logger.w(error.exception) { "Fast mount transition failed" }
     }
 
     /**

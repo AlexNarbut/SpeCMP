@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Instant
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.files.BinaryFileSaveResult
 import ru.alarmtrade.specmp.core.files.PdfRenderResult
 import ru.alarmtrade.specmp.core.testing.testDispatchers
@@ -44,6 +45,7 @@ class PassportReadyViewModelTest {
     private val localizer = FakePassportDocumentLocalizer()
     private val renderer = FakeHtmlPdfRenderer()
     private val rasterizer = FakePdfPageRasterizer()
+    private val reading = FakePassportReadingRepository()
     private val viewModels = mutableListOf<PassportReadyViewModel>()
 
     @BeforeTest
@@ -68,6 +70,7 @@ class PassportReadyViewModelTest {
             args = PassportReadyArgs("p1", preview = preview),
             repository = repository,
             documents = documents,
+            reading = reading,
             localizer = localizer,
             renderer = renderer,
             rasterizer = rasterizer,
@@ -363,5 +366,67 @@ class PassportReadyViewModelTest {
 
         vm.onPageVisible(1, 800)
         assertEquals(listOf(1 to 600, 1 to 800), rasterizer.renders)
+    }
+
+    @Test
+    fun documentGetsTheFullModelName(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("Pandora DX-91", "DX-91 Pro (Pandora DX-91)")))
+
+        viewModel()
+
+        assertEquals(listOf<String?>("DX-91 Pro (Pandora DX-91)"), documents.unitModelNames)
+    }
+
+    @Test
+    fun ambiguousUnknownOrOldModelKeepsTheStoredOne(): TestResult = test {
+        reading.models = Response.Success(
+            listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+        )
+        passportWith { copy(unit = unit.copy(systemName = "X-1000BT")) }
+        viewModel()
+        passportWith { copy(unit = unit.copy(systemName = "Mini")) }
+        viewModel()
+        passportWith { copy(unit = unit.copy(systemName = "X-1000")) }
+        viewModel()
+
+        assertEquals(listOf<String?>(null, null, null), documents.unitModelNames)
+    }
+
+    @Test
+    fun modelListFailureBuildsDocumentWithoutName(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+
+        val (vm, _) = viewModel()
+
+        assertEquals(listOf<String?>(null), documents.unitModelNames)
+        assertEquals(DocumentStatus.Ready, vm.state.value.document)
+    }
+
+    @Test
+    fun modelListIsLoadedOnceForRebuilds(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("Pandora DX-91", "DX-91 Pro (Pandora DX-91)")))
+        val (vm, _) = viewModel(preview = true)
+
+        vm.onIssue()
+
+        assertEquals(1, reading.modelCalls)
+        assertEquals(
+            listOf<String?>("DX-91 Pro (Pandora DX-91)", "DX-91 Pro (Pandora DX-91)"),
+            documents.unitModelNames,
+        )
+    }
+
+    @Test
+    fun documentGetsTheSavedProductName(): TestResult = test {
+        reading.models =
+            Response.Success(
+                listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+            )
+        passportWith { copy(unit = unit.copy(systemName = "X-1000BT", productName = "Mini")) }
+        viewModel()
+        passportWith { copy(unit = unit.copy(systemName = "DXL-3900", productName = "DXL-3900")) }
+        viewModel()
+
+        assertEquals(listOf<String?>("Mini (X-1000BT)", null), documents.unitModelNames)
     }
 }

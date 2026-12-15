@@ -50,17 +50,31 @@ internal data class CardUi(
     val point: Int? = null,
     val photo: Int = 0,
     val viewerOpen: Boolean = false,
+    /** Описание со сторонними компонентами (картинки, таблицы), открытое целиком; `null` — закрыто. */
+    val htmlPage: HtmlSource? = null,
     val notesExpanded: Boolean = false,
     val collapsedGroups: Set<CarFeatureGroup> = emptySet(),
+    /** Выбор (PICK): открыта полная карточка «Подробнее об автомобиле» поверх сводки. */
+    val details: Boolean = false,
 )
 
 internal sealed interface VehicleDialog {
     data class CapabilityNote(val kind: CapabilityKind, val capability: CarCapability) : VehicleDialog
 
     data class CanMismatch(val car: CarSummary, val firmwareCanCode: String) : VehicleDialog
+
+    /** Все примечания «Важно» сводки выбора. */
+    data object Notes : VehicleDialog
 }
 
 internal enum class CapabilityKind { ENGINE_BLOCK, KEYLESS_BYPASS }
+
+/** Откуда HTML полноэкранного описания: сам HTML берётся из загруженной карточки. */
+internal sealed interface HtmlSource {
+    data class Note(val index: Int) : HtmlSource
+
+    data class Capability(val kind: CapabilityKind) : HtmlSource
+}
 
 @Immutable
 internal data class VehicleSelectState(
@@ -90,6 +104,8 @@ internal data class VehicleSelectState(
     val picking: Boolean = false,
     /** Ширины колонок широкой раскладки, перетащенные пользователем (ключ колонки → dp). */
     val paneWidthsDp: Map<String, Int> = emptyMap(),
+    /** Адрес сервера для относительных ссылок в HTML описаний. */
+    val htmlBaseUrl: String = "",
 ) {
     val showTypeChoice: Boolean get() = mode.typeSelectable && deviceType == null
 }

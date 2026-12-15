@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_clear
@@ -63,8 +64,8 @@ internal fun ModelsScreen(
     state: ModelsState,
     onBack: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onPick: (String) -> Unit,
-    onRecentRemove: (String) -> Unit,
+    onPick: (DeviceModel) -> Unit,
+    onRecentRemove: (DeviceModel) -> Unit,
     onRetry: () -> Unit,
     onDialogDismiss: () -> Unit,
 ) {
@@ -113,6 +114,7 @@ internal fun ModelsScreen(
                         text = stringResource(Strings.string.configurator_common_btn_retry),
                         onClick = onRetry,
                         modifier = Modifier.testTag(ConfiguratorTestTags.RETRY),
+                        type = CmpButtonType.Secondary,
                     )
                 }
 
@@ -140,6 +142,7 @@ internal fun ModelsScreen(
                     text = stringResource(Strings.string.configurator_common_btn_other_model),
                     onClick = onDialogDismiss,
                     size = CmpButtonSize.S,
+                    type = CmpButtonType.Accent,
                 )
             },
             dismissButton = {
@@ -170,14 +173,14 @@ internal fun ModelsScreen(
 @Composable
 private fun ModelsList(
     state: ModelsState,
-    models: List<String>,
-    onPick: (String) -> Unit,
-    onRecentRemove: (String) -> Unit,
+    models: List<DeviceModel>,
+    onPick: (DeviceModel) -> Unit,
+    onRecentRemove: (DeviceModel) -> Unit,
 ) {
     val q = state.query.trim()
-    val filtered = models.filter { q.isEmpty() || it.contains(q, ignoreCase = true) }
-    val recent = state.recent.filter { q.isEmpty() || it.contains(q, ignoreCase = true) }
-    val connected = state.connected?.takeIf { q.isEmpty() || it.contains(q, ignoreCase = true) }
+    val filtered = models.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+    val recent = state.recent.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+    val connected = state.connected?.takeIf { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().hideKeyboardOnScroll(),
         contentPadding = PaddingValues(
@@ -187,8 +190,8 @@ private fun ModelsList(
         ),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
     ) {
-        connected?.let { name ->
-            group(Strings.string.configurator_models_label_connected, listOf(name), CmpIcons.Bluetooth, onPick)
+        connected?.let { model ->
+            group(Strings.string.configurator_models_label_connected, listOf(model), CmpIcons.Bluetooth, onPick)
         }
         if (recent.isNotEmpty()) {
             group(
@@ -215,10 +218,10 @@ private fun ModelsList(
 
 private fun LazyListScope.group(
     title: StringResource,
-    names: List<String>,
+    models: List<DeviceModel>,
     icon: CmpIcons,
-    onPick: (String) -> Unit,
-    onRemove: ((String) -> Unit)? = null,
+    onPick: (DeviceModel) -> Unit,
+    onRemove: ((DeviceModel) -> Unit)? = null,
 ) {
     item(key = "header_${title.key}") {
         CmpText(
@@ -228,22 +231,22 @@ private fun LazyListScope.group(
             modifier = Modifier.padding(top = CmpSpacing.space12, bottom = CmpSpacing.space4),
         )
     }
-    items(names, key = { "${title.key}_$it" }) { name ->
+    items(models, key = { "${title.key}_${it.name}" }) { model ->
         CmpListItem(
-            title = name,
+            title = model.name,
             icon = icon,
-            onClick = { onPick(name) },
+            onClick = { onPick(model) },
             trailing = onRemove?.let { remove ->
                 {
                     CmpIconButton(
-                        onClick = { remove(name) },
+                        onClick = { remove(model) },
                         icon = CmpIcons.Close,
                         contentDescription = stringResource(Strings.string.configurator_models_a11y_recent_remove),
                         tint = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
                     )
                 }
             },
-            modifier = Modifier.fillMaxWidth().testTag(ConfiguratorTestTags.model(name)),
+            modifier = Modifier.fillMaxWidth().testTag(ConfiguratorTestTags.model(model.name)),
         )
     }
 }

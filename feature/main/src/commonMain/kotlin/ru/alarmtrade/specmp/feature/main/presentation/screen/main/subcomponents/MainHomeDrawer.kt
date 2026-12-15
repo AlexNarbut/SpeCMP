@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -32,15 +34,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.main_common_status_database_update_failed
+import ru.alarmtrade.specmp.core.localization.resources.main_drawer_a11y_account
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_a11y_avatar_uploading
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_avatar_change
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_logout
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_btn_refresh_profile
-import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_avatar_camera
-import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_avatar_image
-import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_avatar_upload
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_logout_failed
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_error_profile_refresh
+import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_account
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_app_update_check
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_app_update_checking
 import ru.alarmtrade.specmp.core.localization.resources.main_drawer_label_app_update_menu
@@ -59,6 +60,7 @@ import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpColors
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
@@ -75,11 +77,10 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpSurface
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
-import ru.alarmtrade.specmp.feature.main.presentation.model.MainAvatarError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainProfile
 import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAppUpdateActions
-import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarActions
+import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarControl
 import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainScreenState
 
 @Suppress("LongMethod")
@@ -90,7 +91,8 @@ internal fun MainHomeDrawer(
     onThemeChange: (Boolean) -> Unit,
     onDatabaseSyncClick: () -> Unit,
     appUpdateActions: MainAppUpdateActions,
-    avatarActions: MainAvatarActions,
+    avatar: MainAvatarControl,
+    onAccountClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onLogout: () -> Unit,
@@ -141,7 +143,8 @@ internal fun MainHomeDrawer(
                         onThemeChange = onThemeChange,
                         onDatabaseSyncClick = onDatabaseSyncClick,
                         onAppUpdateCheckClick = appUpdateActions.onOpenFromMenu,
-                        avatarActions = avatarActions,
+                        avatar = avatar,
+                        onAccountClick = onAccountClick,
                         onSettingsClick = onSettingsClick,
                         onAppearanceClick = onAppearanceClick,
                         onLogout = onLogout,
@@ -169,7 +172,8 @@ private fun MainDrawerMenu(
     onThemeChange: (Boolean) -> Unit,
     onDatabaseSyncClick: () -> Unit,
     onAppUpdateCheckClick: () -> Unit,
-    avatarActions: MainAvatarActions,
+    avatar: MainAvatarControl,
+    onAccountClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onLogout: () -> Unit,
@@ -180,7 +184,8 @@ private fun MainDrawerMenu(
             state = state,
             colors = colors,
             onUserDataRefreshClick = onUserDataRefreshClick,
-            avatarActions = avatarActions,
+            onAccountClick = onAccountClick,
+            avatar = avatar,
         )
 
         CmpDivider(color = colors.borderHighlight)
@@ -253,6 +258,15 @@ private fun MainDrawerMenu(
 
             CmpListItem(
                 flat = true,
+                icon = CmpIcons.AccountCircle,
+                title = stringResource(Strings.string.main_drawer_label_account),
+                onClick = onAccountClick,
+                trailing = {},
+                modifier = Modifier.testTag(MAIN_DRAWER_ACCOUNT_TAG),
+            )
+
+            CmpListItem(
+                flat = true,
                 icon = CmpIcons.Settings,
                 title = stringResource(Strings.string.main_drawer_label_settings),
                 onClick = onSettingsClick,
@@ -300,23 +314,25 @@ private fun MainDrawerProfileSection(
     state: MainScreenState,
     colors: CmpColors,
     onUserDataRefreshClick: () -> Unit,
-    avatarActions: MainAvatarActions,
+    onAccountClick: () -> Unit,
+    avatar: MainAvatarControl,
 ) {
     Column {
         MainProfileBlock(
             profile = state.profile,
             isRefreshing = state.isUserDataRefreshing,
-            isAvatarUploading = state.isAvatarUploading,
+            isAvatarUploading = avatar.isUploading,
             colors = colors,
             onRefreshClick = onUserDataRefreshClick,
-            onAvatarClick = avatarActions.onAvatarClick,
+            onAvatarClick = avatar.onClick,
+            onAccountClick = onAccountClick,
         )
 
-        state.avatarError?.let { error ->
+        avatar.error?.let { error ->
             MainDrawerErrorMessage(
-                text = error.text(),
+                text = error,
                 modifier = Modifier.padding(bottom = CmpSpacing.space12),
-                onDismiss = avatarActions.onErrorDismiss,
+                onDismiss = avatar.onErrorDismiss,
             )
         }
 
@@ -337,6 +353,7 @@ private fun MainProfileBlock(
     colors: CmpColors,
     onRefreshClick: () -> Unit,
     onAvatarClick: () -> Unit,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val name = profile.name.trim()
@@ -350,6 +367,7 @@ private fun MainProfileBlock(
         email.isNotBlank() -> email
         else -> fallbackProfile
     }
+    val accountLabel = stringResource(Strings.string.main_drawer_a11y_account, primary)
     val secondary = if (name.isBlank()) {
         nameMissing
     } else {
@@ -371,19 +389,36 @@ private fun MainProfileBlock(
             onClick = onAvatarClick,
         )
 
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .cmpPressable(onClick = onAccountClick, shape = RoundedCornerShape(CmpRadius.cardSmall))
+                .semantics { contentDescription = accountLabel }
+                .testTag(MAIN_DRAWER_PROFILE_TAG)
+                .padding(vertical = CmpSpacing.space8),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            CmpText(
-                text = primary,
-                style = CmpTextStyle.Headline2,
-                color = colors.foregroundOnDarkPrimaryDefault,
-            )
-            CmpText(
-                text = secondary,
-                style = CmpTextStyle.Paragraph3,
-                color = colors.foregroundOnDarkSecondaryDefault,
+            // Скринридер читает «Аккаунт: имя» с кнопки, без повтора текстов блока.
+            Column(
+                modifier = Modifier.weight(1f).clearAndSetSemantics {},
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+            ) {
+                CmpText(
+                    text = primary,
+                    style = CmpTextStyle.Headline2,
+                    color = colors.foregroundOnDarkPrimaryDefault,
+                )
+                CmpText(
+                    text = secondary,
+                    style = CmpTextStyle.Paragraph3,
+                    color = colors.foregroundOnDarkSecondaryDefault,
+                )
+            }
+            CmpIcon(
+                icon = CmpIcons.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(CmpSize.iconM),
+                tint = colors.foregroundOnDarkSecondaryDefault,
             )
         }
 
@@ -558,13 +593,6 @@ private fun MainError.text(fallback: StringResource): String = when (this) {
 }
 
 @Composable
-private fun MainAvatarError.text(): String = when (this) {
-    MainAvatarError.ImageNotRead -> stringResource(Strings.string.main_drawer_error_avatar_image)
-    MainAvatarError.CameraDenied -> stringResource(Strings.string.main_drawer_error_avatar_camera)
-    is MainAvatarError.UploadFailed -> error.text(Strings.string.main_drawer_error_avatar_upload)
-}
-
-@Composable
 private fun MainDrawerErrorMessage(text: String, modifier: Modifier = Modifier, onDismiss: (() -> Unit)? = null) {
     CmpBanner(text = text, modifier = modifier, tone = CmpBannerTone.Error, compact = true, onDismiss = onDismiss)
 }
@@ -577,3 +605,5 @@ private fun mainProfileInitials(name: String): String = name
     .joinToString("")
 
 internal const val MAIN_DRAWER_AVATAR_TAG = "main_drawer_avatar"
+internal const val MAIN_DRAWER_PROFILE_TAG = "main_drawer_profile"
+internal const val MAIN_DRAWER_ACCOUNT_TAG = "main_drawer_account"

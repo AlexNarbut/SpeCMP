@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.cloud
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
@@ -8,10 +9,12 @@ import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.asLCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationAttachment
 import ru.alarmtrade.specmp.feature.configurator.domain.model.LocalConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.CloudConfigurationsRepository
+import ru.alarmtrade.specmp.feature.configurator.domain.repository.DeviceModelsRepository
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.LocalConfigurationsRepository
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.ConfiguratorError
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
@@ -26,6 +29,7 @@ internal class CloudCardViewModel(
     private val cloud: CloudConfigurationsRepository,
     private val settings: DeviceSettingsRepository,
     private val configurations: LocalConfigurationsRepository,
+    private val deviceModels: DeviceModelsRepository,
     deviceSession: DeviceSession,
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<CloudCardState, CloudCardEffect>(
@@ -36,6 +40,11 @@ internal class CloudCardViewModel(
     override suspend fun IntentScope.onStart() {
         connectedDeviceName.collectIntoState { connected -> copy(connectedDeviceName = connected) }
         load()
+        launch {
+            withContext(dispatchers.io) { deviceModels.models() }
+                .onError { logger.w(it) { "Device models not loaded, model name shown as stored" } }
+                .getValueIfSuccess()?.let { catalog -> reduce { copy(catalog = catalog) } }
+        }
     }
 
     // Загрузка живёт с VM, не с подпиской экрана; повтор отменяет незаконченную.
@@ -72,10 +81,10 @@ internal class CloudCardViewModel(
 
     fun onAttachmentOpen(attachment: ConfigurationAttachment) {
         intent {
-            if (attachment.isPdf) {
-                postSideEffect(CloudCardEffect.OpenUrl(attachment.url))
-            } else {
+            if (attachment.kind == AttachmentKind.IMAGE) {
                 reduce { copy(viewer = attachment) }
+            } else {
+                postSideEffect(CloudCardEffect.OpenUrl(attachment.url))
             }
         }
     }

@@ -86,5 +86,17 @@
     <string name="configurator_card_btn_write">Write to unit</string>
     <string name="configurator_card_error">Could not load the configuration</string>
     <string name="configurator_common_a11y_rating">Rating %1$d</string>
-    <string name="configurator_common_a11y_attachment">Open “%1$s”</string>
+    <string name="configurator_create_item_unit">From unit %1$s</string>
+    <string name="configurator_create_item_unit_none">From the unit</string>
+    <string name="configurator_create_subtitle_unit">Current settings of the connected unit</string>
+    <string name="configurator_create_subtitle_unit_none">Connect a unit via USB or Bluetooth</string>
+    <string name="configurator_create_subtitle_unit_busy">Unit is busy</string>
+    <string name="configurator_create_item_unit_view">View unit settings</string>
+    <string name="configurator_create_subtitle_unit_view">Open, check and save to “My”</string>
+    <string name="configurator_menu_item_replace_unit">Replace with unit settings</string>
+    <string name="configurator_menu_subtitle_other_model">Other model: %1$s</string>
+    <string name="configurator_menu_subtitle_unit_busy">Unit is busy</string>
+    <string name="configurator_common_msg_replaced">Configuration updated from the unit</string>
+    <string name="configurator_unit_title_form">New configuration</string>
+    <string name="configurator_unit_label_from">Settings from: Unit · %1$s</string>
 </resources>

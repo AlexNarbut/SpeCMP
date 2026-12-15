@@ -35,6 +35,7 @@ core/localization/src/commonMain/composeResources/
 | `login`, `authstate`, `main`, `supportchat`, `appsettings` | `feature/login`, `feature/auth-state`, `feature/main`, `feature/support-chat`, `feature/app-settings` |
 | `advancedmount` | `feature/advanced-mount` |
 | `techrequests` | `feature/tech-requests` (заявки на техпомощь) |
+| `communitymaps` | `feature/community-maps` (народные карты) |
 | `productinfo` | `feature/product-info` (информация о товаре) |
 | `mountpassport` | `feature/mount-passport` (паспорт монтажа: список, архив, считывание, предотчёт, документ, паспорт без блока) |
 | `appupdate` | `feature/app-update` (обновление приложения) |
@@ -45,10 +46,13 @@ core/localization/src/commonMain/composeResources/
 | `autostart` | `feature/device/autostart` (бесключевой обход, процедура Clone) |
 | `devicestate` | `feature/device/state` (проверка состояния) |
 | `signallog` | `feature/device/signal-log` (лог состояния блока) |
+| `diagnostics` | `feature/device/diagnostics` (диагностика расширенного монтажа: климат, CAN, выходы, подогреватель, холостой ход, топливо) |
 | `peripherals` | `feature/device/peripherals` (устройства системы, приживление устройств) |
 | `fastmount` | `feature/fast-mount` (мастер быстрого монтажа) |
 | `push` | `core/push` (каналы и кнопки push-уведомлений; экран правил — `feature/push-ui`) |
 | `appearance` | `feature/appearance` (экран «Оформление»: пользовательская тема) |
+| `feedback` | `feature/feedback` (обратная связь: оценка и отзыв о приложении) |
+| `account` | `feature/account-ui` (экран «Аккаунт»: профиль, смена пароля, удаление, смена фото) |
 
 Префикс — **одно слово без `_`** (иначе его не отличить от экрана). Новая фича — новая строка таблицы и новый файл
 в `values/` и `values-ru/`.

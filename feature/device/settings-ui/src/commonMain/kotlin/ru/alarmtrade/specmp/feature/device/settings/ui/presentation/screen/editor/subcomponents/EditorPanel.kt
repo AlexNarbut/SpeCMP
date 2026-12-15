@@ -268,6 +268,7 @@ private fun EditorButtons(editing: EditingSetting, actions: EditorActions) {
             onClick = actions.onApply,
             enabled = editing.canApply,
             modifier = Modifier.weight(1f).testTag(SettingsTestTags.EDIT_DONE),
+            type = CmpButtonType.Accent,
         )
     }
 }

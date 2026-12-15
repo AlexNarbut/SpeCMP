@@ -28,11 +28,18 @@ interface DeviceSessionRepository {
     /** Разорвать соединение текущей сессии, не закрывая её (дальше — переподключение). */
     suspend fun disconnect(): Response<Unit>
 
-    /** BLE: SDK сам пробует сохранённый PIN или `1111`; неверный — [BootModeResult.WrongPin], не ошибка. */
+    /**
+     * BLE: SDK сам пробует сохранённый PIN или заводской (`1111`, у Микробота `2222`); неверный —
+     * [BootModeResult.WrongPin], не ошибка. Мешает состояние блока — `Response.Error(ProgramModeBlockedException)`,
+     * команда и PIN не отправлялись.
+     */
     suspend fun setBootMode(target: BootModeTarget): Response<BootModeResult>
 
     /** Блок перезагрузится и вернётся по обычному переподключению. */
     suspend fun exitBootMode(target: BootModeTarget): Response<Unit>
 
     suspend fun setServicePin(pin: ServicePin): Response<Unit>
+
+    /** Время блока — по местному времени телефона; блок передаёт его брелокам. */
+    suspend fun syncTime(): Response<Unit>
 }

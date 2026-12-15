@@ -93,6 +93,7 @@ private fun MainDocumentButton(
         icon = if (issued) CmpIcons.Refresh else null,
         uppercase = false,
         modifier = modifier.testTag(MountPassportTags.PDF),
+        type = CmpButtonType.Accent,
     )
 }
 

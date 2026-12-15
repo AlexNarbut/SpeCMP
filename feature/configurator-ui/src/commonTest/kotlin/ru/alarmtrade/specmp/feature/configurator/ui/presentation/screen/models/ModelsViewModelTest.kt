@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.SourceKey
@@ -35,6 +36,10 @@ class ModelsViewModelTest {
     private val models = FakeModelsRepository()
     private val settings = FakeSettingsRepository()
     private val file = SourceKey.File("/files/a.dxs", "", "a.dxs", inPlace = true)
+    private val gs = DeviceModel("DX-4GS", "DX-4GS")
+    private val pro = DeviceModel("DX-9X", "Pro (DX-9X)")
+    private val mini = DeviceModel("X-1000BT", "Mini (X-1000BT)")
+    private val x1000 = DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -63,9 +68,9 @@ class ModelsViewModelTest {
         val (vm, _) = viewModel(file)
 
         val state = vm.state.value
-        assertEquals(LCEState.Content(listOf("DX-4GS", "DX-9X")), state.list)
-        assertEquals(listOf("DX-4GS"), state.recent)
-        assertEquals("DX-9X", state.connected)
+        assertEquals(LCEState.Content(listOf(gs, pro)), state.list)
+        assertEquals(listOf(gs), state.recent)
+        assertEquals(DeviceModel("DX-9X", "DX-9X"), state.connected)
         assertEquals("a.dxs", state.fileName)
     }
 
@@ -75,28 +80,56 @@ class ModelsViewModelTest {
         val (vm, _) = viewModel()
         assertIs<LCEState.Error<*>>(vm.state.value.list)
 
-        models.models = Response.Success(listOf("DX-9X"))
+        models.models = Response.Success(listOf(pro))
         vm.onRetry()
 
-        assertEquals(LCEState.Content(listOf("DX-9X")), vm.state.value.list)
+        assertEquals(LCEState.Content(listOf(pro)), vm.state.value.list)
         assertEquals(2, models.modelsCalls)
     }
 
     @Test
-    fun `pick from scratch opens defaults and moves the model to recent`() = runTest(dispatcher) {
+    fun `pick from scratch opens defaults by the system name and moves the model to recent`() = runTest(dispatcher) {
         val (vm, effects) = viewModel()
 
-        vm.onPick("DX-9X")
+        vm.onPick(pro)
 
         assertEquals(listOf<ModelsEffect>(ModelsEffect.Open(SourceKey.Defaults("DX-9X"))), effects)
-        assertEquals(listOf("DX-9X", "DX-4GS"), vm.state.value.recent)
+        assertEquals(listOf(pro, gs), vm.state.value.recent)
     }
 
     @Test
-    fun `pick for a file checks it in the model and opens it`() = runTest(dispatcher) {
+    fun `same system name under different titles - recent keeps the picked one, request is the same`() =
+        runTest(dispatcher) {
+            models.models = Response.Success(listOf(mini, x1000))
+            val (vm, effects) = viewModel()
+
+            vm.onPick(mini)
+            vm.onPick(x1000)
+
+            assertEquals(
+                listOf<ModelsEffect>(
+                    ModelsEffect.Open(SourceKey.Defaults("X-1000BT")),
+                    ModelsEffect.Open(SourceKey.Defaults("X-1000BT")),
+                ),
+                effects,
+            )
+            assertEquals(listOf(x1000, mini, gs), vm.state.value.recent)
+        }
+
+    @Test
+    fun `pick of the connected unit opens defaults by its system name`() = runTest(dispatcher) {
+        val (vm, effects) = viewModel()
+
+        vm.onPick(vm.state.value.connected!!)
+
+        assertEquals(listOf<ModelsEffect>(ModelsEffect.Open(SourceKey.Defaults("DX-9X"))), effects)
+    }
+
+    @Test
+    fun `pick for a file checks it in the model by the system name and opens it`() = runTest(dispatcher) {
         val (vm, effects) = viewModel(file)
 
-        vm.onPick("DX-9X")
+        vm.onPick(pro)
 
         val source = SettingsSource.File("/files/a.dxs", "DX-9X", "a.dxs", inPlace = true)
         assertEquals(listOf<SettingsSource>(source), settings.opened)
@@ -106,13 +139,13 @@ class ModelsViewModelTest {
     }
 
     @Test
-    fun `file that does not open shows the error and dismiss clears it`() = runTest(dispatcher) {
+    fun `file that does not open shows the error with the full name and dismiss clears it`() = runTest(dispatcher) {
         settings.open = Response.Error(IllegalStateException("broken"))
         val (vm, effects) = viewModel(file)
 
-        vm.onPick("DX-4GS")
+        vm.onPick(pro)
 
-        assertEquals("DX-4GS", vm.state.value.fileError)
+        assertEquals("Pro (DX-9X)", vm.state.value.fileError)
         assertEquals(emptyList(), effects)
         vm.onDialogDismiss()
         assertNull(vm.state.value.fileError)
@@ -123,7 +156,7 @@ class ModelsViewModelTest {
         val (vm, _) = viewModel()
 
         vm.onQueryChange("9x")
-        vm.onRecentRemove("DX-4GS")
+        vm.onRecentRemove(gs)
 
         assertEquals("9x", vm.state.value.query)
         assertEquals(emptyList(), vm.state.value.recent)

@@ -15,13 +15,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
-import ru.alarmtrade.specmp.core.files.ImagePicker
 import ru.alarmtrade.specmp.core.ui.navigation.cmpBackTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpForwardTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpPredictiveBackTransition
 import ru.alarmtrade.specmp.core.ui.navigation.popSafe
 import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainNavigationTarget
+import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarControl
 import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainScreen
 
 @Serializable
@@ -41,11 +41,14 @@ private val navConfig = SavedStateConfiguration {
 }
 
 /**
- * [onNavigateToFeature] — переход в другую фичу приложения (решает `composeApp`). [imagePicker] — смена аватара,
- * создаёт `composeApp` (`rememberImagePicker`): порт не держит Activity-контекст, VM его переживает.
+ * [onNavigateToFeature] — переход в другую фичу приложения (решает `composeApp`). [avatarSlot] — смена аватара:
+ * `composeApp` оборачивает экран хостом смены фото из `feature/account-ui` и отдаёт [MainAvatarControl].
  */
 @Composable
-fun MainNavGraph(onNavigateToFeature: (MainNavigationTarget) -> Unit, imagePicker: ImagePicker) {
+fun MainNavGraph(
+    onNavigateToFeature: (MainNavigationTarget) -> Unit,
+    avatarSlot: @Composable (content: @Composable (MainAvatarControl) -> Unit) -> Unit,
+) {
     val backStack = rememberNavBackStack(navConfig, HomeRoute)
     val isDarkState = LocalThemeIsDark.current
     val isDark by isDarkState
@@ -67,7 +70,7 @@ fun MainNavGraph(onNavigateToFeature: (MainNavigationTarget) -> Unit, imagePicke
                     isDarkTheme = isDark,
                     onThemeChange = { isDarkState.value = it },
                     onNavigateToFeature = onNavigateToFeature,
-                    imagePicker = imagePicker,
+                    avatarSlot = avatarSlot,
                 )
             }
         },

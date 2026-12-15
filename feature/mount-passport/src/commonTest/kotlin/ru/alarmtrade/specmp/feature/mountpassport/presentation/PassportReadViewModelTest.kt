@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportInstaller
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportReadCommand
@@ -243,5 +244,76 @@ class PassportReadViewModelTest {
         assertNull(vm.state.value.stop)
         assertEquals(2, reading.reads.size)
         assertTrue(reading.commands.isEmpty())
+    }
+
+    @Test
+    fun readUnitIsShownByFullName(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("Pandora DX-91", "DX-91 Pro (Pandora DX-91)")))
+        val (vm, _) = viewModel()
+
+        assertEquals("DX-91 Pro (Pandora DX-91)", vm.state.value.modelName("Pandora DX-91"))
+        assertEquals("DX-91 Pro (Pandora DX-91)", vm.state.value.modelName("pandora dx-91"))
+    }
+
+    @Test
+    fun ambiguousOrUnknownReadUnitIsShownAsIs(): TestResult = test {
+        reading.models = Response.Success(
+            listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+        )
+        val (vm, _) = viewModel()
+
+        assertEquals("X-1000BT", vm.state.value.modelName("X-1000BT"))
+        assertEquals("X-1000", vm.state.value.modelName("X-1000"))
+    }
+
+    @Test
+    fun modelListFailureKeepsReadingWithoutError(): TestResult = test {
+        reading.models = Response.Error(IllegalStateException("offline"))
+        val (vm, _) = viewModel()
+        emit(state(block))
+
+        assertEquals("Pandora DX-91", vm.state.value.modelName("Pandora DX-91"))
+        assertNull(vm.state.value.failure)
+    }
+
+    @Test
+    fun modelListIsLoadedOnceAcrossRetries(): TestResult = test {
+        val (vm, _) = viewModel()
+
+        vm.onRetry()
+
+        assertEquals(1, reading.modelCalls)
+    }
+
+    @Test
+    fun readUnitWithProductNameIsShownByIt(): TestResult = test {
+        reading.models =
+            Response.Success(
+                listOf(DeviceModel("X-1000BT", "Mini (X-1000BT)"), DeviceModel("X-1000BT", "X-1000 BT (X-1000BT)")),
+            )
+        val (vm, _) = viewModel()
+        emit(state(block).copy(unitName = "X-1000BT", unitProductName = "Mini"))
+
+        assertEquals("Mini (X-1000BT)", vm.state.value.unitTitle)
+        assertEquals("Mini (X-1000BT)", vm.state.value.modelName("X-1000BT", "Mini"))
+        assertEquals("X-1000BT", vm.state.value.modelName("X-1000BT", null))
+    }
+
+    @Test
+    fun readUnitWithoutProductNameFallsBackToTheList(): TestResult = test {
+        reading.models = Response.Success(listOf(DeviceModel("Pandora DX-91", "DX-91 Pro (Pandora DX-91)")))
+        val (vm, _) = viewModel()
+        emit(state(block))
+
+        assertEquals("DX-91 Pro (Pandora DX-91)", vm.state.value.unitTitle)
+        assertEquals("DX-91 Pro (Pandora DX-91)", vm.state.value.modelName("Pandora DX-91", " "))
+    }
+
+    @Test
+    fun noReadUnitHasNoTitle(): TestResult = test {
+        val (vm, _) = viewModel()
+        emit(state(block).copy(unitName = null, unitProductName = "Mini"))
+
+        assertNull(vm.state.value.unitTitle)
     }
 }

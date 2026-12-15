@@ -21,6 +21,7 @@ import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
+import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.supportchat.domain.model.SupportChatConnectionState
 import ru.alarmtrade.specmp.feature.supportchat.domain.model.SupportChatEvent
 import ru.alarmtrade.specmp.feature.supportchat.domain.model.SupportChatHistoryCursor

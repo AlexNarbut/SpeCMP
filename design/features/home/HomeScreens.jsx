@@ -27,7 +27,7 @@ const ICON = {
   configurator: "settings", firmware: "archive", cars: "directions_car",
   requests: "assignment", feedback: "feedback", product: "manage_search",
   menu: "menu", sync: "sync", settings: "settings", logout: "logout",
-  themeDark: "dark_mode", themeLight: "light_mode", status: "check_circle", person: "person",
+  themeDark: "dark_mode", themeLight: "light_mode", status: "check_circle", person: "person", account: "manage_accounts",
   support: "support_agent",
   appUpdate: "system_update", download: "download",
 };
@@ -39,12 +39,12 @@ const MAIN_ACTIONS = [
 ];
 const TOOLS = [
   { key: "configurator", svg: "settings_configurator", title: "Конфигуратор",         desc: "Создание и изменение настроек системы" },
-  { key: "firmware",     svg: "firmware_archive",      title: "Архив прошивок",        desc: "Поиск и загрузка прошивок" },
   { key: "cars",         svg: "vehicle_support",       title: "Автомобили",            desc: "Поддерживаемые автомобили и функции" },
+  { key: "product",      icon: "manage_search",       title: "Информация о товаре",   desc: "Найти информацию о товаре и комплектации" },
+  { key: "firmware",     svg: "firmware_archive",      title: "Архив прошивок",        desc: "Поиск и загрузка прошивок" },
+  { key: "passports",    svg: "passport",              title: "Паспорта монтажа",      desc: "Найти, открыть и отправить снова" },
   { key: "requests",     svg: "tech_requests",         title: "Заявки на техпомощь",   desc: "Обратный звонок специалиста и история заявок" },
   { key: "feedback",     svg: "feedback",              title: "Обратная связь",        desc: "Отзыв о монтаже и улучшениях" },
-  { key: "product",      icon: "manage_search",       title: "Информация о товаре",   desc: "Найти информацию о товаре и комплектации" },
-  { key: "passports",    svg: "passport",              title: "Паспорта монтажа",      desc: "Найти, открыть и отправить снова" },
 ];
 
 const PROFILES = {
@@ -242,7 +242,7 @@ function ToolCard({ item, layout = "grid", state = "default", onClick }) {
 }
 
 // ── Drawer: profile block ─────────────────────────────────────────────────────
-function ProfileBlock({ profile }) {
+function ProfileBlock({ profile, onClick }) {
   const name = profile && profile.name ? profile.name.trim() : "";
   const email = profile && profile.email ? profile.email.trim() : "";
   const initials = name
@@ -252,19 +252,29 @@ function ProfileBlock({ profile }) {
   const secondary = name ? (email || "Email не указан") : (name ? "" : "Имя не указано");
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "8px 4px 16px" }}>
+    <CmpSurface
+      onClick={onClick}
+      color="transparent"
+      radius={16}
+      className="ps-focusable"
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : -1}
+      aria-label={onClick ? "Аккаунт: " + primary : undefined}
+      style={{ boxSizing: "border-box", display: "flex", alignItems: "center", gap: 14, padding: "8px 8px 8px 4px", marginBottom: 8, minHeight: 68, cursor: onClick ? "pointer" : "default" }}
+    >
       <div style={{ width: 52, height: 52, borderRadius: 999, background: "var(--primary-container)", color: "var(--on-primary-container)", display: "grid", placeItems: "center", flex: "0 0 auto" }}>
         {initials
           ? <CmpText variant="titleMedium" weight={600} color="var(--on-primary-container)">{initials}</CmpText>
           : <CmpIcon icon={ICON.person} size={28} color="var(--on-primary-container)" />}
       </div>
-      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
         <CmpText variant="titleMedium" maxLines={1}>{primary}</CmpText>
         {secondary && (
           <CmpText variant="bodyMedium" color="var(--on-surface-variant)" maxLines={1}>{secondary}</CmpText>
         )}
       </div>
-    </div>
+      {onClick && <CmpIcon icon="chevron_right" size={24} color="var(--on-surface-variant)" />}
+    </CmpSurface>
   );
 }
 
@@ -309,7 +319,7 @@ function HomeDrawer({ variant = "modal", profile, dark, onDark, syncing, onSync,
         padding: "20px 16px 16px",
       }}
     >
-      <ProfileBlock profile={profile} />
+      <ProfileBlock profile={profile} onClick={() => onNav("account")} />
       <CmpDivider />
       <div style={{ display: "flex", flexDirection: "column", gap: 2, paddingTop: 8 }}>
         <DrawerRow
@@ -335,6 +345,7 @@ function HomeDrawer({ variant = "modal", profile, dark, onDark, syncing, onSync,
         {appUpdate && appUpdate.platform !== "desktop" && window.AppUpdate && (
           <window.AppUpdate.MenuUpdateRow dot={appUpdate.state === "available"} onClick={() => appUpdate.onOpen("menu")} />
         )}
+        <DrawerRow icon={ICON.account} label="Аккаунт" onClick={() => onNav("account")} />
         <DrawerRow icon={ICON.settings} label="Настройки" onClick={() => onNav("settings")} />
         <DrawerRow icon={ICON.logout} label="Выход" onClick={() => onNav("logout")} />
       </div>

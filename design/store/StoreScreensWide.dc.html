@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../styles.css">
+<style>html,body{margin:0;background:#151922;} a{color:#6E9BFF;} a:hover{color:#9DB6E6;}</style>
+</helmet>
+<div style="display:flex;flex-direction:column;gap:72px;padding:64px;font-family:'IBM Plex Sans',sans-serif;width:max-content">
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;gap:20px">
+  <div style="font-size:26px;font-weight:700;color:#F5F8FF;letter-spacing:0.01em">{{ row.title }}</div>
+  <div style="display:flex;gap:28px;align-items:flex-start">
+
+    <div id="{{ row.id }}-1" style="{{ row.slide }}">
+      <div style="position:relative;width:100%;height:100%;overflow:hidden;container-type:size;background:#0B1220;color:#fff;font-family:'IBM Plex Sans',sans-serif">
+        <sc-if value="{{ accentBg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:#2F6BFF"></div></sc-if>
+        <div style="position:absolute;left:5cqw;top:22cqh;width:90cqw;height:110cqh;border-radius:50%;background:radial-gradient(closest-side,rgba(110,155,255,.34),rgba(110,155,255,0))"></div>
+        <sc-if value="{{ showWires }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="{{ row.w1.a }}" fill="none" stroke="#6FA8F5" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w1.b }}" fill="none" stroke="#C79AEB" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w1.c }}" fill="none" stroke="#72C476" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w1.d }}" fill="none" stroke="#F2A55A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg></sc-if>
+        <div style="position:absolute;left:5cqw;right:5cqw;top:6cqh;display:flex;flex-direction:column;align-items:flex-start;gap:2.2cqh">
+          <div style="display:flex;align-items:center;gap:1.4cqh;padding:0.9cqh 2.2cqh 0.9cqh 0.9cqh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.5cqh;font-weight:500"><span style="width:4.2cqh;height:4.2cqh;border-radius:50%;background:#fff;color:#0A1A3A;display:grid;place-items:center;font-size:2.2cqh;font-weight:700">1</span>{{ row.t.k1 }}</div>
+          <div style="font-size:6.2cqh;line-height:1.08;font-weight:700;letter-spacing:-0.02em;max-width:90cqw;text-wrap:balance">{{ row.t.h1 }}</div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="{{ row.dev }}">
+          <sc-if value="{{ row.tablet }}" hint-placeholder-val="{{ true }}"><div style="{{ row.cam }}"></div></sc-if>
+          <sc-if value="{{ row.mac }}" hint-placeholder-val="{{ false }}"><div style="{{ row.tb }}"><span style="width:.3em;height:.3em;border-radius:50%;background:#FF5F57"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#FEBC2E"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#28C840"></span><span style="position:absolute;left:0;right:0;text-align:center;font-size:.34em;font-weight:700;color:#4A5874">Pandora Spec</span></div></sc-if>
+          <div style="{{ row.box }}"><img src="shots/fm-bypass.png" style="display:block;width:100%;height:100%;object-fit:cover;object-position:top left"></div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="position:absolute;left:3cqw;bottom:9cqh;box-sizing:border-box;padding:2.6cqh 3cqh;border-radius:3.2cqh;background:var(--surface-container-lowest);color:var(--on-surface);box-shadow:0 2cqh 6cqh rgba(0,0,0,.45);display:flex;align-items:center;gap:2.4cqh;transform:rotate(-3deg)"><div style="width:8cqh;height:8cqh;flex:none;border-radius:2.4cqh;background:var(--primary-container);display:grid;place-items:center"><span style="font-family:'Material Icons';font-size:0px;line-height:1;color:var(--primary);font-size:4.8cqh">bluetooth_connected</span></div><div style="display:flex;flex-direction:column;gap:0.4cqh"><span style="font-size:3cqh;font-weight:700;line-height:1.2;white-space:nowrap">Pandora DX-4GS</span><span style="font-size:2.3cqh;color:var(--on-surface-variant);white-space:nowrap">{{ row.t.p1 }}</span></div></div>
+      </div>
+    </div>
+
+    <div id="{{ row.id }}-2" style="{{ row.slide }}">
+      <div style="position:relative;width:100%;height:100%;overflow:hidden;container-type:size;background:#0B1220;color:#fff;font-family:'IBM Plex Sans',sans-serif">
+        <sc-if value="{{ accentBg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:#2F6BFF"></div></sc-if>
+        <div style="position:absolute;left:5cqw;top:22cqh;width:90cqw;height:110cqh;border-radius:50%;background:radial-gradient(closest-side,rgba(110,155,255,.34),rgba(110,155,255,0))"></div>
+        <sc-if value="{{ showWires }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="{{ row.w2.a }}" fill="none" stroke="#6FA8F5" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w2.b }}" fill="none" stroke="#C79AEB" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w2.c }}" fill="none" stroke="#72C476" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w2.d }}" fill="none" stroke="#F2A55A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg></sc-if>
+        <div style="position:absolute;left:5cqw;right:5cqw;top:6cqh;display:flex;flex-direction:column;align-items:flex-start;gap:2.2cqh">
+          <div style="display:flex;align-items:center;gap:1.4cqh;padding:0.9cqh 2.2cqh 0.9cqh 0.9cqh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.5cqh;font-weight:500"><span style="width:4.2cqh;height:4.2cqh;border-radius:50%;background:#fff;color:#0A1A3A;display:grid;place-items:center;font-size:2.2cqh;font-weight:700">2</span>{{ row.t.k2 }}</div>
+          <div style="font-size:6.2cqh;line-height:1.08;font-weight:700;letter-spacing:-0.02em;max-width:90cqw;text-wrap:balance">{{ row.t.h2 }}</div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="{{ row.dev }}">
+          <sc-if value="{{ row.tablet }}" hint-placeholder-val="{{ true }}"><div style="{{ row.cam }}"></div></sc-if>
+          <sc-if value="{{ row.mac }}" hint-placeholder-val="{{ false }}"><div style="{{ row.tb }}"><span style="width:.3em;height:.3em;border-radius:50%;background:#FF5F57"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#FEBC2E"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#28C840"></span><span style="position:absolute;left:0;right:0;text-align:center;font-size:.34em;font-weight:700;color:#4A5874">Pandora Spec</span></div></sc-if>
+          <div style="{{ row.box }}"><img src="shots/am.png" style="display:block;width:100%;height:100%;object-fit:cover;object-position:top left"></div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="position:absolute;right:3cqw;bottom:10cqh;width:42cqh;flex-direction:column;align-items:stretch;box-sizing:border-box;padding:2.6cqh 3cqh;border-radius:3.2cqh;background:var(--surface-container-lowest);color:var(--on-surface);box-shadow:0 2cqh 6cqh rgba(0,0,0,.45);display:flex;align-items:center;gap:2.4cqh;transform:rotate(2.5deg)"><span style="font-size:3cqh;font-weight:700">{{ row.t.p2 }}</span><div style="display:flex;align-items:center;justify-content:space-between;gap:2cqh"><span style="font-size:2.4cqh">{{ row.t.o1 }}</span><div style="width:7.4cqh;height:4.2cqh;flex:none;border-radius:99px;background:var(--primary);position:relative"><div style="position:absolute;right:0.6cqh;top:0.6cqh;width:3cqh;height:3cqh;border-radius:50%;background:var(--on-primary)"></div></div></div><div style="height:1px;background:var(--outline-variant)"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:2cqh"><span style="font-size:2.4cqh">{{ row.t.o2 }}</span><div style="width:7.4cqh;height:4.2cqh;flex:none;border-radius:99px;background:var(--primary);position:relative"><div style="position:absolute;right:0.6cqh;top:0.6cqh;width:3cqh;height:3cqh;border-radius:50%;background:var(--on-primary)"></div></div></div></div>
+      </div>
+    </div>
+
+    <div id="{{ row.id }}-3" style="{{ row.slide }}">
+      <div style="position:relative;width:100%;height:100%;overflow:hidden;container-type:size;background:#0B1220;color:#fff;font-family:'IBM Plex Sans',sans-serif">
+        <sc-if value="{{ accentBg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:#2F6BFF"></div></sc-if>
+        <div style="position:absolute;left:5cqw;top:22cqh;width:90cqw;height:110cqh;border-radius:50%;background:radial-gradient(closest-side,rgba(110,155,255,.34),rgba(110,155,255,0))"></div>
+        <sc-if value="{{ showWires }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="{{ row.w3.a }}" fill="none" stroke="#6FA8F5" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w3.b }}" fill="none" stroke="#C79AEB" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w3.c }}" fill="none" stroke="#72C476" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w3.d }}" fill="none" stroke="#F2A55A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg></sc-if>
+        <div style="position:absolute;left:5cqw;right:5cqw;top:6cqh;display:flex;flex-direction:column;align-items:flex-start;gap:2.2cqh">
+          <div style="display:flex;align-items:center;gap:1.4cqh;padding:0.9cqh 2.2cqh 0.9cqh 0.9cqh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.5cqh;font-weight:500"><span style="width:4.2cqh;height:4.2cqh;border-radius:50%;background:#fff;color:#0A1A3A;display:grid;place-items:center;font-size:2.2cqh;font-weight:700">3</span>{{ row.t.k3 }}</div>
+          <div style="font-size:6.2cqh;line-height:1.08;font-weight:700;letter-spacing:-0.02em;max-width:90cqw;text-wrap:balance">{{ row.t.h3 }}</div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="{{ row.dev }}">
+          <sc-if value="{{ row.tablet }}" hint-placeholder-val="{{ true }}"><div style="{{ row.cam }}"></div></sc-if>
+          <sc-if value="{{ row.mac }}" hint-placeholder-val="{{ false }}"><div style="{{ row.tb }}"><span style="width:.3em;height:.3em;border-radius:50%;background:#FF5F57"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#FEBC2E"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#28C840"></span><span style="position:absolute;left:0;right:0;text-align:center;font-size:.34em;font-weight:700;color:#4A5874">Pandora Spec</span></div></sc-if>
+          <div style="{{ row.box }}"><img src="shots/vs.png" style="display:block;width:100%;height:100%;object-fit:cover;object-position:top left"></div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="position:absolute;left:3cqw;bottom:9cqh;flex-direction:column;align-items:flex-start;gap:1.4cqh;box-sizing:border-box;padding:2.6cqh 3cqh;border-radius:3.2cqh;background:var(--surface-container-lowest);color:var(--on-surface);box-shadow:0 2cqh 6cqh rgba(0,0,0,.45);display:flex;align-items:center;gap:2.4cqh;transform:rotate(-2.5deg)"><span style="font-size:2.3cqh;font-weight:500;color:var(--on-surface-variant)">{{ row.t.p3 }}</span><div style="display:flex;align-items:center;gap:1.6cqh"><span style="font-family:'Roboto Mono',monospace;font-size:5.4cqh;font-weight:700;line-height:1">2154</span><span style="height:4.2cqh;padding:0 1.6cqh;border-radius:99px;background:var(--success-highlight);color:var(--success);font-size:2.2cqh;font-weight:700;display:flex;align-items:center">CAN</span></div><span style="font-size:2.4cqh">{{ row.t.p3s }}</span></div>
+      </div>
+    </div>
+
+    <div id="{{ row.id }}-4" style="{{ row.slide }}">
+      <div style="position:relative;width:100%;height:100%;overflow:hidden;container-type:size;background:#0B1220;color:#fff;font-family:'IBM Plex Sans',sans-serif">
+        <sc-if value="{{ accentBg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:#2F6BFF"></div></sc-if>
+        <div style="position:absolute;left:5cqw;top:22cqh;width:90cqw;height:110cqh;border-radius:50%;background:radial-gradient(closest-side,rgba(110,155,255,.34),rgba(110,155,255,0))"></div>
+        <sc-if value="{{ showWires }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="{{ row.w4.a }}" fill="none" stroke="#6FA8F5" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w4.b }}" fill="none" stroke="#C79AEB" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w4.c }}" fill="none" stroke="#72C476" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w4.d }}" fill="none" stroke="#F2A55A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg></sc-if>
+        <div style="position:absolute;left:5cqw;right:5cqw;top:6cqh;display:flex;flex-direction:column;align-items:flex-start;gap:2.2cqh">
+          <div style="display:flex;align-items:center;gap:1.4cqh;padding:0.9cqh 2.2cqh 0.9cqh 0.9cqh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.5cqh;font-weight:500"><span style="width:4.2cqh;height:4.2cqh;border-radius:50%;background:#fff;color:#0A1A3A;display:grid;place-items:center;font-size:2.2cqh;font-weight:700">4</span>{{ row.t.k4 }}</div>
+          <div style="font-size:6.2cqh;line-height:1.08;font-weight:700;letter-spacing:-0.02em;max-width:90cqw;text-wrap:balance">{{ row.t.h4 }}</div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="{{ row.dev }}">
+          <sc-if value="{{ row.tablet }}" hint-placeholder-val="{{ true }}"><div style="{{ row.cam }}"></div></sc-if>
+          <sc-if value="{{ row.mac }}" hint-placeholder-val="{{ false }}"><div style="{{ row.tb }}"><span style="width:.3em;height:.3em;border-radius:50%;background:#FF5F57"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#FEBC2E"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#28C840"></span><span style="position:absolute;left:0;right:0;text-align:center;font-size:.34em;font-weight:700;color:#4A5874">Pandora Spec</span></div></sc-if>
+          <div style="{{ row.box }}"><img src="shots/sc.png" style="display:block;width:100%;height:100%;object-fit:cover;object-position:top left"></div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="position:absolute;left:3cqw;bottom:9cqh;box-sizing:border-box;padding:2.6cqh 3cqh;border-radius:3.2cqh;background:var(--surface-container-lowest);color:var(--on-surface);box-shadow:0 2cqh 6cqh rgba(0,0,0,.45);display:flex;align-items:center;gap:2.4cqh;transform:rotate(-2.5deg)"><div style="width:8cqh;height:8cqh;flex:none;border-radius:2.4cqh;background:var(--success-highlight);display:grid;place-items:center"><span style="font-family:'Material Icons';font-size:0px;line-height:1;color:var(--success);font-size:4.8cqh">phone_callback</span></div><div style="display:flex;flex-direction:column;gap:0.4cqh"><span style="font-size:3cqh;font-weight:700;line-height:1.2;white-space:nowrap">{{ row.t.p4 }}</span><span style="font-size:2.3cqh;line-height:1.3;color:var(--on-surface-variant);white-space:nowrap">{{ row.t.p4s }}</span></div></div>
+      </div>
+    </div>
+
+    <div id="{{ row.id }}-5" style="{{ row.slide }}">
+      <div style="position:relative;width:100%;height:100%;overflow:hidden;container-type:size;background:#0B1220;color:#fff;font-family:'IBM Plex Sans',sans-serif">
+        <sc-if value="{{ accentBg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:#2F6BFF"></div></sc-if>
+        <div style="position:absolute;left:5cqw;top:22cqh;width:90cqw;height:110cqh;border-radius:50%;background:radial-gradient(closest-side,rgba(110,155,255,.34),rgba(110,155,255,0))"></div>
+        <sc-if value="{{ showWires }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="{{ row.w5.a }}" fill="none" stroke="#6FA8F5" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w5.b }}" fill="none" stroke="#C79AEB" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w5.c }}" fill="none" stroke="#72C476" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w5.d }}" fill="none" stroke="#F2A55A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg></sc-if>
+        <div style="position:absolute;left:5cqw;right:5cqw;top:6cqh;display:flex;flex-direction:column;align-items:flex-start;gap:2.2cqh">
+          <div style="display:flex;align-items:center;gap:1.4cqh;padding:0.9cqh 2.2cqh 0.9cqh 0.9cqh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.5cqh;font-weight:500"><span style="width:4.2cqh;height:4.2cqh;border-radius:50%;background:#fff;color:#0A1A3A;display:grid;place-items:center;font-size:2.2cqh;font-weight:700">5</span>{{ row.t.k5 }}</div>
+          <div style="font-size:6.2cqh;line-height:1.08;font-weight:700;letter-spacing:-0.02em;max-width:90cqw;text-wrap:balance">{{ row.t.h5 }}</div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="{{ row.dev }}">
+          <sc-if value="{{ row.tablet }}" hint-placeholder-val="{{ true }}"><div style="{{ row.cam }}"></div></sc-if>
+          <sc-if value="{{ row.mac }}" hint-placeholder-val="{{ false }}"><div style="{{ row.tb }}"><span style="width:.3em;height:.3em;border-radius:50%;background:#FF5F57"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#FEBC2E"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#28C840"></span><span style="position:absolute;left:0;right:0;text-align:center;font-size:.34em;font-weight:700;color:#4A5874">Pandora Spec</span></div></sc-if>
+          <div style="{{ row.box }}"><img src="shots/cs.png" style="display:block;width:100%;height:100%;object-fit:cover;object-position:top left"></div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="position:absolute;right:3cqw;bottom:9cqh;box-sizing:border-box;padding:2.6cqh 3cqh;border-radius:3.2cqh;background:#0A1A3A;color:#fff;box-shadow:0 0 0 0.25cqh rgba(255,255,255,.14),0 2cqh 6cqh rgba(0,0,0,.5);display:flex;align-items:center;gap:2.4cqh;transform:rotate(2.5deg)"><div style="width:8cqh;height:8cqh;flex:none;border-radius:50%;background:#2E9E4F;display:grid;place-items:center"><span style="font-family:'Material Icons';font-size:0px;line-height:1;color:#fff;font-size:4.8cqh">check</span></div><div style="display:flex;flex-direction:column;gap:0.4cqh"><span style="font-size:3cqh;font-weight:700;line-height:1.2;white-space:nowrap">{{ row.t.p5 }}</span><span style="font-size:2.3cqh;line-height:1.3;color:#C3CCDD;white-space:nowrap">{{ row.t.p5s }}</span></div></div>
+      </div>
+    </div>
+
+    <div id="{{ row.id }}-6" style="{{ row.slide }}">
+      <div style="position:relative;width:100%;height:100%;overflow:hidden;container-type:size;background:#0B1220;color:#fff;font-family:'IBM Plex Sans',sans-serif">
+        <sc-if value="{{ accentBg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:#2F6BFF"></div></sc-if>
+        <div style="position:absolute;left:5cqw;top:22cqh;width:90cqw;height:110cqh;border-radius:50%;background:radial-gradient(closest-side,rgba(110,155,255,.34),rgba(110,155,255,0))"></div>
+        <sc-if value="{{ showWires }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="{{ row.w6.a }}" fill="none" stroke="#6FA8F5" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w6.b }}" fill="none" stroke="#C79AEB" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w6.c }}" fill="none" stroke="#72C476" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path><path d="{{ row.w6.d }}" fill="none" stroke="#F2A55A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg></sc-if>
+        <div style="position:absolute;left:5cqw;right:5cqw;top:6cqh;display:flex;flex-direction:column;align-items:flex-start;gap:2.2cqh">
+          <div style="display:flex;align-items:center;gap:1.4cqh;padding:0.9cqh 2.2cqh 0.9cqh 0.9cqh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.5cqh;font-weight:500"><span style="width:4.2cqh;height:4.2cqh;border-radius:50%;background:#fff;color:#0A1A3A;display:grid;place-items:center;font-size:2.2cqh;font-weight:700">6</span>{{ row.t.k6 }}</div>
+          <div style="font-size:6.2cqh;line-height:1.08;font-weight:700;letter-spacing:-0.02em;max-width:90cqw;text-wrap:balance">{{ row.t.h6 }}</div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="{{ row.dev }}">
+          <sc-if value="{{ row.tablet }}" hint-placeholder-val="{{ true }}"><div style="{{ row.cam }}"></div></sc-if>
+          <sc-if value="{{ row.mac }}" hint-placeholder-val="{{ false }}"><div style="{{ row.tb }}"><span style="width:.3em;height:.3em;border-radius:50%;background:#FF5F57"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#FEBC2E"></span><span style="width:.3em;height:.3em;border-radius:50%;background:#28C840"></span><span style="position:absolute;left:0;right:0;text-align:center;font-size:.34em;font-weight:700;color:#4A5874">Pandora Spec</span></div></sc-if>
+          <div style="{{ row.box }}"><img src="shots/bc.png" style="display:block;width:100%;height:100%;object-fit:cover;object-position:top left"></div>
+        </div>
+        <div data-theme="{{ scrTheme }}" style="position:absolute;right:3cqw;bottom:9cqh;box-sizing:border-box;padding:2.6cqh 3cqh;border-radius:3.2cqh;background:var(--surface-container-lowest);color:var(--on-surface);box-shadow:0 2cqh 6cqh rgba(0,0,0,.45);display:flex;align-items:center;gap:2.4cqh;transform:rotate(2.5deg)"><div style="width:8cqh;height:8cqh;flex:none;border-radius:50%;background:var(--success);display:grid;place-items:center"><span style="font-family:'Material Icons';font-size:0px;line-height:1;color:#fff;font-size:4.8cqh">check</span></div><div style="display:flex;flex-direction:column;gap:0.4cqh"><span style="font-size:3cqh;font-weight:700;line-height:1.2;white-space:nowrap">{{ row.t.p6 }}</span><span style="font-size:2.3cqh;line-height:1.3;color:var(--on-surface-variant);white-space:nowrap">{{ row.t.p6s }}</span></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;screenTheme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;},&quot;background&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;navy&quot;,&quot;accent&quot;],&quot;default&quot;:&quot;navy&quot;,&quot;tsType&quot;:&quot;'navy'|'accent'&quot;},&quot;showWires&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const T = {
+  ru: {
+    date: 'Вт 9 дек.', r0: 'Главная', r1: 'Монтаж', r2: 'Авто', r3: 'Поддержка', r4: 'Ещё',
+    k1: 'Быстрый монтаж', h1: 'Пошаговый мастер: от настройки до обхода',
+    k2: 'Расширенный монтаж', h2: 'Полный доступ к настройкам блока',
+    k3: 'Множество автомобилей', h3: 'Точки подключения для вашей машины',
+    k4: 'Техподдержка', h4: 'Специалист на связи прямо в приложении',
+    k5: 'Проверка состояния', h5: 'Двери, зажигание и датчики вживую',
+    k6: 'Бесключевой обход', h6: 'Обучение обходу без ключа по подсказкам',
+    sPrep: 'Подготовка', sb1: 'Блок', sb2: 'Автомобиль', sb3: 'Конфигурация', sb4: 'Сводка', sWrite: 'Запись настроек', sMount: 'Монтаж', sBypass: 'Обход иммобилайзера', sClone: 'Clone', sCloneS: 'Если потребуется', sSlave: 'Обучение Slave', sCheck: 'Проверка системы', sReview: 'Отзыв',
+    cfgTop: 'Конфигурация', cfgName: 'Polo VI 2020 — автозапуск, обход по CAN', cfgIni: 'АМ', cfgAuthor: 'Алексей Морозов', cfgVotes: '37 оценок',
+    cfgDesc: 'Автозапуск по CAN с бесключевым обходом. Управление штатным брелоком (Slave), закрытие окон при постановке в охрану. Питание и масса — у блока предохранителей водителя, CAN — разъём за бардачком.',
+    cfgMap: 'Карта монтажа', cfgMapS: 'PDF · 6 страниц', cfgPh: 'Фото · 5', ph1: 'CAN — разъём за бардачком', ph2: '+12 В — F44', ph3: 'масса', ph4: 'блок', ph5: 'антенна', cfgNext: 'Дальше — сводка и запись в блок', cfgBtn: 'Выбрать',
+    amTop: 'Расширенный монтаж', fw: 'ПО', modeV: 'Сервисный режим', carL: 'Автомобиль', disc: 'Отключиться',
+    t1: 'Настройки', t2: 'Прошивка', t3: 'Проверка состояния', t4: 'Обход и Clone', t5: 'Периферия', t6: 'Паспорт монтажа', t7: 'Заявки на техпомощь', t8: 'Чат поддержки', t9: 'Лог сигналов', t10: 'Конфигуратор', t11: 'Hands-free', t12: 'Народные карты',
+    vsTop: 'Выбор автомобиля', vsSub: 'Каталог Pandora', carPh: 'фото авто', carSub: '2017–2024 · седан · CAN 0213', phShort: 'фото',
+    tb1: 'Функции', tb2: 'Точки подключения', tb3: 'Схемы', tb4: 'Карты монтажа',
+    reqT: 'Заявки на техпомощь', newReq: 'Новая заявка', chatT: 'Чат поддержки', s4sub: 'Специалисты на связи', today: 'Сегодня',
+    m1: 'Здравствуйте! Пришлите фото разъёма, проверю распиновку.', m2: 'Разъём под рулевой колонкой', m3: 'Вижу. CAN-H — 6-й контакт, CAN-L — 14-й. Можно подключать.', typing: 'ivan.support печатает…', msgPh: 'Сообщение',
+    s5top: 'Проверка состояния', upd: 'Обновлено 3 с назад', st: 'Снято с охраны', stS: 'Двигатель заглушён', door: 'Водит. дверь', open: 'Открыта', hood: 'Капот', trunk: 'Багажник', closed: 'Закрыт',
+    cmdT: 'Команды', c1: 'Поставить в охрану', c2: 'Снять с охраны', c3: 'Запуск двигателя', c4: 'Паника', hold: 'Удерживайте кнопку 1 секунду', bat: 'Аккумулятор', batV: '12,6 В', temp: 'Салон',
+    s6top: 'Бесключевой обход', s6step: 'Шаг 3 из 6', cmd: 'Включите зажигание', cmdS: 'Двигатель не запускайте', wait: 'Ждём сигнал от блока…', tip: 'Блок запоминает сигналы штатного ключа. Обычно это занимает 10–20 секунд.', helpReq: 'Заявка на техпомощь', helpChat: 'Чат поддержки',
+    p1: 'Подключено по Bluetooth', p2: 'Настройки блока', o1: 'Автозапуск по температуре', o2: 'Турботаймер', p3: 'CAN-код автомобиля', p3s: 'Toyota Camry 2.5 AT', p4: 'Заявка отправлена', p4s: 'Специалист перезвонит', p5: 'Проверка пройдена', p5s: 'Все двери закрыты', p6: 'Зажигание включено', p6s: 'Блок увидел действие',
+  },
+  en: {
+    date: 'Tue 9 Dec', r0: 'Home', r1: 'Install', r2: 'Vehicles', r3: 'Support', r4: 'More',
+    k1: 'Quick install', h1: 'Step-by-step, from setup to bypass',
+    k2: 'Advanced install', h2: 'Full control over every unit setting',
+    k3: 'Wide vehicle coverage', h3: 'Connection points for your car',
+    k4: 'Tech support', h4: 'Talk to a specialist right in the app',
+    k5: 'Status check', h5: 'Doors, ignition and sensors, live',
+    k6: 'Keyless bypass', h6: 'Guided keyless bypass training',
+    sPrep: 'Preparation', sb1: 'Unit', sb2: 'Vehicle', sb3: 'Configuration', sb4: 'Summary', sWrite: 'Write settings', sMount: 'Install', sBypass: 'Immobilizer bypass', sClone: 'Clone', sCloneS: 'If needed', sSlave: 'Slave pairing', sCheck: 'System check', sReview: 'Review',
+    cfgTop: 'Configuration', cfgName: 'Polo VI 2020 — autostart, CAN bypass', cfgIni: 'AM', cfgAuthor: 'Alexey Morozov', cfgVotes: '37 ratings',
+    cfgDesc: 'CAN autostart with keyless bypass. Works with the factory key fob (Slave), closes windows when armed. Power and ground at the driver fuse box, CAN at the connector behind the glovebox.',
+    cfgMap: 'Wiring map', cfgMapS: 'PDF · 6 pages', cfgPh: 'Photos · 5', ph1: 'CAN — behind the glovebox', ph2: '+12 V — F44', ph3: 'ground', ph4: 'unit', ph5: 'antenna', cfgNext: 'Next: summary and write to unit', cfgBtn: 'Select',
+    amTop: 'Advanced install', fw: 'Firmware', modeV: 'Service mode', carL: 'Vehicle', disc: 'Disconnect',
+    t1: 'Settings', t2: 'Firmware', t3: 'Status check', t4: 'Bypass & Clone', t5: 'Peripherals', t6: 'Install passport', t7: 'Support requests', t8: 'Support chat', t9: 'Signal log', t10: 'Configurator', t11: 'Hands-free', t12: 'Community maps',
+    vsTop: 'Select vehicle', vsSub: 'Pandora catalog', carPh: 'car photo', carSub: '2017–2024 · sedan · CAN 0213', phShort: 'photo',
+    tb1: 'Features', tb2: 'Connection points', tb3: 'Diagrams', tb4: 'Wiring maps',
+    reqT: 'Support requests', newReq: 'New request', chatT: 'Support chat', s4sub: 'Specialists online', today: 'Today',
+    m1: 'Hi! Send a photo of the connector and I’ll check the pinout.', m2: 'Connector under the steering column', m3: 'Got it. CAN-H is pin 6, CAN-L is pin 14. Go ahead.', typing: 'ivan.support is typing…', msgPh: 'Message',
+    s5top: 'Status check', upd: 'Updated 3 s ago', st: 'Disarmed', stS: 'Engine off', door: 'Driver door', open: 'Open', hood: 'Hood', trunk: 'Trunk', closed: 'Closed',
+    cmdT: 'Commands', c1: 'Arm', c2: 'Disarm', c3: 'Start engine', c4: 'Panic', hold: 'Hold the button for 1 second', bat: 'Battery', batV: '12.6 V', temp: 'Cabin',
+    s6top: 'Keyless bypass', s6step: 'Step 3 of 6', cmd: 'Turn the ignition on', cmdS: 'Don’t start the engine', wait: 'Waiting for the unit…', tip: 'The unit is learning the factory key signals. This usually takes 10–20 seconds.', helpReq: 'Support request', helpChat: 'Support chat',
+    p1: 'Connected via Bluetooth', p2: 'Unit settings', o1: 'Temperature autostart', o2: 'Turbo timer', p3: 'Vehicle CAN code', p3s: 'Toyota Camry 2.5 AT', p4: 'Request sent', p4s: 'A specialist will call you back', p5: 'Check passed', p5s: 'All doors closed', p6: 'Ignition on', p6s: 'Detected by the unit',
+  },
+};
+const chipSt = (c) => ({ height: '26px', padding: '0 10px', borderRadius: '13px', border: '1.5px solid ' + c, color: c, fontSize: '13px', fontWeight: 700, display: 'flex', alignItems: 'center' });
+const solid = (c) => ({ height: '32px', minWidth: '84px', justifyContent: 'center', padding: '0 12px', borderRadius: '16px', background: c, color: '#fff', fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', flex: 'none' });
+const carRow = (sel) => ({ display: 'flex', gap: '14px', padding: '12px 20px', borderBottom: '1px solid var(--outline-variant)', background: sel ? 'var(--primary-container)' : 'transparent', boxShadow: sel ? 'inset 4px 0 0 var(--primary)' : 'none' });
+const CARS = {
+  ru: [['Toyota Camry XV70', '2017–2024 · седан', 'CAN 2', 'var(--bus-can)'], ['Toyota RAV4 XA50', '2018–2024 · кроссовер', 'LIN', 'var(--bus-lin)'], ['Toyota Land Cruiser 300', '2021–2024 · внедорожник', 'CAN FD', 'var(--bus-canfd)'], ['Toyota Corolla E210', '2018–2024 · седан', 'IMO-KEY', 'var(--bus-imo)'], ['Toyota Hilux AN120', '2015–2024 · пикап', 'BEAN', 'var(--bus-bean)'], ['Toyota Prado J150', '2017–2023 · внедорожник', 'CAN 2', 'var(--bus-can)'], ['Toyota C-HR AX10', '2016–2023 · кроссовер', 'LIN', 'var(--bus-lin)']],
+  en: [['Toyota Camry XV70', '2017–2024 · sedan', 'CAN 2', 'var(--bus-can)'], ['Toyota RAV4 XA50', '2018–2024 · SUV', 'LIN', 'var(--bus-lin)'], ['Toyota Land Cruiser 300', '2021–2024 · 4x4', 'CAN FD', 'var(--bus-canfd)'], ['Toyota Corolla E210', '2018–2024 · sedan', 'IMO-KEY', 'var(--bus-imo)'], ['Toyota Hilux AN120', '2015–2024 · pickup', 'BEAN', 'var(--bus-bean)'], ['Toyota Prado J150', '2017–2023 · 4x4', 'CAN 2', 'var(--bus-can)'], ['Toyota C-HR AX10', '2016–2023 · SUV', 'LIN', 'var(--bus-lin)']],
+};
+const PTS = {
+  ru: [['CAN 1', 'var(--bus-can)', 'OBD-II', 'Контакты 6 (CAN-H) и 14 (CAN-L)'], ['CAN 2', 'var(--bus-can)', 'Блок BCM', 'Разъём B, зелёный / белый'], ['LIN', 'var(--bus-lin)', 'Блок комфорта', 'Контакт 12, фиолетовый'], ['IMO-KEY', 'var(--bus-imo)', 'Замок зажигания', 'Кольцевая антенна иммобилайзера'], ['BEAN', 'var(--bus-bean)', 'Панель приборов', 'Разъём C, контакт 3']],
+  en: [['CAN 1', 'var(--bus-can)', 'OBD-II', 'Pins 6 (CAN-H) and 14 (CAN-L)'], ['CAN 2', 'var(--bus-can)', 'BCM', 'Connector B, green / white'], ['LIN', 'var(--bus-lin)', 'Comfort module', 'Pin 12, purple'], ['IMO-KEY', 'var(--bus-imo)', 'Ignition lock', 'Immobilizer ring antenna'], ['BEAN', 'var(--bus-bean)', 'Instrument cluster', 'Connector C, pin 3']],
+};
+const TONE = { info: ['var(--info-highlight)', 'var(--info-default)'], warn: ['var(--warning-highlight)', 'var(--warning-default)'], ok: ['var(--success-highlight)', 'var(--success)'] };
+const REQS = {
+  ru: [['Не встаёт обход на Camry', 'Сегодня, 10:12', 'Перезвоним', 'info', 'Camry XV70', true], ['Нет CAN после записи', 'Вчера, 17:40', 'В работе', 'warn', 'Polo 2020', false], ['Не работает Slave', '02.12.2026', 'Решена', 'ok', 'RAV4 XA50', false], ['Уточнить точку питания', '28.11.2026', 'Решена', 'ok', 'Corolla E210', false]],
+  en: [['Bypass won’t learn on Camry', 'Today, 10:12', 'Call back', 'info', 'Camry XV70', true], ['No CAN after writing', 'Yesterday, 17:40', 'In progress', 'warn', 'Polo 2020', false], ['Slave not working', '02.12.2026', 'Resolved', 'ok', 'RAV4 XA50', false], ['Check power point', '28.11.2026', 'Resolved', 'ok', 'Corolla E210', false]],
+};
+const ZONES = {
+  ru: [['sensor_door', 'Водительская дверь', 'Открыта', 1], ['directions_car', 'Капот', 'Закрыт'], ['inventory_2', 'Багажник', 'Закрыт'], ['key', 'Зажигание', 'Выкл'], ['do_not_step', 'Педаль тормоза', 'Не нажата'], ['local_parking', 'Стояночный тормоз', 'Включён'], ['vibration', 'Датчик удара', 'Норма'], ['sensors', 'Датчик наклона', 'Норма']],
+  en: [['sensor_door', 'Driver door', 'Open', 1], ['directions_car', 'Hood', 'Closed'], ['inventory_2', 'Trunk', 'Closed'], ['key', 'Ignition', 'Off'], ['do_not_step', 'Brake pedal', 'Released'], ['local_parking', 'Parking brake', 'On'], ['vibration', 'Shock sensor', 'OK'], ['sensors', 'Tilt sensor', 'OK']],
+};
+for (const l of ['ru', 'en']) {
+  T[l].cars = CARS[l].map((c, i) => ({ name: c[0], sub: c[1], bus: c[2], chip: chipSt(c[3]), st: carRow(i === 0) }));
+  T[l].pts = PTS[l].map(p => ({ bus: p[0], chip: solid(p[1]), t: p[2], s: p[3] }));
+  T[l].reqs = REQS[l].map(r => ({ t: r[0], d: r[1], st: r[2], car: r[4], chip: { height: '28px', padding: '0 12px', borderRadius: '14px', background: TONE[r[3]][0], color: TONE[r[3]][1], fontSize: '13px', fontWeight: 700, display: 'flex', alignItems: 'center' }, card: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px', borderRadius: '18px', background: r[5] ? 'var(--primary-container)' : 'var(--surface-container-lowest)', boxShadow: r[5] ? 'inset 0 0 0 2px var(--primary)' : 'none' } }));
+  T[l].zones = ZONES[l].map(z => ({ i: z[0], l: z[1], v: z[2], vs: z[3] ? { fontSize: '15px', fontWeight: 700, padding: '4px 10px', borderRadius: '10px', background: 'var(--warning-highlight)', color: 'var(--warning-default)' } : { fontSize: '15px', fontWeight: 700 } }));
+}
+const B = [66, 44, 72, 40, 70, 46, 66];
+const OFF = [-2.4, -0.8, 0.8, 2.4];
+const wire = (i) => {
+  const r = {};
+  ['a', 'b', 'c', 'd'].forEach((k, j) => { const y0 = B[i] + OFF[j] * 1.6, y1 = B[i + 1] + OFF[j] * 1.6; r[k] = 'M -2 ' + y0 + ' C 40 ' + y0 + ' 60 ' + y1 + ' 102 ' + y1; });
+  return r;
+};
+const PL = [
+  { p: 'ipad', W: 1376, H: 1032, Hs: 800, top: 0.31, outer: 0.72, label: 'App Store · iPad 13″ · 2752 × 2064' },
+  { p: 'atab', W: 1280, H: 720, Hs: 800, top: 0.255, outer: 0.77, label: 'Google Play · планшет 10″ · 2560 × 1440' },
+  { p: 'mac', W: 1440, H: 900, Hs: 800, top: 0.255, outer: 0.77, label: 'Mac App Store · 2880 × 1800' },
+];
+const SRC = {
+  body: '../features/check-state/vehicle/body.svg',
+  door: '../features/check-state/vehicle/top_left_open.svg',
+  illus: '../features/bypass-clone/illus/bypass_learning_turn_on_ignition_request.svg',
+};
+const toUrl = (txt, color) => txt ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(txt.replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/currentColor/g, color)) : '';
+
+class Component extends DCLogic {
+  state = { svg: {} };
+  componentDidMount() {
+    Promise.all(Object.entries(SRC).map(([k, u]) => fetch(u).then(r => r.text()).then(t => [k, t]).catch(() => [k, ''])))
+      .then(e => this.setState({ svg: Object.fromEntries(e) }));
+  }
+  renderVals() {
+    const dark = (this.props.screenTheme ?? 'light') === 'dark';
+    const rows = [];
+    for (const pl of PL) for (const lang of ['ru', 'en']) {
+      const mac = pl.p === 'mac', bz = mac ? 0 : 0.022;
+      const top = pl.H * pl.top, outer = pl.H * pl.outer;
+      const tbf = mac ? 0.03 : 0;
+      let sw = outer / (pl.Hs / 1280 + 2 * bz + tbf);
+      sw = Math.min(sw, pl.W * 0.8);
+      const pad = sw * bz, devW = sw + 2 * pad, sh = sw * pl.Hs / 1280;
+      rows.push({
+        id: pl.p + '-' + lang, t: T[lang], title: pl.label + ' · ' + lang.toUpperCase(),
+        mac, tablet: !mac, sbIos: pl.p === 'ipad', sbAnd: pl.p === 'atab',
+        slide: { width: pl.W + 'px', height: pl.H + 'px', flex: 'none' },
+        dev: { position: 'absolute', left: ((pl.W - devW) / 2) + 'px', top: top + 'px', padding: pad + 'px', borderRadius: mac ? '14px' : (sw * 0.03 + pad) + 'px', background: mac ? 'var(--surface-container-high)' : '#04070D', boxShadow: mac ? '0 0 0 1px rgba(255,255,255,.18),0 40px 90px rgba(0,0,0,.6)' : 'inset 0 0 0 3px #2A3550,0 40px 90px rgba(0,0,0,.55)' },
+        cam: { position: 'absolute', left: '50%', top: (pad / 2 - 4) + 'px', width: '8px', height: '8px', marginLeft: '-4px', borderRadius: '50%', background: '#1E2638' },
+        box: { position: 'relative', width: sw + 'px', height: sh + 'px', overflow: 'hidden', borderRadius: mac ? '0 0 14px 14px' : (sw * 0.03) + 'px', background: 'var(--background)' },
+        tb: { position: 'relative', height: (sw * tbf) + 'px', fontSize: (sw * tbf) + 'px', display: 'flex', alignItems: 'center', gap: '.22em', padding: '0 .45em', background: '#E6E9EF', borderBottom: '1px solid #D5DAE3', borderRadius: '14px 14px 0 0' },
+        scr: { position: 'absolute', left: 0, top: 0, width: '1280px', height: pl.Hs + 'px', transformOrigin: '0 0', transform: 'scale(' + (sw / 1280) + ')', display: 'flex', flexDirection: 'column', background: 'var(--background)', color: 'var(--on-surface)', fontFamily: "'IBM Plex Sans',sans-serif" },
+        w1: wire(0), w2: wire(1), w3: wire(2), w4: wire(3), w5: wire(4), w6: wire(5),
+      });
+    }
+    const sv = this.state.svg;
+    return {
+      rows,
+      scrTheme: dark ? 'dark' : undefined,
+      accentBg: (this.props.background ?? 'navy') === 'accent',
+      showWires: this.props.showWires ?? true,
+      carBody: toUrl(sv.body, dark ? '#F5F8FF' : '#0A1A3A'),
+      carDoor: toUrl(sv.door, dark ? '#F19253' : '#C2621F'),
+      illus: toUrl(sv.illus, '#0A1A3A'),
+    };
+  }
+}
+</script>
+</body>
+</html>

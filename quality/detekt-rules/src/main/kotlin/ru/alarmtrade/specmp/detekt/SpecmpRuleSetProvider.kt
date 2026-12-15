@@ -48,6 +48,7 @@ class SpecmpRuleSetProvider : RuleSetProvider {
             RuleName("LoopWithoutCancellation") to ::LoopWithoutCancellation,
             RuleName("LoggerTagLiteral") to ::LoggerTagLiteral,
             RuleName("ViewModelCallInEffect") to ::ViewModelCallInEffect,
+            RuleName("MaterialIcons") to ::MaterialIcons,
         ),
     )
 

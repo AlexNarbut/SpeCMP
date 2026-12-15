@@ -29,10 +29,27 @@ interface DeviceSession {
     @Suppress("konsist.service-contract")
     val transport: StateFlow<ConnectionTransport?>
 
+    /**
+     * Подключено BLE-устройство, которое поиск опознал как не сигнализацию (метка, реле, датчик, неизвестный тип):
+     * рабочего режима для приложения у него нет. USB, COM и сигнализация — `false`. Выставляет [attach], сбрасывает
+     * закрытие.
+     */
+    // Снимок признака, с которым открыта сессия, — не результат операции.
+    @Suppress("konsist.service-contract")
+    val peripheral: StateFlow<Boolean>
+
+    /**
+     * Идёт прошивка — между [beginFirmwareTransfer] и [endFirmwareTransfer]. COM: сессия не опрашивает блок, хост не
+     * показывает потерю связи (обрыв во время прошивки экран прошивки показывает сам).
+     */
+    // Снимок флага, который выставляет экран прошивки, — не результат операции.
+    @Suppress("konsist.service-contract")
+    val firmwareTransfer: StateFlow<Boolean>
+
     /** Запуск фоновой части сессии (публикация [reboot]) — один раз из стартера приложения; повтор ничего не делает. */
     fun start()
 
-    fun attach(transport: ConnectionTransport)
+    fun attach(transport: ConnectionTransport, peripheral: Boolean = false)
 
     /**
      * Не ждёт: транспорт снимается сразу, закрытие идёт в скоупе сессии. Новую сессию открывают после [closeAndAwait],
@@ -43,7 +60,11 @@ interface DeviceSession {
     /** То же, что [close], и дождаться конца закрытия (в том числе уже идущего). */
     suspend fun closeAndAwait(): Response<Unit>
 
-    /** Нужен COM-порту: после прошивки блок перезагрузился, а порт не отключался — сам режим не перечитается. */
+    /**
+     * Тихо перечитать блок из устройства (не из кэша SDK) — после прошивки: блок мог остаться в загрузчике с новой
+     * версией, а COM-порт перезагрузку не замечает. Только на готовой связи (иначе режим перечитает переподключение).
+     * Блок не ответил: BLE/USB — прежнее состояние, COM — `Disconnected` до ответа.
+     */
     fun refreshMode()
 
     suspend fun readImei(): Response<String>
@@ -58,6 +79,20 @@ interface DeviceSession {
      * раньше ответа.
      */
     suspend fun exitBootMode(target: BootModeTarget): Response<Unit>
+
+    /**
+     * Выход из загрузчика устройства, которое в рабочем режиме сессии не ответит ([peripheral]): транспорт снимается
+     * сразу, команда и закрытие идут в скоупе сессии. После принятой команды закрытие ждёт, пока устройство само
+     * оборвёт связь перезагрузкой (недолго): разрыв сразу за командой отменил бы её до выхода в эфир. Возврата
+     * устройства не ждут. Как и после [close], новую сессию открывают после [closeAndAwait].
+     */
+    fun exitBootModeAndClose(target: BootModeTarget)
+
+    /**
+     * Та же команда без закрытия сессии и без ожидания вызывающим: уходит в скоупе сессии, а [close] / [closeAndAwait]
+     * дождутся её отправки и разрыва связи устройством.
+     */
+    fun exitBootModeUnawaited(target: BootModeTarget)
 
     suspend fun setServicePin(pin: ServicePin): Response<Unit>
 
@@ -74,7 +109,10 @@ interface DeviceSession {
      */
     fun expectReboot(kind: DeviceReboot)
 
-    /** До [endFirmwareTransfer] на переподключениях BLE режим блока не перечитывается: SDK продолжает передачу сам. */
+    /**
+     * До [endFirmwareTransfer] на переподключениях BLE режим блока не перечитывается: SDK продолжает передачу сам;
+     * COM — на всё обновление (с ожиданием загрузчика), см. [firmwareTransfer].
+     */
     fun beginFirmwareTransfer()
 
     fun endFirmwareTransfer()

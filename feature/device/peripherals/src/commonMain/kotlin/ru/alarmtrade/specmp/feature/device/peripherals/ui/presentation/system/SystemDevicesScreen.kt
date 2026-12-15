@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -103,6 +106,7 @@ import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.component
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.SkeletonRow
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.ui
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import specmp.feature.device.peripherals.generated.resources.Res
 import specmp.feature.device.peripherals.generated.resources.peripherals_ic_menu_peripheral_devices
 
@@ -128,6 +132,7 @@ internal class SystemDevicesActions(
     val onFirmwareDismiss: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
     val onPinDismiss: () -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
 )
 
 /**
@@ -178,6 +183,7 @@ fun SystemDevicesEntry(onBack: () -> Unit, onOpenPairing: () -> Unit, onOpenDevi
             onFirmwareDismiss = viewModel::onFirmwareDismiss,
             onPinSubmit = viewModel::onPinSubmit,
             onPinDismiss = viewModel::onPinDismiss,
+            onBlockDisarm = viewModel::onBlockDisarm,
         )
     }
     SystemDevicesContent(state = state, actions = actions, snackbar = snackbar)
@@ -323,10 +329,12 @@ private fun WideLayout(
 
 @Composable
 private fun DetailsSheetBody(state: SystemDevicesState, device: SystemPeripheral, actions: SystemDevicesActions) {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val contentEnd = Modifier.padding(end = CmpSpacing.space16)
     CmpColumn(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .heightIn(max = windowHeight * SHEET_MAX_HEIGHT_SHARE)
             .padding(start = CmpSpacing.screenPaddingH, end = CmpSpacing.space8, bottom = CmpSpacing.space24),
     ) {
         CmpRow(verticalAlignment = Alignment.CenterVertically) {
@@ -343,8 +351,17 @@ private fun DetailsSheetBody(state: SystemDevicesState, device: SystemPeripheral
                 contentDescription = stringResource(Strings.string.peripherals_common_a11y_close),
             )
         }
-        CmpBox(modifier = Modifier.padding(end = CmpSpacing.space16)) {
-            DeviceDetails(
+        CmpBox(modifier = contentEnd) { DeviceDetailsHeader(device) }
+        DeviceDetailsFields(
+            device = device,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(top = CmpSpacing.space16, bottom = CmpSpacing.space16)
+                .then(contentEnd),
+        )
+        CmpBox(modifier = contentEnd) {
+            DeviceDetailsActions(
                 device = device,
                 blinking = state.blinking == device.key,
                 onBlink = { actions.onBlink(device.key) },
@@ -437,7 +454,11 @@ private fun LazyListScope.tail(state: SystemDevicesState, actions: SystemDevices
                 tone = CmpStateTone.Error,
                 modifier = Modifier.padding(top = CmpSpacing.space32),
             ) {
-                CmpButton(text = stringResource(Strings.string.peripherals_system_btn_retry), onClick = actions.onRetry)
+                CmpButton(
+                    text = stringResource(Strings.string.peripherals_system_btn_retry),
+                    onClick = actions.onRetry,
+                    type = CmpButtonType.Secondary,
+                )
             }
         }
 
@@ -465,6 +486,7 @@ private fun LazyListScope.tail(state: SystemDevicesState, actions: SystemDevices
 }
 
 private const val SKELETONS_EMPTY = 3
+private const val SHEET_MAX_HEIGHT_SHARE = 0.8f
 
 @Composable
 private fun EmptyState(canOpenPairing: Boolean, onOpenPairing: () -> Unit) {
@@ -498,6 +520,7 @@ private fun EmptyState(canOpenPairing: Boolean, onOpenPairing: () -> Unit) {
                 onClick = onOpenPairing,
                 icon = CmpIcons.AddLink,
                 modifier = Modifier.testTag(SYSTEM_PAIRING_TAG),
+                type = CmpButtonType.Accent,
             )
         }
     }
@@ -539,6 +562,7 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                     text = stringResource(Strings.string.peripherals_firmware_btn_update),
                     onClick = actions.onFirmwareConfirm,
                     modifier = Modifier.testTag(SYSTEM_FIRMWARE_CONFIRM_TAG),
+                    type = CmpButtonType.Accent,
                 )
             },
             dismissButton = {
@@ -549,6 +573,13 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                     onClick = actions.onFirmwareDismiss,
                 )
             },
+        )
+
+        is FirmwareStep.Blocked -> ProgramModeBlockDialog(
+            state = step.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onFirmwareDismiss,
+            testTagPrefix = "peripherals_block",
         )
 
         is FirmwareStep.Waiting -> BusyDialog(
@@ -586,6 +617,7 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                 CmpButton(
                     text = stringResource(Strings.string.peripherals_firmware_btn_retry),
                     onClick = actions.onFirmwareConfirm,
+                    type = CmpButtonType.Accent,
                 )
             },
             dismissButton = {

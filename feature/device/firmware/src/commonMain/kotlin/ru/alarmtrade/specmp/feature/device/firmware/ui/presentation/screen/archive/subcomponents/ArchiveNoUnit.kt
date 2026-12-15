@@ -213,6 +213,7 @@ internal fun DetailExportActions(busy: Boolean, onDownload: () -> Unit, onShare:
             loading = busy,
             icon = CmpIcons.Download,
             modifier = Modifier.widthIn(min = DownloadMinWidth),
+            type = CmpButtonType.Accent,
         )
         if (onShare != null) {
             CmpButton(
@@ -285,6 +286,7 @@ internal fun ArchiveSavedDialog(
                     text = stringResource(Strings.string.firmware_archive_btn_open_folder),
                     onClick = onOpenFolder,
                     size = CmpButtonSize.S,
+                    type = CmpButtonType.Accent,
                 )
             }
         }
@@ -295,6 +297,7 @@ internal fun ArchiveSavedDialog(
                     text = stringResource(Strings.string.firmware_archive_btn_share),
                     onClick = onShare,
                     size = CmpButtonSize.S,
+                    type = CmpButtonType.Accent,
                 )
             }
         }

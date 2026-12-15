@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.assistant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -15,6 +16,8 @@ import kotlinx.datetime.LocalDate
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.AutostartState
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneCondition
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneEvent
@@ -41,6 +44,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.LinkInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.PowerInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SirenMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
@@ -65,7 +69,9 @@ class AssistantPortAdaptersTest {
         override suspend fun latest(moduleId: Long, channel: FirmwareChannel, can: FirmwareCan?) =
             latest[moduleId]?.let { Response.Success(it) } ?: Response.Error(IllegalStateException("none"))
 
-        override suspend fun moduleId(deviceName: String, kind: FirmwareModuleKind) = Response.Success(null)
+        override suspend fun mainModuleId(deviceName: String) = Response.Success(null)
+
+        override suspend fun serialModuleId(deviceName: String) = Response.Success(null)
 
         override suspend fun systems(): Response<List<FirmwareSystem>> = Response.Success(emptyList())
 
@@ -135,6 +141,25 @@ class AssistantPortAdaptersTest {
     }
 
     @Test
+    fun `microbot is the main module, can module stays other`() = runTest {
+        val repository = FakeFirmwareRepository().apply {
+            modules = listOf(
+                FirmwareModule(5, FirmwareModuleKind.Microbot, "MB2", "MicroBot 2", BootModeTarget.MainProgram),
+                FirmwareModule(6, FirmwareModuleKind.CanModule, "CAN", "CAN STM32", BootModeTarget.MainProgram),
+            )
+            latest[5] = version("3.58")
+            latest[6] = version("12.05")
+        }
+        val session = session()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { session.state.collect {} }
+        val adapter = AppAssistantFirmwareRepository(session, CheckFirmwareUseCase(repository, session))
+
+        val check = (adapter.check() as Response.Success).value
+
+        assertEquals(listOf(FirmwareModuleRole.MAIN, FirmwareModuleRole.OTHER), check.modules.map { it.role })
+    }
+
+    @Test
     fun `autostart status adds clone attempts when the block gives them`() = runTest {
         val status = object : AutostartStatusRepository {
             override suspend fun status() = Response.Success(AutostartState(true, CloneCondition.REQUIRED))
@@ -152,11 +177,34 @@ class AssistantPortAdaptersTest {
         assertEquals(Response.Success(AutostartStatus(true, CloneState.REQUIRED, null)), adapter.status())
     }
 
+    @Test
+    fun `a blocked autostart status stays a plain error and attempts are not read`() = runTest {
+        val blocked = ProgramModeBlockedException(setOf(ProgramModeBlocker.ARMED))
+        val status = object : AutostartStatusRepository {
+            override suspend fun status(): Response<AutostartState> = Response.Error(blocked)
+        }
+        var attemptsCalls = 0
+        val clone = object : CloneRepository {
+            override suspend fun attempts(): Response<Int?> = Response.Success(2).also { attemptsCalls++ }
+
+            override fun run(): Flow<Response<CloneEvent>> = emptyFlow()
+        }
+
+        val response = AppAssistantAutostartRepository(status, clone).status()
+
+        assertSame(blocked, assertIs<Response.Error>(response).exception)
+        assertEquals(0, attemptsCalls)
+    }
+
     private class FakeStateRepository(private val source: Flow<Response<VehicleState>>) : DeviceStateRepository {
         override fun states(): Flow<Response<VehicleState>> = source
 
         override suspend fun send(command: StateCommand): Response<CommandReply> =
             Response.Error(IllegalStateException())
+
+        override suspend fun setActiveSim(index: Int): Response<CommandReply> = Response.Error(IllegalStateException())
+
+        override fun simBalances(): Flow<Response<SimBalance>> = emptyFlow()
     }
 
     private val vehicle = VehicleState(
@@ -167,7 +215,8 @@ class AssistantPortAdaptersTest {
         zones = mapOf(Zone.DOOR_REAR_LEFT to ZoneValue.ON, Zone.HOOD to ZoneValue.ALARM, Zone.IGNITION to ZoneValue.ON),
         engine = EngineInfo(EngineStatus.RUNNING, temperature = 85, rpm = 900, autostart = Autostart.Disabled),
         power = PowerInfo(voltage = 13.9f, cabinTemp = 21, outsideTemp = 12, fuelPercent = null),
-        link = LinkInfo(gsmLevel = null, gpsFix = false, speedKmh = null, sms = false, calls = false),
+        speedKmh = 0,
+        link = LinkInfo(gsmLevel = null, gpsFix = false, sms = false, calls = false),
         event = null,
         can = null,
         ev = null,

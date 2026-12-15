@@ -20,6 +20,8 @@ import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
 import ru.alarmtrade.specialist.domain.configuration.ConfigurationQuestion
 import ru.alarmtrade.specialist.domain.configuration.ConfigurationQuestionAnswer
 import ru.alarmtrade.specialist.domain.errors.FastMountSessionNotStartedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specialist.domain.fastMount.StateTitle
 import ru.alarmtrade.specialist.domain.fastMount.questions.FastMountQuestionTestState
 import ru.alarmtrade.specialist.domain.fastMount.questions.FastMountQuestionTestStatus
@@ -30,6 +32,8 @@ import ru.alarmtrade.specialist.interactors.fastMount.requests.AddMountFeedbackR
 import ru.alarmtrade.specialist.interactors.fastMount.requests.AnswerCurrentQuestionRequest
 import ru.alarmtrade.specialist.interactors.firmwareFiles.requests.SubsystemFirmwareRequest
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountException
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountFailure
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
@@ -66,8 +70,33 @@ class SpecialistFastMountRepositoryTest {
     }
 
     @Test
-    fun `unit without main subsystem has no firmware and information error stops the request`() = runTest {
+    fun `latest firmware of a microbot is asked for its microbot subsystem`() = runTest {
         dataSource.information = SpecialistResponse.Success(device(MICROBOT))
+        dataSource.firmware = SpecialistResponse.Success(firmware("2.10"))
+
+        assertEquals(Response.Success("2.10"), repository.latestFirmware("DX-9X", null, null))
+        assertEquals(
+            listOf<Any>(
+                "information DX-9X",
+                SubsystemFirmwareRequest(9, SubsystemFirmwareType.RELEASE, canCode = null, canCodeVersion = null),
+            ),
+            dataSource.calls,
+        )
+    }
+
+    @Test
+    fun `alarm main subsystem wins over a microbot one`() = runTest {
+        dataSource.information = SpecialistResponse.Success(device(MICROBOT, MAIN))
+        dataSource.firmware = SpecialistResponse.Success(firmware("3.61"))
+
+        repository.latestFirmware("DX-9X", null, null)
+
+        assertEquals(7, (dataSource.calls.last() as SubsystemFirmwareRequest).subsystemId)
+    }
+
+    @Test
+    fun `unit without main subsystem has no firmware and information error stops the request`() = runTest {
+        dataSource.information = SpecialistResponse.Success(device(OTHER))
         assertEquals(Response.Success(null), repository.latestFirmware("DX-9X", null, null))
 
         val failure = IllegalStateException("db")
@@ -141,6 +170,20 @@ class SpecialistFastMountRepositoryTest {
     }
 
     @Test
+    fun `a unit state that blocks program mode keeps the blockers on a step command`() = runTest {
+        dataSource.command = SpecialistResponse.Error.Bluetooth(
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED, SdkProgramModeBlocker.SERVICE_MODE)),
+        )
+
+        val error = assertIs<Response.Error>(repository.next())
+
+        assertEquals(
+            setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.SERVICE_MODE),
+            error.exception.programModeBlockers,
+        )
+    }
+
+    @Test
     fun `commands reach the sdk and unavailable interactor is an error`() = runTest {
         assertEquals(Response.Success(Unit), repository.next())
         assertEquals(Response.Success(Unit), repository.previous())
@@ -181,6 +224,7 @@ class SpecialistFastMountRepositoryTest {
     private companion object {
         val MAIN = SubsystemInformation("DX4G", "Pandora", 7, SubsystemType.ALARM_MAIN)
         val MICROBOT = SubsystemInformation("MB", "Microbot", 9, SubsystemType.MICROBOT_MAIN)
+        val OTHER = SubsystemInformation("W", "Watch", 11, SubsystemType.WATCH_MAIN)
         val ANSWERS = listOf(ConfigurationQuestionAnswer("Да", 1), ConfigurationQuestionAnswer("Нет", 2))
     }
 }

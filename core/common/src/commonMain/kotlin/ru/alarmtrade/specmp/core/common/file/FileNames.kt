@@ -33,3 +33,35 @@ private const val DEFAULT_FALLBACK_NAME = "attachment"
 private const val MAX_NAME_LENGTH = 120
 private const val MAX_EXTENSION_LENGTH = 16
 private val FORBIDDEN_CHARS = setOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
+
+/** Подпись файла с сервера: [title], иначе [name], иначе имя из [url] (`%D0%A1.jpg` → `С.jpg`). */
+fun fileLabel(title: String, name: String, url: String): String =
+    title.trim().ifBlank { name.trim() }.ifBlank { fileNameFromUrl(url) }
+
+/** Последний сегмент пути [url] без запроса и якоря, с раскодированными `%XX` (UTF-8); битая кодировка — как есть. */
+private fun fileNameFromUrl(url: String): String {
+    val segment = url.substringBefore('#').substringBefore('?').trimEnd('/').substringAfterLast('/')
+    return percentDecode(segment) ?: segment
+}
+
+private const val HEX_RADIX = 16
+private const val ESCAPE_LENGTH = 3
+
+private fun percentDecode(text: String): String? {
+    if ('%' !in text) return text
+    val bytes = ArrayList<Byte>(text.length)
+    var index = 0
+    while (index < text.length) {
+        val char = text[index]
+        if (char == '%') {
+            val code = text.substring(index + 1, minOf(index + ESCAPE_LENGTH, text.length)).toIntOrNull(HEX_RADIX)
+            if (code == null || index + ESCAPE_LENGTH > text.length) return null
+            bytes += code.toByte()
+            index += ESCAPE_LENGTH
+        } else {
+            char.toString().encodeToByteArray().forEach { bytes += it }
+            index++
+        }
+    }
+    return bytes.toByteArray().decodeToString()
+}

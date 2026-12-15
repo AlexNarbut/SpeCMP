@@ -51,6 +51,7 @@ val mountPassportModule = module {
             deviceSession = get(),
             repository = get(),
             transfer = get(),
+            reading = get(),
             dispatchers = get(),
         )
     }
@@ -59,6 +60,7 @@ val mountPassportModule = module {
             repository = get(),
             transfer = get(),
             documents = get(),
+            reading = get(),
             localizer = get(),
             renderer = params.get(),
             exporter = params.get(),
@@ -91,6 +93,7 @@ val mountPassportModule = module {
             args = params.get(),
             repository = get(),
             documents = get(),
+            reading = get(),
             localizer = get(),
             renderer = params.get(),
             rasterizer = params.get(),

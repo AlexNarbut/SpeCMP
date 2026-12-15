@@ -28,6 +28,7 @@ class FastMountResultTest {
         cloneNeeded: Boolean? = false,
         slaveDone: Boolean = true,
         statuses: Map<Int, MountTaskStatus> = mapOf(5 to MountTaskStatus.PASSED, 100 to MountTaskStatus.FAILED),
+        microbot: Boolean = false,
     ): FastMountState {
         val configuration = testConfiguration(
             keyBypass = keyBypass,
@@ -40,7 +41,8 @@ class FastMountResultTest {
             screen = WizardScreen.MASTER,
             car = car,
             configuration = configuration,
-            plan = fastMountPlan(configuration, transport),
+            microbot = microbot,
+            plan = fastMountPlan(configuration, transport, microbot),
             master = MasterState(
                 step = FastMountStep.FINISH,
                 cloneNeeded = cloneNeeded,
@@ -115,6 +117,19 @@ class FastMountResultTest {
         assertEquals(false, result.works.slave)
         assertEquals(emptyList(), result.systemCheck)
         assertEquals(ConnectionTransport.USB, result.transport)
+    }
+
+    @Test
+    fun `microbot mount has no bypass, slave and system check for the passport`() {
+        listOf(ConnectionTransport.BLE, ConnectionTransport.USB).forEach { transport ->
+            val result = requireNotNull(finished(transport = transport, microbot = true).fastMountResult())
+
+            assertEquals(
+                FastMountWorks(true, FastMountBypass.NONE, clone = false, slave = false, durationMinutes = 47),
+                result.works,
+            )
+            assertEquals(emptyList(), result.systemCheck, "transport=$transport")
+        }
     }
 
     @Test

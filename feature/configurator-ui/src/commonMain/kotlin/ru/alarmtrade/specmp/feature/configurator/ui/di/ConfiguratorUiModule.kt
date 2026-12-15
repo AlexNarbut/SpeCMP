@@ -13,11 +13,14 @@ val configuratorUiModule = module {
         MineViewModel(
             pickDeviceName = pickDeviceName,
             configurations = get(),
+            deviceModels = get(),
             settings = get(),
             sessions = get(),
             deviceSession = get(),
             paneWidths = get(),
             dispatchers = get(),
+            clock = get(),
+            timeZone = get(),
         )
     }
     viewModel { (file: SourceKey.File?) ->
@@ -28,6 +31,7 @@ val configuratorUiModule = module {
             carId = carId,
             deviceName = deviceName,
             cloud = get(),
+            deviceModels = get(),
             paneWidths = get(),
             dispatchers = get(),
         )
@@ -39,6 +43,7 @@ val configuratorUiModule = module {
             cloud = get(),
             settings = get(),
             configurations = get(),
+            deviceModels = get(),
             deviceSession = get(),
             dispatchers = get(),
         )

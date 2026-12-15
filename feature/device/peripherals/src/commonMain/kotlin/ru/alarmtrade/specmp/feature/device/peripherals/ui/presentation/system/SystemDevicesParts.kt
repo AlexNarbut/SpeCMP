@@ -54,13 +54,11 @@ import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_labe
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_type
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_msg_live
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_msg_offline
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_blinking
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_blocked
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_closed
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_disabled
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_enabled
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_open
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_pressed
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_unblocked
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_status_value_far
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_status_value_near
@@ -218,15 +216,10 @@ internal fun SystemPeripheral.metrics(): List<Metric> = when (val details = deta
     is PeripheralDetails.Tag, null -> emptyList()
 }
 
-/** События — чипы акцентом: нажата кнопка, мигает, сервисный режим. */
+/** События — чипы акцентом: сервисный режим; нажатие кнопки метки — фоном иконки ([blinkingTag]). */
 @Composable
 internal fun SystemPeripheral.flags(): List<String> = buildList {
     when (val details = details) {
-        is PeripheralDetails.Tag -> {
-            if (details.pressed) add(stringResource(Strings.string.peripherals_details_value_pressed))
-            if (details.blinking) add(stringResource(Strings.string.peripherals_details_value_blinking))
-        }
-
         is PeripheralDetails.Relay -> if (details.serviceMode) {
             add(stringResource(Strings.string.peripherals_details_label_service))
         }
@@ -238,6 +231,9 @@ internal fun SystemPeripheral.flags(): List<String> = buildList {
         else -> Unit
     }
 }
+
+internal fun SystemPeripheral.blinkingTag(): Boolean =
+    link != PeripheralLink.OFFLINE && (details as? PeripheralDetails.Tag)?.pressed == true
 
 @Composable
 private fun Metric.inline(): String = if (label == null || label == Strings.string.peripherals_details_label_state ||
@@ -319,7 +315,12 @@ internal fun DeviceRow(
         selected = selected,
         titleMaxLines = 2,
         leading = {
-            DeviceIcon(type = device.type, state = if (offline) IconState.OFF else IconState.ON, badge = false)
+            DeviceIcon(
+                type = device.type,
+                state = if (offline) IconState.OFF else IconState.ON,
+                badge = false,
+                blinking = device.blinkingTag(),
+            )
         },
         below = below,
         trailing = { StatusTag(label = link.label, tone = link.tone) },
@@ -472,24 +473,39 @@ internal fun Summary(summary: DevicesSummary, onShow: () -> Unit) {
 /** «Подробнее»: все поля устройства, «Поморгать» (метки, датчики двери) и «Обновить» (все, кроме датчиков шин). */
 @Composable
 internal fun DeviceDetails(device: SystemPeripheral, blinking: Boolean, onBlink: () -> Unit, onUpdate: () -> Unit) {
-    val colors = CmpTheme.colors
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
+        DeviceDetailsHeader(device)
+        DeviceDetailsFields(device)
+        DeviceDetailsActions(device, blinking, onBlink, onUpdate)
+    }
+}
+
+@Composable
+internal fun DeviceDetailsHeader(device: SystemPeripheral) {
     val offline = device.link == PeripheralLink.OFFLINE
     val link = device.link.ui
-    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
-        CmpRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
-        ) {
-            DeviceIcon(
-                type = device.type,
-                state = if (offline) IconState.OFF else IconState.ON,
-                size = CmpSize.iconXxl,
-            )
-            CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-                CmpText(text = deviceTitle(device.type, device.number), style = CmpTextStyle.Headline1)
-                StatusTag(label = link.label, tone = link.tone)
-            }
+    CmpRow(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
+    ) {
+        DeviceIcon(
+            type = device.type,
+            state = if (offline) IconState.OFF else IconState.ON,
+            size = CmpSize.iconXxl,
+            blinking = device.blinkingTag(),
+        )
+        CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
+            CmpText(text = deviceTitle(device.type, device.number), style = CmpTextStyle.Headline1)
+            StatusTag(label = link.label, tone = link.tone)
         }
+    }
+}
+
+@Composable
+internal fun DeviceDetailsFields(device: SystemPeripheral, modifier: Modifier = Modifier) {
+    val colors = CmpTheme.colors
+    val offline = device.link == PeripheralLink.OFFLINE
+    CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
         if (offline) OfflineNotice()
         CmpColumn {
             CmpInfoRow(
@@ -557,9 +573,18 @@ internal fun DeviceDetails(device: SystemPeripheral, blinking: Boolean, onBlink:
                 style = CmpTextStyle.Additional0,
             )
         }
-        if (device.type.canEnterFirmwareMode) {
-            DetailActions(device, offline, blinking, onBlink, onUpdate)
-        }
+    }
+}
+
+@Composable
+internal fun DeviceDetailsActions(
+    device: SystemPeripheral,
+    blinking: Boolean,
+    onBlink: () -> Unit,
+    onUpdate: () -> Unit,
+) {
+    if (device.type.canEnterFirmwareMode) {
+        DetailActions(device, device.link == PeripheralLink.OFFLINE, blinking, onBlink, onUpdate)
     }
 }
 
@@ -617,6 +642,7 @@ private fun DetailActions(
             icon = CmpIcons.SystemUpdate,
             fullWidth = true,
             modifier = Modifier.testTag(SYSTEM_UPDATE_TAG),
+            type = CmpButtonType.Accent,
         )
         val hint = if (offline) {
             stringResource(Strings.string.peripherals_details_hint_unavailable)

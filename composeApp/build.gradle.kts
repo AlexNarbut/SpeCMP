@@ -34,6 +34,9 @@ kotlin {
             implementation(project(":feature:main"))
             implementation(project(":feature:support-chat"))
             implementation(project(":feature:tech-requests"))
+            implementation(project(":feature:feedback"))
+            implementation(project(":feature:account-ui"))
+            implementation(project(":feature:community-maps"))
             implementation(project(":feature:product-info"))
             implementation(project(":feature:app-update"))
             implementation(project(":feature:device:selection"))
@@ -42,6 +45,7 @@ kotlin {
             implementation(project(":feature:device:autostart"))
             implementation(project(":feature:device:state"))
             implementation(project(":feature:device:signal-log"))
+            implementation(project(":feature:device:diagnostics"))
             implementation(project(":feature:device:peripherals"))
             implementation(project(":feature:device:settings"))
             implementation(project(":feature:device:presentation-core"))
@@ -99,6 +103,7 @@ kotlin {
             implementation(project(":core:testing"))
             implementation(project(":feature:device:interaction:testing"))
             implementation(project(":feature:configurator:testing"))
+            implementation(project(":feature:account:testing"))
         }
 
         androidMain.dependencies {

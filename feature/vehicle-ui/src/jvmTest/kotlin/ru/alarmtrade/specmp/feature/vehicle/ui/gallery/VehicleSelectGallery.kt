@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import java.io.File
 import kotlin.test.Test
+import kotlinx.datetime.Instant
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.view.dialog.rememberCmpSnackbarHostState
@@ -114,7 +115,14 @@ class VehicleSelectGallery {
         schemes = listOf(CarDocument("Схема подключения", "Основной жгут", "https://x/a.pdf")),
         mountingMaps = listOf(CarDocument("Карта монтажа", null, "https://x/b.pdf")),
         userManuals = listOf(
-            UserManualRef(1, "Монтаж без обходчика", "Опыт установщика: где взять CAN и как снять панель"),
+            UserManualRef(
+                1,
+                "Монтаж без обходчика",
+                "Опыт установщика: где взять CAN и как снять панель",
+                manualDate,
+                null,
+                4,
+            ),
         ),
         hasUserManuals = true,
     )
@@ -132,17 +140,18 @@ class VehicleSelectGallery {
         recent = recent,
     )
 
-    private fun render(name: String, state: VehicleSelectState) = StateGallery.render(out, name) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            VehicleSelectContent(
-                state = state,
-                layout = vehicleLayoutOf(maxWidth),
-                windowWidth = maxWidth,
-                actions = noActions,
-                snackbarHostState = rememberCmpSnackbarHostState(),
-            )
+    private fun render(name: String, state: VehicleSelectState, actions: VehicleSelectActions = noActions) =
+        StateGallery.render(out, name) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                VehicleSelectContent(
+                    state = state,
+                    layout = vehicleLayoutOf(maxWidth),
+                    windowWidth = maxWidth,
+                    actions = actions,
+                    snackbarHostState = rememberCmpSnackbarHostState(),
+                )
+            }
         }
-    }
 
     @Test
     fun `00 type choice`() = render("00-type", state().copy(deviceType = null))
@@ -247,6 +256,19 @@ class VehicleSelectGallery {
     )
 
     @Test
+    fun `21b card notes with rich description`() = render(
+        "21b-card-notes-rich",
+        cardState().copy(
+            card = LCEState.Content(
+                card.copy(
+                    notes =
+                        card.notes + "<p>Распиновка:</p><img src=\"/img/bcm.jpg\"><table><tr><td>17</td></tr></table>",
+                ),
+            ),
+        ),
+    )
+
+    @Test
     fun `22 card points`() = render("22-card-points", cardState(ui = CardUi(tab = CardTab.MOUNT_POINTS)))
 
     @Test
@@ -258,6 +280,43 @@ class VehicleSelectGallery {
 
     @Test
     fun `25 card manuals`() = render("25-card-manuals", cardState(ui = CardUi(tab = CardTab.USER_MANUALS)))
+
+    @Test
+    fun `25b card manuals with all maps`() = render(
+        "25b-card-manuals-all",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)).copy(
+            card = LCEState.Content(
+                card.copy(
+                    userManuals = (1..15).map {
+                        UserManualRef(
+                            it,
+                            "Карта $it",
+                            "Описание карты $it",
+                            manualDate,
+                            null,
+                            it % 5,
+                        )
+                    },
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun `25c card manuals with propose`() = render(
+        "25c-card-manuals-propose",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)),
+        proposeActions,
+    )
+
+    @Test
+    fun `25d card manuals empty with propose`() = render(
+        "25d-card-manuals-empty",
+        cardState(ui = CardUi(tab = CardTab.USER_MANUALS)).copy(
+            card = LCEState.Content(card.copy(userManuals = emptyList(), hasUserManuals = false)),
+        ),
+        proposeActions,
+    )
 
     @Test
     fun `26 card filtered`() = render("26-card-filtered", cardState().copy(groups = setOf(CarFeatureGroup.EXTENDED)))
@@ -310,8 +369,75 @@ class VehicleSelectGallery {
         cardState(pick = true).copy(dialog = VehicleDialog.CanMismatch(summary.copy(canCode = "1032"), "2154")),
     )
 
+    private val pickCard = card.copy(keylessBypass = CarCapability.Supported("<p>Нужен модуль обхода.</p>"))
+
+    private fun pickState(car: CarCard = pickCard, ui: CardUi = CardUi(tab = CardTab.FEATURES)) =
+        cardState(ui = ui, pick = true).copy(card = LCEState.Content(car))
+
+    @Test
+    fun `40 pick summary`() = render("40-pick-summary", pickState())
+
+    @Test
+    fun `41 pick details`() = render("41-pick-details", pickState(ui = CardUi(tab = CardTab.FEATURES, details = true)))
+
+    @Test
+    fun `42 pick notes sheet`() = render("42-pick-notes", pickState().copy(dialog = VehicleDialog.Notes))
+
+    @Test
+    fun `42b pick notes sheet with rich description`() = render(
+        "42b-pick-notes-rich",
+        pickState(
+            car = pickCard.copy(notes = pickCard.notes + "<p>Распиновка:</p><img src=\"/img/bcm.jpg\">"),
+        ).copy(dialog = VehicleDialog.Notes),
+    )
+
+    @Test
+    fun `43 pick without notes`() = render("43-pick-no-notes", pickState(car = pickCard.copy(notes = emptyList())))
+
+    @Test
+    fun `44 pick not supported`() = render(
+        "44-pick-not-supported",
+        pickState(car = pickCard.copy(keylessBypass = CarCapability.NotSupported("<p>Нет штатного keyless.</p>"))),
+    )
+
+    @Test
+    fun `45 pick without details`() = render(
+        "45-pick-no-details",
+        pickState(
+            car = pickCard.copy(
+                notes = emptyList(),
+                features = emptyList(),
+                mountPoints = emptyList(),
+                schemes = emptyList(),
+                mountingMaps = emptyList(),
+                userManuals = emptyList(),
+            ),
+        ),
+    )
+
+    @Test
+    fun `46 pick long name`() = render(
+        "46-pick-long-name",
+        pickState(
+            car = pickCard.copy(
+                summary = summary.copy(
+                    brand = "Mercedes-Benz",
+                    model = "GLE-Class Coupe (C167)",
+                    name = "AMG 53 4MATIC+ рестайлинг, без штатного keyless",
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun `47 pick microbot without capabilities`() = render(
+        "47-pick-no-capabilities",
+        pickState(car = pickCard.copy(engineBlockByCan = null, keylessBypass = null)),
+    )
+
     private companion object {
-        val noCard = CardActions(
+        val manualDate: Instant = Instant.parse("2026-10-26T10:00:00Z")
+        fun cardActions(onPropose: ((CarSummary) -> Unit)? = null) = CardActions(
             onTabSelect = {},
             onPointOpen = {},
             onPointClose = {},
@@ -319,16 +445,25 @@ class VehicleSelectGallery {
             onViewerOpen = {},
             onViewerClose = {},
             onNotesToggle = {},
+            onNotesOpen = {},
+            onDetailsOpen = {},
+            onHtmlOpen = {},
+            onHtmlClose = {},
             onGroupToggle = {},
             onCapabilityNote = {},
             onCopyCanCode = {},
             onOpenDocument = {},
             onOpenFirmwareArchive = {},
             onOpenUserManual = {},
+            onOpenAllUserManuals = {},
+            onProposeUserManual = onPropose,
             onDialogDismiss = {},
             onMismatchConfirm = {},
         )
-        val noActions = VehicleSelectActions(
+        val noActions = actions(cardActions())
+        val proposeActions = actions(cardActions(onPropose = {}))
+
+        fun actions(card: CardActions) = VehicleSelectActions(
             onBack = {},
             onTypePick = {},
             onSearchModeChange = {},
@@ -351,7 +486,7 @@ class VehicleSelectGallery {
             onFilterClear = {},
             onPick = {},
             onPaneWidthChange = { _, _ -> },
-            card = noCard,
+            card = card,
         )
     }
 }

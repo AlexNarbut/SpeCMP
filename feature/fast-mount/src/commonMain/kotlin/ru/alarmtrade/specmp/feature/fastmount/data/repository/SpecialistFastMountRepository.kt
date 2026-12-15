@@ -49,7 +49,11 @@ internal class SpecialistFastMountRepository(private val dataSource: FastMountDa
             val response = dataSource.deviceInformation(GetDeviceInformationRequest(systemName))
                 .toResponseOrUnavailable()
         ) {
-            is Response.Success -> response.value.subsystems.firstOrNull { it.type == SubsystemType.ALARM_MAIN }?.id
+            is Response.Success -> response.value.subsystems.let { subsystems ->
+                subsystems.firstOrNull { it.type == SubsystemType.ALARM_MAIN }
+                    ?: subsystems.firstOrNull { it.type == SubsystemType.MICROBOT_MAIN }
+            }?.id
+
             is Response.Error -> return response
         } ?: return Response.Success(null)
         return dataSource

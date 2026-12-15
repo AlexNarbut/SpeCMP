@@ -1,5 +1,7 @@
 package ru.alarmtrade.specmp.core.permissions
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.koin.core.module.Module
 import ru.alarmtrade.permissions.common.DeniedAlwaysException
 import ru.alarmtrade.permissions.common.DeniedException
@@ -26,6 +28,9 @@ interface PermissionsProvider {
 
     /** Включён ли Bluetooth-адаптер (без BLE / со своим системным UI — всегда true). */
     fun isBluetoothEnabled(): Boolean = platformBluetoothEnabled()
+
+    /** Сигнал о смене состояния Bluetooth-адаптера или службы геолокации (Android); на остальных платформах — пусто. */
+    fun adapterChanges(): Flow<Unit> = emptyFlow()
 
     fun openAppSettings() = getController().openAppSettings()
 

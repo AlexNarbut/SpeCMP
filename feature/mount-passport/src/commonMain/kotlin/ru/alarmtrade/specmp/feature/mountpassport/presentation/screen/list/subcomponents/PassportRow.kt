@@ -46,6 +46,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
@@ -75,6 +76,7 @@ import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.label
 @Composable
 internal fun PassportRow(
     item: MountPassportSummary,
+    modelName: String,
     query: String,
     canFinish: Boolean,
     selected: Boolean,
@@ -105,6 +107,7 @@ internal fun PassportRow(
     val content: @Composable () -> Unit = {
         RowContent(
             item,
+            modelName,
             query,
             canFinish && pick == null,
             RowTrailing(clickable, open, onDelete, onExport, onExportPdf, pick, menuOpen = clickable && !wide),
@@ -130,7 +133,13 @@ private class RowTrailing(
 )
 
 @Composable
-private fun RowContent(item: MountPassportSummary, query: String, canFinish: Boolean, trailing: RowTrailing) {
+private fun RowContent(
+    item: MountPassportSummary,
+    modelName: String,
+    query: String,
+    canFinish: Boolean,
+    trailing: RowTrailing,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = CmpSpacing.space16, top = CmpSpacing.space12),
         verticalAlignment = Alignment.Top,
@@ -140,7 +149,7 @@ private fun RowContent(item: MountPassportSummary, query: String, canFinish: Boo
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
         ) {
             Title(item, query)
-            Subtitle(item, query)
+            Subtitle(item, modelName, query)
             ExtraMatch(item, query)
             Marks(item)
             if (item.status == PassportStatus.BLANK &&
@@ -184,7 +193,7 @@ private fun Title(item: MountPassportSummary, query: String) {
 }
 
 @Composable
-private fun Subtitle(item: MountPassportSummary, query: String) {
+private fun Subtitle(item: MountPassportSummary, modelName: String, query: String) {
     val colors = CmpTheme.colors
     val plate = item.plate?.takeIf { it.isNotBlank() }?.let { highlighted(it, query) }
     val id = highlighted(item.systemId, query)
@@ -195,7 +204,7 @@ private fun Subtitle(item: MountPassportSummary, query: String) {
             }
             append(SEPARATOR)
         }
-        append(item.unitModel)
+        append(modelName)
         append(SEPARATOR)
         append(ID_PREFIX)
         append(id)
@@ -280,6 +289,7 @@ private fun FinishLine(id: String, canFinish: Boolean, onFinish: () -> Unit) {
             icon = CmpIcons.Description,
             size = CmpButtonSize.M,
             modifier = Modifier.padding(top = CmpSpacing.space8).testTag(MountPassportTags.finish(id)),
+            type = CmpButtonType.Accent,
         )
     } else {
         val muted = CmpTheme.colors.foregroundOnDarkSecondaryDefault

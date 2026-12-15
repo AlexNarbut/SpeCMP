@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -27,17 +28,38 @@ import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.core.ui.theme.cmpDomainColors
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpCountPill
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
+import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandLayout
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandStatus
+import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpStepButton
 import ru.alarmtrade.specmp.core.ui.view.chip.CmpChip
+import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhotoPreview
+import ru.alarmtrade.specmp.core.ui.view.image.CmpGalleryImage
+import ru.alarmtrade.specmp.core.ui.view.image.CmpImageGalleryContent
 import ru.alarmtrade.specmp.core.ui.view.input.CmpCodeField
+import ru.alarmtrade.specmp.core.ui.view.input.CmpRatingBar
+import ru.alarmtrade.specmp.core.ui.view.input.CmpRatingBarSize
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSearchField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSegmentedButton
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpBreadcrumb
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpBreadcrumbs
+import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTabItem
+import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTabRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpSkeleton
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItemStatus
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListSectionHeader
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 
 /**
@@ -51,6 +73,131 @@ class KitGalleryTest {
 
     @Test
     fun `render catalog components`() = render("kit-catalog", CATALOG_HEIGHT) { CatalogGallery() }
+
+    @Test
+    fun `render image gallery`() = render("kit-image-gallery", HEIGHT) {
+        CmpImageGalleryContent(
+            images = listOf(
+                CmpGalleryImage("https://x/1.jpg", caption = "Снимаем нижнюю панель слева"),
+                CmpGalleryImage("https://x/2.jpg"),
+            ),
+            initialIndex = 0,
+            onDismiss = {},
+            title = "Замок зажигания",
+        )
+    }
+
+    @Test
+    fun `render scrollable tabs`() = render("kit-tabs", TABS_HEIGHT) { TabsGallery() }
+
+    @Test
+    fun `render list item badge and section header`() = render("kit-list-badge", LIST_HEIGHT) { ListBadgeGallery() }
+
+    @Test
+    fun `render command button`() = render("kit-command-button", COMMAND_HEIGHT) { CommandGallery() }
+
+    @Test
+    fun `render icon buttons and action bar`() = render("kit-icon-button", ICON_BUTTON_HEIGHT) { IconButtonGallery() }
+
+    @Composable
+    private fun IconButtonGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            listOf(CmpButtonType.Accent, CmpButtonType.Primary, CmpButtonType.Secondary, CmpButtonType.Tertiary)
+                .forEach { type ->
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CmpButtonSize.entries.forEach { size ->
+                            CmpButton(CmpIcons.Upload, "Записать в блок", onClick = {}, type = type, size = size)
+                        }
+                        CmpButton(CmpIcons.Upload, "Нельзя", onClick = {}, type = type, enabled = false)
+                        CmpButton(CmpIcons.Upload, "Идёт", onClick = {}, type = type, loading = true)
+                    }
+                }
+            CmpActionBar(navigationBarPadding = false) {
+                CmpButton(
+                    text = "Открыть настройки",
+                    onClick = {},
+                    type = CmpButtonType.Accent,
+                    icon = CmpIcons.Tune,
+                    size = CmpButtonSize.M,
+                    fullWidth = true,
+                    modifier = Modifier.weight(1f),
+                )
+                CmpButton(CmpIcons.Upload, "Записать в блок", {}, CmpButtonType.Secondary, size = CmpButtonSize.M)
+                CmpButton(CmpIcons.Inventory2, "Сохранить в мои", {}, CmpButtonType.Secondary, size = CmpButtonSize.M)
+            }
+            CmpActionBar(navigationBarPadding = false) {
+                CmpButton(
+                    text = "Записать в блок",
+                    onClick = {},
+                    type = CmpButtonType.Secondary,
+                    icon = CmpIcons.Upload,
+                    size = CmpButtonSize.M,
+                )
+                CmpButton(
+                    text = "Сохранить в мои",
+                    onClick = {},
+                    type = CmpButtonType.Accent,
+                    icon = CmpIcons.Inventory2,
+                    size = CmpButtonSize.M,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `render rating bar`() = render("kit-rating-bar", RATING_HEIGHT) { RatingGallery() }
+
+    @Composable
+    private fun RatingGallery() {
+        val labels = listOf("Очень плохо", "Плохо", "Нормально", "Хорошо", "Отлично")
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            CmpRatingBar(value = 0, onValueChange = {}, labels = labels, placeholder = "Оцените приложение")
+            CmpRatingBar(value = 4, onValueChange = {}, labels = labels)
+            CmpRatingBar(value = 0, onValueChange = {}, labels = labels, error = "Поставьте оценку")
+            CmpRatingBar(value = 3, onValueChange = {}, labels = labels, enabled = false)
+            CmpRatingBar(value = 4, onValueChange = {}, size = CmpRatingBarSize.Compact)
+        }
+    }
+
+    @Test
+    fun `render car photo`() = render("kit-car-photo", CAR_PHOTO_HEIGHT) { CarPhotoGallery() }
+
+    @Composable
+    private fun CarPhotoGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            CmpCarPhotoPreview.entries.forEach { state ->
+                listOf(listOf(48, 72, 80), listOf(120, 160)).forEach { widths ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        widths.forEach { width ->
+                            CmpCarPhotoPreview(state, Modifier.size(width.dp, (width * 3 / 4).dp))
+                        }
+                    }
+                }
+            }
+            CmpCarPhoto(url = null, modifier = Modifier.size(80.dp, 60.dp))
+        }
+    }
 
     private fun render(name: String, height: Int, content: @Composable () -> Unit) {
         val out = File("build/kit-gallery").apply { mkdirs() }
@@ -141,9 +288,9 @@ class KitGalleryTest {
             CmpSearchField(value = "", onValueChange = {
             }, placeholder = "Марка, модель или CAN-код", clearContentDescription = "")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CmpChip(text = "Сигнализация", onClick = {}, icon = CmpIcons.Security)
+                CmpChip(text = "Сигнализация", onClick = {})
                 CmpChip(text = "Фильтр: 2 группы", onClick = {
-                }, icon = CmpIcons.FilterAlt, selected = true, onClear = {})
+                }, selected = true, onClear = {})
             }
             CmpCodeField(value = "21", onValueChange = {}, label = "CAN-код", clearContentDescription = "")
             CmpCodeField(value = "2154", onValueChange = {
@@ -174,10 +321,181 @@ class KitGalleryTest {
         }
     }
 
+    @Composable
+    private fun TabsGallery() {
+        val tabs = listOf("Функции", "Точки", "Схемы", "Карты монтажа", "Инструкции").map { CmpTabItem(it) }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(0, 2, tabs.lastIndex).forEach { selected ->
+                CmpTabRow(selectedTabIndex = selected, tabs = tabs, onTabSelect = {}, scrollable = true)
+            }
+            CmpTabRow(selectedTabIndex = 1, tabs = tabs.take(2), onTabSelect = {}, scrollable = true)
+        }
+    }
+
+    @Composable
+    private fun ListBadgeGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CmpListSectionHeader("В режиме сопряжения · 1")
+            CmpListItem(
+                title = "Pandora DXL-4970",
+                subtitle = "E8:31:CD:7A:91:0E",
+                status = CmpListItemStatus.Warn,
+                badge = CmpIcons.Bluetooth,
+                badgeContentDescription = "Bluetooth",
+                leading = { Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.surfaceVariant)) },
+                onClick = {},
+            )
+            CmpListSectionHeader("Остальные устройства · 2")
+            CmpListItem(
+                title = "Pandora DX-91 LoRa",
+                subtitle = "3107265",
+                icon = CmpIcons.AlarmUnit,
+                badge = CmpIcons.Usb,
+                badgeContentDescription = "USB",
+                selected = true,
+            )
+            CmpListItem(
+                title = "USB-Serial CH340",
+                subtitle = "/dev/cu.usbserial-1420",
+                status = CmpListItemStatus.Error,
+                icon = CmpIcons.Cable,
+                badge = CmpIcons.Cable,
+                badgeContentDescription = "COM",
+            )
+        }
+    }
+
+    @Composable
+    private fun CommandGallery() {
+        val icon = rememberVectorPainter(CmpIcons.Lock.imageVector())
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton("Запереть", icon, onClick = {}, modifier = Modifier.weight(1f))
+                CmpCommandButton(
+                    "Открыть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    caption = "Держите 1 с",
+                    tone = CmpCommandTone.Caution,
+                    holdProgress = 0.6f,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Запереть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    status = CmpCommandStatus.Sending,
+                    caption = "Отправка…",
+                )
+                CmpCommandButton(
+                    "Запереть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    status = CmpCommandStatus.Done,
+                    caption = "Отправлено",
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Отпереть",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    status = CmpCommandStatus.Failed,
+                    caption = "Нет поддержки",
+                )
+                CmpCommandButton("Недоступна", icon, onClick = {}, modifier = Modifier.weight(1f), enabled = false)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Охрана",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Tile,
+                    holdProgress = 0.4f,
+                )
+                CmpCommandButton(
+                    "Паника",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Tile,
+                    tone = CmpCommandTone.Danger,
+                )
+                CmpCommandButton(
+                    "Багажник",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Tile,
+                    status = CmpCommandStatus.Done,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CmpCommandButton(
+                    "Охрана",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Square,
+                    status = CmpCommandStatus.Sending,
+                )
+                CmpCommandButton(
+                    "Снять",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Square,
+                    status = CmpCommandStatus.Failed,
+                )
+                CmpCommandButton(
+                    "Фары",
+                    icon,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                    layout = CmpCommandLayout.Square,
+                    enabled = false,
+                )
+            }
+            CmpAnimatedVisibility(visible = true) {
+                CmpCommandButton("Показан", icon, onClick = {}, status = CmpCommandStatus.Done, caption = "Отправлено")
+            }
+        }
+    }
+
     private companion object {
         const val WIDTH = 480
         const val HEIGHT = 560
         const val CATALOG_HEIGHT = 1040
+        const val CAR_PHOTO_HEIGHT = 640
+        const val ICON_BUTTON_HEIGHT = 560
+        const val COMMAND_HEIGHT = 720
+        const val TABS_HEIGHT = 360
+        const val LIST_HEIGHT = 480
+        const val RATING_HEIGHT = 720
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }

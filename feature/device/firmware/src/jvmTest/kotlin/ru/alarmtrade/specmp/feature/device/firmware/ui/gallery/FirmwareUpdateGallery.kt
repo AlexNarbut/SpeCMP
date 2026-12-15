@@ -12,6 +12,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.updat
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateActions
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateContent
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateState
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SourceNotFoundUi
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdatePhase
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdateProfile
 
@@ -68,6 +69,21 @@ class FirmwareUpdateGallery {
     )
 
     @Test
+    fun sourceNotFoundCan() = render(
+        "05c_source_not_found_can",
+        base.copy(
+            blockCan = BlockCanUi("1124", "1.03"),
+            sourceNotFound = SourceNotFoundUi("1124", FirmwareChannel.RELEASE),
+        ),
+    )
+
+    @Test
+    fun sourceNotFound() = render(
+        "05d_source_not_found",
+        base.copy(channel = FirmwareChannel.BETA, sourceNotFound = SourceNotFoundUi(null, FirmwareChannel.BETA)),
+    )
+
+    @Test
     fun dataError() = render("06_data_error", phase(UpdatePhase.DataError))
 
     @Test
@@ -119,6 +135,20 @@ class FirmwareUpdateGallery {
 
     @Test
     fun finishing() = render("16_finishing", phase(UpdatePhase.Finishing))
+
+    private val peripheral = base.copy(
+        profile = UpdateProfile.Bluetooth,
+        deviceTitle = "BTM-790 boot",
+        moduleTitles = emptyList(),
+        currentVersion = "1.14",
+        canExitBoot = true,
+    )
+
+    @Test
+    fun sourceFileOnly() = render("05b_source_file_only", peripheral.copy(fileOnly = true))
+
+    @Test
+    fun done() = render("16b_done_peripheral", peripheral.copy(phase = UpdatePhase.Done))
 
     @Test
     fun error() = render("17_error_crc", phase(UpdatePhase.Error(FailureKind.Crc)))

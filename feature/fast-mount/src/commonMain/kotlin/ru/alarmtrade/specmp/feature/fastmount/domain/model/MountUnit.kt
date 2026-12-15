@@ -2,7 +2,14 @@ package ru.alarmtrade.specmp.feature.fastmount.domain.model
 
 data class UnitAccess(val granted: Boolean, val message: String)
 
-data class MountCar(val id: Int, val brand: String, val model: String, val years: String, val canCode: String) {
+data class MountCar(
+    val id: Int,
+    val brand: String,
+    val model: String,
+    val years: String,
+    val canCode: String,
+    val imageUrl: String? = null,
+) {
     val title: String get() = listOf(brand, model, years).filter { it.isNotBlank() }.joinToString(" ")
 }
 

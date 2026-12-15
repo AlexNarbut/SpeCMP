@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — Обратная связь: все состояния</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A}a{color:#2F6BFF}a:hover{color:#1F57E6}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:72px;width:max-content">
+  <header style="display:flex;flex-direction:column;gap:12px;max-width:1040px">
+    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">Обратная связь — все состояния</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">ТЗ: uploads/account-feedback-design-brief.md, раздел 2. Интерактивный прототип — <a href="Feedback.dc.html">Feedback.dc.html</a>. Компонент оценки — <a href="../../components/forms/CmpRatingBar.card.dc.html">CmpRatingBar</a>.</p>
+  </header>
+
+  <section style="display:flex;gap:40px;align-items:flex-start">
+    <div style="width:560px;display:flex;flex-direction:column;gap:10px;padding:32px;border-radius:28px;background:#F3F6FB">
+      <span style="font-size:19px;font-weight:700">Решения</span>
+      <sc-for list="{{ decisions }}" as="dd" hint-placeholder-count="6">
+        <span style="font-size:15px;line-height:21px;font-weight:500">— {{ dd }}</span>
+      </sc-for>
+    </div>
+  </section>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+    <section style="display:flex;flex-direction:column;gap:24px">
+      <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">{{ g.title }}</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;max-width:{{ g.maxW }}">
+        <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;gap:12px;width:{{ c.w }}">
+            <div style="display:flex;flex-direction:column;gap:2px;min-height:44px">
+              <span style="font:700 17px var(--font-sans)">{{ c.code }} · {{ c.title }}</span>
+              <span style="font-size:14px;line-height:19px;font-weight:500;color:#0A1A3AA6">{{ c.note }}</span>
+            </div>
+            <div style="width:{{ c.w }};height:{{ c.h }};border-radius:{{ c.r }};overflow:hidden;box-shadow:0 12px 40px #0a1a3a33">
+              <dc-import name="Feedback" bare="true" scenario="{{ c.sc }}" win="{{ c.win }}" theme="{{ c.theme }}" lang="{{ c.lang }}" style="width:100%;height:100%" hint-size="412px,915px"></dc-import>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const SZ = { phone: ['412px', '915px', '28px'], tablet: ['800px', '1280px', '24px'], desktop: ['1280px', '800px', '12px'] };
+let n = 0;
+const C = (prefix, sc, title, note, win, theme, lang) => { const z = SZ[win || 'phone']; return { code: prefix + (++n), sc, title, note: note || '', win: win || 'phone', theme: theme || 'light', lang: lang || 'ru', w: z[0], h: z[1], r: z[2] }; };
+const G = (title, prefix, list, maxW) => { n = 0; return { title, maxW: maxW || '2400px', items: list.map(a => C(prefix, ...a)) }; };
+
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      decisions: [
+        'Оценка — в карточке по центру, 5 звёзд 48 dp в зонах 56 dp. Подпись под звёздами меняется по выбору и при наведении (desktop).',
+        'Звёзды — отдельный токен --rating-default (янтарный, ≥ 3:1 к фону в обеих темах), чтобы не путать с акцентом и предупреждениями.',
+        'Ошибки после «Отправить»: рамка и подпись у звёзд, рамка и текст у поля. Исчезают по мере заполнения.',
+        'Ошибка отправки — плашка над кнопкой (не снекбар: не исчезает сама), кнопка превращается в «Повторить». Введённое сохраняется.',
+        'Экран благодарности заменяет форму, «Готово» остаётся на месте кнопки «Отправить».',
+        'Ссылка на чат поддержки убрана по решению заказчика.',
+        'Desktop: форма 608 по центру, подсказка «Ctrl + Enter — отправить» под кнопкой; звёзды — стрелками.'
+      ],
+      groups: [
+        G('Телефон, светлая', 'F', [
+          ['empty', 'Пустая форма', 'До выбора — «Оцените приложение»'],
+          ['filled', 'Заполненная', 'Оценка 4, текст, счётчик'],
+          ['errors', 'Ошибки', '«Поставьте оценку» и «Напишите отзыв»'],
+          ['error-text', 'Ошибка поля', 'Оценка есть, текста нет'],
+          ['sending', 'Отправка', 'Индикатор на кнопке, поля заблокированы'],
+          ['fail', 'Ошибка отправки', 'Плашка + «Повторить»'],
+          ['offline', 'Нет интернета', ''],
+          ['done', 'Спасибо', 'Вместо формы, «Готово» → главный'],
+          ['leave', 'Выход с текстом', '«Не отправлять отзыв?»']
+        ]),
+        G('Desktop 1280×800', 'K', [
+          ['hover', 'Наведение', 'Подсветка до курсора', 'desktop'],
+          ['errors', 'Ошибки · тёмная', '', 'desktop', 'dark'],
+          ['filled', 'Заполненная · тёмная', '', 'desktop', 'dark'],
+          ['done', 'Спасибо · тёмная', '', 'desktop', 'dark'],
+          ['fail', 'Ошибка отправки', '', 'desktop']
+        ], '2700px'),
+        G('Планшет 800×1280', 'T', [
+          ['filled', 'Заполненная', '', 'tablet'],
+          ['leave', 'Выход с текстом · тёмная', '', 'tablet', 'dark']
+        ]),
+        G('Телефон — тёмная', 'N', [
+          ['empty', 'Пустая', '', 'phone', 'dark'],
+          ['errors', 'Ошибки', '', 'phone', 'dark'],
+          ['offline', 'Нет интернета', '', 'phone', 'dark'],
+          ['done', 'Спасибо', '', 'phone', 'dark']
+        ]),
+        G('EN', 'L', [
+          ['filled', 'Filled', '', 'phone', 'light', 'en'],
+          ['errors', 'Errors', '', 'phone', 'light', 'en'],
+          ['done', 'Thank you', '', 'phone', 'light', 'en']
+        ])
+      ]
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneEvent
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneProcedureException
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneProcedureFailure
@@ -33,4 +35,7 @@ internal class FakeCloneRepository : CloneRepository {
     fun fail(failure: CloneProcedureFailure) = events.trySend(Response.Error(CloneProcedureException(failure)))
 
     fun finish() = events.close()
+
+    fun block(vararg blockers: ProgramModeBlocker) =
+        events.trySend(Response.Error(ProgramModeBlockedException(blockers.toSet())))
 }

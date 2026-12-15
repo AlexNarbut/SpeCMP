@@ -88,6 +88,7 @@ private fun cardContainer(selected: Boolean): Color =
 @Composable
 internal fun MineCard(
     item: LocalConfiguration,
+    modelName: String,
     selected: Boolean,
     dateText: (LocalDateTime) -> String,
     onClick: () -> Unit,
@@ -121,7 +122,7 @@ internal fun MineCard(
                     horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
                     verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
                 ) {
-                    ModelBadge(item.deviceName)
+                    ModelBadge(modelName)
                     CmpText(
                         text = dateText(item.updated),
                         style = CmpTextStyle.Paragraph3,
@@ -154,6 +155,7 @@ internal fun MineCard(
 @Composable
 internal fun CloudItemCard(
     item: CloudConfigurationSummary,
+    modelName: String,
     selected: Boolean,
     dateText: (LocalDateTime) -> String,
     onClick: () -> Unit,
@@ -203,7 +205,7 @@ internal fun CloudItemCard(
                 horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
             ) {
-                ModelBadge(item.deviceName)
+                ModelBadge(modelName)
                 if (item.onlyForAuthor) OnlyAuthorTag()
             }
             CmpText(

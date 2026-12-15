@@ -31,7 +31,7 @@ class SystemDevicesGallery {
             -87,
             2.41f,
             low = true,
-            details = PeripheralDetails.Tag(pressed = false, blinking = true),
+            details = PeripheralDetails.Tag(pressed = true, blinking = false),
         ),
         device(
             PeripheralType.RELAY,
@@ -101,6 +101,15 @@ class SystemDevicesGallery {
 
     private fun render(name: String, state: SystemDevicesState) = StateGallery.render(outDir, "system_$name") {
         SystemDevicesContent(state = state, actions = SystemDevicesActions())
+    }
+
+    @Test
+    fun pressedTagFrames() {
+        val dir = File(outDir, "pressed")
+        val sheet = done.copy(selected = devices[1].key, detailsOpen = true)
+        StateGallery.frames(dir, "list", 412, 915, done) { SystemDevicesContent(it, SystemDevicesActions()) }
+        StateGallery.frames(dir, "sheet", 412, 915, sheet) { SystemDevicesContent(it, SystemDevicesActions()) }
+        StateGallery.frames(dir, "sheet_short", 412, 640, sheet) { SystemDevicesContent(it, SystemDevicesActions()) }
     }
 
     @Test

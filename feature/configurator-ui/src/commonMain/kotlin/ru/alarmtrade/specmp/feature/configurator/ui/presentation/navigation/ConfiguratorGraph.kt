@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +22,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -34,6 +36,7 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_file_failed
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_file_saved
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_renamed
+import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_replaced
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_msg_saved_mine
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
 import ru.alarmtrade.specmp.core.ui.navigation.cmpBackTransition
@@ -76,21 +79,27 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.VehicleCatalog
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.fullName
 
-/** `deviceName == null` — каталог для всех моделей блока. */
+/** `deviceName == null` — каталог для всех моделей блока; `firmwareCanCode` — только авто под этот CAN. */
 typealias ConfiguratorVehiclePicker = @Composable (
     catalog: VehicleCatalog,
     deviceName: String?,
+    firmwareCanCode: String?,
     onPick: (CarSummary) -> Unit,
     onBack: () -> Unit,
 ) -> Unit
 
-/** `onWriteToDevice == null` — «Записать в блок» не поддерживается. */
+/**
+ * `onWriteToDevice == null` — «Записать в блок» не поддерживается. `onSwitchToConfiguration` — заменить редактор
+ * сохранённой в «Мои» конфигурацией; `savedNotice` — редактор открыт так после сохранения (тост «Сохранено»).
+ */
 typealias ConfigurationEditor = @Composable (
     source: SettingsSource,
     fileSaver: SettingsFileSaver,
     onOpenConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
+    onSwitchToConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
     onWriteToDevice: ((SettingsSource) -> Unit)?,
     onExit: () -> Unit,
+    savedNotice: Boolean,
 ) -> Unit
 
 private val navConfig = SavedStateConfiguration {
@@ -107,7 +116,10 @@ private val navConfig = SavedStateConfiguration {
     }
 }
 
-/** [deviceEditor] `null` — «Записать в блок» не поддерживается; пункт виден только при связи с блоком. */
+/**
+ * [deviceEditor] `null` — «Записать в блок» не поддерживается; пункт виден только при связи с блоком.
+ * [deviceWriteLock] не `null` — запись в блок закрыта: вместо редактора блока показывается этот диалог.
+ */
 @Composable
 fun ConfiguratorEntry(
     onExit: () -> Unit,
@@ -116,13 +128,14 @@ fun ConfiguratorEntry(
     filePicker: SettingsFilePicker,
     fileSaver: SettingsFileSaver,
     deviceEditor: (@Composable (load: SettingsSource, onBack: () -> Unit) -> Unit)? = null,
+    deviceWriteLock: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
 ) {
     ConfiguratorGraph(
         start = MineListRoute,
         onExit = onExit,
         vehiclePicker = vehiclePicker,
         editor = editor,
-        mode = GraphMode.Full(filePicker, fileSaver, deviceEditor),
+        mode = GraphMode.Full(filePicker, fileSaver, deviceEditor, deviceWriteLock),
     )
 }
 
@@ -163,6 +176,7 @@ private sealed interface GraphMode {
         val filePicker: SettingsFilePicker,
         override val fileSaver: SettingsFileSaver,
         val deviceEditor: (@Composable (load: SettingsSource, onBack: () -> Unit) -> Unit)?,
+        val deviceWriteLock: (@Composable (onDismiss: () -> Unit) -> Unit)?,
     ) : GraphMode
 
     class Pick(
@@ -187,6 +201,9 @@ private fun ConfiguratorGraph(
 ) {
     val backStack = rememberNavBackStack(navConfig, start)
     val back = { if (!backStack.popSafe()) onExit() }
+    val writeLock = (mode as? GraphMode.Full)?.deviceWriteLock
+    val writeLocked by rememberUpdatedState(writeLock != null)
+    val writeGate = remember(backStack) { DeviceWriteGate({ writeLocked }) { backStack.navigateSafe(it) } }
     NavDisplay(
         transitionSpec = cmpForwardTransition(),
         popTransitionSpec = cmpBackTransition(),
@@ -198,18 +215,22 @@ private fun ConfiguratorGraph(
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider<NavKey> {
-            entry<MineListRoute> { _ -> Opaque { MineEntry(backStack, mode, back) } }
+            entry<MineListRoute> { _ -> Opaque { MineEntry(backStack, mode, writeGate, back) } }
             entry<ModelsRoute> { key -> Opaque { ModelsEntry(key, backStack, back) } }
             entry<EditorRoute> { key ->
-                val full = mode as? GraphMode.Full
+                // Настройки блока смотрят и сохраняют в «Мои», но не записывают обратно в блок.
+                val full = (mode as? GraphMode.Full)?.takeUnless { (key.source as? SourceKey.File)?.fromDevice == true }
                 editor(
                     key.source.toSource(),
                     mode.fileSaver,
                     { opened -> opened.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) } },
+                    // Сохранённая из «только чтение» встаёт на место исходной: «назад» ведёт туда же, куда вёл из неё.
+                    { saved -> saved.toKey()?.let { backStack.replaceCurrent(EditorRoute(it, savedNotice = true)) } },
                     full?.deviceEditor?.let {
-                        { source -> source.toKey()?.let { backStack.navigateSafe(DeviceWriteRoute(it)) } }
+                        { source -> source.toKey()?.let(writeGate::open) }
                     },
                     back,
+                    key.savedNotice,
                 )
             }
             entry<CloudCarsRoute> { _ ->
@@ -217,16 +238,17 @@ private fun ConfiguratorGraph(
                     vehiclePicker(
                         VehicleCatalog.WITH_CONFIGURATIONS,
                         (mode as? GraphMode.Pick)?.request?.deviceName,
+                        (mode as? GraphMode.Pick)?.request?.firmwareCanCode,
                         { car -> backStack.navigateSafe(CloudListRoute(car.id, car.fullName())) },
                         back,
                     )
                 }
             }
-            entry<CloudListRoute> { key -> Opaque { CloudListEntry(key, backStack, mode, back) } }
+            entry<CloudListRoute> { key -> Opaque { CloudListEntry(key, backStack, mode, writeGate, back) } }
             entry<CloudCardRoute> { key ->
                 Opaque {
                     val snackbarHostState = remember { CmpSnackbarHostState() }
-                    val (state, actions) = cloudCard(key.id, backStack, mode, snackbarHostState)
+                    val (state, actions) = cloudCard(key.id, backStack, mode, writeGate, snackbarHostState)
                     CloudCardScreen(state, key.title, back, actions, snackbarHostState)
                 }
             }
@@ -235,6 +257,7 @@ private fun ConfiguratorGraph(
             }
         },
     )
+    if (writeGate.lockShown) writeLock?.invoke(writeGate::onLockDismiss)
 }
 
 /** Непрозрачный фон записи: на переходе NavDisplay без него старая запись просвечивает. */
@@ -243,8 +266,28 @@ private fun Opaque(content: @Composable () -> Unit) {
     CmpBox(modifier = Modifier.fillMaxSize().background(CmpTheme.colors.backgroundPagePrimary)) { content() }
 }
 
+private suspend fun CmpSnackbarHostState.offerOpen(
+    message: StringResource,
+    configuration: SettingsSource.LocalConfiguration,
+    backStack: NavBackStack<NavKey>,
+) {
+    val result = showSnackbar(
+        getString(message),
+        actionLabel = getString(Strings.string.configurator_common_btn_open),
+        duration = CmpSnackbarDuration.Long,
+    )
+    if (result == CmpSnackbarResult.ActionPerformed) {
+        configuration.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) }
+    }
+}
+
 @Composable
-private fun MineEntry(backStack: NavBackStack<NavKey>, mode: GraphMode, onBack: () -> Unit) {
+private fun MineEntry(
+    backStack: NavBackStack<NavKey>,
+    mode: GraphMode,
+    writeGate: DeviceWriteGate,
+    onBack: () -> Unit,
+) {
     val pick = mode as? GraphMode.Pick
     val full = mode as? GraphMode.Full
     val viewModel = koinViewModel<MineViewModel>(parameters = { parametersOf(pick?.request?.deviceName) })
@@ -272,16 +315,12 @@ private fun MineEntry(backStack: NavBackStack<NavKey>, mode: GraphMode, onBack: 
             when (effect) {
                 is MineEffect.Message -> snackbarHostState.showSnackbar(getString(effect.message.text()))
 
-                is MineEffect.Copied -> {
-                    val result = snackbarHostState.showSnackbar(
-                        getString(Strings.string.configurator_common_msg_copied),
-                        actionLabel = getString(Strings.string.configurator_common_btn_open),
-                        duration = CmpSnackbarDuration.Long,
+                is MineEffect.Copied ->
+                    snackbarHostState.offerOpen(
+                        Strings.string.configurator_common_msg_copied,
+                        effect.configuration,
+                        backStack,
                     )
-                    if (result == CmpSnackbarResult.ActionPerformed) {
-                        effect.configuration.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) }
-                    }
-                }
 
                 // Системное «Сохранить как» живёт в композиции (launcher), поэтому сохраняет UI, а результат уходит
                 // во VM — как в редакторе настроек.
@@ -291,12 +330,26 @@ private fun MineEntry(backStack: NavBackStack<NavKey>, mode: GraphMode, onBack: 
                 is MineEffect.FileSaved -> snackbarHostState.showSnackbar(
                     getString(Strings.string.configurator_common_msg_file_saved, effect.name),
                 )
+
+                is MineEffect.CreatedFromUnit ->
+                    effect.configuration.toKey()?.let { backStack.navigateSafe(EditorRoute(it, savedNotice = true)) }
+
+                is MineEffect.OpenUnit -> effect.snapshot.toKey()?.let { backStack.navigateSafe(EditorRoute(it)) }
+
+                is MineEffect.Replaced ->
+                    snackbarHostState.offerOpen(
+                        Strings.string.configurator_common_msg_replaced,
+                        effect.configuration,
+                        backStack,
+                    )
             }
         }
     }
-    val actions = remember(viewModel, backStack) { mineActions(viewModel, backStack, mode, filePicker, onBack) }
+    val actions = remember(viewModel, backStack, writeGate) {
+        mineActions(viewModel, backStack, mode, filePicker, writeGate, onBack)
+    }
     MineScreen(
-        state = if (full?.deviceEditor == null) state.copy(connectedDeviceName = null) else state,
+        state = state.copy(writeSupported = full?.deviceEditor != null),
         actions = actions,
         snackbarHostState = snackbarHostState,
     )
@@ -307,6 +360,7 @@ private fun mineActions(
     backStack: NavBackStack<NavKey>,
     mode: GraphMode,
     filePicker: SettingsFilePicker,
+    writeGate: DeviceWriteGate,
     onBack: () -> Unit,
 ): MineActions {
     val pick = mode as? GraphMode.Pick
@@ -348,13 +402,21 @@ private fun mineActions(
         onWrite = { item ->
             viewModel.onDialogDismiss()
             if (full?.deviceEditor != null) {
-                item.toSource().toKey()?.let { backStack.navigateSafe(DeviceWriteRoute(it)) }
+                item.toSource().toKey()?.let(writeGate::open)
             }
         },
         onDeleteRequest = viewModel::onDeleteRequest,
         onDeleteConfirm = viewModel::onDeleteConfirm,
         onDialogDismiss = viewModel::onDialogDismiss,
         onListWidthChange = viewModel::onListWidthChange,
+        onCreateFromUnit = viewModel::onCreateFromUnit,
+        onViewUnit = viewModel::onViewUnit,
+        onUnitCancel = viewModel::onUnitCancel,
+        onUnitRetry = viewModel::onUnitRetry,
+        onUnitFormChange = viewModel::onUnitFormChange,
+        onUnitFormSubmit = viewModel::onUnitFormSubmit,
+        onReplaceRequest = viewModel::onReplaceRequest,
+        onReplaceConfirm = viewModel::onReplaceConfirm,
     )
 }
 
@@ -380,7 +442,13 @@ private fun ModelsEntry(key: ModelsRoute, backStack: NavBackStack<NavKey>, onBac
 }
 
 @Composable
-private fun CloudListEntry(key: CloudListRoute, backStack: NavBackStack<NavKey>, mode: GraphMode, onBack: () -> Unit) {
+private fun CloudListEntry(
+    key: CloudListRoute,
+    backStack: NavBackStack<NavKey>,
+    mode: GraphMode,
+    writeGate: DeviceWriteGate,
+    onBack: () -> Unit,
+) {
     val deviceName = (mode as? GraphMode.Pick)?.request?.deviceName.orEmpty()
     val viewModel = koinViewModel<CloudListViewModel>(parameters = { parametersOf(key.carId, deviceName) })
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -397,7 +465,7 @@ private fun CloudListEntry(key: CloudListRoute, backStack: NavBackStack<NavKey>,
         onListWidthChange = viewModel::onListWidthChange,
         snackbarHostState = snackbarHostState,
     ) { id ->
-        val (cardState, actions) = cloudCard(id, backStack, mode, snackbarHostState)
+        val (cardState, actions) = cloudCard(id, backStack, mode, writeGate, snackbarHostState)
         CloudCardContent(cardState, actions)
     }
 }
@@ -408,6 +476,7 @@ private fun cloudCard(
     id: Int,
     backStack: NavBackStack<NavKey>,
     mode: GraphMode,
+    writeGate: DeviceWriteGate,
     snackbarHostState: CmpSnackbarHostState,
 ): Pair<CloudCardState, CloudCardActions> {
     val pick = mode as? GraphMode.Pick
@@ -439,7 +508,7 @@ private fun cloudCard(
             }
         }
     }
-    val actions = remember(viewModel, backStack) {
+    val actions = remember(viewModel, backStack, writeGate) {
         CloudCardActions(
             onRetry = viewModel::onRetry,
             onDescriptionToggle = viewModel::onDescriptionToggle,
@@ -454,7 +523,7 @@ private fun cloudCard(
                 { card -> card.toSource().toKey()?.let { key -> backStack.navigateSafe(EditorRoute(key)) } }
             },
             onWrite = full?.deviceEditor?.let {
-                { card -> card.toSource().toKey()?.let { key -> backStack.navigateSafe(DeviceWriteRoute(key)) } }
+                { card -> card.toSource().toKey()?.let(writeGate::open) }
             },
             onOpenFirmwareUpdate = pick?.onOpenFirmwareUpdate,
             selectForMount = pick?.purpose == ConfigurationPickPurpose.FAST_MOUNT,

@@ -53,6 +53,7 @@ class SpecmpRuleSetProviderTest {
                 "LoopWithoutCancellation",
                 "LoggerTagLiteral",
                 "ViewModelCallInEffect",
+                "MaterialIcons",
             ),
             ruleSet.rules.keys.map { it.value }.toSet(),
         )

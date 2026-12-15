@@ -1,6 +1,7 @@
 package ru.alarmtrade.specmp.feature.device.settings.data.repository
 
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
@@ -14,7 +15,11 @@ import ru.alarmtrade.common.settings.interaction.model.search.SettingSearchResul
 import ru.alarmtrade.specialist.domain.alarmDevice.settings.menu.SettingsSubmenu as SdkSettingsSubmenu
 import ru.alarmtrade.specialist.domain.alarmDevice.settings.menu.SwitchSetting as SdkSwitchSetting
 import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingNameMatch
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingValue
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsMismatchException
@@ -22,6 +27,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsWrongPinException
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SwitchSetting
+import ru.alarmtrade.specmp.feature.device.settings.domain.model.capabilities
 
 class SpecialistDeviceSettingsRepositoryTest {
     private val dataSource = FakeDeviceSettingsDataSource()
@@ -99,6 +105,20 @@ class SpecialistDeviceSettingsRepositoryTest {
     }
 
     @Test
+    fun `a unit state that blocks program mode keeps the blockers on save`() = runTest {
+        dataSource.unitResult = SpecialistResponse.Error.Bluetooth(
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED, SdkProgramModeBlocker.ENGINE_RUNNING)),
+        )
+
+        val error = assertIs<Response.Error>(repository.save(SettingsSource.Device))
+
+        assertEquals(
+            setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.ENGINE_RUNNING),
+            error.exception.programModeBlockers,
+        )
+    }
+
+    @Test
     fun `wrong pin on save is a typed error, other save errors are kept`() = runTest {
         val wrongPin = IncorrectServicePinException()
         dataSource.unitResult = SpecialistResponse.Error.Bluetooth(wrongPin)
@@ -134,6 +154,84 @@ class SpecialistDeviceSettingsRepositoryTest {
         val request = dataSource.copyRequests.single()
         assertEquals(SettingsPath.File(snapshot.path, "DX-9X"), request.to)
         assertTrue(request.saveChanges)
+        assertEquals(null, request.sizeReference)
+    }
+
+    @Test
+    fun `snapshot passes the size reference path`() = runTest {
+        dataSource.item = SpecialistResponse.Success(submenu())
+
+        repository.snapshot(
+            SettingsSource.Defaults("DX-9X"),
+            deviceName = "DX-9X",
+            sizeReference = SettingsSource.Device,
+        )
+
+        val request = dataSource.copyRequests.single()
+        assertEquals(SettingsPath.DefaultSettings("DX-9X"), request.from)
+        assertEquals(SettingsPath.CurrentSessionDevice, request.sizeReference)
+    }
+
+    @Test
+    fun `snapshot of a different size than the reference is a settings mismatch`() = runTest {
+        val sizeError = WrongSettingsSizeException(10, 12)
+        dataSource.item = SpecialistResponse.Error.General(sizeError)
+
+        val error = assertIs<Response.Error>(
+            repository.snapshot(
+                SettingsSource.Defaults("DX-9X"),
+                deviceName = "DX-9X",
+                sizeReference = SettingsSource.Device,
+            ),
+        )
+
+        assertSame(sizeError, assertIs<SettingsMismatchException>(error.exception).cause)
+    }
+
+    @Test
+    fun `device read copies the unit bytes into a read only snapshot without the device session`() = runTest {
+        dataSource.item = SpecialistResponse.Success(submenu())
+
+        val snapshot = assertIs<Response.Success<SettingsSource.File>>(repository.readDevice("DX-9X")).value
+
+        assertTrue(snapshot.fromDevice)
+        assertTrue(snapshot.capabilities.isReadOnly)
+        assertEquals("DX-9X", snapshot.deviceName)
+        assertEquals(1, dataSource.deviceReads)
+        val request = dataSource.copyRequests.single()
+        val from = assertIs<SettingsPath.Bytes>(request.from)
+        assertContentEquals(byteArrayOf(1, 2, 3), from.settings)
+        assertEquals("DX-9X", from.deviceName)
+        assertEquals(SettingsPath.File(snapshot.path, "DX-9X"), request.to)
+        assertTrue(request.saveChanges)
+        assertEquals(listOf<SettingsPath>(from), dataSource.closeRequests.map { it.path })
+        assertTrue(dataSource.openRequests.none { it.path == SettingsPath.CurrentSessionDevice })
+    }
+
+    @Test
+    fun `device read error stops before the snapshot`() = runTest {
+        val failure = IllegalStateException("link")
+        dataSource.deviceSettings = SpecialistResponse.Error.General(failure)
+
+        assertIs<Response.Error>(repository.readDevice("DX-9X"))
+
+        assertTrue(dataSource.copyRequests.isEmpty())
+    }
+
+    @Test
+    fun `device read with an unavailable interactor is an error`() = runTest {
+        dataSource.deviceSettings = null
+
+        assertIs<Response.Error>(repository.readDevice("DX-9X"))
+    }
+
+    @Test
+    fun `device snapshot write error is an error and the bytes session is closed`() = runTest {
+        dataSource.item = SpecialistResponse.Error.General(IllegalStateException("disk"))
+
+        assertIs<Response.Error>(repository.readDevice("DX-9X"))
+
+        assertIs<SettingsPath.Bytes>(dataSource.closeRequests.single().path)
     }
 
     @Test

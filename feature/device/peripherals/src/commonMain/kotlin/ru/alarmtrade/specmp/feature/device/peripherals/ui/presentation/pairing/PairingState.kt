@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.DynamicPeripheral
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralType
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 
 enum class PairingPhase {
     /** Вход в режим программирования (D1, первый шаг). */
@@ -39,6 +40,21 @@ internal fun groupSlots(slots: List<DynamicPeripheral>): List<SlotGroup> =
 @Immutable
 data class SlotFlash(val slot: Int, val seq: Int)
 
+/** Что повторить после снятия с охраны из диалога блокировки. */
+@Immutable
+sealed interface BlockedPairingAction {
+    data object Read : BlockedPairingAction
+
+    data class Pair(val slot: Int, val address: String?) : BlockedPairingAction
+
+    data class Delete(val slot: Int) : BlockedPairingAction
+
+    data class Update(val slot: Int) : BlockedPairingAction
+}
+
+@Immutable
+data class PairingBlock(val dialog: ProgramModeBlockState, val action: BlockedPairingAction)
+
 @Immutable
 sealed interface PairingDialog {
     data class Delete(val slot: Int) : PairingDialog
@@ -65,6 +81,7 @@ data class PairingState(
     val flash: SlotFlash? = null,
     val dialog: PairingDialog? = null,
     val pin: ServicePinDialogState? = null,
+    val block: PairingBlock? = null,
     val pollGeneration: Int = 0,
 ) {
     fun slot(id: Int?): DynamicPeripheral? = id?.let { wanted -> slots.firstOrNull { it.slot == wanted } }

@@ -19,6 +19,8 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_pro
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_program_on
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_on
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_sim_balance
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_sim_select
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_stop
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_trunk
@@ -53,6 +55,8 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_event_value_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_active_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_disarmed
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_balance_sent
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_select_sent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_brake
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_door_front_left
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_door_front_right
@@ -117,18 +121,18 @@ internal val Zone.label: StringResource
 
 internal val Zone.icon: CmpIcons
     get() = when (this) {
-        Zone.DOOR_FRONT_LEFT, Zone.DOOR_FRONT_RIGHT, Zone.DOOR_REAR_LEFT, Zone.DOOR_REAR_RIGHT -> CmpIcons.SensorDoor
-        Zone.HOOD -> CmpIcons.DirectionsCar
-        Zone.TRUNK -> CmpIcons.Luggage
-        Zone.IGNITION -> CmpIcons.Key
-        Zone.BRAKE -> CmpIcons.PauseCircle
-        Zone.HANDBRAKE -> CmpIcons.PanTool
-        Zone.NEUTRAL -> CmpIcons.LocalParking
-        Zone.LIGHTS -> CmpIcons.Highlight
-        Zone.SHOCK -> CmpIcons.Vibration
-        Zone.EXTRA_SENSOR -> CmpIcons.Sensors
-        Zone.MOTION -> CmpIcons.DirectionsWalk
-        Zone.TILT -> CmpIcons.ScreenRotation
+        Zone.DOOR_FRONT_LEFT, Zone.DOOR_FRONT_RIGHT, Zone.DOOR_REAR_LEFT, Zone.DOOR_REAR_RIGHT -> CmpIcons.Door
+        Zone.HOOD -> CmpIcons.Hood
+        Zone.TRUNK -> CmpIcons.Trunk
+        Zone.IGNITION -> CmpIcons.Ignition
+        Zone.BRAKE -> CmpIcons.BrakePedal
+        Zone.HANDBRAKE -> CmpIcons.Handbrake
+        Zone.NEUTRAL -> CmpIcons.Gear
+        Zone.LIGHTS -> CmpIcons.ParkingLights
+        Zone.SHOCK -> CmpIcons.Shock
+        Zone.EXTRA_SENSOR -> CmpIcons.ExtraSensor
+        Zone.MOTION -> CmpIcons.Motion
+        Zone.TILT -> CmpIcons.Tilt
     }
 
 @Suppress("CyclomaticComplexMethod")
@@ -193,6 +197,8 @@ internal val StateCommand.label: StringResource
         StateCommand.PROGRAM_MODE_OFF -> Strings.string.devicestate_cmd_item_program_off
         StateCommand.PANIC -> Strings.string.devicestate_cmd_item_panic
         StateCommand.LIGHT_WAY -> Strings.string.devicestate_cmd_item_light
+        StateCommand.SELECT_SIM -> Strings.string.devicestate_cmd_item_sim_select
+        StateCommand.REQUEST_SIM_BALANCE -> Strings.string.devicestate_cmd_item_sim_balance
     }
 
 internal val StateCommand.shortLabel: StringResource
@@ -213,6 +219,14 @@ internal val CommandOutcome.status: StringResource
         CommandOutcome.REJECTED -> Strings.string.devicestate_cmd_status_rejected
         CommandOutcome.NO_REPLY -> Strings.string.devicestate_cmd_status_no_reply
         CommandOutcome.NO_LINK -> Strings.string.devicestate_cmd_status_no_link
+    }
+
+/** Своё сообщение вместо «Отправлено: …» — у команд SIM, ответ на которые приходит не сразу. */
+internal val StateCommand.sentMessage: StringResource?
+    get() = when (this) {
+        StateCommand.SELECT_SIM -> Strings.string.devicestate_sim_msg_select_sent
+        StateCommand.REQUEST_SIM_BALANCE -> Strings.string.devicestate_sim_msg_balance_sent
+        else -> null
     }
 
 internal val CommandOutcome.snackbarFormat: StringResource

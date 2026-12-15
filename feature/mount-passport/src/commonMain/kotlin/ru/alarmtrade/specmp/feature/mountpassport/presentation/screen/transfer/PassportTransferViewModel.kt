@@ -25,6 +25,7 @@ import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportStatus
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportThumbnailer
 import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.MountPassportRepository
 import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.PassportDocumentRepository
+import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.PassportReadingRepository
 import ru.alarmtrade.specmp.feature.mountpassport.domain.repository.PassportTransferRepository
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportDocumentLocalizer
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.model.PassportError
@@ -45,6 +46,7 @@ internal class PassportTransferViewModel(
     private val repository: MountPassportRepository,
     private val transfer: PassportTransferRepository,
     documents: PassportDocumentRepository,
+    reading: PassportReadingRepository,
     localizer: PassportDocumentLocalizer,
     renderer: HtmlPdfRenderer,
     private val exporter: BinaryFileExporter,
@@ -53,7 +55,7 @@ internal class PassportTransferViewModel(
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<PassportTransferState, PassportTransferEffect>(PassportTransferState(canShare = exporter.canShare)) {
 
-    private val pdfBuilder = PassportPdfBuilder(documents, localizer, renderer, dispatchers.io)
+    private val pdfBuilder = PassportPdfBuilder(documents, reading, localizer, renderer, dispatchers.io)
     private val thumbnailer = PassportThumbnailer { jpeg -> imagePicker.shrinkJpeg(jpeg, THUMBNAIL_SIDE) ?: jpeg }
 
     fun onExport(ids: List<String>) {

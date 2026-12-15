@@ -3,6 +3,8 @@ package ru.alarmtrade.specmp.feature.vehicle.data.mapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDateTime
 import ru.alarmtrade.specialist.domain.cars.CarBusGroup
 import ru.alarmtrade.specialist.domain.cars.CarFeature
 import ru.alarmtrade.specialist.domain.cars.CarFeatureGroup
@@ -12,6 +14,8 @@ import ru.alarmtrade.specialist.domain.cars.CarMountPointGuideImage
 import ru.alarmtrade.specialist.domain.cars.CarMountSchemeFile
 import ru.alarmtrade.specialist.domain.cars.EngineBlockByCanFeature
 import ru.alarmtrade.specialist.domain.cars.ImmobilizerBypassFeature
+import ru.alarmtrade.specialist.domain.userManuals.UserManual
+import ru.alarmtrade.specialist.domain.userManuals.UserManualFile
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.BusFamily
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBus
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCapability
@@ -127,5 +131,44 @@ class CarMappersTest {
             listOf(CarFeatureGroup.MAIN, CarFeatureGroup.TRAILER),
             setOf(DomainGroup.TRAILER, DomainGroup.MAIN).toSdkFilter(),
         )
+    }
+
+    @Test
+    fun `user manual row keeps first photo, photo count and UTC date`() {
+        val manual = UserManual(
+            id = 3,
+            vehicleBrand = "Toyota",
+            vehicleModel = "Camry",
+            vehicleEquipment = "2.5 AT",
+            vehicleImageUrl = "",
+            title = "Без обходчика",
+            description = " ",
+            createDate = LocalDateTime(2026, 10, 26, 14, 5),
+            files = listOf(
+                UserManualFile(1, 3, order = 3, description = "", fileName = "pinout.pdf", fileUrl = "https://x/1"),
+                UserManualFile(2, 3, order = 2, description = "", fileName = "panel.JPG", fileUrl = "https://x/2"),
+                UserManualFile(3, 3, order = 1, description = "", fileName = "", fileUrl = "https://x/3.png?s=1"),
+                UserManualFile(4, 3, order = 4, description = "", fileName = "lost.jpg", fileUrl = ""),
+            ),
+        )
+
+        val card = info().copy(userManualsExist = true, userManuals = listOf(manual)).toCard()
+
+        val ref = card.userManuals.single()
+        assertEquals("https://x/3.png?s=1", ref.previewUrl)
+        assertEquals(2, ref.photoCount)
+        assertEquals(Instant.parse("2026-10-26T14:05:00Z"), ref.createdAt)
+        assertNull(ref.description)
+        assertEquals(true, card.hasUserManuals)
+    }
+
+    @Test
+    fun `user manual without photos has no preview`() {
+        val manual = UserManual(3, "Toyota", "Camry", "", "", "Карта", "", LocalDateTime(2026, 1, 1, 0, 0), emptyList())
+
+        val ref = info().copy(userManuals = listOf(manual)).toCard().userManuals.single()
+
+        assertNull(ref.previewUrl)
+        assertEquals(0, ref.photoCount)
     }
 }

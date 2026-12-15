@@ -8,6 +8,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.FirmwareError
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 
 @Immutable
 data class FirmwareCheckState(
@@ -48,6 +49,9 @@ sealed interface CardStatusUi {
 
     data class Actual(val version: String) : CardStatusUi
 
+    /** На сервере прошивок модуля нет; [canCode] — искали под CAN-код блока. */
+    data class NotFound(val canCode: String?) : CardStatusUi
+
     data class Failed(val error: FirmwareError) : CardStatusUi
 
     data object NotSupported : CardStatusUi
@@ -57,6 +61,9 @@ sealed interface CheckDialog {
     data class Description(val moduleId: Long, val version: String, val description: String) : CheckDialog
 
     data class ConfirmBoot(val moduleId: Long, val sending: Boolean = false) : CheckDialog
+
+    /** Блок не готов к режиму программирования: после снятия с охраны вход в загрузчик повторяется. */
+    data class Blocked(val moduleId: Long, val block: ProgramModeBlockState) : CheckDialog
 
     /**
      * [wrong] — подсвечивать ошибку (молчаливая первая попытка PIN у пользователя не спрашивала); [lockedFor] —
@@ -81,4 +88,5 @@ class FirmwareCheckActions(
     val onDialogDismiss: () -> Unit = {},
     val onConfirmBoot: () -> Unit = {},
     val onPinSubmit: (String) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
 )

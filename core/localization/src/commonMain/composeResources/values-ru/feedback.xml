@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_main_title">Обратная связь</string>
+    <string name="feedback_main_a11y_back">Назад</string>
+    <string name="feedback_main_msg_intro">Расскажите, что мешает в работе и что улучшить. Если что-то не работает — опишите подробно: что делали и что произошло.</string>
+    <string name="feedback_main_label_rating">Оценка приложения</string>
+    <string name="feedback_main_hint_rating">Оцените приложение</string>
+    <string name="feedback_main_value_rating_1">Очень плохо</string>
+    <string name="feedback_main_value_rating_2">Плохо</string>
+    <string name="feedback_main_value_rating_3">Нормально</string>
+    <string name="feedback_main_value_rating_4">Хорошо</string>
+    <string name="feedback_main_value_rating_5">Отлично</string>
+    <string name="feedback_main_error_rating">Поставьте оценку</string>
+    <string name="feedback_main_label_text">Отзыв</string>
+    <string name="feedback_main_placeholder_text">Ваш отзыв</string>
+    <string name="feedback_main_error_text">Напишите отзыв</string>
+    <string name="feedback_main_format_counter">%1$d / %2$d</string>
+    <string name="feedback_main_btn_send">Отправить</string>
+    <string name="feedback_main_loading_send">Отправляем…</string>
+    <string name="feedback_main_btn_retry">Повторить</string>
+    <string name="feedback_main_error_send">Не удалось отправить отзыв</string>
+    <string name="feedback_main_msg_kept">Оценка и текст сохранены. Повторите отправку.</string>
+    <string name="feedback_main_hint_shortcut">Ctrl + Enter — отправить</string>
+    <string name="feedback_done_title">Спасибо за отзыв!</string>
+    <string name="feedback_done_msg">Мы читаем каждый отзыв и учитываем его в следующих версиях.</string>
+    <string name="feedback_done_btn_done">Готово</string>
+    <string name="feedback_leave_title">Не отправлять отзыв?</string>
+    <string name="feedback_leave_msg">Оценка и текст не сохранятся.</string>
+    <string name="feedback_leave_btn_leave">Выйти</string>
+    <string name="feedback_leave_btn_stay">Остаться</string>
+</resources>

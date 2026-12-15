@@ -41,6 +41,7 @@ import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
@@ -151,6 +152,7 @@ private fun Body(state: PassportEditorState, actions: PassportEditorActions) {
                 icon = CmpIcons.Refresh,
                 size = CmpButtonSize.M,
                 modifier = Modifier.testTag(MountPassportTags.RETRY),
+                type = CmpButtonType.Secondary,
             )
         }
 
@@ -196,7 +198,13 @@ private fun SectionBody(
     when (section) {
         PassportSection.VEHICLE -> VehicleBody(passport, state, actions.onFieldChange, actions.onPickVehicle)
 
-        PassportSection.EQUIPMENT -> EquipmentBody(passport, state.rereadVisible, state.rereading, actions.onReread)
+        PassportSection.EQUIPMENT -> EquipmentBody(
+            passport = passport,
+            modelName = state.unitModelName ?: passport.unit.systemName,
+            rereadVisible = state.rereadVisible,
+            rereading = state.rereading,
+            onReread = actions.onReread,
+        )
 
         PassportSection.CONFIGURATION -> ConfigurationBody(
             passport = passport,

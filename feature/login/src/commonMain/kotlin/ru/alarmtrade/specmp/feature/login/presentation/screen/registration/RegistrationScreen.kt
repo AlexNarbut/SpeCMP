@@ -14,6 +14,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import ru.alarmtrade.specmp.core.localization.resources.Strings
+import ru.alarmtrade.specmp.core.localization.resources.login_common_a11y_hide_password
+import ru.alarmtrade.specmp.core.localization.resources.login_common_a11y_show_password
 import ru.alarmtrade.specmp.core.localization.resources.login_common_btn_go_to_login
 import ru.alarmtrade.specmp.core.localization.resources.login_common_error_email_invalid
 import ru.alarmtrade.specmp.core.localization.resources.login_common_error_full_name_required
@@ -22,6 +24,7 @@ import ru.alarmtrade.specmp.core.localization.resources.login_common_error_phone
 import ru.alarmtrade.specmp.core.localization.resources.login_common_error_registration_failed
 import ru.alarmtrade.specmp.core.localization.resources.login_common_label_email
 import ru.alarmtrade.specmp.core.localization.resources.login_common_label_full_name
+import ru.alarmtrade.specmp.core.localization.resources.login_common_label_password
 import ru.alarmtrade.specmp.core.localization.resources.login_common_label_phone
 import ru.alarmtrade.specmp.core.localization.resources.login_registration_btn_back_to_login
 import ru.alarmtrade.specmp.core.localization.resources.login_registration_btn_submit
@@ -36,6 +39,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.input.CmpCheckbox
+import ru.alarmtrade.specmp.core.ui.view.input.CmpPasswordField
 import ru.alarmtrade.specmp.core.ui.view.input.CmpTextField
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -43,7 +47,6 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.login.presentation.components.AuthBody
 import ru.alarmtrade.specmp.feature.login.presentation.components.AuthLayoutMode
-import ru.alarmtrade.specmp.feature.login.presentation.components.AuthPasswordField
 import ru.alarmtrade.specmp.feature.login.presentation.components.AuthSubmitButton
 import ru.alarmtrade.specmp.feature.login.presentation.components.AuthSuccessPanel
 import ru.alarmtrade.specmp.feature.login.presentation.components.formTail
@@ -178,11 +181,15 @@ internal fun RegistrationForm(
             },
         )
 
-        AuthPasswordField(
+        CmpPasswordField(
             value = value.password,
             onValueChange = onPasswordChange,
             isPasswordVisible = value.isPasswordVisible,
             onPasswordVisibilityChange = onPasswordVisibilityChange,
+            showDescription = stringResource(Strings.string.login_common_a11y_show_password),
+            hideDescription = stringResource(Strings.string.login_common_a11y_hide_password),
+            label = stringResource(Strings.string.login_common_label_password),
+            leadingIcon = CmpIcons.Lock,
             modifier = Modifier.fillMaxWidth().revealsFormTail(formTail),
             enabled = !value.isLoading,
             isError = RegistrationFieldError.Password in value.fieldErrors,

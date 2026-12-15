@@ -19,6 +19,7 @@ import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountPassport
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountCar
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountFile
+import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountFileKind
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountImage
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.fastMountPlan
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.model.FastMountError
@@ -62,9 +63,10 @@ class FastMountGallery {
         rating = 5,
         mountingMap = MountFile("polo.pdf", "https://example.com/polo.pdf"),
         images = listOf(
-            MountImage("CAN — разъём за бардачком", "", null, ""),
-            MountImage("Питание +12 В — предохранитель F44", "", null, ""),
-            MountImage("Масса — болт под рулевой колонкой", "", null, ""),
+            MountImage("CAN — разъём за бардачком", "", null, "", MountFileKind.IMAGE),
+            MountImage("Питание +12 В — предохранитель F44", "", null, "", MountFileKind.IMAGE),
+            MountImage("Масса — болт под рулевой колонкой", "", null, "", MountFileKind.IMAGE),
+            MountImage("Схема подключения", "", null, "https://example.com/scheme.pdf", MountFileKind.PDF),
         ),
         keyBypass = true,
         slave = true,

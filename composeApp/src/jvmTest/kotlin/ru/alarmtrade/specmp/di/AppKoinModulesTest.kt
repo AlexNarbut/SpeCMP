@@ -24,7 +24,6 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFi
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.screen.scan.ScanDeviceViewModel
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateViewModel
-import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainScreenViewModel
 import ru.alarmtrade.specmp.feature.supportchat.presentation.platform.SupportChatAttachmentFiles
 import ru.alarmtrade.specmp.feature.supportchat.presentation.platform.SupportChatFileOpener
 import ru.alarmtrade.specmp.feature.supportchat.presentation.platform.SupportChatFileSaver
@@ -53,10 +52,29 @@ class AppKoinModulesTest {
                 definition<CheckStateViewModel>(Boolean::class),
                 definition<FirmwareArchiveViewModel>(FirmwareArchiveRequest::class),
                 definition<FirmwareCheckViewModel>(FirmwareAutoBoot::class),
-                definition<MainScreenViewModel>(ImagePicker::class),
+                internalDefinition("feature.account.ui.presentation.avatar.AvatarChangeViewModel", ImagePicker::class),
+                internalDefinition(
+                    "feature.appsettings.presentation.screen.settings.AppSettingsViewModel",
+                    Boolean::class,
+                ),
                 internalDefinition(
                     "feature.vehicle.ui.presentation.screen.select.VehicleSelectViewModel",
                     VehicleSelectRequest::class,
+                ),
+                internalDefinition(
+                    "feature.communitymaps.presentation.screen.maps.CommunityMapsViewModel",
+                    internalType("feature.communitymaps.presentation.screen.maps.MapsTarget"),
+                ),
+                internalDefinition("feature.communitymaps.presentation.screen.map.CommunityMapViewModel", Int::class),
+                internalDefinition(
+                    "feature.device.diagnostics.ui.presentation.screen.climate.ClimateViewModel",
+                    IntRange::class,
+                ),
+                internalDefinition("feature.device.diagnostics.ui.presentation.screen.fuel.FuelViewModel", List::class),
+                internalDefinition(
+                    "feature.communitymaps.presentation.screen.request.MapRequestViewModel",
+                    Int::class,
+                    ImagePicker::class,
                 ),
                 internalDefinition(
                     "feature.configurator.ui.presentation.screen.models.ModelsViewModel",

@@ -198,7 +198,7 @@ class SignalLogViewModelTest {
         assertTrue(vm.current.lines.isEmpty())
         assertEquals(0, vm.current.summary.count)
         assertFalse(vm.current.hasLines)
-        assertEquals(listOf<SignalLogEffect>(SignalLogEffect.Cleared), effects)
+        assertTrue(effects.isEmpty())
     }
 
     @Test

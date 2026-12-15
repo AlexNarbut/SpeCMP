@@ -1,17 +1,26 @@
 package ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.mine
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.Clock
+import kotlinx.datetime.toLocalDateTime
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.layout.PaneWidthStore
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.common.reusing
+import ru.alarmtrade.specmp.core.common.time.TimeZoneSource
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.configurator.domain.model.LocalConfiguration
+import ru.alarmtrade.specmp.feature.configurator.domain.model.unitConfigurationName
+import ru.alarmtrade.specmp.feature.configurator.domain.repository.DeviceModelsRepository
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.LocalConfigurationsRepository
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.toSource
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.LIST_PANE_KEY
@@ -31,11 +40,14 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.service.DeviceSetting
 internal class MineViewModel(
     pickDeviceName: String?,
     private val configurations: LocalConfigurationsRepository,
+    private val deviceModels: DeviceModelsRepository,
     private val settings: DeviceSettingsRepository,
     private val sessions: DeviceSettingsSessionController,
     deviceSession: DeviceSession,
     private val paneWidths: PaneWidthStore,
     private val dispatchers: AppDispatchers,
+    private val clock: Clock,
+    private val timeZone: TimeZoneSource,
 ) : BaseDeviceViewModel<MineState, MineEffect>(
     deviceSession,
     MineState(
@@ -55,7 +67,19 @@ internal class MineViewModel(
 
     override suspend fun IntentScope.onStart() {
         connectedDeviceName.collectIntoState { connected -> copy(connectedDeviceName = connected) }
+        connectedUnit.collectIntoState { unit -> copy(unit = unit) }
         observeList()
+        launch { loadCatalog() }
+    }
+
+    private suspend fun loadCatalog() = subIntent {
+        when (val response = withContext(dispatchers.io) { deviceModels.models() }) {
+            is Response.Success -> reduceLists { copy(catalog = response.value) }
+
+            is Response.Error -> logger.w(response.exception) {
+                "Device models not loaded, model names shown as stored"
+            }
+        }
     }
 
     // Список — одним потоком загрузок на всю жизнь VM: первая сразу, затем на каждое изменение хранилища.
@@ -122,7 +146,17 @@ internal class MineViewModel(
     }
 
     fun onDialogDismiss() {
-        intent { reduce { copy(dialog = null) } }
+        intent {
+            when (val dialog = currentState.dialog) {
+                // Чтение блока закрывается своей «Отменой»; замена — только по завершении.
+                is MineDialog.UnitReading -> return@intent
+
+                is MineDialog.UnitForm -> sessions.discardSnapshot(dialog.snapshot)
+
+                else -> Unit
+            }
+            reduce { copy(dialog = null) }
+        }
     }
 
     fun onRenameRequest(item: LocalConfiguration) {
@@ -258,12 +292,151 @@ internal class MineViewModel(
         }
     }
 
+    fun onCreateFromUnit() {
+        startUnitRead(UnitTask.Create)
+    }
+
+    fun onViewUnit() {
+        startUnitRead(UnitTask.View)
+    }
+
+    fun onReplaceRequest(item: LocalConfiguration) {
+        intent {
+            if (currentState.unitReplace(item) != UnitAction.AVAILABLE) return@intent
+            val deviceName = currentState.unit?.deviceName ?: return@intent
+            reduce { copy(dialog = MineDialog.ReplaceConfirm(item, deviceName)) }
+        }
+    }
+
+    fun onReplaceConfirm() {
+        val dialog = currentState.dialog as? MineDialog.ReplaceConfirm ?: return
+        startUnitRead(UnitTask.Replace(dialog.item))
+    }
+
+    fun onUnitRetry() {
+        val dialog = currentState.dialog as? MineDialog.UnitReadError ?: return
+        startUnitRead(dialog.task)
+    }
+
+    /** Отмена чтения: результат, пришедший позже, не используется, а его снимок удаляется. */
+    fun onUnitCancel() {
+        intent {
+            val reading = currentState.dialog as? MineDialog.UnitReading ?: return@intent
+            if (reading.task is UnitTask.Replace) return@intent
+            cancelLaunched(UNIT_KEY)
+            reduce { copy(dialog = null) }
+        }
+    }
+
+    // Пункты доступны только при свободном блоке нужной модели; читается всегда заново из устройства.
+    private fun startUnitRead(task: UnitTask) {
+        intent {
+            if (currentState.busy || currentState.dialog is MineDialog.UnitReading) return@intent
+            val unit = currentState.unit?.takeUnless { it.busy || currentState.pickMode } ?: return@intent
+            if (task is UnitTask.Replace && !unit.isModel(task.item.deviceName)) return@intent
+            reduce { copy(dialog = MineDialog.UnitReading(task, unit.deviceName)) }
+            launchReplacing(UNIT_KEY) { readUnit(task, unit.deviceName) }
+        }
+    }
+
+    private suspend fun readUnit(task: UnitTask, deviceName: String) = subIntent {
+        // Чтение не прерывается отменой: снимок, готовый уже после «Отмены», удаляется, а не теряется с файлом.
+        val caller = currentCoroutineContext().job
+        val read = withContext(NonCancellable) {
+            withContext(dispatchers.io) { settings.readDevice(deviceName) }.also { read ->
+                if (!caller.isActive) (read as? Response.Success)?.value?.let(sessions::discardSnapshot)
+            }
+        }
+        if (!caller.isActive) return@subIntent
+        val snapshot = (read as? Response.Success)?.value
+        if (snapshot == null) {
+            (read as? Response.Error)?.let { logger.w(it.exception) { "Unit settings read failed: ${it.message}" } }
+            reduce { copy(dialog = MineDialog.UnitReadError(task, deviceName)) }
+            return@subIntent
+        }
+        val today = clock.now().toLocalDateTime(timeZone.current()).date
+        val defaultName = unitConfigurationName(deviceName, today)
+        when (task) {
+            UnitTask.Create -> reduce { copy(dialog = MineDialog.UnitForm(snapshot, defaultName, "")) }
+
+            // Имя снимка — имя по умолчанию для «Сохранить в мои» в редакторе (у редактора своих часов нет).
+            UnitTask.View -> {
+                reduce { copy(dialog = null) }
+                postSideEffect(MineEffect.OpenUnit(snapshot.copy(name = defaultName)))
+            }
+
+            is UnitTask.Replace -> replace(task.item, snapshot)
+        }
+    }
+
+    private suspend fun replace(item: LocalConfiguration, snapshot: SettingsSource.File) = subIntent {
+        val target = item.toSource()
+        val response = try {
+            withContext(dispatchers.io + NonCancellable) { configurations.replaceSettings(target, from = snapshot) }
+        } finally {
+            sessions.discardSnapshot(snapshot)
+            reduce { copy(dialog = null) }
+        }
+        when (response) {
+            is Response.Error -> {
+                logger.w(response.exception) { "Configuration replace failed: ${response.message}" }
+                postSideEffect(MineEffect.Message(MineMessage.FAILED))
+            }
+
+            is Response.Success -> postSideEffect(MineEffect.Replaced(target))
+        }
+    }
+
+    fun onUnitFormChange(name: String, description: String) {
+        intent {
+            reduce {
+                val form = dialog as? MineDialog.UnitForm ?: return@reduce this
+                copy(
+                    dialog = form.copy(
+                        name = name.take(LocalConfiguration.NAME_MAX_LENGTH),
+                        description = description.take(LocalConfiguration.DESCRIPTION_MAX_LENGTH),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun onUnitFormSubmit() {
+        intent {
+            val form = currentState.dialog as? MineDialog.UnitForm ?: return@intent
+            if (form.name.isBlank() || !startBusy()) return@intent
+            val response = try {
+                withContext(dispatchers.io) {
+                    configurations.create(
+                        form.name.trim(),
+                        form.description.trim(),
+                        form.snapshot.deviceName,
+                        from = form.snapshot,
+                    )
+                }
+            } finally {
+                sessions.discardSnapshot(form.snapshot)
+                reduce { copy(busy = false) }
+            }
+            when (response) {
+                is Response.Error -> {
+                    logger.w(response.exception) { "Configuration from unit failed: ${response.message}" }
+                    postSideEffect(MineEffect.Message(MineMessage.FAILED))
+                }
+
+                is Response.Success -> postSideEffect(MineEffect.CreatedFromUnit(response.value))
+            }
+        }
+    }
+
     override fun onCleared() {
         currentState.exportSnapshot?.let(sessions::discardSnapshot)
+        (currentState.dialog as? MineDialog.UnitForm)?.let { sessions.discardSnapshot(it.snapshot) }
         super.onCleared()
     }
 
     private companion object {
         const val LIST_KEY = "list"
+        const val UNIT_KEY = "unit"
     }
 }

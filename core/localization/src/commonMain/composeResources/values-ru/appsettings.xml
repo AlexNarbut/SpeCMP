@@ -2,7 +2,7 @@
 <resources>
     <string name="appsettings_main_title">Настройки</string>
     <string name="appsettings_main_a11y_back">Назад</string>
-    <string name="appsettings_main_label_language">Язык</string>
+    <string name="appsettings_main_label_language">Язык приложения</string>
     <string name="appsettings_main_btn_apply">Применить</string>
     <string name="appsettings_main_title_confirm">Сменить язык?</string>
     <string name="appsettings_main_msg_confirm">Новый язык применится после перезапуска приложения.</string>
@@ -25,4 +25,12 @@
     <string name="appsettings_main_value_voice_server_test">Тестовый бэкенд</string>
     <string name="appsettings_main_label_voice_server_url">Адрес тестового бэкенда</string>
     <string name="appsettings_main_hint_voice_server_url">По Wi‑Fi: http://&lt;IP Mac&gt;:8085 (адрес печатает run.sh бэкенда). Эмулятор или adb reverse: http://localhost:8085</string>
+    <string name="appsettings_main_title_general">Общие</string>
+    <string name="appsettings_main_title_data">Обмен данными</string>
+    <string name="appsettings_main_label_secure_ble">Безопасная передача по Bluetooth</string>
+    <string name="appsettings_main_subtitle_secure_ble">Медленнее, но надёжнее при обрывах связи</string>
+    <string name="appsettings_main_hint_secure_ble">Действует со следующего подключения к блоку.</string>
+    <string name="appsettings_main_title_secure_ble_confirm">Включить безопасную передачу?</string>
+    <string name="appsettings_main_msg_secure_ble_confirm">Сохранение настроек и обновление прошивки станут заметно медленнее: данные пойдут маленькими пакетами с паузами, как в старом приложении.\n\nВключайте, если на этом телефоне или планшете связь обрывается при сохранении настроек или прошивке. Заработает со следующего подключения к блоку.</string>
+    <string name="appsettings_main_btn_turn_on">Включить</string>
 </resources>

@@ -152,7 +152,7 @@ function StateBox({ kind, title, text, onRetry, onReset, action, compact }) {
       </div>
       <KText variant="titleLarge">{title || P.t}</KText>
       {(text || P.x) && <KText variant="bodyLarge" color="var(--on-surface-variant)">{text || P.x}</KText>}
-      {onRetry && <KBtn text="Повторить" icon="refresh" onClick={onRetry} style={{ height: 52, minWidth: 200 }} />}
+      {onRetry && <KBtn type="Secondary" text="Повторить" icon="refresh" onClick={onRetry} style={{ height: 52, minWidth: 200 }} />}
       {onReset && <KOBtn text="Сбросить фильтр" icon="filter_alt_off" onClick={onReset} style={{ height: 52, minWidth: 200 }} />}
       {action}
     </div>
@@ -228,7 +228,7 @@ function Crumbs({ items }) {
 }
 
 function Html({ html, clamp }) {
-  return <div className="vs-html" style={{ font: "400 16px/1.45 var(--font-sans)", color: "var(--on-surface)", ...(clamp ? { display: "-webkit-box", WebkitLineClamp: clamp, WebkitBoxOrient: "vertical", overflow: "hidden" } : {}) }} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div className="vs-html" style={{ font: "500 var(--t-paragraph2-size)/var(--t-paragraph2-line) var(--font-sans)", color: "var(--on-surface)", ...(clamp ? { display: "-webkit-box", WebkitLineClamp: clamp, WebkitBoxOrient: "vertical", overflow: "hidden" } : {}) }} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 // ── Галерея фото точки подключения: свайп, «3 из 7», миниатюры, полноэкранный просмотр

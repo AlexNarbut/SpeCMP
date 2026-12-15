@@ -34,8 +34,12 @@ internal class VehicleSelectViewModel(
     private val recentRepository: RecentVehiclesRepository,
     private val paneWidths: PaneWidthStore,
     private val dispatchers: AppDispatchers,
+    htmlBaseUrl: String,
 ) : BaseViewModel<VehicleSelectState, VehicleSelectEffect>(
-    request.initialState().copy(paneWidthsDp = paneWidths.widthsDp.value.getValueIfSuccess().orEmpty()),
+    request.initialState().copy(
+        paneWidthsDp = paneWidths.widthsDp.value.getValueIfSuccess().orEmpty(),
+        htmlBaseUrl = htmlBaseUrl,
+    ),
 ) {
 
     override suspend fun IntentScope.onStart() {
@@ -254,8 +258,33 @@ internal class VehicleSelectViewModel(
         intent { updateCardUi { copy(viewerOpen = false) } }
     }
 
+    fun onHtmlOpen(source: HtmlSource) {
+        intent {
+            if (currentState.card.content == null) return@intent
+            reduce { copy(dialog = null, cardUi = cardUi.copy(htmlPage = source)) }
+        }
+    }
+
+    fun onHtmlClose() {
+        intent { updateCardUi { copy(htmlPage = null) } }
+    }
+
     fun onNotesToggle() {
         intent { updateCardUi { copy(notesExpanded = !notesExpanded) } }
+    }
+
+    fun onDetailsOpen() {
+        intent {
+            if (currentState.card.content == null) return@intent
+            updateCardUi { copy(details = true) }
+        }
+    }
+
+    fun onNotesOpen() {
+        intent {
+            if (currentState.card.content?.notes.isNullOrEmpty()) return@intent
+            reduce { copy(dialog = VehicleDialog.Notes) }
+        }
     }
 
     fun onGroupToggle(group: CarFeatureGroup) {
@@ -328,8 +357,10 @@ internal class VehicleSelectViewModel(
             when {
                 s.dialog != null -> onDialogDismiss()
                 s.filterDraft != null -> onFilterDismiss()
+                s.cardUi.htmlPage != null -> onHtmlClose()
                 s.cardUi.viewerOpen -> onViewerClose()
                 pointOpen -> onPointClose()
+                s.selection.carId != null && s.cardUi.details -> updateCardUi { copy(details = false) }
                 s.selection.carId != null && layout != VehicleLayout.EXPANDED -> closeCard(layout)
                 else -> backFromCatalog(layout)
             }
@@ -412,7 +443,12 @@ internal class VehicleSelectViewModel(
     private fun catalogQuery(): CatalogQuery {
         val s = currentState
         val device = request.device ?: s.deviceType?.let { VehicleDeviceFilter.Type(it) }
-        return CatalogQuery(request.catalog, device, if (s.mode.configurationsOnly) emptySet() else s.groups)
+        return CatalogQuery(
+            catalog = request.catalog,
+            device = device,
+            groups = if (s.mode.configurationsOnly) emptySet() else s.groups,
+            canCode = request.firmwareCanCode,
+        )
     }
 
     private suspend fun loadBrands() = load(

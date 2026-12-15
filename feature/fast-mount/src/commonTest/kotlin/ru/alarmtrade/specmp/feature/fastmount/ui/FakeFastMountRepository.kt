@@ -35,6 +35,7 @@ internal class FakeFastMountRepository : FastMountRepository {
     /** Сколько «идёт» вызов SDK (вперёд/назад/ответ) — для проверки повторных нажатий во время вызова. */
     var callMillis = 0L
     var classRequests = 0
+    var questionSubscriptions = 0
     val configurationRequests = mutableListOf<Int>()
     var nextCalls = 0
     var previousCalls = 0
@@ -77,8 +78,9 @@ internal class FakeFastMountRepository : FastMountRepository {
         return Response.Success(Unit)
     }
 
-    override fun questions(): Flow<Response<QuestionsState>> = questionsState.filterNotNull().map {
-        Response.Success(it)
+    override fun questions(): Flow<Response<QuestionsState>> {
+        questionSubscriptions++
+        return questionsState.filterNotNull().map { Response.Success(it) }
     }
 
     override suspend fun answer(answer: QuestionAnswer): Response<Unit> {

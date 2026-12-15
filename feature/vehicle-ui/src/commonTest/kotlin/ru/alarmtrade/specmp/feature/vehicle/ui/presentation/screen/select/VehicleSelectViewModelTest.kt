@@ -29,6 +29,7 @@ import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBrand
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCapability
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeature
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarFeatureGroup
@@ -80,6 +81,7 @@ class VehicleSelectViewModelTest {
             recentRepository = recent,
             paneWidths = FakePaneWidthStore(),
             dispatchers = testDispatchers(dispatcher),
+            htmlBaseUrl = BASE_URL,
         ).also { viewModels += it }
         val effects = mutableListOf<VehicleSelectEffect>()
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -385,6 +387,121 @@ class VehicleSelectViewModelTest {
     }
 
     @Test
+    fun `full description opens over the card with server base url and closes first on back`() = test {
+        val (vm, effects) = viewModel()
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        assertEquals(BASE_URL, vm.s.htmlBaseUrl)
+
+        vm.onHtmlOpen(HtmlSource.Note(0))
+        runCurrent()
+        assertEquals(HtmlSource.Note(0), vm.s.cardUi.htmlPage)
+
+        vm.onBack(VehicleLayout.EXPANDED)
+        runCurrent()
+
+        assertNull(vm.s.cardUi.htmlPage)
+        assertEquals(FakeCatalog.camrySummary.id, vm.s.selection.carId)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `full description from the capability note closes the note`() = test {
+        val (vm, _) = viewModel()
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onCapabilityNote(CapabilityKind.ENGINE_BLOCK)
+        runCurrent()
+        assertIs<VehicleDialog.CapabilityNote>(vm.s.dialog)
+
+        vm.onHtmlOpen(HtmlSource.Capability(CapabilityKind.ENGINE_BLOCK))
+        runCurrent()
+
+        assertNull(vm.s.dialog)
+        assertEquals(HtmlSource.Capability(CapabilityKind.ENGINE_BLOCK), vm.s.cardUi.htmlPage)
+    }
+
+    @Test
+    fun `full description needs a loaded card and closes on close`() = test {
+        val (vm, _) = viewModel()
+        vm.onHtmlOpen(HtmlSource.Note(0))
+        runCurrent()
+        assertNull(vm.s.cardUi.htmlPage)
+
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onHtmlOpen(HtmlSource.Note(0))
+        runCurrent()
+        vm.onHtmlClose()
+        runCurrent()
+        assertNull(vm.s.cardUi.htmlPage)
+    }
+
+    @Test
+    fun `pick details open over the summary and back returns to the summary on any width`() = test {
+        val (vm, effects) = viewModel(mode = VehicleSelectMode.PICK)
+        vm.onDetailsOpen()
+        runCurrent()
+        assertEquals(false, vm.s.cardUi.details)
+
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onDetailsOpen()
+        runCurrent()
+        assertTrue(vm.s.cardUi.details)
+
+        vm.onBack(VehicleLayout.EXPANDED)
+        runCurrent()
+
+        assertEquals(false, vm.s.cardUi.details)
+        assertEquals(FakeCatalog.camrySummary.id, vm.s.selection.carId)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `pick details reset when another card opens`() = test {
+        val (vm, _) = viewModel(mode = VehicleSelectMode.PICK)
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onDetailsOpen()
+        runCurrent()
+
+        vm.onCanResultOpen(FakeCatalog.camrySummary.copy(id = 41))
+        advanceUntilIdle()
+
+        assertEquals(false, vm.s.cardUi.details)
+    }
+
+    @Test
+    fun `notes sheet opens only with notes, closes first on back and gives way to the full description`() = test {
+        val (vm, _) = viewModel(mode = VehicleSelectMode.PICK)
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onNotesOpen()
+        runCurrent()
+        assertNull(vm.s.dialog)
+
+        repository.notes = listOf("<p>Пин 6</p>", "<p>Схема</p><img src=\"/a.png\">")
+        vm.onRecentOpen(FakeCatalog.camrySummary)
+        advanceUntilIdle()
+        vm.onNotesOpen()
+        runCurrent()
+        assertEquals(VehicleDialog.Notes, vm.s.dialog)
+
+        vm.onBack(VehicleLayout.COMPACT)
+        runCurrent()
+        assertNull(vm.s.dialog)
+        assertEquals(FakeCatalog.camrySummary.id, vm.s.selection.carId)
+
+        vm.onNotesOpen()
+        runCurrent()
+        vm.onHtmlOpen(HtmlSource.Note(1))
+        runCurrent()
+        assertNull(vm.s.dialog)
+        assertEquals(HtmlSource.Note(1), vm.s.cardUi.htmlPage)
+    }
+
+    @Test
     fun `on expanded window back with an open card leaves the screen`() = test {
         val (vm, effects) = viewModel()
         vm.onRecentOpen(FakeCatalog.camrySummary)
@@ -419,6 +536,30 @@ class VehicleSelectViewModelTest {
         assertTrue(repository.brandQueries.last().groups.isEmpty())
         assertEquals(VehicleCatalog.WITH_CONFIGURATIONS, repository.brandQueries.last().catalog)
     }
+
+    @Test
+    fun `configurations catalog filters by the unit CAN code`() = test {
+        viewModel(catalog = VehicleCatalog.WITH_CONFIGURATIONS, firmwareCanCode = "0370")
+        advanceUntilIdle()
+
+        assertEquals("0370", repository.brandQueries.last().canCode)
+    }
+
+    @Test
+    fun `full catalog also filters by the unit CAN code`() = test {
+        viewModel(catalog = VehicleCatalog.ALL, firmwareCanCode = "0370")
+        advanceUntilIdle()
+
+        assertEquals("0370", repository.brandQueries.last().canCode)
+    }
+
+    @Test
+    fun `configurations catalog without a unit CAN code is not filtered`() = test {
+        viewModel(catalog = VehicleCatalog.WITH_CONFIGURATIONS)
+        advanceUntilIdle()
+
+        assertEquals(null, repository.brandQueries.last().canCode)
+    }
 }
 
 private class FakeCatalog : VehicleCatalogRepository {
@@ -429,6 +570,7 @@ private class FakeCatalog : VehicleCatalogRepository {
     var failBrands = false
     var failModels = false
     var failure: Throwable = IllegalStateException("server")
+    var notes: List<String> = emptyList()
     val modelGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
 
     override suspend fun brands(query: CatalogQuery): Response<List<CarBrand>> {
@@ -450,7 +592,7 @@ private class FakeCatalog : VehicleCatalogRepository {
         groups: Set<CarFeatureGroup>,
     ): Response<CarCard> {
         cardDevices += device
-        return Response.Success(card(summaryOf(carId)))
+        return Response.Success(card(summaryOf(carId)).copy(notes = notes))
     }
 
     override suspend fun findByCanCode(
@@ -491,7 +633,7 @@ private class FakeCatalog : VehicleCatalogRepository {
 
         fun card(summary: CarSummary) = CarCard(
             summary = summary,
-            engineBlockByCan = null,
+            engineBlockByCan = CarCapability.Supported("<p>По CAN2</p><img src=\"/a.png\">"),
             keylessBypass = null,
             notes = emptyList(),
             features = listOf(
@@ -505,6 +647,8 @@ private class FakeCatalog : VehicleCatalogRepository {
         )
     }
 }
+
+private const val BASE_URL = "https://example.test"
 
 private class FakeRecent : RecentVehiclesRepository {
     private val items = mutableMapOf<VehicleCatalog, List<CarSummary>>()

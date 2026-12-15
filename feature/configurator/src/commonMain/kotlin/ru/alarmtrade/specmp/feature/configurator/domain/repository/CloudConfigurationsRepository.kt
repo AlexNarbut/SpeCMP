@@ -1,6 +1,7 @@
 package ru.alarmtrade.specmp.feature.configurator.domain.repository
 
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationSummary
 
@@ -12,14 +13,14 @@ interface CloudConfigurationsRepository {
 }
 
 interface DeviceModelsRepository {
-    suspend fun models(): Response<List<String>>
+    suspend fun models(): Response<List<DeviceModel>>
 
-    suspend fun recent(): Response<List<String>>
+    suspend fun recent(): Response<List<DeviceModel>>
 
     /** Атомарно. Ответ — новый список. */
-    suspend fun pushRecent(deviceName: String): Response<List<String>>
+    suspend fun pushRecent(model: DeviceModel): Response<List<DeviceModel>>
 
-    suspend fun removeRecent(deviceName: String): Response<List<String>>
+    suspend fun removeRecent(model: DeviceModel): Response<List<DeviceModel>>
 
     companion object {
         const val MAX_RECENT = 5

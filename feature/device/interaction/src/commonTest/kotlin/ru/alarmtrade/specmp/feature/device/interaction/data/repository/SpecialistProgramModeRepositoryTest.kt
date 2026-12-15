@@ -7,7 +7,11 @@ import kotlin.test.assertSame
 import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.devices.domain.errors.IncorrectServicePinException
+import ru.alarmtrade.devices.domain.errors.ProgramModeBlockedException
+import ru.alarmtrade.devices.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ProgramModeResult
 
 class SpecialistProgramModeRepositoryTest {
@@ -20,6 +24,19 @@ class SpecialistProgramModeRepositoryTest {
 
         dataSource.enter = SpecialistResponse.Error.General(IncorrectServicePinException())
         assertEquals(Response.Success(ProgramModeResult.WRONG_PIN), repository.enter())
+    }
+
+    @Test
+    fun `a unit state that blocks program mode is an error with the blockers`() = runTest {
+        val blocked = ProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED, SdkProgramModeBlocker.IGNITION_ON))
+        dataSource.enter = SpecialistResponse.Error.Bluetooth(blocked)
+
+        val error = assertIs<Response.Error>(repository.enter())
+
+        assertEquals(
+            setOf(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON),
+            error.exception.programModeBlockers,
+        )
     }
 
     @Test

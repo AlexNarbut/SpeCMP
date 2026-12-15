@@ -417,9 +417,10 @@ internal val VIEW_MODEL_DEPENDENCY_TYPES = setOf(
     "$ROOT.core.lifecycle.AppForegroundProvider",
     "$ROOT.core.permissions.PermissionsProvider",
     "$ROOT.core.localization.AppLocaleStore",
-    // Как AppLocaleStore: настройка приложения из core/common, реализация — core/specialist; доменной обёртки нет.
-    "$ROOT.core.common.ConfigurationLanguageStore",
-    // Ширины перетаскиваемых панелей: UI-настройка приложения, как ConfigurationLanguageStore.
+    // Как AppLocaleStore: настройки приложения для SDK (язык конфигураций, режим передачи BLE) из core/common,
+    // реализация — core/specialist; доменной обёртки нет.
+    "$ROOT.core.common.SpecialistSettingsStore",
+    // Ширины перетаскиваемых панелей: UI-настройка приложения, как SpecialistSettingsStore.
     "$ROOT.core.common.layout.PaneWidthStore",
     // Порты импорта/экспорта текстовых файлов: создаёт composable (rememberTextFile*), передаёт во VM через parametersOf.
     "$ROOT.core.files.TextFilePicker",

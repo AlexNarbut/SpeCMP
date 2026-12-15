@@ -13,7 +13,11 @@ internal object VehicleTestTags {
     const val CARD_PICK = "vehicle_card_pick"
     const val CAN_COPY = "vehicle_can_copy"
     const val NOTES_TOGGLE = "vehicle_notes_toggle"
+    const val NOTES_ROW = "vehicle_notes_row"
+    const val CARD_DETAILS = "vehicle_card_details"
     const val PHOTO_FULL = "vehicle_photo_full"
+    const val MANUALS_ALL = "vehicle_manuals_all"
+    const val MANUALS_PROPOSE = "vehicle_manuals_propose"
     const val MISMATCH_CONFIRM = "vehicle_mismatch_confirm"
 
     fun type(type: String) = "vehicle_type_$type"
@@ -28,4 +32,6 @@ internal object VehicleTestTags {
     fun capability(kind: String) = "vehicle_cap_$kind"
     fun tab(tab: String) = "vehicle_tab_$tab"
     fun point(index: Int) = "vehicle_point_$index"
+    fun noteDetails(index: Int) = "vehicle_note_details_$index"
+    fun capabilityDetails(kind: String) = "vehicle_cap_details_$kind"
 }

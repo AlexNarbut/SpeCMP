@@ -9,22 +9,59 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import ru.alarmtrade.bluetoothControl.domain.bluetooth.BleTransferConfig
 import ru.alarmtrade.bluetoothControl.domain.bluetooth.ConnectingStatus
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.specialist.domain.serial.SerialPortConnectingStatus
 import ru.alarmtrade.specialist.domain.usb.UsbConnectingState
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.testing.FakeSpecialistSettingsStore
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceConnectionState
 
 class SpecialistDeviceConnectionRepositoryTest {
     private val dataSource = FakeDeviceConnectionDataSource()
-    private val repository = SpecialistDeviceConnectionRepository(dataSource)
+    private val specialistSettings = FakeSpecialistSettingsStore()
+    private val repository = SpecialistDeviceConnectionRepository(dataSource, specialistSettings)
+
+    @Test
+    fun `ble connection uses the default transfer while safe transfer is off`() = runTest {
+        repository.connectBle("AA:BB", 1_000).toList()
+
+        assertEquals(
+            BleTransferConfig.Default,
+            dataSource.bluetoothRequests.single().connectionParameters.transferConfig,
+        )
+    }
+
+    @Test
+    fun `ble connection uses the safe transfer while the setting is on`() = runTest {
+        specialistSettings.bleSafeTransfer = true
+
+        repository.connectBle("AA:BB", 1_000).toList()
+
+        assertEquals(BleTransferConfig.Safe, dataSource.bluetoothRequests.single().connectionParameters.transferConfig)
+    }
+
+    @Test
+    fun `each new ble connection reads the current setting`() = runTest {
+        repository.connectBle("AA:BB", 1_000).toList()
+        specialistSettings.bleSafeTransfer = true
+        repository.connectBle("AA:BB", 1_000).toList()
+        specialistSettings.bleSafeTransfer = false
+        repository.connectBle("AA:BB", 1_000).toList()
+
+        assertEquals(
+            listOf(BleTransferConfig.Default, BleTransferConfig.Safe, BleTransferConfig.Default),
+            dataSource.bluetoothRequests.map { it.connectionParameters.transferConfig },
+        )
+    }
 
     @Test
     fun `ble connection maps statuses and stops the SDK scan`() = runTest {
         dataSource.bluetooth = flowOf(
             SpecialistResponse.Success(ConnectingStatus.BONDING),
             SpecialistResponse.Success(ConnectingStatus.BONDING_FAIL),
+            SpecialistResponse.Success(ConnectingStatus.PHONE_BOND_REMOVAL_REQUIRED),
             SpecialistResponse.Success(ConnectingStatus.CONNECTING_FAIL),
             SpecialistResponse.Success(ConnectingStatus.CONNECTED),
         )
@@ -35,6 +72,7 @@ class SpecialistDeviceConnectionRepositoryTest {
             listOf(
                 DeviceConnectionState.CONNECTING,
                 DeviceConnectionState.PAIRING_REQUIRED,
+                DeviceConnectionState.PHONE_BOND_REMOVAL_REQUIRED,
                 DeviceConnectionState.FAILED,
                 DeviceConnectionState.CONNECTED,
             ).map { Response.Success(it) },

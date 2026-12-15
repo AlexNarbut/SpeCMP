@@ -9,6 +9,7 @@ import ru.alarmtrade.devices.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.devices.domain.errors.PeripheralProgramModeException
 import ru.alarmtrade.devices.domain.errors.SetProgramModeException
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.DynamicPeripheral
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralDetails
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralException
@@ -194,5 +195,10 @@ internal fun Throwable.sdkFailure(): PeripheralFailure = when (this) {
 
 internal fun <T> Response<T>.withPeripheralFailure(): Response<T> = when (this) {
     is Response.Success -> this
-    is Response.Error -> Response.Error(PeripheralException(exception.sdkFailure(), exception))
+
+    // Отказ блока войти в режим программирования идёт наружу как есть — экран показывает общий диалог причин.
+    is Response.Error -> when (exception) {
+        is ProgramModeBlockedException -> this
+        else -> Response.Error(PeripheralException(exception.sdkFailure(), exception))
+    }
 }

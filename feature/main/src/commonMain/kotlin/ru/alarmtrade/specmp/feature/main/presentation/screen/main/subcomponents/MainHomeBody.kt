@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +38,7 @@ import ru.alarmtrade.specmp.core.ui.view.progress.CmpLinearProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainHomeAction
 import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAppUpdateActions
-import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarActions
+import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarControl
 import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainScreenState
 
 private const val DRAWER_ANIMATION_DURATION_MILLIS = 220
@@ -54,8 +53,9 @@ fun MainHomeBody(
     onUserDataRefreshClick: () -> Unit,
     onDatabaseSyncClick: () -> Unit,
     appUpdateActions: MainAppUpdateActions,
-    avatarActions: MainAvatarActions,
+    avatar: MainAvatarControl,
     onHomeActionClick: (MainHomeAction) -> Unit,
+    onAccountClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     isDarkTheme: Boolean,
@@ -130,7 +130,8 @@ fun MainHomeBody(
                             onThemeChange = onThemeChange,
                             onDatabaseSyncClick = onDatabaseSyncClick,
                             appUpdateActions = appUpdateActions,
-                            avatarActions = avatarActions,
+                            avatar = avatar,
+                            onAccountClick = onAccountClick,
                             onSettingsClick = onSettingsClick,
                             onAppearanceClick = onAppearanceClick,
                             onLogout = onLogout,
@@ -189,7 +190,8 @@ fun MainHomeBody(
                             onThemeChange = onThemeChange,
                             onDatabaseSyncClick = onDatabaseSyncClick,
                             appUpdateActions = appUpdateActions,
-                            avatarActions = avatarActions,
+                            avatar = avatar,
+                            onAccountClick = onAccountClick,
                             onSettingsClick = onSettingsClick,
                             onAppearanceClick = onAppearanceClick,
                             onLogout = onLogout,
@@ -200,28 +202,6 @@ fun MainHomeBody(
                     }
                 }
             }
-        }
-
-        if (value.isAvatarSourceChoiceOpen) {
-            MainAvatarSourceSheet(
-                onSourceSelect = avatarActions.onSourceSelect,
-                onDismiss = avatarActions.onSourceDismiss,
-            )
-        }
-
-        // Системный пикер — только после ухода шторки из композиции: на iOS её окно в этот момент
-        // ещё закрывается, и презентованный из него пикер исчезает вместе с ним.
-        val pendingAvatarPick = value.pendingAvatarPick
-        LaunchedEffect(value.isAvatarSourceChoiceOpen, pendingAvatarPick) {
-            if (!value.isAvatarSourceChoiceOpen && pendingAvatarPick != null) avatarActions.onSourceSheetClosed()
-        }
-
-        value.avatarCrop?.let { image ->
-            MainAvatarCropScreen(
-                image = image,
-                onConfirm = avatarActions.onCropConfirm,
-                onCancel = avatarActions.onCropCancel,
-            )
         }
 
         value.updateToastVersion?.let { version ->

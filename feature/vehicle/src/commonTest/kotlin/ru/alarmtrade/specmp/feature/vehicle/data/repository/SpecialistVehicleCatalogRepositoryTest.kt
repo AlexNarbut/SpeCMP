@@ -22,8 +22,10 @@ import ru.alarmtrade.specialist.interactors.cars.requests.CarBrandsRequest
 import ru.alarmtrade.specialist.interactors.cars.requests.CarInformationByCanCodeRequest
 import ru.alarmtrade.specialist.interactors.cars.requests.CarInformationRequest
 import ru.alarmtrade.specialist.interactors.cars.requests.CarModelsRequest
+import ru.alarmtrade.specialist.interactors.cars.requests.CarsRequest
 import ru.alarmtrade.specialist.interactors.configuration.requests.ConfigurationBrandsRequest
 import ru.alarmtrade.specialist.interactors.configuration.requests.ConfigurationCarsRequest
+import ru.alarmtrade.specialist.interactors.configuration.requests.ConfigurationModelsRequest
 import ru.alarmtrade.specialist.interactors.deviceInformation.requests.GetDeviceInformationRequest
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.Response
@@ -111,6 +113,41 @@ class SpecialistVehicleCatalogRepositoryTest {
         assertEquals(Response.Success(listOf(CarTrim(5, "2.5 AT"))), trims)
         assertEquals(ConfigurationBrandsRequest(alarmDeviceName = ""), dataSource.requests[0])
         assertEquals(ConfigurationCarsRequest(4, "DX-9X"), dataSource.requests[2])
+    }
+
+    @Test
+    fun `catalog with configurations passes the CAN code to brands, models and trims`() = runTest {
+        val query = CatalogQuery(VehicleCatalog.WITH_CONFIGURATIONS, device, canCode = "0370")
+
+        repository.brands(query)
+        repository.models(query, brandId = 1)
+        repository.trims(query, modelId = 4)
+
+        assertEquals(ConfigurationBrandsRequest(alarmDeviceName = "DX-9X", canCode = "0370"), dataSource.requests[0])
+        assertEquals(ConfigurationModelsRequest(1, "DX-9X", "0370"), dataSource.requests[1])
+        assertEquals(ConfigurationCarsRequest(4, "DX-9X", "0370"), dataSource.requests[2])
+    }
+
+    @Test
+    fun `blank CAN code is not sent to the configurations catalog`() = runTest {
+        repository.brands(CatalogQuery(VehicleCatalog.WITH_CONFIGURATIONS, device, canCode = ""))
+
+        assertEquals(ConfigurationBrandsRequest(alarmDeviceName = "DX-9X", canCode = null), dataSource.requests[0])
+    }
+
+    @Test
+    fun `full catalog passes the CAN code to brands, models and trims`() = runTest {
+        val query =
+            CatalogQuery(VehicleCatalog.ALL, VehicleDeviceFilter.Type(VehicleDeviceType.ALARM), canCode = "0370")
+
+        repository.brands(query)
+        repository.models(query, brandId = 1)
+        repository.trims(query, modelId = 4)
+
+        val alarm = listOf(SubsystemType.ALARM_MAIN)
+        assertEquals(CarBrandsRequest(alarm, null, "0370"), dataSource.requests[0])
+        assertEquals(CarModelsRequest(1, alarm, null, "0370"), dataSource.requests[1])
+        assertEquals(CarsRequest(4, alarm, null, "0370"), dataSource.requests[2])
     }
 
     @Test

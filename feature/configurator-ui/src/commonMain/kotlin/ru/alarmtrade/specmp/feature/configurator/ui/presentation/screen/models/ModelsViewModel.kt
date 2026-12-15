@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.models
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.asLCEState
@@ -24,7 +25,7 @@ internal class ModelsViewModel(
 ) : BaseDeviceViewModel<ModelsState, ModelsEffect>(deviceSession, ModelsState(fileName = file?.name)) {
 
     override suspend fun IntentScope.onStart() {
-        connectedDeviceName.collectIntoState { connected -> copy(connected = connected) }
+        connectedDeviceName.collectIntoState { connected -> copy(connected = connected?.let { DeviceModel(it, it) }) }
         when (val recent = withContext(dispatchers.io) { models.recent() }) {
             is Response.Success -> reduce { copy(recent = recent.value) }
             is Response.Error -> logger.w(recent.exception) { "Recent models read failed" }
@@ -51,12 +52,13 @@ internal class ModelsViewModel(
         intent { reduce { copy(fileError = null) } }
     }
 
-    fun onRecentRemove(deviceName: String) {
-        updateRecent { models.removeRecent(deviceName) }
+    fun onRecentRemove(model: DeviceModel) {
+        updateRecent { models.removeRecent(model) }
     }
 
-    fun onPick(deviceName: String) {
-        updateRecent { models.pushRecent(deviceName) }
+    fun onPick(model: DeviceModel) {
+        updateRecent { models.pushRecent(model) }
+        val deviceName = model.systemName
         intent {
             if (file == null) {
                 postSideEffect(ModelsEffect.Open(SourceKey.Defaults(deviceName)))
@@ -80,7 +82,7 @@ internal class ModelsViewModel(
             when (response) {
                 is Response.Error -> {
                     logger.w(response.exception) { "Settings file did not open as $deviceName: ${response.message}" }
-                    reduce { copy(fileError = deviceName) }
+                    reduce { copy(fileError = model.name) }
                 }
 
                 is Response.Success -> postSideEffect(ModelsEffect.Open(key))
@@ -88,7 +90,7 @@ internal class ModelsViewModel(
         }
     }
 
-    private fun updateRecent(change: suspend () -> Response<List<String>>) {
+    private fun updateRecent(change: suspend () -> Response<List<DeviceModel>>) {
         intent {
             when (val recent = withContext(dispatchers.io) { change() }) {
                 is Response.Success -> reduce { copy(recent = recent.value) }

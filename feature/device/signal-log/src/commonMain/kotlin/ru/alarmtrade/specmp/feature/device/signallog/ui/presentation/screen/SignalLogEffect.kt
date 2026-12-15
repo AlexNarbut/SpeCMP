@@ -7,8 +7,6 @@ sealed interface SignalLogEffect {
 
     data class Saved(val fileName: String) : SignalLogEffect
 
-    data object Cleared : SignalLogEffect
-
     data object Empty : SignalLogEffect
 
     data class Failed(val operation: SignalLogOperation) : SignalLogEffect

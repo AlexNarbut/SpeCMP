@@ -1,6 +1,10 @@
 package ru.alarmtrade.specmp.feature.mountpassport.presentation.screen.read
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
+import ru.alarmtrade.specmp.core.common.device.displayNameOf
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportReadPhase
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportReadSource
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.PassportReadState
@@ -33,7 +37,13 @@ internal data class PassportReadingState(
     val read: PassportReadState = PassportReadState.Initial,
     val failure: PassportError? = null,
     val settingsSeconds: Int = 0,
+    val unitModels: ImmutableList<DeviceModel> = persistentListOf(),
 ) {
+    fun modelName(systemName: String, productName: String? = null): String =
+        unitModels.displayNameOf(systemName, productName)
+
+    val unitTitle: String? get() = read.unitName?.let { modelName(it, read.unitProductName) }
+
     val stop: ReadStop?
         get() = failure?.let(ReadStop::Failed) ?: when (val phase = read.phase) {
             PassportReadPhase.Reading, is PassportReadPhase.Done -> null

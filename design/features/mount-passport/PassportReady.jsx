@@ -146,20 +146,20 @@ function PassportReady({ state = "ready", variant = "full", platform = "mobile",
               <RdTile icon="open_in_new" text="Открыть" />
               <RdTile icon="edit" text="Изменить" onClick={onEdit} />
             </div>
-            <RdButton text="Поделиться" icon="share" type="Primary" size="XL" fullWidth onClick={onDone} />
+            <RdButton text="Поделиться" icon="share" type="Accent" size="XL" fullWidth onClick={onDone} />
           </React.Fragment>
         )}
         {st === "ready" && desk && (
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
             <RdTextBtn text="Изменить" icon="edit" onClick={onEdit} />
             <RdOutlined text="Открыть" icon="open_in_new" />
-            <RdButton text="Сохранить файл" icon="download" type="Primary" size="L" onClick={save} />
+            <RdButton text="Сохранить файл" icon="download" type="Accent" size="L" onClick={save} />
           </div>
         )}
         {st === "forming" && <RdOutlined text="Изменить" icon="edit" fullWidth onClick={onEdit} />}
         {st === "error" && (
           <React.Fragment>
-            <RdButton text="Повторить" icon="refresh" type="Primary" size="XL" fullWidth onClick={() => { setSt("forming"); setTimeout(() => setSt("ready"), 1600); }} />
+            <RdButton text="Повторить" icon="refresh" type="Secondary" size="XL" fullWidth onClick={() => { setSt("forming"); setTimeout(() => setSt("ready"), 1600); }} />
             <RdOutlined text="Изменить" icon="edit" fullWidth onClick={onEdit} />
           </React.Fragment>
         )}

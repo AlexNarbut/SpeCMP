@@ -5,13 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -19,12 +18,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -52,7 +52,6 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_title_empty
 import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_value_order_best
 import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_value_order_new
-import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_attachment
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_close
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_retry
@@ -71,10 +70,10 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpFullScreenDialog
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
-import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
-import ru.alarmtrade.specmp.core.ui.view.image.CmpAsyncImage
+import ru.alarmtrade.specmp.core.ui.view.image.CmpAttachmentKind
+import ru.alarmtrade.specmp.core.ui.view.image.CmpAttachmentTile
 import ru.alarmtrade.specmp.core.ui.view.image.CmpZoomableImage
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSegmentedButton
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -91,6 +90,7 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.configurator.domain.model.AttachmentKind
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationOrder
 import ru.alarmtrade.specmp.feature.configurator.domain.model.CloudConfigurationSummary
@@ -187,8 +187,9 @@ private fun CloudToolbar(
         )
         if (state.models.size > 1 || state.modelFilter != null) {
             ModelFilterChip(
-                models = (state.models + listOfNotNull(state.modelFilter)).distinct(),
+                models = state.models,
                 selected = state.modelFilter,
+                selectedName = state.modelFilterName,
                 onSelect = onModelFilter,
             )
         }
@@ -219,8 +220,9 @@ private fun CloudListContent(
                 CmpStateBox(
                     icon = CmpIcons.Inventory2,
                     title = stringResource(Strings.string.configurator_cloud_title_empty),
-                    text = state.modelFilter?.let { stringResource(Strings.string.configurator_cloud_msg_empty, it) }
-                        ?: stringResource(Strings.string.configurator_cloud_msg_empty_all),
+                    text =
+                        state.modelFilterName?.let { stringResource(Strings.string.configurator_cloud_msg_empty, it) }
+                            ?: stringResource(Strings.string.configurator_cloud_msg_empty_all),
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -237,6 +239,7 @@ private fun CloudListContent(
                     items(items, key = { it.id }) { item ->
                         CloudItemCard(
                             item = item,
+                            modelName = state.modelName(item.deviceName),
                             selected = wide && item.id == state.selectedId,
                             dateText = dateText,
                             onClick = { if (wide) onSelect(item.id) else onOpen(item) },
@@ -269,6 +272,7 @@ private fun CloudLoadError(
             onClick = onRetry,
             icon = CmpIcons.Refresh,
             modifier = retryModifier,
+            type = CmpButtonType.Secondary,
         )
     }
 }
@@ -377,10 +381,10 @@ private fun CardBody(
                 ),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
         ) {
-            CardHead(card.summary)
+            CardHead(card.summary, state.modelName ?: card.summary.deviceName)
             CardMeta(state, card.summary)
             if (state.canMismatch) CanMismatch(state, actions, fullWidth = pinnedActions)
-            if (!pinnedActions) CardActions(state, card, actions)
+            if (!pinnedActions) InlineCardActions(state, card, actions)
             CardDescription(state, card, actions)
             CardAttachments(card, actions)
         }
@@ -389,14 +393,14 @@ private fun CardBody(
 }
 
 @Composable
-private fun CardHead(summary: CloudConfigurationSummary) {
+private fun CardHead(summary: CloudConfigurationSummary, modelName: String) {
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         CmpFlowRow(
             itemVerticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
         ) {
-            ModelBadge(summary.deviceName)
+            ModelBadge(modelName)
             RatingLabel(summary.rating)
             if (summary.onlyForAuthor) OnlyAuthorTag()
         }
@@ -484,83 +488,140 @@ private fun CanMismatch(state: CloudCardState, actions: CloudCardActions, fullWi
     }
 }
 
+/** Узкий экран (в CmpActionBar): главная тянется, вторичные — кнопки-иконки; широкий — в ряд с подписями. */
 @Composable
-private fun CardActions(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions) {
+private fun RowScope.CardActions(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions) {
+    val main = cardMainAction(state, card, actions) ?: return
+    val secondary = cardSecondaryActions(state, card, actions)
+    CmpButton(
+        text = stringResource(main.label),
+        onClick = main.onClick,
+        type = CmpButtonType.Accent,
+        enabled = main.enabled,
+        icon = main.icon,
+        size = CmpButtonSize.M,
+        fullWidth = true,
+        modifier = Modifier.weight(1f).testTag(main.tag),
+    )
+    secondary.forEach { action ->
+        CmpButton(
+            icon = action.icon,
+            contentDescription = stringResource(action.label),
+            onClick = action.onClick,
+            type = CmpButtonType.Secondary,
+            enabled = action.enabled,
+            size = CmpButtonSize.M,
+            modifier = Modifier.testTag(action.tag),
+        )
+    }
+}
+
+@Composable
+private fun InlineCardActions(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions) {
+    val main = cardMainAction(state, card, actions) ?: return
     CmpFlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
     ) {
-        actions.onLoad?.let { load ->
+        val secondary = cardSecondaryActions(state, card, actions)
+        (listOf(main) + secondary).forEach { action ->
             CmpButton(
-                text = stringResource(
-                    if (actions.selectForMount) {
-                        Strings.string.configurator_card_btn_select
-                    } else {
-                        Strings.string.configurator_card_btn_load
-                    },
-                ),
-                onClick = { load(card) },
-                enabled = !state.canMismatch,
-                icon = CmpIcons.Download,
+                text = stringResource(action.label),
+                onClick = action.onClick,
+                type = if (action === main) CmpButtonType.Accent else CmpButtonType.Secondary,
+                enabled = action.enabled,
+                icon = action.icon,
                 size = CmpButtonSize.M,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_LOAD),
-            )
-        }
-        actions.onWrite?.takeIf { state.connectedDeviceName != null }?.let { write ->
-            CmpButton(
-                text = stringResource(Strings.string.configurator_card_btn_write),
-                onClick = { write(card) },
-                enabled = !state.canMismatch,
-                icon = CmpIcons.Upload,
-                size = CmpButtonSize.M,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_WRITE),
-            )
-        }
-        actions.onOpenSettings?.let { open ->
-            CmpButton(
-                text = stringResource(Strings.string.configurator_card_btn_open),
-                onClick = { open(card) },
-                type = CmpButtonType.Secondary,
-                icon = CmpIcons.Visibility,
-                size = CmpButtonSize.M,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_OPEN),
-            )
-        }
-        if (!actions.selectForMount) {
-            CmpButton(
-                text = stringResource(Strings.string.configurator_card_btn_save_mine),
-                onClick = actions.onSaveRequest,
-                type = CmpButtonType.Secondary,
-                icon = CmpIcons.Inventory2,
-                size = CmpButtonSize.M,
-                modifier = Modifier.testTag(ConfiguratorTestTags.CARD_SAVE_MINE),
+                modifier = Modifier.testTag(action.tag),
             )
         }
     }
 }
 
+private class CardAction(
+    val label: StringResource,
+    val icon: CmpIcons,
+    val tag: String,
+    val enabled: Boolean,
+    val onClick: () -> Unit,
+)
+
+private fun cardMainAction(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions): CardAction? {
+    actions.onLoad?.let { load ->
+        return CardAction(
+            label = if (actions.selectForMount) {
+                Strings.string.configurator_card_btn_select
+            } else {
+                Strings.string.configurator_card_btn_load
+            },
+            icon = CmpIcons.Download,
+            tag = ConfiguratorTestTags.CARD_LOAD,
+            enabled = !state.canMismatch,
+            onClick = { load(card) },
+        )
+    }
+    return actions.onOpenSettings?.let { open ->
+        CardAction(
+            label = Strings.string.configurator_card_btn_open,
+            icon = CmpIcons.Tune,
+            tag = ConfiguratorTestTags.CARD_OPEN,
+            enabled = true,
+            onClick = { open(card) },
+        )
+    }
+}
+
+private fun cardSecondaryActions(
+    state: CloudCardState,
+    card: CloudConfiguration,
+    actions: CloudCardActions,
+): List<CardAction> {
+    if (actions.selectForMount) return emptyList()
+    val write = actions.onWrite?.takeIf { state.connectedDeviceName != null }?.let { write ->
+        CardAction(
+            label = Strings.string.configurator_card_btn_write,
+            icon = CmpIcons.Upload,
+            tag = ConfiguratorTestTags.CARD_WRITE,
+            enabled = !state.canMismatch,
+            onClick = { write(card) },
+        )
+    }
+    val save = CardAction(
+        label = Strings.string.configurator_card_btn_save_mine,
+        icon = CmpIcons.Inventory2,
+        tag = ConfiguratorTestTags.CARD_SAVE_MINE,
+        enabled = true,
+        onClick = actions.onSaveRequest,
+    )
+    return listOfNotNull(write, save)
+}
+
 @Composable
 private fun CardDescription(state: CloudCardState, card: CloudConfiguration, actions: CloudCardActions) {
     if (card.fullDescriptionHtml.isBlank()) return
+    var overflows by remember(card.fullDescriptionHtml) { mutableStateOf(false) }
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
         CmpHtmlText(
             html = card.fullDescriptionHtml,
             maxLines = if (state.descriptionExpanded) Int.MAX_VALUE else DESCRIPTION_COLLAPSED_LINES,
+            onOverflowChange = { if (!state.descriptionExpanded) overflows = it },
         )
-        CmpButton(
-            text = stringResource(
-                if (state.descriptionExpanded) {
-                    Strings.string.configurator_card_btn_less
-                } else {
-                    Strings.string.configurator_card_btn_more
-                },
-            ),
-            onClick = actions.onDescriptionToggle,
-            type = CmpButtonType.Tertiary,
-            size = CmpButtonSize.S,
-            icon = if (state.descriptionExpanded) CmpIcons.KeyboardArrowUp else CmpIcons.KeyboardArrowDown,
-        )
+        if (state.descriptionExpanded || overflows) {
+            CmpButton(
+                text = stringResource(
+                    if (state.descriptionExpanded) {
+                        Strings.string.configurator_card_btn_less
+                    } else {
+                        Strings.string.configurator_card_btn_more
+                    },
+                ),
+                onClick = actions.onDescriptionToggle,
+                type = CmpButtonType.Tertiary,
+                size = CmpButtonSize.S,
+                icon = if (state.descriptionExpanded) CmpIcons.KeyboardArrowUp else CmpIcons.KeyboardArrowDown,
+            )
+        }
     }
 }
 
@@ -593,52 +654,15 @@ private fun CardAttachments(card: CloudConfiguration, actions: CloudCardActions)
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
         ) {
             card.attachments.forEachIndexed { index, attachment ->
-                AttachmentTile(attachment, index) { actions.onAttachmentOpen(attachment) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AttachmentTile(attachment: ConfigurationAttachment, index: Int, onClick: () -> Unit) {
-    val colors = CmpTheme.colors
-    val shape = RoundedCornerShape(CmpRadius.cardSmall)
-    val label = attachment.title.ifBlank { attachment.url.substringAfterLast('/') }
-    val description = stringResource(Strings.string.configurator_common_a11y_attachment, label)
-    CmpColumn(
-        modifier = Modifier
-            .width(TileWidth)
-            .cmpPressable(onClick = onClick, shape = shape)
-            .testTag(ConfiguratorTestTags.attachment(index)),
-        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-    ) {
-        CmpBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(TILE_ASPECT)
-                .clip(shape)
-                .background(colors.backgroundSurfaceHighlight)
-                .border(CmpBorderWidth.listItem, colors.borderHighlight, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            val preview = attachment.previewUrl
-            if (attachment.isPdf || preview == null) {
-                CmpIcon(
-                    icon = if (attachment.isPdf) CmpIcons.PictureAsPdf else CmpIcons.Image,
-                    contentDescription = description,
-                    tint = if (attachment.isPdf) colors.errorDefault else colors.foregroundOnDarkSecondaryDefault,
-                    modifier = Modifier.size(CmpSize.iconL),
-                )
-            } else {
-                CmpAsyncImage(
-                    model = preview,
-                    contentDescription = description,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                CmpAttachmentTile(
+                    label = attachment.title,
+                    kind = attachment.kind.toTileKind(),
+                    previewUrl = attachment.previewUrl,
+                    onClick = { actions.onAttachmentOpen(attachment) },
+                    modifier = Modifier.testTag(ConfiguratorTestTags.attachment(index)),
                 )
             }
         }
-        CmpText(text = label, style = CmpTextStyle.Paragraph3, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -663,9 +687,13 @@ private fun AttachmentViewer(attachment: ConfigurationAttachment, onClose: () ->
     }
 }
 
+private fun AttachmentKind.toTileKind() = when (this) {
+    AttachmentKind.IMAGE -> CmpAttachmentKind.Image
+    AttachmentKind.PDF -> CmpAttachmentKind.Pdf
+    AttachmentKind.OTHER -> CmpAttachmentKind.Other
+}
+
 private const val DESCRIPTION_COLLAPSED_LINES = 4
 private const val SKELETON_ROWS = 4
-private const val TILE_ASPECT = 4f / 3f
 private const val ALERT_BORDER_ALPHA = 0.3f
 private val CloudSkeletonHeight = CmpSize.rowSection + CmpSize.touchMin
-private val TileWidth = 120.dp

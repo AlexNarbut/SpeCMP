@@ -13,7 +13,10 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.onError
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareUpdateProgress
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareFailure
@@ -44,7 +47,11 @@ class FirmwareUpdateViewModel(
     private val archivePicker: FirmwareArchivePicker,
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<FirmwareUpdateState, FirmwareUpdateEffect>(
-    bootRequester.take().initialUpdateState(deviceSession.state.value, deviceSession.reboot.value),
+    bootRequester.take().initialUpdateState(
+        deviceSession.state.value,
+        deviceSession.reboot.value,
+        deviceSession.peripheral.value,
+    ),
 ) {
 
     private val core: UpdateCore get() = currentState.core
@@ -52,7 +59,14 @@ class FirmwareUpdateViewModel(
     override suspend fun IntentScope.onStart() {
         intent {
             combine(deviceSession.state, deviceSession.reboot, ::Pair).collect { (session, reboot) ->
-                reduceCore { copy(session = session, reboot = reboot) }
+                // Ожидание снято (дождались, тайм-аут, отмена) — подтверждение относилось к нему.
+                reduceCore {
+                    copy(
+                        session = session,
+                        reboot = reboot,
+                        acknowledged = acknowledged && (reboot != null || this.reboot == null),
+                    )
+                }
             }
         }
         // Версия из архива: экран архива лежит поверх, эта ViewModel под ним жива и ждёт выбор.
@@ -69,13 +83,32 @@ class FirmwareUpdateViewModel(
             is DeviceSessionState.FirmwareBoot, is DeviceSessionState.BluetoothBoot -> {
                 onBootReturned()
                 // Под тем же замком, что и «Повторить»: чтение профиля не идёт дважды параллельно.
-                if (core.profile == null) executeWithProceedLock { loadProfile(session) }
+                if (core.profile == null) {
+                    executeWithProceedLock { loadProfile(session) }
+                } else {
+                    session.bootSource()?.let { source -> reduceCore { withBlockInfo(source) } }
+                }
             }
 
-            DeviceSessionState.Disconnected, DeviceSessionState.Connecting ->
-                reduceCore { if (stage.isUpdating()) copy(linkDropped = true) else this }
+            DeviceSessionState.Disconnected, DeviceSessionState.Connecting -> onLinkDown()
 
             is DeviceSessionState.Ready -> Unit
+        }
+    }
+
+    private suspend fun onLinkDown() = subIntent {
+        val current = core
+        when {
+            current.finishing -> reduceCore { copy(linkDropped = true) }
+
+            // В блок ещё ничего не записано: продолжать нечего — «Связь прервана», после возврата блока — выбор
+            // источника.
+            current.stage.notStarted() -> {
+                cancelLaunched(UPDATE_PROCESS)
+                reduceCore { copy(linkDropped = true, running = false) }
+            }
+
+            current.stage.isUpdating() -> reduceCore { copy(linkDropped = true) }
         }
     }
 
@@ -83,7 +116,20 @@ class FirmwareUpdateViewModel(
     private suspend fun onBootReturned() = subIntent {
         val current = core
         if (!current.linkDropped) return@subIntent
-        if (current.resumable) {
+        if (current.finishing) {
+            // Блок перезагрузился, но снова в загрузчике: выход не удался.
+            deviceSession.cancelReboot()
+            reduceCore {
+                copy(
+                    stage = UpdatePhase.Source,
+                    candidate = null,
+                    localFile = null,
+                    acknowledged = false,
+                    exitError = true,
+                    linkDropped = false,
+                )
+            }
+        } else if (current.resumable) {
             // Передача продолжается сама: SDK дождался связи и шлёт неподтверждённый кадр.
             reduceCore { copy(linkDropped = false) }
         } else if (current.stage == UpdatePhase.Apply && current.running) {
@@ -107,7 +153,11 @@ class FirmwareUpdateViewModel(
         reduceCore { if (stage == UpdatePhase.DataError) copy(stage = UpdatePhase.Loading) else this }
         val source = session.bootSource() ?: return@subIntent
         val response = withContext(dispatchers.io) { repository.modules(source.deviceName, transport) }
-        val modules = (response as? Response.Success)?.value.orEmpty().filter { it.bootTarget == source.target }
+        val unknown = (response as? Response.Error)?.exception is FirmwareDeviceUnknownException
+        val modules = when (response) {
+            is Response.Success -> response.value.filter { it.bootTarget == source.target }
+            is Response.Error -> emptyList<FirmwareModule>().takeIf { unknown }
+        }
         reduceCore { withBlock(source, modules, transport) }
         applyPreselect()
     }
@@ -132,7 +182,9 @@ class FirmwareUpdateViewModel(
 
     fun onChannelSelected(channel: FirmwareChannel) {
         intent {
-            reduceCore { copy(channel = channel, sourceError = null, exitError = false, fileError = null) }
+            reduceCore {
+                copy(channel = channel, sourceError = null, sourceNotFound = null, exitError = false, fileError = null)
+            }
         }
     }
 
@@ -144,18 +196,19 @@ class FirmwareUpdateViewModel(
         val start = core
         val moduleId = start.selectedModuleId ?: return@subIntent
         if (start.stage != UpdatePhase.Source) return@subIntent
-        reduceCore { copy(stage = UpdatePhase.Download, sourceError = null, fileError = null) }
-        val can = start.profile?.can?.takeIf { start.isAlarmMain }
+        reduceCore { copy(stage = UpdatePhase.Download, sourceError = null, sourceNotFound = null, fileError = null) }
+        val can = start.profile?.can?.takeIf { start.selectedCanFiltered }
         val response = withContext(dispatchers.io) { repository.latest(moduleId, start.channel, can) }
         reduceCore {
             if (stage != UpdatePhase.Download) return@reduceCore this
             when (response) {
                 is Response.Success -> copy(stage = UpdatePhase.Confirm, candidate = response.value, localFile = null)
 
-                is Response.Error -> copy(
-                    stage = UpdatePhase.Source,
-                    sourceError = FirmwareError.from(response.exception),
-                )
+                is Response.Error -> if (response.exception is FirmwareNotFoundException) {
+                    copy(stage = UpdatePhase.Source, sourceNotFound = SourceNotFoundUi(can?.code, start.channel))
+                } else {
+                    copy(stage = UpdatePhase.Source, sourceError = FirmwareError.from(response.exception))
+                }
             }
         }
     }
@@ -180,7 +233,7 @@ class FirmwareUpdateViewModel(
                         deviceCanVersion = profile.can?.version,
                         deviceCanProfile = profile.can?.profileName,
                         deviceCanFactory = profile.factoryCan,
-                        canFilterAllowed = current.isAlarmMain,
+                        canFilterAllowed = current.selectedCanFiltered,
                     ),
                 ),
             )
@@ -199,6 +252,7 @@ class FirmwareUpdateViewModel(
                         candidate = null,
                         localFile = result,
                         sourceError = null,
+                        sourceNotFound = null,
                         fileError = null,
                     )
 
@@ -214,7 +268,13 @@ class FirmwareUpdateViewModel(
     private suspend fun onArchivePicked(version: FirmwareVersion) = subIntent {
         reduceCore {
             if (stage != UpdatePhase.Source) return@reduceCore this
-            copy(stage = UpdatePhase.Confirm, candidate = version, localFile = null, sourceError = null)
+            copy(
+                stage = UpdatePhase.Confirm,
+                candidate = version,
+                localFile = null,
+                sourceError = null,
+                sourceNotFound = null,
+            )
         }
     }
 
@@ -252,6 +312,7 @@ class FirmwareUpdateViewModel(
                         candidate = null,
                         localFile = null,
                         sourceError = null,
+                        sourceNotFound = null,
                         exitError = false,
                     )
                 }
@@ -262,14 +323,32 @@ class FirmwareUpdateViewModel(
         }
     }
 
-    /** Ожидание возврата — до команды: блок может перезагрузиться раньше ответа; обрыв связи и есть перезагрузка. */
+    fun onSearchClick() {
+        intent {
+            if (core.stage != UpdatePhase.Done) return@intent
+            deviceSession.close()
+            postSideEffect(FirmwareUpdateEffect.ExitToSearch)
+        }
+    }
+
+    /**
+     * Ожидание возврата — до команды: блок может перезагрузиться раньше ответа; обрыв связи и есть перезагрузка.
+     * Не сигнализация в рабочем режиме сессии не ответит — ждать нечего: команда, закрытие сессии и поиск.
+     */
     fun onExitBootClick() {
         val current = core
         val profile = current.profile ?: return
         if (current.stage != UpdatePhase.Source || !profile.canExit) return
         val target = profile.target
+
         intent {
             executeWithProceedLock {
+                if (current.peripheral) {
+                    deviceSession.exitBootModeAndClose(target)
+                    postSideEffect(FirmwareUpdateEffect.ExitToSearch)
+                    return@executeWithProceedLock
+                }
+
                 deviceSession.expectReboot(DeviceReboot.ToMain)
                 deviceSession.acknowledgeReboot()
                 reduceCore { copy(acknowledged = true, exitError = false) }
@@ -289,7 +368,13 @@ class FirmwareUpdateViewModel(
             val stage = core.stage
             when {
                 stage is UpdatePhase.Error -> reduceCore {
-                    copy(stage = UpdatePhase.Source, candidate = null, localFile = null, sourceError = null)
+                    copy(
+                        stage = UpdatePhase.Source,
+                        candidate = null,
+                        localFile = null,
+                        sourceError = null,
+                        sourceNotFound = null,
+                    )
                 }
 
                 stage == UpdatePhase.DataError -> {
@@ -297,12 +382,6 @@ class FirmwareUpdateViewModel(
                     intent { executeWithProceedLock { loadProfile(session) } }
                 }
             }
-        }
-    }
-
-    fun onSupportClick() {
-        intent {
-            postSideEffect(FirmwareUpdateEffect.OpenSupportChat)
         }
     }
 
@@ -356,6 +435,7 @@ class FirmwareUpdateViewModel(
         // SDK шлёт событие на каждый пакет передачи: маппинг и отсев повторов — в фоне (io), на Main приходит
         // только смена стадии или процента; переходы состояния (onProgress) — в коллекторе, на Main.
         reduceCore { copy(running = true) }
+        var reread = false
         try {
             progress
                 .distinctUntilChanged()
@@ -365,11 +445,27 @@ class FirmwareUpdateViewModel(
                         is Response.Success -> onProgress(step.value)
                         is Response.Error -> onFailed(step.exception.toFirmwareFailure())
                     }
+                    if (!reread && step.isFinal()) {
+                        reread = true
+                        rereadDevice()
+                    }
                 }
         } finally {
             deviceSession.endFirmwareTransfer()
+            // До reduce: в отменённом процессе приостановка может не вернуться.
+            if (!reread) rereadDevice()
             reduceCore { copy(running = false) }
         }
+    }
+
+    private fun Response<FirmwareUpdateProgress>.isFinal(): Boolean =
+        this is Response.Error || (this as? Response.Success)?.value == FirmwareUpdateProgress.Finished
+
+    // После прошивки (и после сбоя) блок остаётся в загрузчике с другой версией, а сессия перечитывает его только на
+    // переподключении. Устройство, которое уже выходит из загрузчика ([UpdatePhase.Done]), не опрашиваем.
+    private fun rereadDevice() {
+        if (core.stage == UpdatePhase.Done) return
+        deviceSession.refreshMode()
     }
 
     private suspend fun onProgress(progress: FirmwareUpdateProgress) = subIntent {
@@ -392,8 +488,21 @@ class FirmwareUpdateViewModel(
             }
 
             // После успеха блок остаётся в загрузчике: выход — отдельной командой (или блок перезагрузится сам).
-            FirmwareUpdateProgress.Finished -> setStage(UpdatePhase.Success)
+            FirmwareUpdateProgress.Finished -> onFinished()
         }
+    }
+
+    // Не сигнализация в рабочем режиме сессии не ответит: команда перезагрузки уходит без ожидания её итога и
+    // возврата устройства.
+    private suspend fun onFinished() = subIntent {
+        val target = core.profile?.target?.takeIf { core.peripheral }
+        if (target == null) {
+            setStage(UpdatePhase.Success)
+            return@subIntent
+        }
+        if (deviceSession.reboot.value == DeviceReboot.ToMain) deviceSession.cancelReboot()
+        setStage(UpdatePhase.Done)
+        deviceSession.exitBootModeUnawaited(target)
     }
 
     private suspend fun onFailed(failure: FirmwareFailure) = subIntent {

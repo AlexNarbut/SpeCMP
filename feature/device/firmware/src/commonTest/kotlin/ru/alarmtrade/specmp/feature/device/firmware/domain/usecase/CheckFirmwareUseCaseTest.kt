@@ -14,6 +14,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
 import ru.alarmtrade.specmp.feature.device.firmware.ui.FakeFirmwareRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeTarget
@@ -72,6 +73,50 @@ class CheckFirmwareUseCaseTest {
 
         repository.latest.remove(1L to FirmwareChannel.RELEASE)
         assertIs<Response.Error>(useCase()(device))
+    }
+
+    @Test
+    fun `microbot reports the block version, can module the can version, both looked up under the block can`() =
+        runTest {
+            val microbot =
+                FirmwareModule(5, FirmwareModuleKind.Microbot, "MB2", "MicroBot 2", BootModeTarget.MainProgram)
+            val canModule =
+                FirmwareModule(6, FirmwareModuleKind.CanModule, "CAN", "CAN STM32", BootModeTarget.MainProgram)
+            repository.modulesResult = Response.Success(listOf(microbot, canModule))
+            repository.latest[5L to FirmwareChannel.RELEASE] = Response.Success(version("3.58"))
+            repository.latest[6L to FirmwareChannel.RELEASE] = Response.Success(version("12.05"))
+
+            val statuses = (useCase()(device) as Response.Success).value
+
+            assertEquals("3.57", statuses[0].installed)
+            assertTrue(statuses[0].updateAvailable)
+            assertEquals("12.05", statuses[1].installed)
+            assertEquals(false, statuses[1].updateAvailable)
+            assertEquals(List<FirmwareCan?>(2) { FirmwareCan("1234", 5, "12.05") }, repository.latestCans)
+        }
+
+    @Test
+    fun `microbot lookup error fails the check`() = runTest {
+        val microbot = FirmwareModule(5, FirmwareModuleKind.Microbot, "MB2", "MicroBot 2", BootModeTarget.MainProgram)
+        repository.modulesResult = Response.Success(listOf(microbot, bluetooth))
+        repository.latest[2L to FirmwareChannel.RELEASE] = Response.Success(version("1.14"))
+
+        assertIs<Response.Error>(useCase()(device))
+    }
+
+    @Test
+    fun `no microbot firmware on the server does not fail the check`() = runTest {
+        val microbot = FirmwareModule(5, FirmwareModuleKind.Microbot, "MB2", "MicroBot 2", BootModeTarget.MainProgram)
+        repository.modulesResult = Response.Success(listOf(microbot, bluetooth))
+        repository.latest[5L to FirmwareChannel.RELEASE] = Response.Error(FirmwareNotFoundException())
+        repository.latest[2L to FirmwareChannel.RELEASE] = Response.Success(version("1.14"))
+
+        val statuses = (useCase()(device) as Response.Success).value
+
+        assertEquals(listOf(5L, 2L), statuses.map { it.module.id })
+        assertEquals("3.57", statuses[0].installed)
+        assertNull(statuses[0].latest)
+        assertEquals("1.14", statuses[1].latest?.version)
     }
 
     @Test

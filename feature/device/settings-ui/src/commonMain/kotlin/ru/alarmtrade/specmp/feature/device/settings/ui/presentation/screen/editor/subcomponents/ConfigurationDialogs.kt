@@ -17,7 +17,6 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_so
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_file
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_value_source_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_save
-import ru.alarmtrade.specmp.core.localization.resources.settings_editor_btn_save_as
 import ru.alarmtrade.specmp.core.localization.resources.settings_exit_btn_dont_save
 import ru.alarmtrade.specmp.core.localization.resources.settings_exit_msg_save
 import ru.alarmtrade.specmp.core.localization.resources.settings_exit_msg_save_as
@@ -37,6 +36,7 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_load_subtitle_f
 import ru.alarmtrade.specmp.core.localization.resources.settings_load_subtitle_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_load_title
 import ru.alarmtrade.specmp.core.localization.resources.settings_load_title_defaults
+import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_mismatch_btn_continue
 import ru.alarmtrade.specmp.core.localization.resources.settings_mismatch_msg
 import ru.alarmtrade.specmp.core.localization.resources.settings_mismatch_title
@@ -48,7 +48,14 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_save_error_titl
 import ru.alarmtrade.specmp.core.localization.resources.settings_save_subtitle_file
 import ru.alarmtrade.specmp.core.localization.resources.settings_save_subtitle_mine
 import ru.alarmtrade.specmp.core.localization.resources.settings_save_title
+import ru.alarmtrade.specmp.core.localization.resources.settings_savewrite_btn_save
+import ru.alarmtrade.specmp.core.localization.resources.settings_savewrite_btn_write
+import ru.alarmtrade.specmp.core.localization.resources.settings_savewrite_msg
+import ru.alarmtrade.specmp.core.localization.resources.settings_savewrite_title
 import ru.alarmtrade.specmp.core.localization.resources.settings_saving_title
+import ru.alarmtrade.specmp.core.localization.resources.settings_writeunit_btn_write
+import ru.alarmtrade.specmp.core.localization.resources.settings_writeunit_msg
+import ru.alarmtrade.specmp.core.localization.resources.settings_writeunit_title
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
@@ -170,6 +177,7 @@ internal fun ModelMismatchDialog(
                 text = stringResource(Strings.string.settings_mismatch_btn_continue),
                 onClick = onContinue,
                 modifier = Modifier.testTag(SettingsTestTags.MISMATCH_CONTINUE),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {
@@ -200,7 +208,11 @@ internal fun LoadErrorDialog(kind: LoadErrorKind, onOtherSource: () -> Unit, onD
         title = { DialogTitle(text = stringResource(title), onClose = onDismiss) },
         text = { CmpText(text = stringResource(text), style = CmpTextStyle.Paragraph2) },
         confirmButton = {
-            CmpButton(text = stringResource(Strings.string.settings_load_btn_other), onClick = onOtherSource)
+            CmpButton(
+                text = stringResource(Strings.string.settings_load_btn_other),
+                onClick = onOtherSource,
+                type = CmpButtonType.Accent,
+            )
         },
         dismissButton = {
             CmpButton(
@@ -222,7 +234,11 @@ internal fun SaveErrorDialog(onRetry: () -> Unit, onDismiss: () -> Unit) {
             CmpText(text = stringResource(Strings.string.settings_save_error_msg), style = CmpTextStyle.Paragraph2)
         },
         confirmButton = {
-            CmpButton(text = stringResource(Strings.string.settings_common_btn_retry), onClick = onRetry)
+            CmpButton(
+                text = stringResource(Strings.string.settings_common_btn_retry),
+                onClick = onRetry,
+                type = CmpButtonType.Accent,
+            )
         },
         dismissButton = {
             CmpButton(
@@ -251,6 +267,7 @@ internal fun OverwriteDialog(fileName: String, onConfirm: () -> Unit, onDismiss:
                 text = stringResource(Strings.string.settings_overwrite_btn),
                 onClick = onConfirm,
                 modifier = Modifier.testTag(SettingsTestTags.OVERWRITE_CONFIRM),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {
@@ -259,6 +276,78 @@ internal fun OverwriteDialog(fileName: String, onConfirm: () -> Unit, onDismiss:
                 onClick = onDismiss,
                 type = CmpButtonType.Tertiary,
                 size = CmpButtonSize.S,
+            )
+        },
+    )
+}
+
+@Composable
+internal fun SaveAndWriteDialog(deviceName: String, onChoice: (thenWrite: Boolean) -> Unit, onDismiss: () -> Unit) {
+    CmpDialog(
+        onDismissRequest = onDismiss,
+        title = { DialogTitle(text = stringResource(Strings.string.settings_savewrite_title), onClose = onDismiss) },
+        text = {
+            CmpText(
+                text = stringResource(Strings.string.settings_savewrite_msg, deviceName),
+                style = CmpTextStyle.Paragraph2,
+            )
+        },
+        confirmButton = {
+            CmpColumn(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+            ) {
+                CmpButton(
+                    text = stringResource(Strings.string.settings_savewrite_btn_write),
+                    onClick = { onChoice(true) },
+                    modifier = Modifier.fillMaxWidth().testTag(SettingsTestTags.SAVE_WRITE_CONFIRM),
+                    type = CmpButtonType.Accent,
+                )
+                CmpButton(
+                    text = stringResource(Strings.string.settings_savewrite_btn_save),
+                    onClick = { onChoice(false) },
+                    type = CmpButtonType.Secondary,
+                    modifier = Modifier.fillMaxWidth().testTag(SettingsTestTags.SAVE_WRITE_ONLY),
+                )
+                CmpButton(
+                    text = stringResource(Strings.string.settings_common_btn_cancel),
+                    onClick = onDismiss,
+                    type = CmpButtonType.Tertiary,
+                    size = CmpButtonSize.S,
+                    modifier = Modifier.testTag(SettingsTestTags.SAVE_WRITE_CANCEL),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+internal fun WriteUnchangedDialog(deviceName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    CmpDialog(
+        onDismissRequest = onDismiss,
+        title = { DialogTitle(text = stringResource(Strings.string.settings_writeunit_title), onClose = onDismiss) },
+        text = {
+            CmpText(
+                text = stringResource(Strings.string.settings_writeunit_msg, deviceName),
+                style = CmpTextStyle.Paragraph2,
+            )
+        },
+        confirmButton = {
+            CmpButton(
+                text = stringResource(Strings.string.settings_writeunit_btn_write),
+                onClick = onConfirm,
+                modifier = Modifier.testTag(SettingsTestTags.WRITE_UNCHANGED_CONFIRM),
+                type = CmpButtonType.Accent,
+            )
+        },
+        dismissButton = {
+            CmpButton(
+                text = stringResource(Strings.string.settings_common_btn_cancel),
+                onClick = onDismiss,
+                type = CmpButtonType.Tertiary,
+                size = CmpButtonSize.S,
+                modifier = Modifier.testTag(SettingsTestTags.WRITE_UNCHANGED_CANCEL),
             )
         },
     )
@@ -293,13 +382,15 @@ internal fun ExitSaveDialog(
                 CmpButton(
                     text = stringResource(
                         if (saveAs) {
-                            Strings.string.settings_editor_btn_save_as
+                            Strings.string.settings_menu_item_save_mine
                         } else {
                             Strings.string.settings_editor_btn_save
                         },
                     ),
                     onClick = onSave,
+                    icon = if (saveAs) CmpIcons.Inventory2 else null,
                     modifier = Modifier.fillMaxWidth().testTag(SettingsTestTags.EXIT_SAVE),
+                    type = CmpButtonType.Accent,
                 )
                 CmpButton(
                     text = stringResource(Strings.string.settings_exit_btn_dont_save),

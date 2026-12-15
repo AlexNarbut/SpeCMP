@@ -63,7 +63,6 @@
     <string name="fastmount_check_value_factory">%1$s · factory</string>
     <string name="fastmount_check_title_unsupported">The unit does not support quick mount</string>
     <string name="fastmount_check_msg_unsupported_alarms">Quick mount is available for alarms only. Choose another unit or set this one up manually in advanced mount.</string>
-    <string name="fastmount_check_msg_unsupported_microbot">Quick mount for Microbot will come later. Use advanced mount for now.</string>
     <string name="fastmount_check_msg_unsupported_database">The unit model is not in the quick mount database. Choose another unit or set this one up manually in advanced mount.</string>
     <string name="fastmount_summary_title_screen">Summary</string>
     <string name="fastmount_summary_title_lead">Ready to install</string>
@@ -109,8 +108,11 @@
     <string name="fastmount_mount_format_size">%1$s MB</string>
     <string name="fastmount_mount_btn_open_map">Open map</string>
     <string name="fastmount_mount_title_description">Configuration description</string>
+    <string name="fastmount_mount_item_title_details">Full description</string>
+    <string name="fastmount_mount_item_subtitle_details">With images and tables</string>
     <string name="fastmount_mount_title_photos">Installation details</string>
     <string name="fastmount_mount_format_photos">Photos: %1$d</string>
+    <string name="fastmount_mount_title_documents">Documents</string>
     <string name="fastmount_mount_btn_done">Installation finished</string>
     <string name="fastmount_mount_a11y_close">Close</string>
     <string name="fastmount_mount_a11y_prev_photo">Previous photo</string>

@@ -28,6 +28,8 @@ import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.files.rememberImagePicker
 import ru.alarmtrade.specmp.core.files.rememberTextFilePicker
 import ru.alarmtrade.specmp.core.files.rememberTextFileSaver
+import ru.alarmtrade.specmp.core.specialist.DeviceConnectionType
+import ru.alarmtrade.specmp.core.specialist.supportedConnectionTypes
 import ru.alarmtrade.specmp.core.ui.navigation.cmpBackTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpForwardTransition
 import ru.alarmtrade.specmp.core.ui.navigation.cmpPredictiveBackTransition
@@ -37,8 +39,12 @@ import ru.alarmtrade.specmp.core.ui.navigation.popSafe
 import ru.alarmtrade.specmp.core.ui.navigation.replaceCurrent
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
+import ru.alarmtrade.specmp.feature.account.ui.presentation.avatar.AvatarChangeHost
+import ru.alarmtrade.specmp.feature.account.ui.presentation.navigation.AccountNavGraph
+import ru.alarmtrade.specmp.feature.account.ui.presentation.navigation.AccountRoute
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountNavGraph
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.navigation.AdvancedMountRoute
+import ru.alarmtrade.specmp.feature.advancedmount.presentation.screen.root.CanUpdateDialog
 import ru.alarmtrade.specmp.feature.appearance.presentation.navigation.AppearanceEntry
 import ru.alarmtrade.specmp.feature.appearance.presentation.navigation.AppearanceRoute
 import ru.alarmtrade.specmp.feature.appsettings.presentation.navigation.AppSettingsEntry
@@ -48,11 +54,25 @@ import ru.alarmtrade.specmp.feature.appupdate.presentation.navigation.AppUpdateE
 import ru.alarmtrade.specmp.feature.appupdate.presentation.navigation.AppUpdateRoute
 import ru.alarmtrade.specmp.feature.authstate.presentation.navigation.AuthStateNavGraph
 import ru.alarmtrade.specmp.feature.authstate.presentation.screen.SessionCheckErrorScreen
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CarCommunityMapsEntry
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CarCommunityMapsRoute
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapEntry
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapRoute
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsRoute
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.CommunityMapsTab
+import ru.alarmtrade.specmp.feature.communitymaps.presentation.navigation.MapRequestRoute
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfigurationEditor
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfigurationPickerEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorEntry
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.ConfiguratorRoute
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.bypass.BypassLearningEntry
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.clone.CloneEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.fuel.FuelEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.idlespeed.IdleSpeedEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.navigation.FirmwareBootGraph
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveEntry
@@ -60,6 +80,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archi
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveRoute
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdateProfile
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.displayFirmwareVersion
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.title
 import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceInteractionHost
@@ -76,10 +97,13 @@ import ru.alarmtrade.specmp.feature.device.signallog.ui.presentation.screen.Sign
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateEntry
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.navigation.FastMountRoute
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.navigation.FastMountSelectionRoute
+import ru.alarmtrade.specmp.feature.feedback.presentation.navigation.FeedbackEntry
+import ru.alarmtrade.specmp.feature.feedback.presentation.navigation.FeedbackRoute
 import ru.alarmtrade.specmp.feature.login.presentation.navigation.LoginNavGraph
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainNavigationTarget
 import ru.alarmtrade.specmp.feature.main.presentation.navigation.MainNavGraph
 import ru.alarmtrade.specmp.feature.main.presentation.navigation.MainRoute
+import ru.alarmtrade.specmp.feature.main.presentation.screen.main.MainAvatarControl
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportArchiveRoute
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportEditorRoute
 import ru.alarmtrade.specmp.feature.mountpassport.presentation.navigation.MountPassportReadRoute
@@ -117,13 +141,20 @@ private val navConfig = SavedStateConfiguration {
             subclass(MainRoute::class, MainRoute.serializer())
             subclass(SupportChatRoute::class, SupportChatRoute.serializer())
             subclass(TechRequestsRoute::class, TechRequestsRoute.serializer())
+            subclass(FeedbackRoute::class, FeedbackRoute.serializer())
+            subclass(AccountRoute::class, AccountRoute.serializer())
             subclass(ProductInfoRoute::class, ProductInfoRoute.serializer())
             subclass(AppUpdateRoute::class, AppUpdateRoute.serializer())
             subclass(DeviceSelectionRoute::class, DeviceSelectionRoute.serializer())
             subclass(AdvancedMountRoute::class, AdvancedMountRoute.serializer())
+            subclass(SerialFirmwareRoute::class, SerialFirmwareRoute.serializer())
             subclass(FastMountSelectionRoute::class, FastMountSelectionRoute.serializer())
             subclass(FastMountRoute::class, FastMountRoute.serializer())
             subclass(VehicleSelectRoute::class, VehicleSelectRoute.serializer())
+            subclass(CarCommunityMapsRoute::class, CarCommunityMapsRoute.serializer())
+            subclass(CommunityMapRoute::class, CommunityMapRoute.serializer())
+            subclass(CommunityMapsRoute::class, CommunityMapsRoute.serializer())
+            subclass(MapRequestRoute::class, MapRequestRoute.serializer())
             subclass(ConfiguratorRoute::class, ConfiguratorRoute.serializer())
             subclass(AppSettingsRoute::class, AppSettingsRoute.serializer())
             subclass(AppearanceRoute::class, AppearanceRoute.serializer())
@@ -173,16 +204,12 @@ private fun AuthedNavGraph() {
         ),
         entryProvider = entryProvider<NavKey> {
             entry<MainRoute> { _ ->
-                MainNavGraph(
-                    onNavigateToFeature = { target ->
-                        navigateFromMain(target, backStack)
-                    },
-                    imagePicker = rememberImagePicker(koinInject()),
-                )
+                MainEntry(onNavigateToFeature = { target -> navigateFromMain(target, backStack) })
             }
             entry<SupportChatRoute> { _ ->
                 SupportChatEntry(
                     onBack = { backStack.popSafe() },
+                    onOpenTechRequest = { backStack.replaceCurrent(TechRequestsRoute(openForm = true)) },
                     filePicker = rememberSupportChatFilePicker(),
                     fileSaver = rememberSupportChatFileSaver(),
                     attachmentFiles = rememberSupportChatAttachmentFiles(),
@@ -195,7 +222,14 @@ private fun AuthedNavGraph() {
                     onConnectDevice = { backStack.navigateSafe(DeviceSelectionRoute) },
                     onOpenChat = { backStack.navigateSafe(SupportChatRoute) },
                     prefill = key.prefill,
+                    openForm = key.openForm,
                 )
+            }
+            entry<AccountRoute> { _ ->
+                AccountNavGraph(onBack = { backStack.popSafe() }, imagePicker = rememberImagePicker(koinInject()))
+            }
+            entry<FeedbackRoute> { _ ->
+                FeedbackEntry(onBack = { backStack.popSafe() })
             }
             entry<ProductInfoRoute> { key ->
                 ProductInfoEntry(onBack = { backStack.popSafe() }, query = key.query, connectedId = key.connectedId)
@@ -207,14 +241,19 @@ private fun AuthedNavGraph() {
                 DeviceSelectionNavGraph(
                     // Сессия создана — поиск заменяется flow работы с устройством:
                     // «Назад» из монтажа не возвращает в поиск.
-                    onSessionCreate = { backStack.replaceCurrent(AdvancedMountRoute) },
+                    onSessionCreate = { transport ->
+                        backStack.replaceCurrent(
+                            if (transport == ConnectionTransport.SERIAL) SerialFirmwareRoute else AdvancedMountRoute,
+                        )
+                    },
                     onClose = { backStack.popSafe() },
+                    serialEnabled = true,
                 )
             }
             entry<FastMountSelectionRoute> { _ ->
                 DeviceSelectionNavGraph(
                     // Как в расширенном монтаже: «Назад» из мастера не возвращает в поиск.
-                    onSessionCreate = { backStack.replaceCurrent(FastMountRoute) },
+                    onSessionCreate = { _ -> backStack.replaceCurrent(FastMountRoute) },
                     onClose = { backStack.popSafe() },
                     alarmsOnly = true,
                 )
@@ -228,6 +267,7 @@ private fun AuthedNavGraph() {
                 AppSettingsEntry(
                     onBack = { backStack.popSafe() },
                     onPushRules = { backStack.navigateSafe(PushRulesRoute) },
+                    bleTransferAvailable = DeviceConnectionType.BLUETOOTH in supportedConnectionTypes(),
                 )
             }
             entry<AppearanceRoute> { _ -> AppearanceHome(onBack = { backStack.popSafe() }) }
@@ -242,18 +282,35 @@ private fun AuthedNavGraph() {
             }
             entry<MountPassportReadRoute> { key -> MountPassportReadHome(route = key, backStack = backStack) }
             entry<VehicleSelectRoute> { key ->
+                val view = key.request.mode == VehicleSelectMode.VIEW
                 VehicleSelectEntry(
                     request = key.request,
                     // Только свой маршрут: повторное «Выбрать» не закроет экран под ним.
                     onPick = { if (backStack.currentRoute == key) backStack.popSafe() },
                     onBack = { backStack.popSafe() },
+                    onOpenUserManual = backStack.communityMapOpener().takeIf { view },
+                    onOpenAllUserManuals = backStack.carCommunityMapsOpener().takeIf { view },
+                    onProposeUserManual = backStack.communityMapProposer().takeIf { view },
                 )
             }
+            entry<CarCommunityMapsRoute> { key ->
+                CarCommunityMapsEntry(
+                    route = key,
+                    onBack = { backStack.popSafe() },
+                    onOpenMap = backStack.communityMapOpener(),
+                )
+            }
+            entry<CommunityMapRoute> { key -> CommunityMapEntry(route = key, onBack = { backStack.popSafe() }) }
+            entry<CommunityMapsRoute> { key -> CommunityMapsHome(key, backStack) { backStack.popSafe() } }
+            entry<MapRequestRoute> { key -> MapRequestHome(key) { backStack.popSafe() } }
             entry<AdvancedMountRoute> { _ -> AdvancedMountFlow(backStack) }
+            entry<SerialFirmwareRoute> { _ -> SerialFirmwareHome(onExit = { backStack.popSafe() }) }
         },
     )
 }
 
+// Плоская таблица слотов графа монтажа; дробление её только запутает.
+@Suppress("LongMethod")
 @Composable
 private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
     // «Обновить» периферию: устройство уходит в режим прошивки — сессия закрывается, открывается поиск.
@@ -265,11 +322,14 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
         bootContent = { onExit ->
             FirmwareBootGraph(
                 onExit = onExit,
-                onOpenSupportChat = { backStack.navigateSafe(SupportChatRoute) },
                 archivePicker = koinInject(),
                 filePicker = rememberAppFirmwareFilePicker(),
                 vehiclePicker = { deviceName, onPick, onPickerBack ->
                     ArchiveVehiclePicker(deviceName, onPick, onPickerBack)
+                },
+                onExitToSearch = {
+                    reopenSearch = true
+                    onExit()
                 },
             )
         },
@@ -303,26 +363,41 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                             loadOnOpen = load,
                         )
                     },
+                    deviceWriteLock = if (device.can?.isFactory == true) {
+                        { onDismiss -> CanUpdateDialog(onUpdate = onOpenFirmwareUpdate, onDismiss = onDismiss) }
+                    } else {
+                        null
+                    },
                 )
             },
-            bypassLearning = { onBack, onOpenClone, onOpenSupportChat ->
+            bypassLearning = { onBack, onOpenClone ->
                 BypassLearningEntry(
                     onBack = onBack,
                     onOpenClone = onOpenClone,
-                    onOpenSupportChat = onOpenSupportChat,
                     onOpenTechRequest = backStack.techRequestOpener(),
                 )
             },
-            clone = { fromBypass, onBack, onOpenSupportChat ->
+            clone = { fromBypass, onBack ->
                 CloneEntry(
                     fromBypass = fromBypass,
                     onBack = onBack,
-                    onOpenSupportChat = onOpenSupportChat,
                     onOpenTechRequest = backStack.techRequestOpener(),
                 )
             },
             checkState = { onBack -> CheckStateEntry(onBack = onBack) },
             signalLog = { onBack -> SignalLogHome(onBack) },
+            climate = { onBack, onOpenFirmwareUpdate ->
+                ClimateEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
+            canDiagnostics = { onBack, onOpenFirmwareUpdate ->
+                CanEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
+            outputsDiagnostics = { onBack, onOpenFirmwareUpdate ->
+                OutputsEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
+            },
+            heater = { onBack -> HeaterEntry(onBack = onBack) },
+            idleSpeed = { onBack -> IdleSpeedEntry(onBack = onBack) },
+            fuelCalibration = { onBack -> FuelEntry(onBack = onBack) },
             systemDevices = { onBack, onOpenPairing ->
                 SystemDevicesEntry(
                     onBack = onBack,
@@ -336,7 +411,15 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
             dynamicDevices = { onBack, onOpenSystemDevices ->
                 PairingEntry(onBack = onBack, onOpenSystemDevices = onOpenSystemDevices)
             },
-            vehicles = { onBack -> DeviceVehicles(device, onBack) },
+            vehicles = { onBack ->
+                DeviceVehicles(
+                    device = device,
+                    onBack = onBack,
+                    onOpenUserManual = backStack.communityMapOpener(),
+                    onOpenAllUserManuals = backStack.carCommunityMapsOpener(),
+                    onProposeUserManual = backStack.communityMapProposer(),
+                )
+            },
             // Блок здесь подключён — кнопка «Подключить блок» не показывается.
             techRequests = { onBack ->
                 TechRequestsEntry(
@@ -344,6 +427,9 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                     onConnectDevice = {},
                     onOpenChat = { backStack.navigateSafe(SupportChatRoute) },
                 )
+            },
+            communityMaps = { onBack ->
+                CommunityMapsHome(CommunityMapsRoute(CommunityMapsTab.REQUESTS), backStack, onBack)
             },
             assistant = { onBack, onOpenSection, onOpenSettings ->
                 AdvancedMountAssistant(
@@ -374,7 +460,13 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
 }
 
 @Composable
-private fun DeviceVehicles(device: AlarmDevice, onBack: () -> Unit) {
+private fun DeviceVehicles(
+    device: AlarmDevice,
+    onBack: () -> Unit,
+    onOpenUserManual: (Int) -> Unit,
+    onOpenAllUserManuals: (CarSummary) -> Unit,
+    onProposeUserManual: (CarSummary) -> Unit,
+) {
     var archiveCanCode by rememberSaveable { mutableStateOf<String?>(null) }
     val canCode = archiveCanCode
     if (canCode == null) {
@@ -388,6 +480,9 @@ private fun DeviceVehicles(device: AlarmDevice, onBack: () -> Unit) {
             onPick = {},
             onBack = onBack,
             onOpenFirmwareArchive = { archiveCanCode = it },
+            onOpenUserManual = onOpenUserManual,
+            onOpenAllUserManuals = onOpenAllUserManuals,
+            onProposeUserManual = onProposeUserManual,
         )
     } else {
         // Архив поверх справочника: «назад» возвращает к карточке автомобиля, а не закрывает раздел.
@@ -422,28 +517,35 @@ private fun DeviceVehicles(device: AlarmDevice, onBack: () -> Unit) {
 private fun AppConfigurator(
     onExit: () -> Unit,
     deviceEditor: (@Composable (load: SettingsSource, onBack: () -> Unit) -> Unit)? = null,
+    deviceWriteLock: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
 ) {
     ConfiguratorEntry(
         onExit = onExit,
-        vehiclePicker = { catalog, deviceName, onPick, onPickerBack ->
-            ConfiguratorVehicles(catalog, deviceName, onPick, onPickerBack)
+        vehiclePicker = { catalog, deviceName, canCode, onPick, onPickerBack ->
+            ConfiguratorVehicles(catalog, deviceName, onPick, onPickerBack, canCode)
         },
-        editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
-            ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
-        },
+        editor = configuratorEditor,
         filePicker = rememberSettingsFilePicker(),
         fileSaver = rememberSettingsFileSaver(),
         deviceEditor = deviceEditor,
+        deviceWriteLock = deviceWriteLock,
     )
 }
 
+internal val configuratorEditor: ConfigurationEditor =
+    { source, fileSaver, onOpenConfiguration, onSwitch, onWriteToDevice, onExit, savedNotice ->
+        ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onSwitch, onWriteToDevice, onExit, savedNotice)
+    }
+
 @Composable
-internal fun ConfiguratorEditor(
+private fun ConfiguratorEditor(
     source: SettingsSource,
     fileSaver: SettingsFileSaver,
     onOpenConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
+    onSwitchToConfiguration: (SettingsSource.LocalConfiguration) -> Unit,
     onWriteToDevice: ((SettingsSource) -> Unit)?,
     onExit: () -> Unit,
+    savedNotice: Boolean,
 ) {
     ConfigurationEditorEntry(
         source = source,
@@ -454,6 +556,8 @@ internal fun ConfiguratorEditor(
         fileSaver = fileSaver,
         onOpenConfiguration = onOpenConfiguration,
         onWriteToDevice = onWriteToDevice,
+        onSwitchToConfiguration = onSwitchToConfiguration,
+        savedNotice = savedNotice,
     )
 }
 
@@ -477,12 +581,10 @@ private fun DeviceSettingsEditor(
                 onPick = onPick,
                 onOpenFirmwareUpdate = onOpenFirmware,
                 onBack = onPickerBack,
-                vehiclePicker = { catalog, deviceName, onCarPick, onCarBack ->
-                    ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack)
+                vehiclePicker = { catalog, deviceName, canCode, onCarPick, onCarBack ->
+                    ConfiguratorVehicles(catalog, deviceName, onCarPick, onCarBack, canCode)
                 },
-                editor = { source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit ->
-                    ConfiguratorEditor(source, fileSaver, onOpenConfiguration, onWriteToDevice, onEditorExit)
-                },
+                editor = configuratorEditor,
                 fileSaver = rememberSettingsFileSaver(),
             )
         },
@@ -500,6 +602,7 @@ internal fun ConfiguratorVehicles(
     deviceName: String?,
     onPick: (CarSummary) -> Unit,
     onBack: () -> Unit,
+    firmwareCanCode: String? = null,
 ) {
     VehicleSelectEntry(
         request = VehicleSelectRequest(
@@ -509,6 +612,7 @@ internal fun ConfiguratorVehicles(
                 ?: VehicleDeviceFilter.Type(VehicleDeviceType.ALARM).takeIf {
                     catalog == VehicleCatalog.WITH_CONFIGURATIONS
                 },
+            firmwareCanCode = firmwareCanCode,
         ),
         onPick = onPick,
         onBack = onBack,
@@ -518,7 +622,7 @@ internal fun ConfiguratorVehicles(
 @Composable
 internal fun ArchiveVehiclePicker(
     deviceName: String?,
-    onPick: (canCode: String, carTitle: String) -> Unit,
+    onPick: (canCode: String, carTitle: String, carImageUrl: String?) -> Unit,
     onBack: () -> Unit,
 ) {
     VehicleSelectEntry(
@@ -528,7 +632,7 @@ internal fun ArchiveVehiclePicker(
             device = deviceName?.let { VehicleDeviceFilter.Device(it) },
         ),
         onPick = { car ->
-            onPick(car.canCode, car.fullName())
+            onPick(car.canCode, car.fullName(), car.imageUrl)
         },
         onBack = onBack,
     )
@@ -548,27 +652,33 @@ private fun navigateFromMain(target: MainNavigationTarget, backStack: NavBackSta
             VehicleSelectRoute(VehicleSelectRequest(VehicleSelectMode.VIEW, VehicleCatalog.ALL, device = null)),
         )
 
-        MainNavigationTarget.TechSupportChat -> backStack.navigateSafe(SupportChatRoute)
+        MainNavigationTarget.TechRequests -> backStack.navigateSafe(TechRequestsRoute(openForm = true))
 
-        MainNavigationTarget.TechRequests -> backStack.navigateSafe(TechRequestsRoute())
-
-        MainNavigationTarget.ProductInfo -> backStack.navigateSafe(ProductInfoRoute())
-
-        MainNavigationTarget.MountPassports -> backStack.navigateSafe(MountPassportArchiveRoute)
-
-        MainNavigationTarget.Settings -> backStack.navigateSafe(AppSettingsRoute)
-
-        MainNavigationTarget.Appearance -> backStack.navigateSafe(AppearanceRoute)
-
-        MainNavigationTarget.AppUpdate,
-        MainNavigationTarget.AppUpdatePrompt,
-        MainNavigationTarget.AppUpdateInstall,
-        -> backStack.navigateSafe(appUpdateRoute(target))
-
-        MainNavigationTarget.Feedback,
-        MainNavigationTarget.Warehouse1C,
-        -> Unit
+        else -> mainToolRoute(target)?.let { backStack.navigateSafe(it) }
     }
+}
+
+private fun mainToolRoute(target: MainNavigationTarget): NavKey? = when (target) {
+    MainNavigationTarget.CommunityMaps -> CommunityMapsRoute(CommunityMapsTab.REQUESTS)
+
+    MainNavigationTarget.ProductInfo -> ProductInfoRoute()
+
+    MainNavigationTarget.MountPassports -> MountPassportArchiveRoute
+
+    MainNavigationTarget.Settings -> AppSettingsRoute
+
+    MainNavigationTarget.Appearance -> AppearanceRoute
+
+    MainNavigationTarget.Feedback -> FeedbackRoute
+
+    MainNavigationTarget.Account -> AccountRoute
+
+    MainNavigationTarget.AppUpdate,
+    MainNavigationTarget.AppUpdatePrompt,
+    MainNavigationTarget.AppUpdateInstall,
+    -> appUpdateRoute(target)
+
+    else -> null
 }
 
 private fun appUpdateRoute(target: MainNavigationTarget): AppUpdateRoute = when (target) {
@@ -608,4 +718,24 @@ private fun AppStartLoading() {
 /** «Заявка на техпомощь» из сценария (обход, Clone): экран заявок поверх, сессия с блоком остаётся открытой. */
 internal fun NavBackStack<NavKey>.techRequestOpener(): (origin: String, text: String) -> Unit = { origin, text ->
     navigateSafe(TechRequestsRoute(TechRequestPrefill(origin, text)))
+}
+
+/** Народная карта поверх текущего экрана (карточка авто в справочнике и в расширенном монтаже). */
+internal fun NavBackStack<NavKey>.communityMapOpener(): (Int) -> Unit = { id -> navigateSafe(CommunityMapRoute(id)) }
+
+private fun NavBackStack<NavKey>.carCommunityMapsOpener(): (CarSummary) -> Unit =
+    { car -> navigateSafe(CarCommunityMapsRoute.of(car)) }
+
+/** Главный экран: смена аватара в шторке — хост из `feature/account-ui` через слот `MainNavGraph`. */
+@Composable
+private fun MainEntry(onNavigateToFeature: (MainNavigationTarget) -> Unit) {
+    val imagePicker = rememberImagePicker(koinInject())
+    MainNavGraph(
+        onNavigateToFeature = onNavigateToFeature,
+        avatarSlot = { content ->
+            AvatarChangeHost(imagePicker = imagePicker) { photo ->
+                content(MainAvatarControl(photo.onClick, photo.isUploading, photo.error, photo.onErrorDismiss))
+            }
+        },
+    )
 }

@@ -33,6 +33,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpVerticalDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
@@ -93,6 +94,7 @@ internal fun SearchBar(
                 modifier = Modifier.height(CmpSize.input).testTag(ProductInfoTags.SEARCH),
                 size = if (compact) CmpButtonSize.S else CmpButtonSize.L,
                 icon = if (compact) null else CmpIcons.Search,
+                type = CmpButtonType.Accent,
             )
         }
         if (error != null) {

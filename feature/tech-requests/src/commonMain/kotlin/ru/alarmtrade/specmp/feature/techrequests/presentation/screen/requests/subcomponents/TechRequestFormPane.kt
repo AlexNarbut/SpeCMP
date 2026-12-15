@@ -373,7 +373,7 @@ private fun AttachBlock(device: AttachedDevice?, language: AppLocale, initiallyO
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AttachRow(
-                    CmpIcons.Memory,
+                    CmpIcons.AlarmUnit,
                     stringResource(Strings.string.techrequests_form_label_attach_device),
                     stringResource(Strings.string.techrequests_form_value_attach_device, model, firmware),
                 )
@@ -446,6 +446,7 @@ private fun FormBottom(
                     icon = CmpIcons.Send,
                     fullWidth = true,
                     modifier = Modifier.testTag(TechRequestsTags.FORM_SUBMIT),
+                    type = CmpButtonType.Accent,
                 )
             }
             if (keyboardHints && sending !is TechRequestSending.InProgress) {
@@ -597,6 +598,7 @@ private fun SentContent(sent: TechRequestSending.Sent, onDone: () -> Unit, modif
             text = stringResource(Strings.string.techrequests_form_btn_done),
             onClick = onDone,
             modifier = Modifier.widthIn(min = 200.dp).testTag(TechRequestsTags.SENT_OK),
+            type = CmpButtonType.Accent,
         )
     }
 }

@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.core.specialist.sdk
 import io.ktor.util.network.UnresolvedAddressException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.io.IOException
 import ru.alarmtrade.common.bluetooth.core.BluetoothGattException
@@ -11,12 +12,17 @@ import ru.alarmtrade.common.core.exceptions.ContentParsingException
 import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
 import ru.alarmtrade.common.core.exceptions.NetworkTimeoutException
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
+import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specialist.network.errors.NetworkNotConnectedError
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.AppError
 import ru.alarmtrade.specmp.core.common.PlatformError
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 
 class SdkErrorMapperTest {
 
@@ -52,6 +58,28 @@ class SdkErrorMapperTest {
 
         val io = IOException("reset")
         assertSame(io, (network(io).toResponse() as Response.Error).exception.cause)
+    }
+
+    @Test
+    fun blockedProgramModeMapsEveryBlockerAndKeepsCause() {
+        val sdk = SdkProgramModeBlockedException(SdkProgramModeBlocker.entries.toSet())
+
+        val exception = (bluetooth(sdk).toResponse() as Response.Error).exception
+
+        assertEquals(ProgramModeBlocker.entries.toSet(), exception.programModeBlockers)
+        assertSame(sdk, exception.cause)
+        assertEquals(
+            setOf(ProgramModeBlocker.ARMED),
+            SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED)).sdkProgramModeBlocked()?.blockers,
+        )
+    }
+
+    @Test
+    fun otherDeviceErrorsAreNotBlockedProgramMode() {
+        assertNull(IncorrectServicePinException().sdkProgramModeBlocked())
+        assertNull(
+            (bluetooth(IncorrectServicePinException()).toResponse() as Response.Error).exception.programModeBlockers,
+        )
     }
 
     private fun general(e: Throwable) = SpecialistResponse.Error.General(e, "", "")

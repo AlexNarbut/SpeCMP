@@ -14,7 +14,11 @@ import ru.alarmtrade.specialist.domain.alarmDevice.bypass.CloneProcedureState
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.CloneProcedureStatus
 import ru.alarmtrade.specialist.domain.alarmDevice.bypass.CloneStatus
 import ru.alarmtrade.specialist.domain.errors.IncorrectServicePinException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
+import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneEvent
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneProcedureException
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneProcedureFailure
@@ -98,4 +102,14 @@ class SpecialistCloneRepositoryTest {
 
     private fun state(status: CloneProcedureStatus, result: CloneStatus = CloneStatus.REQUIRED) =
         CloneProcedureState(status, result, CloneCalculatingError.NO_ERROR, emptyList())
+
+    @Test
+    fun `a unit state that blocks program mode ends the flow with the blockers`() = runTest {
+        val blocked = SdkProgramModeBlockedException(setOf(SdkProgramModeBlocker.ARMED))
+        dataSource.clone = flowOf(SpecialistResponse.Error.Bluetooth(blocked))
+
+        val error = assertIs<Response.Error>(repository.run().toList().single())
+
+        assertEquals(setOf(ProgramModeBlocker.ARMED), error.exception.programModeBlockers)
+    }
 }

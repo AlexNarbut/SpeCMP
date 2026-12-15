@@ -23,4 +23,5 @@ internal class DeviceSettingsActions(
     val editor: EditorActions,
     val transfer: TransferActions,
     val onEditSetting: (settingId: Int) -> Unit = {},
+    val onBlockDisarm: () -> Unit = {},
 )

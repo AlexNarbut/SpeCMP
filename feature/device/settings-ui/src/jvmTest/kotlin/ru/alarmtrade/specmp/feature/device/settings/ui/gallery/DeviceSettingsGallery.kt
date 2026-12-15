@@ -66,6 +66,9 @@ import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.edito
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.subcomponents.TransferActions
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 
+private const val NARROW_WIDTH = 360
+private const val NARROW_HEIGHT = 1100
+
 /** Состояния редактора настроек; PNG — в `build/state-gallery/device-settings`. */
 class DeviceSettingsGallery {
 
@@ -139,39 +142,56 @@ class DeviceSettingsGallery {
     )
     private fun logic(id: Int, name: String) = ChannelLogic(id, name, null)
 
-    private fun osw(id: Int, number: String, ch: String, wire: Wire, logics: List<ChannelLogic>, on: Boolean = false) =
-        SwitchOutputSetting(
-            id,
-            number,
-            ch,
-            null,
-            SettingValue.SwitchOutput(on),
-            Channel(id, ch, listOf(wire)),
-            Polarity.MINUS,
-            logics,
-        )
+    private fun osw(
+        id: Int,
+        number: String,
+        ch: String,
+        wires: List<Wire>,
+        logics: List<ChannelLogic>,
+        on: Boolean = false,
+    ) = SwitchOutputSetting(
+        id,
+        number,
+        ch,
+        null,
+        SettingValue.SwitchOutput(on),
+        Channel(id, ch, wires),
+        Polarity.MINUS,
+        logics,
+    )
+
+    private val rmdOrange = Wire("RMD разъем, Оранжевый", listOf(0xF57C00), 2)
 
     private val channelChoice = section(
         411,
         "4.1.1",
         "Выбор канала",
-        osw(4111, "4.1.1.1", "CH1", Wire("Серый", listOf(0x777777), 5), emptyList()),
-        osw(4112, "4.1.1.2", "CH2", Wire("Синий", listOf(0x0033AA), 9), emptyList(), on = true),
+        osw(4111, "4.1.1.1", "CH1", listOf(Wire("Серый", listOf(0x777777), 5)), emptyList()),
+        osw(4112, "4.1.1.2", "CH2", listOf(Wire("Синий", listOf(0x0033AA), 9)), emptyList(), on = true),
         osw(
             4113,
             "4.1.1.3",
             "CH3",
-            Wire("Сине/Черный", listOf(0x0033AA, 0x000000), 13),
+            listOf(Wire("Сине/Черный", listOf(0x0033AA, 0x000000), 13)),
             listOf(logic(1, "Блокировка 1 NC")),
         ),
-        osw(4114, "4.1.1.4", "CH4", Wire("Зеленый", listOf(0x1E8F5A), 6), listOf(logic(2, "Указатели поворотов"))),
         osw(
-            4115,
-            "4.1.1.5",
-            "CH5",
-            Wire("Красно/черный", listOf(0xEE2222, 0x000000), 2),
-            listOf(logic(3, "Выход Бипер")),
+            4114,
+            "4.1.1.4",
+            "CH4",
+            listOf(Wire("Зеленый", listOf(0x1E8F5A), 6)),
+            listOf(logic(2, "Указатели поворотов")),
         ),
+        osw(4115, "4.1.1.5", "CH5", listOf(rmdOrange), listOf(logic(3, "Выход Бипер"))),
+        osw(4116, "4.1.1.6", "CH6", listOf(Wire("RMD разъем, Коричневый", listOf(0x6D4C41), 4)), emptyList()),
+        osw(
+            4117,
+            "4.1.1.7",
+            "CH7",
+            listOf(Wire("Красно/черный", listOf(0xEE2222, 0x000000), 2), rmdOrange.copy(pin = 3)),
+            listOf(logic(4, "Подогрев сидений"), logic(5, "Канал ACC")),
+        ),
+        osw(4118, "4.1.1.8", "CH8", emptyList(), emptyList()),
     )
     private val outputs = section(
         500,
@@ -194,7 +214,7 @@ class DeviceSettingsGallery {
             Channel(4, "R1", emptyList()), canEditPolarity = false, defaultPolarity = Polarity.MINUS,
             availableLogics = listOf(logic(0, "Сирена")), enabledLogics = emptyList(),
         ),
-        osw(503, "5.5", "SIREN", Wire("", emptyList(), 6), listOf(logic(4, "Подогрев сидений")), on = true),
+        osw(503, "5.5", "SIREN", listOf(Wire("", emptyList(), 6)), listOf(logic(4, "Подогрев сидений")), on = true),
     )
 
     private val extras = section(
@@ -274,34 +294,40 @@ class DeviceSettingsGallery {
         }, onResetRequest = {
         }, onResetConfirm = {}, onSingleCanUpdate = {}, editor = EditorActions({}, {}, {}, {}, {}, {}, {}),
         transfer = TransferActions(
-            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {},
         ),
     )
 
-    private fun render(name: String, state: DeviceSettingsState, path: List<Int>, search: Boolean = false) =
-        StateGallery.render(outDir, name) {
-            DeviceSettingsContent(
-                state = state,
-                location = SettingsLocation(path, search),
-                actions = noActions,
-                snackbarHostState = remember { CmpSnackbarHostState() },
-            ) { layout ->
-                val marks = RowMarks(state.changedIds, state.sectionChanges, state.cars)
-                SettingsPage(state, SettingsLocation(path, search), layout, noActions) {
-                    if (search) {
-                        SearchPane(state.searchQuery, state.searchHits, marks, layout.isWide, {}, noRowActions)
-                    } else {
-                        SectionEntry(
-                            state.menu.content,
-                            marks,
-                            path.lastOrNull(),
-                            layout,
-                            noRowActions,
-                        )
-                    }
+    private fun render(
+        name: String,
+        state: DeviceSettingsState,
+        path: List<Int>,
+        search: Boolean = false,
+        windows: List<Pair<Int, Int>> = StateGallery.windows,
+    ) = StateGallery.render(outDir, name, windows) {
+        DeviceSettingsContent(
+            state = state,
+            location = SettingsLocation(path, search),
+            actions = noActions,
+            snackbarHostState = remember { CmpSnackbarHostState() },
+        ) { layout ->
+            val marks = RowMarks(state.changedIds, state.sectionChanges, state.cars)
+            SettingsPage(state, SettingsLocation(path, search), layout, noActions) {
+                if (search) {
+                    SearchPane(state.searchQuery, state.searchHits, marks, layout.isWide, {}, noRowActions)
+                } else {
+                    SectionEntry(
+                        state.menu.content,
+                        marks,
+                        path.lastOrNull(),
+                        layout,
+                        noRowActions,
+                    )
                 }
             }
         }
+    }
 
     private fun editing(id: Int): EditingSetting {
         val setting = root.findNode(id) as Setting
@@ -332,6 +358,14 @@ class DeviceSettingsGallery {
 
     @Test
     fun channelChoice() = render("19_channel_choice", base.copy(changedIds = setOf(4112)), listOf(411))
+
+    @Test
+    fun channelChoiceNarrow() = render(
+        "19b_channel_choice_360",
+        base.copy(changedIds = setOf(4112)),
+        listOf(411),
+        windows = listOf(NARROW_WIDTH to NARROW_HEIGHT),
+    )
 
     @Test
     fun outputs() = render("20_outputs", base, listOf(500))
@@ -522,7 +556,7 @@ class DeviceSettingsGallery {
         "50_editor_mine",
         base.copy(
             header = null,
-            source = SourceHeader(SourceKind.MINE, "Шевроле Нива — без автозапуска", "DX-9X", false, canSave = true),
+            source = mine,
         ),
         listOf(300, 320),
     )
@@ -546,5 +580,69 @@ class DeviceSettingsGallery {
             dialog = SettingsDialog.ExitSave,
         ),
         emptyList(),
+    )
+
+    private val cloud = SourceHeader(SourceKind.CLOUD, "Lada Niva Travel — CAN", "DX-9X", true, canSave = false)
+    private val mine = SourceHeader(SourceKind.MINE, "Шевроле Нива — без автозапуска", "DX-9X", false, canSave = true)
+
+    @Test
+    fun cloudEditorClean() = render(
+        "55_editor_cloud_clean",
+        base.copy(
+            header = null,
+            source = cloud,
+            changedIds = emptySet(),
+            sectionChanges = emptyMap(),
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun mineEditorDevice() = render(
+        "56_editor_mine_device",
+        base.copy(
+            header = null,
+            source = mine,
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun saveAndWrite() = render(
+        "58_save_and_write",
+        base.copy(
+            header = null,
+            source = mine,
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+            dialog = SettingsDialog.SaveAndWrite(form = null),
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun writeUnchanged() = render(
+        "59_write_unchanged",
+        base.copy(
+            header = null,
+            source = mine,
+            changedIds = emptySet(),
+            sectionChanges = emptyMap(),
+            canWriteToDevice = true,
+            connectedDeviceName = "DX-9X",
+            dialog = SettingsDialog.WriteUnchanged,
+        ),
+        listOf(300, 320),
+    )
+
+    @Test
+    fun discardChanges() = render(
+        "57_discard_changes",
+        base.copy(header = null, source = cloud, dialog = SettingsDialog.DiscardChanges),
+        listOf(300, 320),
     )
 }

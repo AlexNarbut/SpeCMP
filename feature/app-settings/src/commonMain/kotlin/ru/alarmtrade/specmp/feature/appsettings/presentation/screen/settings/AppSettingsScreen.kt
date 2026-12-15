@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
 import ru.alarmtrade.specmp.core.localization.AppLocale
@@ -33,8 +33,10 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_can
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_change
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_ok
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_push_rules
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_turn_on
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_error_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_conf_language
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_secure_ble
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server_url
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant
@@ -43,13 +45,19 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_a
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_push
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_secure_ble
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_voice_server
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_voice_server_url
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_confirm
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_restart
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_msg_secure_ble_confirm
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_subtitle_secure_ble
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_confirm
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_data
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_general
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_restart
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_secure_ble_confirm
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_en
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_ru
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_voice_server_sdk
@@ -62,7 +70,6 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
-import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.input.CmpRadioButton
 import ru.alarmtrade.specmp.core.ui.view.input.CmpSwitch
@@ -72,6 +79,8 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
@@ -129,123 +138,155 @@ internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActi
 
 @Composable
 private fun SettingsContent(state: AppSettingsState, actions: AppSettingsActions, modifier: Modifier = Modifier) {
-    CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-        SettingsItems(state, actions)
+    CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space32)) {
+        SettingsSection(stringResource(Strings.string.appsettings_main_title_general)) {
+            LanguageCard(state, actions)
+            ConfigurationLanguageCard(state, actions.onConfigurationLanguageSelect)
+        }
+        if (state.bleTransferAvailable) {
+            SettingsSection(stringResource(Strings.string.appsettings_main_title_data)) {
+                SafeTransferRow(state.bleSafeTransfer, actions.onBleSafeTransferChange)
+            }
+        }
+        SettingsSection(stringResource(Strings.string.appsettings_main_label_push)) {
+            CmpListItem(
+                title = stringResource(Strings.string.appsettings_main_btn_push_rules),
+                onClick = actions.onPushRules,
+                modifier = Modifier.fillMaxWidth().testTag("appsettings_push_rules"),
+            )
+        }
+        SettingsSection(stringResource(Strings.string.appsettings_main_label_assistant)) {
+            AssistantRows(state, actions)
+        }
+        state.voiceServer?.let { server ->
+            SettingsSection(stringResource(Strings.string.appsettings_main_label_voice_server)) {
+                VoiceServerCard(server.kind, state.voiceServerUrl, actions)
+            }
+        }
     }
 }
 
 @Composable
-private fun ColumnScope.SettingsItems(state: AppSettingsState, actions: AppSettingsActions) {
-    SectionTitle(stringResource(Strings.string.appsettings_main_label_language))
-    AppLocale.entries.forEach { locale ->
-        LanguageRow(
-            name = localeName(locale),
-            selected = locale == state.selected,
-            onClick = { actions.onLocaleSelect(locale) },
+private fun VoiceServerCard(kind: VoiceServerKind, url: String, actions: AppSettingsActions) {
+    SettingsCard {
+        CmpText(
+            text = stringResource(Strings.string.appsettings_main_hint_voice_server),
+            style = CmpTextStyle.Paragraph2,
+            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            modifier = Modifier.padding(bottom = CmpSpacing.space8),
         )
-    }
-    CmpButton(
-        text = stringResource(Strings.string.appsettings_main_btn_apply),
-        onClick = actions.onApply,
-        enabled = state.canApply,
-        modifier = Modifier.padding(top = CmpSpacing.space8),
-        fullWidth = true,
-    )
-    CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
-    ConfigurationLanguageSection(state, actions.onConfigurationLanguageSelect)
-    CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
-    SectionTitle(stringResource(Strings.string.appsettings_main_label_push))
-    CmpButton(
-        text = stringResource(Strings.string.appsettings_main_btn_push_rules),
-        onClick = actions.onPushRules,
-        modifier = Modifier.testTag("appsettings_push_rules"),
-        type = CmpButtonType.Secondary,
-        fullWidth = true,
-    )
-    CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
-    AssistantSection(state, actions)
-    state.voiceServer?.let { server ->
-        CmpDivider(modifier = Modifier.padding(vertical = CmpSpacing.space16))
-        VoiceServerSection(server.kind, state.voiceServerUrl, actions)
-    }
-}
-
-@Composable
-private fun ColumnScope.VoiceServerSection(kind: VoiceServerKind, url: String, actions: AppSettingsActions) {
-    SectionTitle(stringResource(Strings.string.appsettings_main_label_voice_server))
-    CmpText(
-        text = stringResource(Strings.string.appsettings_main_hint_voice_server),
-        style = CmpTextStyle.Paragraph2,
-        color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
-    )
-    VoiceServerKind.entries.forEach { option ->
-        LanguageRow(
-            name = stringResource(
-                when (option) {
-                    VoiceServerKind.SDK_STUB -> Strings.string.appsettings_main_value_voice_server_sdk
-                    VoiceServerKind.TEST_BACKEND -> Strings.string.appsettings_main_value_voice_server_test
+        VoiceServerKind.entries.forEach { option ->
+            LanguageRow(
+                name = stringResource(
+                    when (option) {
+                        VoiceServerKind.SDK_STUB -> Strings.string.appsettings_main_value_voice_server_sdk
+                        VoiceServerKind.TEST_BACKEND -> Strings.string.appsettings_main_value_voice_server_test
+                    },
+                ),
+                selected = option == kind,
+                onClick = { actions.onVoiceServerSelect(option) },
+                modifier = Modifier.testTag("appsettings_voice_server_${option.name.lowercase()}"),
+            )
+        }
+        if (kind == VoiceServerKind.TEST_BACKEND) {
+            CmpTextField(
+                value = url,
+                onValueChange = actions.onVoiceServerUrlChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = CmpSpacing.space8)
+                    .testTag("appsettings_voice_server_url"),
+                label = stringResource(Strings.string.appsettings_main_label_voice_server_url),
+                supportingText = {
+                    CmpText(
+                        text = stringResource(Strings.string.appsettings_main_hint_voice_server_url),
+                        style = CmpTextStyle.Additional1,
+                    )
                 },
-            ),
-            selected = option == kind,
-            onClick = { actions.onVoiceServerSelect(option) },
-            modifier = Modifier.testTag("appsettings_voice_server_${option.name.lowercase()}"),
-        )
-    }
-    if (kind == VoiceServerKind.TEST_BACKEND) {
-        CmpTextField(
-            value = url,
-            onValueChange = actions.onVoiceServerUrlChange,
-            modifier = Modifier.fillMaxWidth().testTag("appsettings_voice_server_url"),
-            label = stringResource(Strings.string.appsettings_main_label_voice_server_url),
-            supportingText = {
-                CmpText(
-                    text = stringResource(Strings.string.appsettings_main_hint_voice_server_url),
-                    style = CmpTextStyle.Additional1,
-                )
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        )
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+        }
     }
 }
 
 @Composable
-private fun ColumnScope.AssistantSection(state: AppSettingsState, actions: AppSettingsActions) {
-    SectionTitle(stringResource(Strings.string.appsettings_main_label_assistant))
-    SwitchRow(
-        name = stringResource(Strings.string.appsettings_main_label_assistant_sound),
-        checked = state.assistantSound,
-        onToggle = actions.onAssistantSoundToggle,
-        modifier = Modifier.testTag("appsettings_assistant_sound"),
-    )
-    if (state.canVibrate) {
+private fun AssistantRows(state: AppSettingsState, actions: AppSettingsActions) {
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
         SwitchRow(
-            name = stringResource(Strings.string.appsettings_main_label_assistant_vibration),
-            checked = state.assistantVibration,
-            onToggle = actions.onAssistantVibrationToggle,
-            modifier = Modifier.testTag("appsettings_assistant_vibration"),
+            name = stringResource(Strings.string.appsettings_main_label_assistant_sound),
+            checked = state.assistantSound,
+            onToggle = actions.onAssistantSoundToggle,
+            modifier = Modifier.testTag("appsettings_assistant_sound"),
         )
+        if (state.canVibrate) {
+            SwitchRow(
+                name = stringResource(Strings.string.appsettings_main_label_assistant_vibration),
+                checked = state.assistantVibration,
+                onToggle = actions.onAssistantVibrationToggle,
+                modifier = Modifier.testTag("appsettings_assistant_vibration"),
+            )
+        }
     }
 }
 
 @Composable
 private fun SwitchRow(name: String, checked: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    CmpRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = CmpSize.buttonL)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-    ) {
-        CmpText(text = name, style = CmpTextStyle.Paragraph1, modifier = Modifier.weight(1f))
-        CmpSwitch(checked = checked, onCheckedChange = null)
+    CmpListItem(
+        title = name,
+        onClick = { onToggle(!checked) },
+        modifier = modifier.fillMaxWidth(),
+        trailing = { CmpSwitch(checked = checked, onCheckedChange = onToggle) },
+    )
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+        CmpText(
+            text = title,
+            style = CmpTextStyle.Headline1,
+            color = CmpTheme.colors.foregroundOnDarkPrimaryDefault,
+            modifier = Modifier.padding(bottom = CmpSpacing.space4),
+        )
+        content()
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    CmpText(text = text, style = CmpTextStyle.Headline1, color = CmpTheme.colors.foregroundOnDarkPrimaryDefault)
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    CmpCard(modifier = Modifier.fillMaxWidth()) {
+        CmpColumn(modifier = Modifier.fillMaxWidth().padding(CmpSpacing.space16), content = content)
+    }
+}
+
+@Composable
+private fun CardTitle(text: String) {
+    CmpText(text = text, style = CmpTextStyle.Headline2, color = CmpTheme.colors.foregroundOnDarkPrimaryDefault)
+}
+
+@Composable
+private fun LanguageCard(state: AppSettingsState, actions: AppSettingsActions) {
+    SettingsCard {
+        CardTitle(stringResource(Strings.string.appsettings_main_label_language))
+        CmpColumn(modifier = Modifier.padding(top = CmpSpacing.space8)) {
+            AppLocale.entries.forEach { locale ->
+                LanguageRow(
+                    name = localeName(locale),
+                    selected = locale == state.selected,
+                    onClick = { actions.onLocaleSelect(locale) },
+                )
+            }
+        }
+        CmpButton(
+            text = stringResource(Strings.string.appsettings_main_btn_apply),
+            onClick = actions.onApply,
+            enabled = state.canApply,
+            modifier = Modifier.padding(top = CmpSpacing.space8),
+            fullWidth = true,
+            type = CmpButtonType.Accent,
+        )
+    }
 }
 
 @Composable
@@ -264,26 +305,49 @@ private fun LanguageRow(name: String, selected: Boolean, onClick: () -> Unit, mo
 }
 
 @Composable
-private fun ConfigurationLanguageSection(state: AppSettingsState, onSelect: (ConfigurationLanguage) -> Unit) {
-    SectionTitle(stringResource(Strings.string.appsettings_main_label_conf_language))
-    CmpText(
-        text = stringResource(Strings.string.appsettings_main_hint_conf_language),
-        style = CmpTextStyle.Paragraph2,
-        color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
-    )
-    ConfigurationLanguage.entries.forEach { language ->
-        LanguageRow(
-            name = languageName(language),
-            selected = language == state.configurationLanguage,
-            onClick = { onSelect(language) },
-            modifier = Modifier.testTag("appsettings_conf_language_${language.name.lowercase()}"),
-        )
-    }
-    if (state.configurationLanguageError) {
+private fun ConfigurationLanguageCard(state: AppSettingsState, onSelect: (ConfigurationLanguage) -> Unit) {
+    SettingsCard {
+        CardTitle(stringResource(Strings.string.appsettings_main_label_conf_language))
         CmpText(
-            text = stringResource(Strings.string.appsettings_main_error_conf_language),
+            text = stringResource(Strings.string.appsettings_main_hint_conf_language),
             style = CmpTextStyle.Paragraph2,
-            color = CmpTheme.colors.errorDefault,
+            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            modifier = Modifier.padding(top = CmpSpacing.space4, bottom = CmpSpacing.space8),
+        )
+        ConfigurationLanguage.entries.forEach { language ->
+            LanguageRow(
+                name = languageName(language),
+                selected = language == state.configurationLanguage,
+                onClick = { onSelect(language) },
+                modifier = Modifier.testTag("appsettings_conf_language_${language.name.lowercase()}"),
+            )
+        }
+        if (state.configurationLanguageError) {
+            CmpText(
+                text = stringResource(Strings.string.appsettings_main_error_conf_language),
+                style = CmpTextStyle.Paragraph2,
+                color = CmpTheme.colors.errorDefault,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SafeTransferRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+        CmpListItem(
+            title = stringResource(Strings.string.appsettings_main_label_secure_ble),
+            subtitle = stringResource(Strings.string.appsettings_main_subtitle_secure_ble),
+            titleMaxLines = 2,
+            onClick = { onChange(!enabled) },
+            modifier = Modifier.fillMaxWidth().testTag("appsettings_secure_ble"),
+            trailing = { CmpSwitch(checked = enabled, onCheckedChange = onChange) },
+        )
+        CmpText(
+            text = stringResource(Strings.string.appsettings_main_hint_secure_ble),
+            style = CmpTextStyle.Paragraph3,
+            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            modifier = Modifier.padding(horizontal = CmpSpacing.space4),
         )
     }
 }
@@ -310,60 +374,64 @@ private fun AppSettingsDialogs(dialog: AppSettingsDialog?, actions: AppSettingsA
     when (dialog) {
         null -> Unit
 
-        AppSettingsDialog.CONFIRM -> CmpDialog(
-            onDismissRequest = actions.onDialogDismiss,
-            title = {
-                CmpText(
-                    text = stringResource(Strings.string.appsettings_main_title_confirm),
-                    style = CmpTextStyle.Headline1,
-                )
-            },
-            text = {
-                CmpText(
-                    text = stringResource(Strings.string.appsettings_main_msg_confirm),
-                    style = CmpTextStyle.Paragraph2,
-                )
-            },
-            confirmButton = {
-                CmpButton(
-                    text = stringResource(Strings.string.appsettings_main_btn_change),
-                    onClick = actions.onConfirm,
-                    type = CmpButtonType.Tertiary,
-                    size = CmpButtonSize.S,
-                )
-            },
-            dismissButton = {
-                CmpButton(
-                    text = stringResource(Strings.string.appsettings_main_btn_cancel),
-                    onClick = actions.onDialogDismiss,
-                    type = CmpButtonType.Tertiary,
-                    size = CmpButtonSize.S,
-                )
-            },
+        AppSettingsDialog.CONFIRM -> SettingsDialog(
+            title = Strings.string.appsettings_main_title_confirm,
+            message = Strings.string.appsettings_main_msg_confirm,
+            confirm = Strings.string.appsettings_main_btn_change,
+            onConfirm = actions.onConfirm,
+            onDismiss = actions.onDialogDismiss,
+            dismiss = Strings.string.appsettings_main_btn_cancel,
         )
 
-        AppSettingsDialog.RESTART_MANUALLY -> CmpDialog(
-            onDismissRequest = actions.onDialogDismiss,
-            title = {
-                CmpText(
-                    text = stringResource(Strings.string.appsettings_main_title_restart),
-                    style = CmpTextStyle.Headline1,
-                )
-            },
-            text = {
-                CmpText(
-                    text = stringResource(Strings.string.appsettings_main_msg_restart),
-                    style = CmpTextStyle.Paragraph2,
-                )
-            },
-            confirmButton = {
+        AppSettingsDialog.RESTART_MANUALLY -> SettingsDialog(
+            title = Strings.string.appsettings_main_title_restart,
+            message = Strings.string.appsettings_main_msg_restart,
+            confirm = Strings.string.appsettings_main_btn_ok,
+            onConfirm = actions.onDialogDismiss,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        AppSettingsDialog.BLE_SAFE_TRANSFER_CONFIRM -> SettingsDialog(
+            title = Strings.string.appsettings_main_title_secure_ble_confirm,
+            message = Strings.string.appsettings_main_msg_secure_ble_confirm,
+            confirm = Strings.string.appsettings_main_btn_turn_on,
+            onConfirm = actions.onBleSafeTransferConfirm,
+            onDismiss = actions.onDialogDismiss,
+            dismiss = Strings.string.appsettings_main_btn_cancel,
+        )
+    }
+}
+
+@Composable
+private fun SettingsDialog(
+    title: StringResource,
+    message: StringResource,
+    confirm: StringResource,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    dismiss: StringResource? = null,
+) {
+    CmpDialog(
+        onDismissRequest = onDismiss,
+        title = { CmpText(text = stringResource(title), style = CmpTextStyle.Headline1) },
+        text = { CmpText(text = stringResource(message), style = CmpTextStyle.Paragraph2) },
+        confirmButton = {
+            CmpButton(
+                text = stringResource(confirm),
+                onClick = onConfirm,
+                type = CmpButtonType.Tertiary,
+                size = CmpButtonSize.S,
+            )
+        },
+        dismissButton = dismiss?.let {
+            {
                 CmpButton(
-                    text = stringResource(Strings.string.appsettings_main_btn_ok),
-                    onClick = actions.onDialogDismiss,
+                    text = stringResource(it),
+                    onClick = onDismiss,
                     type = CmpButtonType.Tertiary,
                     size = CmpButtonSize.S,
                 )
-            },
-        )
-    }
+            }
+        },
+    )
 }

@@ -79,14 +79,21 @@ fun AdvancedMountNavGraph(
         openLoad: Boolean,
     ) -> Unit,
     configurator: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
-    bypassLearning: @Composable (onBack: () -> Unit, onOpenClone: () -> Unit, onOpenSupportChat: () -> Unit) -> Unit,
-    clone: @Composable (fromBypass: Boolean, onBack: () -> Unit, onOpenSupportChat: () -> Unit) -> Unit,
+    bypassLearning: @Composable (onBack: () -> Unit, onOpenClone: () -> Unit) -> Unit,
+    clone: @Composable (fromBypass: Boolean, onBack: () -> Unit) -> Unit,
     checkState: @Composable (onBack: () -> Unit) -> Unit,
     signalLog: @Composable (onBack: () -> Unit) -> Unit,
+    climate: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
+    canDiagnostics: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
+    outputsDiagnostics: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
+    heater: @Composable (onBack: () -> Unit) -> Unit,
+    idleSpeed: @Composable (onBack: () -> Unit) -> Unit,
+    fuelCalibration: @Composable (onBack: () -> Unit) -> Unit,
     systemDevices: @Composable (onBack: () -> Unit, onOpenPairing: () -> Unit) -> Unit,
     dynamicDevices: @Composable (onBack: () -> Unit, onOpenSystemDevices: () -> Unit) -> Unit,
     vehicles: @Composable (onBack: () -> Unit) -> Unit,
     techRequests: @Composable (onBack: () -> Unit) -> Unit,
+    communityMaps: @Composable (onBack: () -> Unit) -> Unit,
     assistant: @Composable (
         onBack: () -> Unit,
         onOpenSection: (MountSection) -> Unit,
@@ -164,21 +171,33 @@ fun AdvancedMountNavGraph(
                         )
                     }
 
-                    MountSection.BYPASS_LEARNING -> bypassLearning(
-                        { backStack.popSafe() },
-                        {
-                            backStack.navigateSafe(
-                                AdvancedMountSectionRoute(MountSection.CLONE, key.deviceTitle, fromBypass = true),
-                            )
-                        },
-                        onOpenSupportChat,
-                    )
+                    MountSection.BYPASS_LEARNING -> bypassLearning({ backStack.popSafe() }) {
+                        backStack.navigateSafe(
+                            AdvancedMountSectionRoute(MountSection.CLONE, key.deviceTitle, fromBypass = true),
+                        )
+                    }
 
-                    MountSection.CLONE -> clone(key.fromBypass, { backStack.popSafe() }, onOpenSupportChat)
+                    MountSection.CLONE -> clone(key.fromBypass) { backStack.popSafe() }
 
                     MountSection.CHECK_STATE -> checkState { backStack.popSafe() }
 
                     MountSection.SIGNAL_LOG -> signalLog { backStack.popSafe() }
+
+                    MountSection.CLIMATE -> climate({ backStack.popSafe() }) { backStack.openFirmwareUpdate(key) }
+
+                    MountSection.CAN_DIAGNOSTICS -> canDiagnostics({ backStack.popSafe() }) {
+                        backStack.openFirmwareUpdate(key)
+                    }
+
+                    MountSection.OUTPUTS_DIAGNOSTICS -> outputsDiagnostics({ backStack.popSafe() }) {
+                        backStack.openFirmwareUpdate(key)
+                    }
+
+                    MountSection.HEATER -> heater { backStack.popSafe() }
+
+                    MountSection.IDLE_SPEED -> idleSpeed { backStack.popSafe() }
+
+                    MountSection.FUEL_CALIBRATION -> fuelCalibration { backStack.popSafe() }
 
                     MountSection.SYSTEM_DEVICES, MountSection.DYNAMIC_DEVICES ->
                         PeripheralsSection(key, backStack, systemDevices, dynamicDevices)
@@ -186,6 +205,8 @@ fun AdvancedMountNavGraph(
                     MountSection.VEHICLES -> vehicles { backStack.popSafe() }
 
                     MountSection.TECH_REQUESTS -> techRequests { backStack.popSafe() }
+
+                    MountSection.COMMUNITY_MAPS -> communityMaps { backStack.popSafe() }
 
                     else -> SectionStubScreen(section = key.section, deviceTitle = key.deviceTitle, onBack = {
                         backStack.popSafe()
@@ -197,6 +218,11 @@ fun AdvancedMountNavGraph(
             }
         },
     )
+}
+
+/** Из раздела диагностики «Проверить прошивку» — поверх раздела: «Назад» возвращает к диагностике. */
+private fun NavBackStack<NavKey>.openFirmwareUpdate(from: AdvancedMountSectionRoute) {
+    navigateSafe(AdvancedMountSectionRoute(MountSection.FIRMWARE_UPDATE, from.deviceTitle))
 }
 
 /** «Устройства системы» и «Приживление»: переходы между ними заменяют экран — стек не растёт от переключений. */

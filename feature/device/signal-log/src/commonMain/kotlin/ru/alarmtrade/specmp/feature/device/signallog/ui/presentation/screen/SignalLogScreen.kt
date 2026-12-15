@@ -25,7 +25,6 @@ import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.signallog_common_error_clear
 import ru.alarmtrade.specmp.core.localization.resources.signallog_common_error_older
 import ru.alarmtrade.specmp.core.localization.resources.signallog_common_error_save
-import ru.alarmtrade.specmp.core.localization.resources.signallog_common_msg_cleared
 import ru.alarmtrade.specmp.core.localization.resources.signallog_common_msg_copied
 import ru.alarmtrade.specmp.core.localization.resources.signallog_common_msg_empty
 import ru.alarmtrade.specmp.core.localization.resources.signallog_common_msg_queued
@@ -184,8 +183,6 @@ private suspend fun SignalLogEffect.message(): String = getString(
 
         is SignalLogEffect.Saved -> Strings.string.signallog_common_msg_saved
 
-        SignalLogEffect.Cleared -> Strings.string.signallog_common_msg_cleared
-
         SignalLogEffect.Empty -> Strings.string.signallog_common_msg_empty
 
         is SignalLogEffect.Failed -> when (operation) {
@@ -198,7 +195,7 @@ private suspend fun SignalLogEffect.message(): String = getString(
 
 private val SignalLogEffect.tone: CmpSnackbarTone
     get() = when (this) {
-        SignalLogEffect.Sent, is SignalLogEffect.Saved, SignalLogEffect.Cleared -> CmpSnackbarTone.Success
+        SignalLogEffect.Sent, is SignalLogEffect.Saved -> CmpSnackbarTone.Success
         SignalLogEffect.Queued, SignalLogEffect.Empty -> CmpSnackbarTone.Info
         is SignalLogEffect.Failed -> CmpSnackbarTone.Error
     }

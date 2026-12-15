@@ -128,7 +128,7 @@ private fun Head(state: PassportReadingState) {
             ),
             style = CmpTextStyle.Title2,
         )
-        val unit = state.read.unitName
+        val unit = state.unitTitle
         val subtitle = when {
             state.done -> stringResource(Strings.string.mountpassport_read_msg_done)
 
@@ -187,6 +187,7 @@ private fun BottomButtons(state: PassportReadingState, actions: PassportReadActi
                         size = CmpButtonSize.XL,
                         fullWidth = true,
                         uppercase = false,
+                        type = CmpButtonType.Accent,
                     )
                 } else {
                     Secondary(
@@ -250,6 +251,7 @@ private fun Retry(onClick: () -> Unit) {
         size = CmpButtonSize.XL,
         fullWidth = true,
         modifier = Modifier.testTag(MountPassportTags.READ_RETRY),
+        type = CmpButtonType.Secondary,
     )
 }
 

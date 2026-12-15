@@ -1,6 +1,8 @@
 package ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check
 
 import kotlin.time.Duration
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 
 internal fun CheckDialog?.withPinLock(lock: Duration?): CheckDialog? =
     if (this is CheckDialog.Pin) copy(lockedFor = lock) else this
@@ -13,7 +15,11 @@ internal fun CheckDialog?.sending(moduleId: Long, withPin: Boolean): CheckDialog
 }
 
 internal fun CheckDialog?.isSending(): Boolean = (this as? CheckDialog.ConfirmBoot)?.sending == true ||
-    (this as? CheckDialog.Pin)?.sending == true
+    (this as? CheckDialog.Pin)?.sending == true ||
+    (this as? CheckDialog.Blocked)?.block?.disarming == true
+
+internal fun blockedDialog(moduleId: Long, blockers: Set<ProgramModeBlocker>): CheckDialog.Blocked =
+    CheckDialog.Blocked(moduleId, ProgramModeBlockState(blockers))
 
 internal fun CheckDialog?.nextPin(moduleId: Long, wrongPin: Boolean): CheckDialog.Pin {
     val previous = this as? CheckDialog.Pin

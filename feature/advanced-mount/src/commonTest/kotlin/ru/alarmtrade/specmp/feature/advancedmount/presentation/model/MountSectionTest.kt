@@ -19,11 +19,11 @@ class MountSectionTest {
                 MountSection.FIRMWARE_UPDATE,
                 MountSection.SETTINGS,
                 MountSection.CONFIGURATOR,
+                MountSection.VEHICLES,
                 MountSection.MOUNT_PASSPORT,
+                MountSection.COMMUNITY_MAPS,
                 MountSection.TECH_REQUESTS,
                 MountSection.SUPPORT_CHAT,
-                MountSection.COMMUNITY_MAPS,
-                MountSection.VEHICLES,
             ),
             setOf(DeviceFeature.FIRMWARE_UPDATE, DeviceFeature.SETTINGS).toSections(bluetooth = false),
         )
@@ -34,9 +34,9 @@ class MountSectionTest {
         assertEquals(
             listOf(
                 MountSection.ASSISTANT,
+                MountSection.VEHICLES,
                 MountSection.MOUNT_PASSPORT,
                 MountSection.SUPPORT_CHAT,
-                MountSection.VEHICLES,
             ),
             emptySet<DeviceFeature>().toSections(bluetooth = false),
         )
@@ -59,6 +59,52 @@ class MountSectionTest {
     }
 
     @Test
+    fun `microbot hides state check and system devices even over bluetooth`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = true)
+        assertEquals(
+            MountSection.entries - MountSection.CHECK_STATE - MountSection.SYSTEM_DEVICES - diagnostics,
+            sections,
+        )
+        assertEquals(
+            DeviceFeature.entries.toSet().toSections(bluetooth = false),
+            DeviceFeature.entries.toSet().toSections(bluetooth = false, microbot = true),
+        )
+        assertEquals(UnsupportedSections, (null as Set<DeviceFeature>?).toSections(bluetooth = true, microbot = true))
+    }
+
+    @Test
+    fun `non microbot keeps state check and system devices over bluetooth`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = false)
+        assertEquals(true, MountSection.CHECK_STATE in sections)
+        assertEquals(true, MountSection.SYSTEM_DEVICES in sections)
+    }
+
+    @Test
+    fun `diagnostics are shown only over bluetooth for any unit features`() {
+        val all = DeviceFeature.entries.toSet()
+        assertEquals(diagnostics, emptySet<DeviceFeature>().toSections(bluetooth = true).filter { it in diagnostics })
+        assertEquals(emptyList(), all.toSections(bluetooth = false).filter { it in diagnostics })
+        val unread: Set<DeviceFeature>? = null
+        assertEquals(emptyList(), unread.toSections(bluetooth = true).filter { it in diagnostics })
+    }
+
+    @Test
+    fun `microbot has no diagnostics even over bluetooth`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = true)
+        assertEquals(emptyList(), sections.filter { it in diagnostics })
+    }
+
+    @Test
+    fun `only diagnostics carry the firmware note`() {
+        assertEquals(diagnostics, MountSection.entries.filter { it.firmwareDependent })
+    }
+
+    @Test
+    fun `diagnostics are locked until the CAN firmware is flashed`() {
+        assertEquals(diagnostics, diagnostics.filter { it.needsCan })
+    }
+
+    @Test
     fun `signal log is shown only over bluetooth, for any unit features`() {
         assertEquals(true, MountSection.SIGNAL_LOG in emptySet<DeviceFeature>().toSections(bluetooth = true))
         assertEquals(true, MountSection.SIGNAL_LOG in DeviceFeature.entries.toSet().toSections(bluetooth = true))
@@ -67,9 +113,9 @@ class MountSectionTest {
     }
 
     @Test
-    fun `signal log tile follows system devices`() {
+    fun `signal log tile follows pairing`() {
         val sections = MountSection.entries
-        assertEquals(sections.indexOf(MountSection.SYSTEM_DEVICES) + 1, sections.indexOf(MountSection.SIGNAL_LOG))
+        assertEquals(sections.indexOf(MountSection.DYNAMIC_DEVICES) + 1, sections.indexOf(MountSection.SIGNAL_LOG))
     }
 
     @Test
@@ -78,8 +124,8 @@ class MountSectionTest {
             listOf(
                 MountSection.ASSISTANT,
                 MountSection.FIRMWARE_UPDATE,
-                MountSection.SUPPORT_CHAT,
                 MountSection.VEHICLES,
+                MountSection.SUPPORT_CHAT,
             ),
             (null as Set<DeviceFeature>?).toSections(bluetooth = true),
         )
@@ -93,9 +139,29 @@ class MountSectionTest {
     }
 
     @Test
-    fun `mount passport tile goes right before tech requests`() {
-        val sections = MountSection.entries
-        assertEquals(sections.indexOf(MountSection.TECH_REQUESTS) - 1, sections.indexOf(MountSection.MOUNT_PASSPORT))
+    fun `sections follow the owner order`() {
+        assertEquals(
+            listOf(
+                MountSection.ASSISTANT,
+                MountSection.FIRMWARE_UPDATE,
+                MountSection.CHECK_STATE,
+                MountSection.SETTINGS,
+                MountSection.CONFIGURATOR,
+                MountSection.BYPASS_LEARNING,
+                MountSection.CLONE,
+                MountSection.VEHICLES,
+                MountSection.SYSTEM_DEVICES,
+                MountSection.DYNAMIC_DEVICES,
+                MountSection.SIGNAL_LOG,
+            ) + diagnostics + listOf(
+                MountSection.MOUNT_PASSPORT,
+                MountSection.VOICE_FIRMWARE,
+                MountSection.COMMUNITY_MAPS,
+                MountSection.TECH_REQUESTS,
+                MountSection.SUPPORT_CHAT,
+            ),
+            MountSection.entries,
+        )
     }
 
     @Test
@@ -104,15 +170,24 @@ class MountSectionTest {
     }
 
     @Test
-    fun `only device configuration sections need CAN firmware`() {
+    fun `only device configuration and diagnostics sections need CAN firmware`() {
         assertEquals(
             setOf(
                 MountSection.SETTINGS,
                 MountSection.BYPASS_LEARNING,
                 MountSection.CLONE,
                 MountSection.DYNAMIC_DEVICES,
-            ),
+            ) + diagnostics,
             MountSection.entries.filter { it.needsCan }.toSet(),
         )
     }
+
+    private val diagnostics = listOf(
+        MountSection.CLIMATE,
+        MountSection.CAN_DIAGNOSTICS,
+        MountSection.OUTPUTS_DIAGNOSTICS,
+        MountSection.HEATER,
+        MountSection.IDLE_SPEED,
+        MountSection.FUEL_CALIBRATION,
+    )
 }

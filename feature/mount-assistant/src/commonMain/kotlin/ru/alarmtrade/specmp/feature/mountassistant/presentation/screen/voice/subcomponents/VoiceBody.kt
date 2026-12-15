@@ -221,6 +221,7 @@ private fun PermissionBody(color: Color, actions: VoiceAssistantActions) {
         CmpButton(
             text = stringResource(Strings.string.mountassistant_voice_btn_continue),
             onClick = actions.onPermissionContinue,
+            type = CmpButtonType.Accent,
             size = CmpButtonSize.XL,
             fullWidth = true,
         )
@@ -244,6 +245,7 @@ private fun DeniedBody(state: VoiceAssistantState, color: Color, actions: VoiceA
         CmpButton(
             text = stringResource(Strings.string.mountassistant_voice_btn_open_settings),
             onClick = actions.onOpenSettings,
+            type = CmpButtonType.Accent,
             size = CmpButtonSize.XL,
             icon = CmpIcons.Settings,
             fullWidth = true,
@@ -302,6 +304,7 @@ private fun LimitBody(state: VoiceAssistantState, color: Color, actions: VoiceAs
         CmpButton(
             text = stringResource(Strings.string.mountassistant_voice_btn_send),
             onClick = actions.onSendRecognized,
+            type = CmpButtonType.Accent,
             modifier = Modifier.weight(1f),
             icon = CmpIcons.Send,
             fullWidth = true,
@@ -415,6 +418,7 @@ private fun RetryButton(icon: CmpIcons, actions: VoiceAssistantActions) {
     CmpButton(
         text = stringResource(Strings.string.mountassistant_voice_btn_retry),
         onClick = actions.onRetry,
+        type = CmpButtonType.Secondary,
         size = CmpButtonSize.XL,
         icon = icon,
         fullWidth = true,

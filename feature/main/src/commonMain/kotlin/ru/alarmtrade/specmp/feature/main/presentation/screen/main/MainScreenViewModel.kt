@@ -8,9 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.lastOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
@@ -19,13 +17,6 @@ import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.onError
-import ru.alarmtrade.specmp.core.files.ImageCropRect
-import ru.alarmtrade.specmp.core.files.ImagePickResult
-import ru.alarmtrade.specmp.core.files.ImagePicker
-import ru.alarmtrade.specmp.core.files.ImagePrepareResult
-import ru.alarmtrade.specmp.core.files.ImageSource
-import ru.alarmtrade.specmp.core.files.PickedImage
-import ru.alarmtrade.specmp.core.permissions.PermissionResult
 import ru.alarmtrade.specmp.core.permissions.PermissionsProvider
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.asLCEState
@@ -39,7 +30,6 @@ import ru.alarmtrade.specmp.feature.main.domain.model.MainDatabaseSyncStatus
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserProfile
 import ru.alarmtrade.specmp.feature.main.domain.repository.MainAppUpdateRepository
 import ru.alarmtrade.specmp.feature.main.domain.repository.MainRepository
-import ru.alarmtrade.specmp.feature.main.presentation.model.MainAvatarError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainError
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainHomeAction
 import ru.alarmtrade.specmp.feature.main.presentation.model.MainNavigationTarget
@@ -54,22 +44,11 @@ class MainScreenViewModel(
     private val permissionsProvider: PermissionsProvider,
     private val registerPushToken: RegisterPushTokenUseCase,
     private val dispatchers: AppDispatchers,
-    private val imagePicker: ImagePicker,
 ) : BaseViewModel<MainScreenState, MainScreenEffect>(
     MainScreenState(appVersionName = appVersionProvider.current().name),
 ) {
 
     override suspend fun IntentScope.onStart() {
-        // Поллинг чата живёт, пока экран подписан на state: при возврате перезапускается с None.
-        mainRepository.observeChatAvailability()
-            .map { response -> response.asLCEState(MainError::from) }
-            .flowOn(dispatchers.io)
-            .onStart { emit(LCEState.None) }
-            .collectIntoState { chatAvailability ->
-                // Ошибка опроса (нет сети) не меняет известный ответ сервера.
-                val keepKnown = chatAvailability is LCEState.Error && chatAvailabilityState is LCEState.Content
-                copy(chatAvailabilityState = if (keepKnown) chatAvailabilityState else chatAvailability).withActions()
-            }
         intent { repeatOnSubscription { resetLogoutTransientState() } }
         appUpdateRepository.status().collectIntoState(onError = { this }) { status -> withAppUpdate(status) }
         intent {
@@ -81,6 +60,9 @@ class MainScreenViewModel(
             }
         }
         applyCachedUserData()
+        mainRepository.profileUpdates().flowOn(dispatchers.io).collectIntoState(onError = { this }) { profile ->
+            copy(profileState = profileState.withProfile(profile.toMainProfile()))
+        }
         initialRefresh()
         intent { permissionsProvider.requestNotificationPermission() }
         intent {
@@ -92,12 +74,12 @@ class MainScreenViewModel(
     fun onMenuClicked() {
         if (currentState.isInitialLoading) return
 
-        if (!currentState.isMenuOpen) refreshUserData()
+        if (!currentState.isMenuOpen) refreshUserDataOnce()
         intent { reduce { copy(isMenuOpen = !isMenuOpen) } }
     }
 
     fun onUserDataRefreshClicked() {
-        refreshUserData()
+        refreshUserDataOnce()
     }
 
     fun onMenuDismissed() {
@@ -149,6 +131,13 @@ class MainScreenViewModel(
         intent { postSideEffect(MainScreenEffect.Navigate(action.target)) }
     }
 
+    fun onAccountClicked() {
+        intent {
+            reduce { copy(isMenuOpen = false) }
+            postSideEffect(MainScreenEffect.Navigate(MainNavigationTarget.Account))
+        }
+    }
+
     fun onSettingsClicked() {
         intent {
             reduce { copy(isMenuOpen = false) }
@@ -161,58 +150,6 @@ class MainScreenViewModel(
             reduce { copy(isMenuOpen = false) }
             postSideEffect(MainScreenEffect.Navigate(MainNavigationTarget.Appearance))
         }
-    }
-
-    fun onAvatarClicked() {
-        if (currentState.isAvatarUploading) return
-
-        if (imagePicker.canTakePhoto) {
-            intent { reduce { copy(isAvatarSourceChoiceOpen = true, avatarError = null) } }
-        } else {
-            onAvatarSourceSelected(ImageSource.Gallery)
-        }
-    }
-
-    fun onAvatarSourceDismissed() {
-        intent { reduce { copy(isAvatarSourceChoiceOpen = false) } }
-    }
-
-    fun onAvatarErrorDismissed() {
-        intent { reduce { copy(avatarError = null) } }
-    }
-
-    fun onAvatarSourceSelected(source: ImageSource) {
-        if (currentState.isAvatarUploading) return
-
-        // Сам pick запускает экран через onAvatarSourceSheetClosed, когда шторка ушла из композиции.
-        intent {
-            reduce { copy(isAvatarSourceChoiceOpen = false, avatarError = null, pendingAvatarPick = source) }
-        }
-    }
-
-    /** Экран вызывает, когда шторка выбора источника ушла из композиции (см. [MainScreenState.pendingAvatarPick]). */
-    fun onAvatarSourceSheetClosed() {
-        val source = currentState.pendingAvatarPick ?: return
-
-        intent {
-            reduce { copy(pendingAvatarPick = null) }
-            executeWithProceedLock { changeAvatar(source) }
-        }
-    }
-
-    /** «Готово» на экране обрезки: [crop] — в пикселях превью. */
-    fun onAvatarCropConfirmed(crop: ImageCropRect) {
-        val image = currentState.avatarCrop ?: return
-        if (currentState.isAvatarUploading) return
-
-        intent {
-            reduce { copy(avatarCrop = null, isAvatarUploading = true) }
-            executeWithProceedLock { uploadAvatar(image, crop) }
-        }
-    }
-
-    fun onAvatarCropCancelled() {
-        intent { reduce { copy(avatarCrop = null) } }
     }
 
     fun onLogout() {
@@ -234,46 +171,6 @@ class MainScreenViewModel(
         }
     }
 
-    private suspend fun changeAvatar(source: ImageSource) = subIntent {
-        if (source == ImageSource.Camera && permissionsProvider.requestCameraPermission() is PermissionResult.Denied) {
-            reduce { copy(avatarError = MainAvatarError.CameraDenied) }
-            return@subIntent
-        }
-        when (val picked = imagePicker.pick(source)) {
-            ImagePickResult.Cancelled -> Unit
-            ImagePickResult.Failed -> reduce { copy(avatarError = MainAvatarError.ImageNotRead) }
-            is ImagePickResult.Picked -> reduce { copy(avatarCrop = picked.image) }
-        }
-    }
-
-    private suspend fun uploadAvatar(image: PickedImage, crop: ImageCropRect) = subIntent {
-        val prepared = imagePicker.prepare(image, crop)
-        if (prepared !is ImagePrepareResult.Prepared) {
-            reduce { copy(isAvatarUploading = false, avatarError = MainAvatarError.ImageNotRead) }
-            return@subIntent
-        }
-        val response = withContext(dispatchers.io) {
-            mainRepository.uploadAvatar(prepared.bytes, prepared.name, prepared.mimeType)
-        }
-        reduce {
-            when (response) {
-                is Response.Success -> {
-                    val updated = profile.copy(avatarUrl = response.value)
-                    copy(
-                        isAvatarUploading = false,
-                        profileState = (profileState as? LCEState.Content)?.copy(content = updated)
-                            ?: LCEState.Content(updated),
-                    )
-                }
-
-                is Response.Error -> copy(
-                    isAvatarUploading = false,
-                    avatarError = MainAvatarError.UploadFailed(MainError.from(response.exception)),
-                )
-            }
-        }
-    }
-
     private suspend fun initialRefresh() = subIntent {
         logger.d { "Starting initial home data refresh" }
         // Параллельно, скелетон не гейтят: синхронизация базы и проверка обновления приложения показывают себя
@@ -282,7 +179,7 @@ class MainScreenViewModel(
         intent { checkAppUpdate() }
         intent { loadDismissedUpdateBanner() }
         try {
-            loadUserData()
+            refreshUserData()
             logger.d { "Initial home data refresh completed" }
         } finally {
             // Сбой (необработанное исключение логирует база) скелетон тоже убирает.
@@ -304,10 +201,29 @@ class MainScreenViewModel(
         }
     }
 
-    private fun refreshUserData() {
-        if (currentState.isUserDataRefreshing) return
+    private fun refreshUserDataOnce() {
+        intent {
+            if (currentState.isUserDataRefreshing) return@intent
 
-        intent { loadUserData() }
+            refreshUserData()
+        }
+    }
+
+    private suspend fun refreshUserData() = subIntent {
+        reduce {
+            copy(
+                profileState = profileState.refreshing(),
+                appFeaturesState = appFeaturesState.refreshing(),
+                userCommercialState = userCommercialState.refreshing(),
+            ).withActions()
+        }
+        refreshUserAccount()
+        loadUserData()
+    }
+
+    private suspend fun refreshUserAccount() {
+        loadWithTimeout { mainRepository.refreshUserAccount() }
+            .onError { logger.w(it) { "User account is not refreshed, cached data is shown" } }
     }
 
     private suspend fun loadUserData() = coroutineScope {
@@ -394,6 +310,9 @@ class MainScreenViewModel(
     private suspend fun resetLogoutTransientState() = subIntent {
         reduce { if (logoutState is LCEState.Error) copy(logoutState = LCEState.None) else this }
     }
+
+    private fun LCEState<MainProfile, MainError>.withProfile(profile: MainProfile): LCEState<MainProfile, MainError> =
+        (this as? LCEState.Content)?.copy(content = profile) ?: LCEState.Content(profile)
 
     private fun MainUserProfile.toMainProfile() = MainProfile(name = name, email = email, avatarUrl = avatarUrl)
 

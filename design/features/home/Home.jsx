@@ -100,6 +100,12 @@ function HomeApp({
       const target = isDesktop ? "mount-passport-desktop" : "mount-passport";
       if (window.psHas && window.psHas(target)) location.href = window.PS_ROOT + window.PS_LINKS[target] + "?entry=archive";
     }
+    // «Аккаунт» (блок профиля / пункт меню) и «Обратная связь» → DC-экраны; окно — по текущему макету.
+    if (key === "account" || key === "feedback") {
+      setMenuOpen(false);
+      const win = isDesktop ? "desktop" : /Tablet/i.test(location.pathname) ? "tablet" : "phone";
+      if (window.psHas && window.psHas(key)) location.href = window.PS_ROOT + window.PS_LINKS[key] + "?win=" + win;
+    }
     // «Информация о товаре» → экран с пустым полем.
     if (key === "product" && window.psProduct) window.psProduct("home");
   };

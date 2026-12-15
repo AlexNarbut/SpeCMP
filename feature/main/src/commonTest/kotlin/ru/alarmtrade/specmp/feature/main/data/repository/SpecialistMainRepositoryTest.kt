@@ -1,30 +1,37 @@
 package ru.alarmtrade.specmp.feature.main.data.repository
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDateTime
 import ru.alarmtrade.common.core.exceptions.NetworkIsNotAvailableException
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.common.core.serialization.LongWrapper
 import ru.alarmtrade.specialist.domain.appUpdates.SettingsUpdatingStatus
-import ru.alarmtrade.specialist.domain.chat.ChatAvailability
+import ru.alarmtrade.specialist.domain.user.User
+import ru.alarmtrade.specialist.domain.user.UserAccountRoleInformation
 import ru.alarmtrade.specialist.domain.user.UserAppFeature
 import ru.alarmtrade.specialist.domain.user.UserCommercial
+import ru.alarmtrade.specialist.domain.user.UserCompetencyLevel
+import ru.alarmtrade.specialist.domain.user.UserContactInformation
+import ru.alarmtrade.specialist.domain.user.UserRole
 import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.appError
 import ru.alarmtrade.specmp.core.network.monitor.NetworkMonitor
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
+import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.main.domain.model.MainDatabaseSyncStatus
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserAppFeatures
 import ru.alarmtrade.specmp.feature.main.domain.model.MainUserCommercial
@@ -44,33 +51,33 @@ class SpecialistMainRepositoryTest {
         accountRepository = accountRepository,
         userCache = userCache,
         networkMonitor = networkMonitor,
-        clock = object : Clock {
-            override fun now(): Instant = Instant.fromEpochMilliseconds(NOW_MILLIS)
-        },
     )
 
     @Test
-    fun `uploaded avatar url updates the cached profile`() = runTest {
+    fun `profile edited on the account screen reaches main and the cache`() = runTest {
         userCache.profile = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
-        accountRepository.avatarResult = Response.Success(NEW_AVATAR)
+        val edited = AccountProfile(name = "Пётр", email = "ivan@mail.ru", avatarUrl = "$NEW_AVATAR?specmp_v=2")
 
-        val result = repository.uploadAvatar(ByteArray(2), "avatar.jpg", "image/jpeg")
+        val update = async { repository.profileUpdates().first() }
+        runCurrent()
+        accountRepository.profileUpdates.emit(Response.Success(edited))
 
-        assertEquals(Response.Success(NEW_AVATAR), result)
-        assertEquals(NEW_AVATAR, userCache.profile?.avatarUrl)
-        assertEquals(listOf(Triple(2, "avatar.jpg", "image/jpeg")), accountRepository.uploadedAvatars)
+        val expected = MainUserProfile(name = "Пётр", email = "ivan@mail.ru", avatarUrl = "$NEW_AVATAR?specmp_v=2")
+        assertEquals(Response.Success(expected), update.await())
+        assertEquals(expected, userCache.profile)
     }
 
     @Test
-    fun `same avatar url gets a revision so the old image is not shown from the image cache`() = runTest {
-        userCache.profile = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
-        accountRepository.avatarResult = Response.Success(AVATAR)
+    fun `failed account update leaves the cache as is`() = runTest {
+        val cached = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
+        userCache.profile = cached
 
-        val result = repository.uploadAvatar(ByteArray(1), "avatar.jpg", "image/jpeg")
+        val update = async { repository.profileUpdates().first() }
+        runCurrent()
+        accountRepository.profileUpdates.emit(Response.Error(IllegalStateException("broken")))
 
-        val revised = "$AVATAR?specmp_v=$NOW_MILLIS"
-        assertEquals(Response.Success(revised), result)
-        assertEquals(revised, userCache.profile?.avatarUrl)
+        assertIs<Response.Error>(update.await())
+        assertEquals(cached, userCache.profile)
     }
 
     @Test
@@ -86,20 +93,6 @@ class SpecialistMainRepositoryTest {
             NEW_AVATAR,
             assertIs<Response.Success<MainUserProfile>>(repository.currentUserProfile()).value.avatarUrl,
         )
-    }
-
-    @Test
-    fun `avatar upload failure keeps the cached profile`() = runTest {
-        val cached = MainUserProfile(name = "Иван", email = "ivan@mail.ru", avatarUrl = AVATAR)
-        userCache.profile = cached
-        val failure = IllegalStateException("too large")
-        accountRepository.avatarResult = Response.Error(failure)
-
-        assertSame(
-            failure,
-            assertIs<Response.Error>(repository.uploadAvatar(ByteArray(1), "a.jpg", "image/jpeg")).exception,
-        )
-        assertEquals(cached, userCache.profile)
     }
 
     @Test
@@ -211,6 +204,28 @@ class SpecialistMainRepositoryTest {
     }
 
     @Test
+    fun `account refresh asks the sdk once and succeeds`() = runTest {
+        dataSource.refreshedUser = SpecialistResponse.Success(sdkUser())
+
+        assertEquals(Response.Success(Unit), repository.refreshUserAccount())
+        assertEquals(1, dataSource.refreshes)
+    }
+
+    @Test
+    fun `account refresh failure is returned as an error`() = runTest {
+        dataSource.refreshedUser = SpecialistResponse.Error.Network(NetworkIsNotAvailableException())
+
+        assertIs<Response.Error>(repository.refreshUserAccount())
+    }
+
+    @Test
+    fun `account refresh that throws ends with an error instead of crashing`() = runTest {
+        dataSource.refreshCrash = IllegalStateException("socket closed")
+
+        assertIs<Response.Error>(repository.refreshUserAccount())
+    }
+
+    @Test
     fun `user features and commercial data map to domain`() = runTest {
         dataSource.appFeatures = SpecialistResponse.Success(listOf(UserAppFeature.PRODUCT_SEARCH))
         dataSource.commercial = SpecialistResponse.Success(UserCommercial(warehouse1CUrl = "https://1c"))
@@ -226,23 +241,100 @@ class SpecialistMainRepositoryTest {
     }
 
     @Test
-    fun `chat availability is polled and errors do not stop polling`() = runTest {
-        dataSource.chatAvailabilities += SpecialistResponse.Success(ChatAvailability(statusCode = 0, reason = ""))
-        dataSource.chatAvailabilities += SpecialistResponse.Error.Network(NetworkIsNotAvailableException())
-        dataSource.chatAvailabilities += SpecialistResponse.Success(ChatAvailability(statusCode = 3, reason = "off"))
+    fun `profile read that throws in the account repository ends with an error`() = runTest {
+        val failure = IllegalStateException("mapper")
+        accountRepository.profileCrash = failure
 
-        val emitted = repository.observeChatAvailability().take(3).toList()
-
-        assertEquals(Response.Success(true), emitted[0])
-        assertEquals(ApiError.NoConnection, assertIs<Response.Error>(emitted[1]).exception.appError)
-        assertEquals(Response.Success(false), emitted[2])
-        assertEquals(CHAT_POLL_MILLIS * 2, currentTime)
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserProfile()).exception)
     }
 
+    @Test
+    fun `profile read that throws on the cached avatar lookup ends with an error`() = runTest {
+        val failure = IllegalStateException("settings corrupted")
+        userCache.readCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserProfile()).exception)
+    }
+
+    @Test
+    fun `profile read that throws on the cache write after a loaded profile ends with an error`() = runTest {
+        val failure = IllegalStateException("disk full")
+        userCache.saveCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserProfile()).exception)
+    }
+
+    @Test
+    fun `features read that throws in the data source ends with an error`() = runTest {
+        val failure = IllegalStateException("socket closed")
+        dataSource.appFeaturesCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserAppFeatures()).exception)
+    }
+
+    @Test
+    fun `features read that throws on the cache write after mapping ends with an error`() = runTest {
+        dataSource.appFeatures = SpecialistResponse.Success(listOf(UserAppFeature.PRODUCT_SEARCH))
+        userCache.saveCrash = IllegalStateException("disk full")
+
+        assertIs<Response.Error>(repository.currentUserAppFeatures())
+        assertEquals(null, userCache.features)
+    }
+
+    @Test
+    fun `commercial read that throws in the data source ends with an error`() = runTest {
+        val failure = IllegalStateException("socket closed")
+        dataSource.commercialCrash = failure
+
+        assertSame(failure, assertIs<Response.Error>(repository.currentUserCommercial()).exception)
+    }
+
+    @Test
+    fun `commercial read that throws on the cache write after mapping ends with an error`() = runTest {
+        dataSource.commercial = SpecialistResponse.Success(UserCommercial(warehouse1CUrl = "https://1c"))
+        userCache.saveCrash = IllegalStateException("disk full")
+
+        assertIs<Response.Error>(repository.currentUserCommercial())
+        assertEquals(null, userCache.commercial)
+    }
+
+    @Test
+    fun `user data reads recover once the failure is gone`() = runTest {
+        dataSource.appFeaturesCrash = IllegalStateException("socket closed")
+        dataSource.commercialCrash = IllegalStateException("socket closed")
+        assertIs<Response.Error>(repository.currentUserAppFeatures())
+        assertIs<Response.Error>(repository.currentUserCommercial())
+
+        dataSource.appFeaturesCrash = null
+        dataSource.commercialCrash = null
+
+        assertEquals(Response.Success(MainUserAppFeatures()), repository.currentUserAppFeatures())
+        assertEquals(Response.Success(MainUserCommercial()), repository.currentUserCommercial())
+    }
+
+    @Test
+    fun `cancellation of user data reads is not turned into an error`() = runTest {
+        accountRepository.profileCrash = CancellationException("left the screen")
+        dataSource.appFeaturesCrash = CancellationException("left the screen")
+        dataSource.commercialCrash = CancellationException("left the screen")
+
+        assertFailsWith<CancellationException> { repository.currentUserProfile() }
+        assertFailsWith<CancellationException> { repository.currentUserAppFeatures() }
+        assertFailsWith<CancellationException> { repository.currentUserCommercial() }
+    }
+
+    private fun sdkUser() = User(
+        id = 1,
+        login = "ivan",
+        userContactInformation = UserContactInformation("Иван", "", "", "", ""),
+        userAccountRoleInformation = UserAccountRoleInformation(UserRole.INSTALLER, true, UserCompetencyLevel.JUNIOR),
+        registrationDate = LocalDateTime(2026, 1, 1, 0, 0),
+        lastLoginDate = LocalDateTime(2026, 1, 1, 0, 0),
+        commercial = null,
+    )
+
     private companion object {
-        const val CHAT_POLL_MILLIS = 10_000L
         const val AVATAR = "https://example.com/avatar.jpg"
         const val NEW_AVATAR = "https://example.com/avatar-new.jpg"
-        const val NOW_MILLIS = 1_700_000_000_000L
     }
 }

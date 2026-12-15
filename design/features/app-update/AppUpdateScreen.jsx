@@ -284,14 +284,14 @@ function UpdateBody({ c, mode = "expanded", from = "menu", notes = "long", layou
   const txt = NOTES[notes] != null ? NOTES[notes] : notes;
   let act = null;
   if (s === "available") act = desk
-    ? <><CmpButton text="Обновить" icon="system_update" onClick={c.update} style={B48} /><CmpOutlinedButton text="Скачать файл" icon="download" style={B48} />{later}</>
-    : <><CmpButton text={store} icon="open_in_new" style={B48} />{later}</>;
+    ? <><CmpButton type="Accent" text="Обновить" icon="system_update" onClick={c.update} style={B48} /><CmpOutlinedButton text="Скачать файл" icon="download" style={B48} />{later}</>
+    : <><CmpButton type="Accent" text={store} icon="open_in_new" style={B48} />{later}</>;
   if (s === "downloading") act = <CmpOutlinedButton text="Отменить" icon="close" onClick={c.cancel} style={B48} />;
-  if (s === "downloaded") act = <><CmpButton text="Установить и перезапустить" icon="restart_alt" onClick={c.install} style={B48} /><CmpTextButton text="Позже" onClick={onLater} style={B48} /></>;
+  if (s === "downloaded") act = <><CmpButton type="Accent" text="Установить и перезапустить" icon="restart_alt" onClick={c.install} style={B48} /><CmpTextButton text="Позже" onClick={onLater} style={B48} /></>;
   if (s === "uptodate" || s === "older" || s === "err_empty") act = <CmpOutlinedButton text="Проверить снова" icon="refresh" onClick={c.check} style={B48} />;
-  if (s === "err_net" || s === "err_server") act = <CmpButton text="Повторить" icon="refresh" onClick={c.check} style={B48} />;
-  if (s === "err_download") act = <><CmpButton text="Повторить" icon="refresh" onClick={c.update} style={B48} /><CmpOutlinedButton text="Скачать файл" icon="download" style={B48} /></>;
-  if (s === "err_file") act = <CmpButton text="Скачать файл" icon="download" style={B48} />;
+  if (s === "err_net" || s === "err_server") act = <CmpButton type="Secondary" text="Повторить" icon="refresh" onClick={c.check} style={B48} />;
+  if (s === "err_download") act = <><CmpButton type="Secondary" text="Повторить" icon="refresh" onClick={c.update} style={B48} /><CmpOutlinedButton text="Скачать файл" icon="download" style={B48} /></>;
+  if (s === "err_file") act = <CmpButton type="Accent" text="Скачать файл" icon="download" style={B48} />;
   const main = (
     <Card key={s}>
       <Head {...h} />
@@ -326,14 +326,14 @@ function UpdateBody({ c, mode = "expanded", from = "menu", notes = "long", layou
 function UpdateDialogs({ c }) {
   if (c.dialog === "busy") return (
     <CmpDialog icon="warning" title="Идёт работа с блоком" text="Обновиться сейчас? Соединение будет прервано." onDismissRequest={c.dismiss}
-      dismissButton={<CmpTextButton text="Отмена" onClick={c.dismiss} style={B48} />} confirmButton={<CmpButton text="Обновить" onClick={c.confirm} style={B48} />} />
+      dismissButton={<CmpTextButton text="Отмена" onClick={c.dismiss} style={B48} />} confirmButton={<CmpButton type="Accent" text="Обновить" onClick={c.confirm} style={B48} />} />
   );
   if (c.dialog === "beta") {
     const ch = c.channels.find((x) => x.id === c.pend) || c.channels[1];
     const rel = c.channels.find((x) => x.def) || c.channels[0];
     return (
       <CmpDialog icon="science" title={`Перейти на канал «${ch.name}»?`} text={`Новые функции появляются здесь раньше, но возможны ошибки. Вернуться на «${rel.name}» можно в любой момент.`} onDismissRequest={c.dismiss}
-        dismissButton={<CmpTextButton text="Отмена" onClick={c.dismiss} style={B48} />} confirmButton={<CmpButton text="Перейти" onClick={c.confirm} style={B48} />} />
+        dismissButton={<CmpTextButton text="Отмена" onClick={c.dismiss} style={B48} />} confirmButton={<CmpButton type="Accent" text="Перейти" onClick={c.confirm} style={B48} />} />
     );
   }
   return null;
@@ -400,7 +400,7 @@ function SideUpdateBlock({ c, onOpen }) {
           <div><CmpText variant="labelMedium" color="currentColor">{`Версия ${c.ch.v} готова к установке`}</CmpText></div>
         </div>
       </div>
-      <CmpButton text="Установить" icon="restart_alt" fullWidth onClick={c.install} style={B48} />
+      <CmpButton type="Accent" text="Установить" icon="restart_alt" fullWidth onClick={c.install} style={B48} />
     </div>
   );
   if (c.s === "installing") return (

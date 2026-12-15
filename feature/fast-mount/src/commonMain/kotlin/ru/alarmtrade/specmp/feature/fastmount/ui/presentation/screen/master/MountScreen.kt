@@ -18,6 +18,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -45,6 +47,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.common.safeRun
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_common_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_a11y_close
@@ -54,11 +57,14 @@ import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_btn_done
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_btn_open_map
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_format_photos
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_format_size
+import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_item_subtitle_details
+import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_item_title_details
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_msg_downloading
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_msg_lead
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_msg_map_error
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_msg_opens_in
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_title_description
+import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_title_documents
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_title_lead
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_title_map
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_mount_title_map_error
@@ -72,17 +78,26 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpFullScreenDialog
+import ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlOverlay
+import ru.alarmtrade.specmp.core.ui.view.html.CmpHtmlPage
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.image.CmpAsyncImage
+import ru.alarmtrade.specmp.core.ui.view.image.CmpAttachmentKind
+import ru.alarmtrade.specmp.core.ui.view.image.CmpAttachmentTile
 import ru.alarmtrade.specmp.core.ui.view.image.CmpZoomableImage
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
+import ru.alarmtrade.specmp.core.ui.view.layout.CmpFlowRow
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
+import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.core.ui.view.text.isCmpSimpleHtml
+import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountFileKind
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountImage
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.components.ContentColumn
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.components.Dock
@@ -98,6 +113,9 @@ import specmp.feature.fast_mount.generated.resources.fastmount_slave_learn
 
 internal const val FAST_MOUNT_MOUNT_DONE_TAG = "fastmount_mount_done"
 internal const val FAST_MOUNT_MAP_TAG = "fastmount_mount_map"
+internal const val FAST_MOUNT_DETAILS_TAG = "fastmount_mount_details"
+
+internal fun fastMountDocumentTag(index: Int) = "fastmount_mount_document_$index"
 
 private const val BYTES_IN_MB = 1024f * 1024f
 private const val SLAVE_FRAME_MILLIS = 200L
@@ -121,9 +139,57 @@ private val DescriptionRowHeight = 64.dp
 
 @Composable
 internal fun MountScreen(state: FastMountState, actions: MasterActions) {
-    val wide = LocalWizardWide.current
     var photo by rememberSaveable { mutableStateOf<Int?>(null) }
-    val images = state.configuration?.images.orEmpty()
+    var details by rememberSaveable { mutableStateOf(false) }
+    val files = remember(state.configuration) { MountFiles.of(state.configuration?.images.orEmpty()) }
+    val uriHandler = LocalUriHandler.current
+    val content = remember(files, uriHandler) {
+        MountContent(
+            files = files,
+            onPhoto = { photo = it },
+            onDocument = { url -> safeRun { uriHandler.openUri(url) } },
+            onDetails = { details = true },
+        )
+    }
+    val description = state.configuration?.fullDescription.orEmpty()
+    CmpHtmlOverlay(
+        page = Unit.takeIf { details },
+        onDismiss = { details = false },
+        document = {
+            CmpHtmlPage(
+                title = stringResource(Strings.string.fastmount_mount_title_description),
+                html = description,
+                baseUrl = state.htmlBaseUrl,
+            )
+        },
+    ) { MountWizard(state, actions, content) }
+    photo?.let { index ->
+        PhotoViewer(images = files.images, start = index, onClose = { photo = null })
+    }
+}
+
+/** Файлы конфигурации: картинки — в сетку фото, остальное — в документы. */
+@Immutable
+private data class MountFiles(val images: List<MountImage>, val documents: List<MountImage>) {
+    companion object {
+        fun of(files: List<MountImage>): MountFiles {
+            val (images, documents) = files.partition { it.kind == MountFileKind.IMAGE }
+            return MountFiles(images, documents)
+        }
+    }
+}
+
+@Immutable
+private class MountContent(
+    val files: MountFiles,
+    val onPhoto: (Int) -> Unit,
+    val onDocument: (String) -> Unit,
+    val onDetails: () -> Unit,
+)
+
+@Composable
+private fun MountWizard(state: FastMountState, actions: MasterActions, content: MountContent) {
+    val wide = LocalWizardWide.current
     WizardScaffold(
         title = stringResource(RailKey.MOUNT.title()),
         subtitle = state.fixed?.title,
@@ -143,22 +209,7 @@ internal fun MountScreen(state: FastMountState, actions: MasterActions) {
             )
         },
     ) {
-        if (wide) {
-            WideMount(
-                state,
-                actions,
-                onPhoto = { photo = it },
-            )
-        } else {
-            PhoneMount(
-                state,
-                actions,
-                onPhoto = { photo = it },
-            )
-        }
-    }
-    photo?.let { index ->
-        PhotoViewer(images = images, start = index, onClose = { photo = null })
+        if (wide) WideMount(state, actions, content) else PhoneMount(state, actions, content)
     }
 }
 
@@ -196,24 +247,27 @@ private fun MountLead(withIcon: Boolean) {
 }
 
 @Composable
-private fun PhoneMount(state: FastMountState, actions: MasterActions, onPhoto: (Int) -> Unit) {
+private fun PhoneMount(state: FastMountState, actions: MasterActions, content: MountContent) {
     var descriptionOpen by rememberSaveable { mutableStateOf(false) }
-    val configuration = state.configuration
     ContentColumn {
         MountLead(withIcon = false)
         if (state.master.mountMap != MountMapState.None) MapCard(state.master.mountMap, actions)
-        configuration?.fullDescription?.takeIf { it.isNotBlank() }?.let { description ->
-            DescriptionCard(description, open = descriptionOpen, onToggle = { descriptionOpen = !descriptionOpen })
+        state.configuration?.fullDescription?.takeIf { it.isNotBlank() }?.let { description ->
+            if (isCmpSimpleHtml(description)) {
+                DescriptionCard(description, open = descriptionOpen, onToggle = { descriptionOpen = !descriptionOpen })
+            } else {
+                DetailsItem(onClick = content.onDetails)
+            }
         }
-        PhotosHeader(configuration?.images.orEmpty().size)
-        PhotoGrid(configuration?.images.orEmpty(), onPhoto)
+        PhotosHeader(content.files)
+        PhotoGrid(content.files.images, content.onPhoto)
+        Documents(content.files.documents, content.onDocument)
     }
 }
 
 @Composable
-private fun WideMount(state: FastMountState, actions: MasterActions, onPhoto: (Int) -> Unit) {
+private fun WideMount(state: FastMountState, actions: MasterActions, content: MountContent) {
     val configuration = state.configuration
-    val images = configuration?.images.orEmpty()
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val two = maxWidth >= 860.dp
         ContentColumn(maxWidth = 1120.dp) {
@@ -222,19 +276,24 @@ private fun WideMount(state: FastMountState, actions: MasterActions, onPhoto: (I
                 CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
                     if (state.master.mountMap != MountMapState.None) MapPreview(state.master.mountMap, actions)
                     configuration?.fullDescription?.takeIf { it.isNotBlank() }?.let { description ->
-                        InfoCard(
-                            title = stringResource(Strings.string.fastmount_mount_title_description),
-                            icon = CmpIcons.Description,
-                        ) {
-                            CmpText(text = description.stripHtml(), style = CmpTextStyle.Paragraph1)
+                        if (isCmpSimpleHtml(description)) {
+                            InfoCard(
+                                title = stringResource(Strings.string.fastmount_mount_title_description),
+                                icon = CmpIcons.Description,
+                            ) {
+                                CmpHtmlText(html = description)
+                            }
+                        } else {
+                            DetailsItem(onClick = content.onDetails)
                         }
                     }
                 }
             }
             val right: @Composable (Modifier) -> Unit = { modifier ->
                 CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
-                    PhotosHeader(images.size)
-                    PhotoMosaic(images, onPhoto)
+                    PhotosHeader(content.files)
+                    PhotoMosaic(content.files.images, content.onPhoto)
+                    Documents(content.files.documents, content.onDocument)
                 }
             }
             if (two) {
@@ -284,9 +343,8 @@ private fun DescriptionCard(description: String, open: Boolean, onToggle: () -> 
             )
         }
         if (open) {
-            CmpText(
-                text = description.stripHtml(),
-                style = CmpTextStyle.Paragraph1,
+            CmpHtmlText(
+                html = description,
                 modifier = Modifier.padding(
                     start = CmpSpacing.space16,
                     end = CmpSpacing.space16,
@@ -439,20 +497,55 @@ private fun formatMegabytes(bytes: Int): String {
 private const val TENTHS = 10
 
 @Composable
-private fun PhotosHeader(count: Int) {
-    if (count == 0) return
+private fun PhotosHeader(files: MountFiles) {
+    if (files.images.isEmpty() && files.documents.isEmpty()) return
     CmpRow(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CmpText(
             text = stringResource(Strings.string.fastmount_mount_title_photos),
             style = CmpTextStyle.Headline1,
             modifier = Modifier.weight(1f),
         )
-        CmpText(
-            text = stringResource(Strings.string.fastmount_mount_format_photos, count),
-            style = CmpTextStyle.Paragraph3,
-            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
-        )
+        if (files.images.isNotEmpty()) {
+            CmpText(
+                text = stringResource(Strings.string.fastmount_mount_format_photos, files.images.size),
+                style = CmpTextStyle.Paragraph3,
+                color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            )
+        }
     }
+}
+
+@Composable
+private fun Documents(documents: List<MountImage>, onOpen: (String) -> Unit) {
+    if (documents.isEmpty()) return
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
+        CmpText(text = stringResource(Strings.string.fastmount_mount_title_documents), style = CmpTextStyle.Headline3)
+        CmpFlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+        ) {
+            documents.forEachIndexed { index, document ->
+                CmpAttachmentTile(
+                    label = document.title,
+                    kind = if (document.kind == MountFileKind.PDF) CmpAttachmentKind.Pdf else CmpAttachmentKind.Other,
+                    previewUrl = null,
+                    onClick = { onOpen(document.url) },
+                    modifier = Modifier.testTag(fastMountDocumentTag(index)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailsItem(onClick: () -> Unit) {
+    CmpListItem(
+        title = stringResource(Strings.string.fastmount_mount_item_title_details),
+        subtitle = stringResource(Strings.string.fastmount_mount_item_subtitle_details),
+        icon = CmpIcons.Description,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().testTag(FAST_MOUNT_DETAILS_TAG),
+    )
 }
 
 @Composable
@@ -643,17 +736,6 @@ internal fun SlaveAnimation(modifier: Modifier = Modifier) {
 }
 
 private fun rowsOf(frames: Int) = (frames + SLAVE_COLUMNS - 1) / SLAVE_COLUMNS
-
-/** Описание конфигурации приходит HTML — для текста без разметки. */
-internal fun String.stripHtml(): String = replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
-    .replace(Regex("</p>", RegexOption.IGNORE_CASE), "\n")
-    .replace(Regex("<[^>]+>"), "")
-    .replace("&nbsp;", " ")
-    .replace("&amp;", "&")
-    .replace("&quot;", "\"")
-    .replace("&lt;", "<")
-    .replace("&gt;", ">")
-    .trim()
 
 private fun mapTitle(error: Boolean) =
     if (error) Strings.string.fastmount_mount_title_map_error else Strings.string.fastmount_mount_title_map

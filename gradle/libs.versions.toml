@@ -6,8 +6,8 @@ sherpa-onnx = "2.0.3"
 
 # Версия приложения — единственное место для всех платформ: Android (versionName/versionCode), desktop (packageVersion,
 # version.properties), iOS (сборка Xcode пишет её в Info.plist — iosApp/scripts/set-app-version.sh).
-app-versionName = "10.0.5"
-app-versionCode = "1006"
+app-versionName = "10.0.15"
+app-versionCode = "1016"
 # Приложение прошивки (flasherAndroidApp / flasherDesktopApp) — своя версия.
 flasher-versionName = "0.1.0"
 flasher-versionCode = "1"
@@ -57,8 +57,10 @@ android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 
-alarmtrade-common-specialist = "1.2.24"
-alarmtrade-common = "2.0.136"
+alarmtrade-common-specialist = "1.2.46"
+# Временно: specialist-voice в mavenLocal есть только 1.2.24 — до публикации SDK feature/assistant-voice на версии specialist.
+alarmtrade-common-specialist-voice = "1.2.24"
+alarmtrade-common = "2.0.150"
 alarmtrade-permissions = "2.0.136"
 
 [libraries]
@@ -143,7 +145,7 @@ pmd-cli = { module = "net.sourceforge.pmd:pmd-cli", version.ref = "pmd" }
 pmd-kotlin = { module = "net.sourceforge.pmd:pmd-kotlin", version.ref = "pmd" }
 
 alarmtrade-specialist = { module = "ru.alarmtrade.common:specialist", version.ref = "alarmtrade-common-specialist" }
-alarmtrade-specialist-voice = { module = "ru.alarmtrade.common:specialist-voice", version.ref = "alarmtrade-common-specialist" }
+alarmtrade-specialist-voice = { module = "ru.alarmtrade.common:specialist-voice", version.ref = "alarmtrade-common-specialist-voice" }
 alarmtrade-usb-common = { module = "ru.alarmtrade.common:usb-common", version.ref = "alarmtrade-common" }
 alarmtrade-devices = { module = "ru.alarmtrade.common:alarmtrade-devices", version.ref = "alarmtrade-common" }
 alarmtrade-usb = { module = "ru.alarmtrade.common:alarmtrade-usb", version.ref = "alarmtrade-common" }

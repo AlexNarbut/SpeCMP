@@ -48,6 +48,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
@@ -70,7 +71,9 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSubsystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSystem
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.supportsCanFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.SystemsOrder
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.icon
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.titleRes
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveRequest
@@ -114,7 +117,7 @@ fun archiveRequestOf(system: FirmwareSystem, subsystem: FirmwareSubsystem): Firm
         },
         deviceName = system.name,
         noUnit = true,
-        canFilterAllowed = subsystem.kind == FirmwareModuleKind.AlarmMain,
+        canFilterAllowed = subsystem.kind.supportsCanFilter,
         moduleName = subsystem.systemName,
     )
 
@@ -176,6 +179,7 @@ internal fun FirmwareSystemsContent(
                         onClick = onRetry,
                         icon = CmpIcons.Refresh,
                         fullWidth = true,
+                        type = CmpButtonType.Secondary,
                     )
                 }
 
@@ -248,7 +252,7 @@ private fun SystemCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CmpIcon(
-                    icon = CmpIcons.Memory,
+                    icon = row.system.subsystems.map { it.kind }.distinct().singleOrNull()?.icon() ?: CmpIcons.Memory,
                     contentDescription = null,
                     tint = colors.brandPrimaryDefault,
                     modifier = Modifier.size(CmpSize.iconL),

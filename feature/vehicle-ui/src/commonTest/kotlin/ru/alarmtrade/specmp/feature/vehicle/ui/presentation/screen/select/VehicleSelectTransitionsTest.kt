@@ -5,7 +5,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarBrand
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarCard
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarDocument
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarModel
+import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarSummary
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.CarTrim
 
 class VehicleSelectTransitionsTest {
@@ -61,5 +64,26 @@ class VehicleSelectTransitionsTest {
         assertEquals(CatalogSelection(), atModels?.catalogStepBack(VehicleLayout.COMPACT)?.selection)
         assertNull(base.catalogStepBack(VehicleLayout.COMPACT))
         assertNull(atTrims.catalogStepBack(VehicleLayout.EXPANDED))
+    }
+
+    @Test
+    fun `community maps tab without maps only when a map can be proposed`() {
+        val card = CarCard(
+            summary = CarSummary(1, "Audi", "A1", "1.4", 2010..2014, "2154", null),
+            engineBlockByCan = null,
+            keylessBypass = null,
+            notes = emptyList(),
+            features = emptyList(),
+            mountPoints = emptyList(),
+            schemes = listOf(CarDocument("Схема", null, "https://x/a.pdf")),
+            mountingMaps = emptyList(),
+            userManuals = emptyList(),
+            hasUserManuals = false,
+        )
+
+        assertEquals(listOf(CardTab.SCHEMES), card.tabs())
+        assertEquals(listOf(CardTab.SCHEMES, CardTab.USER_MANUALS), card.tabs(withEmptyManuals = true))
+        assertEquals(CardTab.SCHEMES, card.firstTab())
+        assertEquals(listOf(CardTab.USER_MANUALS), card.copy(schemes = emptyList()).tabs(withEmptyManuals = true))
     }
 }

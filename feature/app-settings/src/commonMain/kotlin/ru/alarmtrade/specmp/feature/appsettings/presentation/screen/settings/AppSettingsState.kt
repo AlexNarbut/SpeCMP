@@ -9,6 +9,7 @@ import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerChoice
  * [current] — язык этого запуска, [selected] — выбранный в списке (применяется перезапуском).
  * [configurationLanguage] `null` — ещё читается или не прочитался. [canVibrate] — устройство умеет вибрировать.
  * [voiceServer] `null` — отладочного выбора сервера голоса нет; [voiceServerUrl] — поле адреса тестового бэкенда.
+ * [bleTransferAvailable] — на платформе есть подключение по Bluetooth (раздел «Обмен данными»).
  */
 @Immutable
 internal data class AppSettingsState(
@@ -22,6 +23,8 @@ internal data class AppSettingsState(
     val canVibrate: Boolean = false,
     val voiceServer: VoiceServerChoice? = null,
     val voiceServerUrl: String = "",
+    val bleTransferAvailable: Boolean = false,
+    val bleSafeTransfer: Boolean = false,
 ) {
     val canApply: Boolean get() = selected != current
 }
@@ -31,4 +34,6 @@ internal enum class AppSettingsDialog {
 
     /** Язык сохранён и применится, когда пользователь сам перезапустит приложение. */
     RESTART_MANUALLY,
+
+    BLE_SAFE_TRANSFER_CONFIRM,
 }

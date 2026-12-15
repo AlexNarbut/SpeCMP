@@ -28,6 +28,8 @@ import kotlinx.coroutines.test.setMain
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_voice_format_done
 import ru.alarmtrade.specmp.core.localization.resources.fastmount_voice_format_failed
@@ -44,8 +46,10 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkSt
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountBypass
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountPassport
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
@@ -57,6 +61,7 @@ import ru.alarmtrade.specmp.feature.fastmount.domain.model.QuestionsState
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.UnitAccess
 import ru.alarmtrade.specmp.feature.fastmount.ui.FakeFastMountPassportRepository
 import ru.alarmtrade.specmp.feature.fastmount.ui.FakeFastMountRepository
+import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.model.FastMountError
 import ru.alarmtrade.specmp.feature.fastmount.ui.question
 import ru.alarmtrade.specmp.feature.fastmount.ui.testConfiguration
 import ru.alarmtrade.specmp.feature.fastmount.ui.testDevice
@@ -68,6 +73,7 @@ class FastMountViewModelTest {
     private val sessionRepository = FakeDeviceSessionRepository(testDevice())
     private val repository = FakeFastMountRepository()
     private val programMode = FakeProgramModeRepository()
+    private val disarm = FakeDisarmRepository()
     private val passports = FakeFastMountPassportRepository()
     private val viewModels = mutableListOf<FastMountViewModel>()
     private val speaker = FakeSpeaker()
@@ -94,10 +100,18 @@ class FastMountViewModelTest {
         val dispatchers = testDispatchers(dispatcher)
         session =
             testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = transport)
-        val vm = FastMountViewModel(session, repository, passports, programMode, dispatchers, speaker, handsFree).also {
-            viewModels +=
-                it
-        }
+        val vm = FastMountViewModel(
+            session,
+            repository,
+            passports,
+            programMode,
+            disarm,
+            dispatchers,
+            speaker,
+            handsFree,
+            BASE_URL,
+        )
+            .also { viewModels += it }
         // Экран подписан на state — с этого стартует работа VM (onStart).
         stateCollectors += backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         runCurrent()
@@ -152,6 +166,12 @@ class FastMountViewModelTest {
     }
 
     @Test
+    fun `description links resolve against the server`() = test {
+        val vm = viewModel()
+        assertEquals(BASE_URL, state(vm).htmlBaseUrl)
+    }
+
+    @Test
     fun `alarm unit is fixed and ready`() = test {
         val vm = viewModel()
         assertEquals(UnitCheck.Done(UnitVerdict.Ready), state(vm).check)
@@ -160,9 +180,29 @@ class FastMountViewModelTest {
     }
 
     @Test
-    fun `microbot is not supported`() = test {
+    fun `microbot passes the unit check`() = test {
         repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
-        assertEquals(UnitCheck.Unsupported(UnsupportedReason.MICROBOT), state(viewModel()).check)
+        val vm = viewModel()
+        assertEquals(UnitCheck.Done(UnitVerdict.Ready), state(vm).check)
+        assertTrue(state(vm).microbot)
+        vm.onCheckNext()
+        assertEquals(WizardScreen.VEHICLE, state(vm).screen)
+    }
+
+    @Test
+    fun `alarm unit is not a microbot`() = test {
+        assertTrue(!state(viewModel()).microbot)
+    }
+
+    @Test
+    fun `microbot plan has no bypass, slave and system check whatever the configuration says`() = test {
+        repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
+        repository.configuration = Response.Success(testConfiguration(keyBypass = true, slave = true))
+        val vm = started(ConnectionTransport.BLE)
+        assertEquals(
+            listOf(FastMountStep.WRITING_SETTINGS, FastMountStep.MOUNT, FastMountStep.FEEDBACK),
+            state(vm).plan?.steps?.map { it.step },
+        )
     }
 
     @Test
@@ -271,6 +311,64 @@ class FastMountViewModelTest {
         assertEquals(WizardScreen.SUMMARY, state(vm).screen)
     }
 
+    private fun TestScope.blockedWrite(vararg blockers: ProgramModeBlocker): FastMountViewModel {
+        repository.onNext = { if (it == FastMountStep.WRITING_SETTINGS) FastMountStep.MOUNT else it }
+        repository.nextResponse = Response.Error(ProgramModeBlockedException(blockers.toSet()))
+        return started(ConnectionTransport.BLE).also { runCurrent() }
+    }
+
+    @Test
+    fun `an armed unit blocks the settings write with a disarm dialog over the step error`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+
+        val block = assertIs<ProgramModeBlockState>(state(vm).block)
+        assertTrue(block.canDisarm)
+        assertEquals(MasterScreen.WRITING, state(vm).master.screen)
+        assertEquals(FastMountError.Unknown, state(vm).master.error)
+        assertEquals(1, repository.nextCalls)
+    }
+
+    @Test
+    fun `disarming from the dialog writes the settings again`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED)
+        repository.nextResponse = Response.Success(Unit)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertEquals(2, repository.nextCalls)
+        assertNull(state(vm).block)
+        assertEquals(MasterScreen.MOUNT, state(vm).master.screen)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ARMED)
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertTrue(assertIs<ProgramModeBlockState>(state(vm).block).disarmFailed)
+        assertEquals(1, repository.nextCalls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes and the step can be retried`() = test {
+        val vm = blockedWrite(ProgramModeBlocker.ENGINE_RUNNING)
+
+        assertTrue(!assertIs<ProgramModeBlockState>(state(vm).block).canDisarm)
+        vm.onBlockDisarm()
+        vm.onBlockDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(state(vm).block)
+        assertEquals(FastMountError.Unknown, state(vm).master.error)
+        assertEquals(1, repository.nextCalls)
+    }
+
     @Test
     fun `usb route goes through mount, bypass, clone and feedback to finish`() = test {
         repository.onNext = { step ->
@@ -330,6 +428,20 @@ class FastMountViewModelTest {
     }
 
     @Test
+    fun `back from mount leaves program mode of a microbot with the same exit command on ble`() = test {
+        repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
+        repository.onNext = { if (it == FastMountStep.WRITING_SETTINGS) FastMountStep.MOUNT else it }
+        val vm = started(ConnectionTransport.BLE)
+        runCurrent()
+
+        vm.onBack()
+        vm.onDialogConfirm()
+        runCurrent()
+
+        assertEquals(1, programMode.exits)
+    }
+
+    @Test
     fun `back to mount from bypass restarts the bypass step`() = test {
         repository.onNext = { if (it == FastMountStep.WRITING_SETTINGS) FastMountStep.KEY_BYPASS else it }
         repository.onPrevious = { FastMountStep.MOUNT }
@@ -373,6 +485,46 @@ class FastMountViewModelTest {
         runCurrent()
         assertEquals(MasterScreen.BYPASS, state(vm).master.screen)
         assertNull(session.reboot.value)
+    }
+
+    @Test
+    fun `microbot ble reboot after mount goes on to feedback and finishes without checks`() = test {
+        repository.deviceClass = Response.Success(MountDeviceClass.MICROBOT)
+        repository.onNext = { step ->
+            when (step) {
+                FastMountStep.WRITING_SETTINGS -> FastMountStep.MOUNT
+                FastMountStep.MOUNT -> FastMountStep.REBOOTING
+                FastMountStep.FEEDBACK -> FastMountStep.FINISH
+                else -> step
+            }
+        }
+        val vm = started(ConnectionTransport.BLE)
+        runCurrent()
+        vm.onMountDone()
+        vm.onDialogConfirm()
+        runCurrent()
+        assertEquals(MasterScreen.REBOOTING, state(vm).master.screen)
+        assertEquals(RebootWait(FastMountStep.MOUNT), state(vm).master.reboot)
+
+        repository.step.value = FastMountStep.FEEDBACK
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertEquals(MasterScreen.REBOOTING, state(vm).master.screen)
+
+        sessionRepository.link.value = DeviceLinkState.READY
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(MasterScreen.FEEDBACK, state(vm).master.screen)
+        assertNull(session.reboot.value)
+
+        vm.onRatingChange(5)
+        vm.onFeedbackChange("Микробот")
+        vm.onFeedbackSend()
+        runCurrent()
+        assertEquals(MasterScreen.DONE, state(vm).master.screen)
+        assertEquals(0, repository.questionSubscriptions)
+        assertEquals(emptyList(), state(vm).master.checklist.tasks)
+        assertEquals(emptyList(), state(vm).master.result?.systemCheck)
     }
 
     @Test
@@ -683,3 +835,5 @@ class FastMountViewModelTest {
     // Заодно греет кэш строк: озвучка в VM берёт их из него без переключения потока.
     private fun text(resource: StringResource, vararg args: Any) = runBlocking { getString(resource, *args) }
 }
+
+private const val BASE_URL = "https://server.test"

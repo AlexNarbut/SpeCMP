@@ -14,9 +14,12 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntryResult
@@ -27,6 +30,8 @@ import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralTy
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.toPeripheralFailure
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.repository.DynamicPeripheralsRepository
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 
 /**
@@ -40,12 +45,13 @@ class PairingViewModel(
     private val repository: DynamicPeripheralsRepository,
     private val programMode: ProgramModeEntry,
     private val pinCooldown: ServicePinCooldown,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<PairingState, PairingEffect>(deviceSession, PairingState()) {
 
     override suspend fun IntentScope.onStart() {
         onEachDeviceReady(::onDeviceReady)
-        onDeviceLost { reduce { copy(pin = null, deleting = emptySet()) } }
+        onDeviceLost { reduce { copy(pin = null, block = null, deleting = emptySet()) } }
         intent { repeatOnSubscription { poll() } }
         pinCooldown.lockedFor(select { systemId.takeIf { pin != null } })
             .collectIntoState { lock -> copy(pin = pin?.copy(lockedFor = lock)) }
@@ -68,24 +74,26 @@ class PairingViewModel(
             .onEach { response -> if (response is Response.Success) onTable(response.value) }
             .flowOn(dispatchers.default)
             .collect { response ->
-                if (response is Response.Error) onReadError(response.exception.toPeripheralFailure())
+                if (response is Response.Error) onReadError(response.exception)
             }
     }
 
     private fun slotsFlow(systemId: Long): Flow<Response<List<DynamicPeripheral>>> = flow {
         subIntent {
             reduce { if (slots.isEmpty()) copy(phase = PairingPhase.ENTERING) else this }
-            when (programMode.enter(systemId, pin = null)) {
-                ProgramModeEntryResult.ENTERED -> {
+            when (val result = programMode.enter(systemId, pin = null)) {
+                ProgramModeEntryResult.Entered -> {
                     reduce { if (slots.isEmpty()) copy(phase = PairingPhase.READING) else this }
                     emitAll(repository.slots())
                 }
 
-                ProgramModeEntryResult.PIN_LOCKED -> showPin(wrong = false)
+                ProgramModeEntryResult.PinLocked -> showPin(wrong = false)
 
-                ProgramModeEntryResult.WRONG_PIN -> showPin(wrong = false)
+                ProgramModeEntryResult.WrongPin -> showPin(wrong = false)
 
-                ProgramModeEntryResult.FAILED -> reduce { copy(phase = PairingPhase.REFUSED) }
+                is ProgramModeEntryResult.Blocked -> showReadBlocked(result.blockers)
+
+                ProgramModeEntryResult.Failed -> reduce { copy(phase = PairingPhase.REFUSED) }
             }
         }
     }.flowOn(dispatchers.io)
@@ -111,8 +119,12 @@ class PairingViewModel(
     }
 
     // Таблица уже есть — переподписываемся молча (поток SDK кончается на первой ошибке); нет — экран ошибки.
-    private suspend fun onReadError(failure: PeripheralFailure) = subIntent {
+    private suspend fun onReadError(error: Throwable) = subIntent {
+        val failure = error.toPeripheralFailure()
+        val blockers = error.programModeBlockers
         when {
+            blockers != null -> showReadBlocked(blockers)
+
             failure == PeripheralFailure.WRONG_PIN -> showPin(wrong = false)
 
             currentState.slots.isNotEmpty() -> {
@@ -123,6 +135,40 @@ class PairingViewModel(
             failure == PeripheralFailure.PROGRAM_MODE_REFUSED -> reduce { copy(phase = PairingPhase.REFUSED) }
 
             else -> reduce { copy(phase = PairingPhase.READ_FAILED) }
+        }
+    }
+
+    // Опрос остановлен: под диалогом — экран отказа с «Повторить», таблица вернётся после входа в режим.
+    private suspend fun showReadBlocked(blockers: Set<ProgramModeBlocker>) = subIntent {
+        reduce { copy(phase = PairingPhase.REFUSED, pin = null) }
+        showBlocked(blockers, BlockedPairingAction.Read)
+    }
+
+    private suspend fun showBlocked(blockers: Set<ProgramModeBlocker>, action: BlockedPairingAction) = subIntent {
+        reduce { copy(block = PairingBlock(ProgramModeBlockState(blockers), action)) }
+    }
+
+    /** Снято с охраны — прерванное действие повторяется само: остались другие причины — диалог вернётся с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val blocked = currentState.block ?: return@launchOnDevice
+            val disarmed = disarm.disarmFrom(blocked.dialog, dispatchers) { next ->
+                reduce { copy(block = next?.let { blocked.copy(dialog = it) }) }
+            }
+            if (disarmed) retry(blocked.action)
+        }
+    }
+
+    fun onBlockDismiss() {
+        intent { reduce { if (block?.dialog?.disarming == true) this else copy(block = null) } }
+    }
+
+    private fun retry(action: BlockedPairingAction) {
+        when (action) {
+            BlockedPairingAction.Read -> onRetry()
+            is BlockedPairingAction.Pair -> currentState.slot(action.slot)?.let { pair(it, action.address) }
+            is BlockedPairingAction.Delete -> delete(action.slot)
+            is BlockedPairingAction.Update -> update(action.slot)
         }
     }
 
@@ -186,7 +232,7 @@ class PairingViewModel(
             reduce { copy(sheet = null, selected = target.slot, instructionOpen = false) }
             when (val result = withContext(dispatchers.io) { repository.pair(target.slot, address) }) {
                 is Response.Success -> startCountdown(target.slot)
-                is Response.Error -> onCommandError(result.exception.toPeripheralFailure())
+                is Response.Error -> onCommandError(result.exception, BlockedPairingAction.Pair(target.slot, address))
             }
         }
     }
@@ -236,13 +282,18 @@ class PairingViewModel(
     fun onDeleteConfirm() {
         intent {
             val dialog = currentState.dialog as? PairingDialog.Delete ?: return@intent
-            reduce { copy(dialog = null, deleting = deleting + dialog.slot) }
-            launchOnDevice {
-                val result = withContext(dispatchers.io) { repository.delete(dialog.slot) }
-                if (result is Response.Error) {
-                    reduce { copy(deleting = deleting - dialog.slot) }
-                    onCommandError(result.exception.toPeripheralFailure())
-                }
+            reduce { copy(dialog = null) }
+            delete(dialog.slot)
+        }
+    }
+
+    private fun delete(slot: Int) {
+        launchOnDevice {
+            reduce { copy(deleting = deleting + slot) }
+            val result = withContext(dispatchers.io) { repository.delete(slot) }
+            if (result is Response.Error) {
+                reduce { copy(deleting = deleting - slot) }
+                onCommandError(result.exception, BlockedPairingAction.Delete(slot))
             }
         }
     }
@@ -250,11 +301,15 @@ class PairingViewModel(
     fun onUpdate(slot: Int) {
         intent {
             reduce { copy(sheet = null) }
-            launchOnDevice {
-                when (val result = withContext(dispatchers.io) { repository.update(slot) }) {
-                    is Response.Success -> postSideEffect(PairingEffect.Snackbar(PairingMessage.UPDATE_SENT))
-                    is Response.Error -> onCommandError(result.exception.toPeripheralFailure())
-                }
+            update(slot)
+        }
+    }
+
+    private fun update(slot: Int) {
+        launchOnDevice {
+            when (val result = withContext(dispatchers.io) { repository.update(slot) }) {
+                is Response.Success -> postSideEffect(PairingEffect.Snackbar(PairingMessage.UPDATE_SENT))
+                is Response.Error -> onCommandError(result.exception, BlockedPairingAction.Update(slot))
             }
         }
     }
@@ -270,15 +325,17 @@ class PairingViewModel(
         val servicePin = ServicePin.parseOrNull(pin) ?: return
         launchOnDevice {
             reduce { copy(pin = this.pin?.copy(sending = true)) }
-            when (withContext(dispatchers.io) { programMode.enter(systemId, servicePin) }) {
-                ProgramModeEntryResult.ENTERED ->
+            when (val result = withContext(dispatchers.io) { programMode.enter(systemId, servicePin) }) {
+                ProgramModeEntryResult.Entered ->
                     reduce { copy(pin = null, phase = PairingPhase.READING, pollGeneration = pollGeneration + 1) }
 
-                ProgramModeEntryResult.PIN_LOCKED -> showPin(wrong = false)
+                ProgramModeEntryResult.PinLocked -> showPin(wrong = false)
 
-                ProgramModeEntryResult.WRONG_PIN -> showPin(wrong = true)
+                ProgramModeEntryResult.WrongPin -> showPin(wrong = true)
 
-                ProgramModeEntryResult.FAILED -> reduce { copy(pin = null, phase = PairingPhase.REFUSED) }
+                is ProgramModeEntryResult.Blocked -> showReadBlocked(result.blockers)
+
+                ProgramModeEntryResult.Failed -> reduce { copy(pin = null, phase = PairingPhase.REFUSED) }
             }
         }
     }
@@ -287,8 +344,13 @@ class PairingViewModel(
         intent { reduce { if (pin?.sending == true) this else copy(pin = null) } }
     }
 
-    private suspend fun onCommandError(failure: PeripheralFailure) = subIntent {
-        when (failure) {
+    private suspend fun onCommandError(error: Throwable, action: BlockedPairingAction) = subIntent {
+        val blockers = error.programModeBlockers
+        if (blockers != null) {
+            showBlocked(blockers, action)
+            return@subIntent
+        }
+        when (error.toPeripheralFailure()) {
             PeripheralFailure.UNSUPPORTED -> reduce { copy(dialog = PairingDialog.Unsupported) }
 
             PeripheralFailure.WRONG_PIN -> showPin(wrong = false)

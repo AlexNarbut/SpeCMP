@@ -15,10 +15,12 @@ import ru.alarmtrade.specmp.feature.device.interaction.data.datasource.Specialis
 import ru.alarmtrade.specmp.feature.device.interaction.data.datasource.SpecialistProgramModeDataSource
 import ru.alarmtrade.specmp.feature.device.interaction.data.repository.SpecialistDeviceConnectionRepository
 import ru.alarmtrade.specmp.feature.device.interaction.data.repository.SpecialistDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.data.repository.SpecialistDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.data.repository.SpecialistProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.data.service.DeviceSessionImpl
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DeviceConnectionRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.ProgramModeRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
@@ -34,7 +36,7 @@ val deviceInteractionModule = module {
         SpecialistDeviceConnectionDataSource(bluetooth = { get() }, usb = { get() }, serial = { get() })
     }
     single<DeviceSessionDataSource> {
-        SpecialistDeviceSessionDataSource(alarmDevice = { get() }, appUpdates = { get() })
+        SpecialistDeviceSessionDataSource(alarmDevice = { get() }, appUpdates = { get() }, models = { get() })
     }
     single<ProgramModeDataSource> { SpecialistProgramModeDataSource(alarmDevice = { get() }) }
     singleOf(::SpecialistDeviceConnectionRepository) bind DeviceConnectionRepository::class
@@ -44,5 +46,6 @@ val deviceInteractionModule = module {
     // Блокировка ввода PIN — по блоку, общая для прошивки и режима программирования; чистится при логауте.
     single { ServicePinCooldown() } bind AuthCloseable::class
     singleOf(::SpecialistProgramModeRepository) bind ProgramModeRepository::class
+    singleOf(::SpecialistDisarmRepository) bind DisarmRepository::class
     factory { ProgramModeEntry(get(), get(), get()) }
 }

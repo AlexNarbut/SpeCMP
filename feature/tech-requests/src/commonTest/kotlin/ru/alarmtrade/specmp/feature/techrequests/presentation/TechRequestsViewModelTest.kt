@@ -37,10 +37,12 @@ import ru.alarmtrade.specmp.core.localization.AppLocaleStore
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.account.domain.model.AccountProfile
-import ru.alarmtrade.specmp.feature.account.domain.repository.AccountRepository
+import ru.alarmtrade.specmp.feature.account.testing.FakeAccountRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.testAlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 import ru.alarmtrade.specmp.feature.techrequests.domain.list.TechRequestList
 import ru.alarmtrade.specmp.feature.techrequests.domain.model.TechRequest
@@ -69,7 +71,8 @@ class TechRequestsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val sessionRepository = FakeDeviceSessionRepository()
     private val repository = FakeTechRequestsRepository()
-    private val account = FakeProfileRepository()
+    private val account =
+        FakeAccountRepository(Response.Success(AccountProfile("Иван", "ivan@mail.ru", "+79001234567")))
     private val viewModels = mutableListOf<TechRequestsViewModel>()
     private val effects = mutableListOf<TechRequestsEffect>()
 
@@ -87,7 +90,11 @@ class TechRequestsViewModelTest {
         }
     }
 
-    private fun TestScope.viewModel(withDevice: Boolean = true, prefill: DraftPrefill? = null): TechRequestsViewModel {
+    private fun TestScope.viewModel(
+        withDevice: Boolean = true,
+        prefill: DraftPrefill? = null,
+        openForm: Boolean = false,
+    ): TechRequestsViewModel {
         val session = testDeviceSession(
             sessionRepository,
             dispatcher = dispatcher,
@@ -100,6 +107,7 @@ class TechRequestsViewModelTest {
             testDispatchers(dispatcher),
             RussianLocale,
             prefill,
+            openForm,
         )
             .also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
@@ -392,6 +400,35 @@ class TechRequestsViewModelTest {
     }
 
     @Test
+    fun openFormWithAttachedDeviceOpensForm() = test {
+        val vm = viewModel(openForm = true)
+
+        assertTrue(vm.state.value.formOpen)
+        assertNull(vm.state.value.dialog)
+        assertNull(vm.state.value.origin)
+    }
+
+    @Test
+    fun openFormWithoutDeviceStaysOnListWithoutDialog() = test {
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        val vm = viewModel(withDevice = false, openForm = true)
+
+        assertFalse(vm.state.value.formOpen)
+        assertNull(vm.state.value.dialog)
+        assertIs<LCEState.Content<TechRequestList, TechRequestsError>>(vm.state.value.requests)
+    }
+
+    @Test
+    fun openFormWithDeviceInBootModeStaysOnList() = test {
+        sessionRepository.device = testAlarmDevice.copy(mode = DeviceOperationMode.BOOT)
+        val vm = viewModel(openForm = true)
+
+        assertFalse(vm.state.value.canCreate)
+        assertFalse(vm.state.value.formOpen)
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
     fun closingFormWithDraftAsksFirst() = test {
         val vm = viewModel()
         vm.onCreateClick()
@@ -419,15 +456,6 @@ private object RussianLocale : AppLocaleStore {
     override fun current(): AppLocale = AppLocale.Russian
 
     override fun save(locale: AppLocale) = Unit
-}
-
-private class FakeProfileRepository : AccountRepository {
-    var profile: Response<AccountProfile> = Response.Success(AccountProfile("Иван", "ivan@mail.ru", "+79001234567"))
-
-    override suspend fun currentProfile(): Response<AccountProfile> = profile
-
-    override suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String> =
-        error("not used")
 }
 
 private class FakeTechRequestsRepository : TechRequestsRepository {

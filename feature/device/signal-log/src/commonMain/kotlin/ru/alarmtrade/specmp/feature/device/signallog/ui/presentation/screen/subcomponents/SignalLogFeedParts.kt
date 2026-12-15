@@ -63,6 +63,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.time.currentTimeZone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
@@ -178,6 +179,7 @@ private fun CopyPopup(layout: SignalLogLayout, onDismiss: () -> Unit, onCopy: ()
             icon = CmpIcons.ContentCopy,
             uppercase = false,
             modifier = Modifier.testTag(SIGNAL_LOG_COPY_TAG),
+            type = CmpButtonType.Primary,
         )
     }
 }
@@ -311,6 +313,7 @@ internal fun FeedError(error: SignalLogError, onRetry: () -> Unit, modifier: Mod
             onClick = onRetry,
             icon = CmpIcons.Refresh,
             modifier = Modifier.testTag(SIGNAL_LOG_RETRY_TAG),
+            type = CmpButtonType.Secondary,
         )
     }
 }

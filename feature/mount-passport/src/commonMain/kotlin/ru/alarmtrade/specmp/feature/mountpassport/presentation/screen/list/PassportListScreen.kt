@@ -279,6 +279,7 @@ private fun ListRow(
 ) {
     PassportRow(
         item = item,
+        modelName = state.modelName(item),
         query = query,
         canFinish = state.canFinish(item),
         selected = selected && !state.picking,
@@ -306,7 +307,12 @@ private fun WideDetail(
             selected == null -> SelectHint()
 
             selected.status == PassportStatus.BLANK ->
-                BlankDetail(selected, state.canFinish(selected), onFinish = { actions.onFinish(selected) })
+                BlankDetail(
+                    item = selected,
+                    modelName = state.modelName(selected),
+                    canFinish = state.canFinish(selected),
+                    onFinish = { actions.onFinish(selected) },
+                )
 
             else -> detail(selected.id)
         }

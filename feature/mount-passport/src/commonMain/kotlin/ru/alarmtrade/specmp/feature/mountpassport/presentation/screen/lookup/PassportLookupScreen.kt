@@ -168,7 +168,7 @@ private fun Content(
                 Intro()
                 IdRow(state, actions, onScan, focusRequester)
                 when (val lookup = state.lookup) {
-                    is UnitLookupStatus.Found -> FoundCard(lookup)
+                    is UnitLookupStatus.Found -> FoundCard(lookup, state.foundName ?: lookup.systemName)
 
                     UnitLookupStatus.NotFound, UnitLookupStatus.Offline, is UnitLookupStatus.Failed ->
                         ManualModel(state, actions)
@@ -235,12 +235,13 @@ private fun IdRow(
                 .padding(top = CmpSpacing.space8)
                 .height(CmpSize.input)
                 .testTag(MountPassportTags.LOOKUP_FIND),
+            type = CmpButtonType.Accent,
         )
     }
 }
 
 @Composable
-private fun FoundCard(found: UnitLookupStatus.Found) {
+private fun FoundCard(found: UnitLookupStatus.Found, modelName: String) {
     val colors = CmpTheme.colors
     Row(
         modifier = Modifier
@@ -259,11 +260,11 @@ private fun FoundCard(found: UnitLookupStatus.Found) {
             CmpIcon(icon = CmpIcons.CheckCircle, contentDescription = null, tint = colors.successDefault)
         }
         Column(modifier = Modifier.weight(1f)) {
-            CmpText(text = found.systemName, style = CmpTextStyle.Headline2)
+            CmpText(text = modelName, style = CmpTextStyle.Headline2)
             CmpText(
                 text = stringResource(
                     Strings.string.mountpassport_common_format_unit,
-                    found.systemName,
+                    modelName,
                     found.systemId,
                 ),
                 style = CmpTextStyle.Paragraph2,
@@ -341,11 +342,12 @@ private fun ModelChoice(state: PassportLookupState, actions: PassportLookupActio
             }
 
             is LCEState.Content -> CmpDropdown(
-                selectedValue = if (state.customModel) other else state.model,
+                selectedValue = if (state.customModel) other else state.model?.name,
                 placeholder = stringResource(Strings.string.mountpassport_lookup_placeholder_model),
-                options = models.content + other,
-                onOptionSelect = { index, value ->
-                    if (index == models.content.size) actions.onOtherModel() else actions.onModelSelect(value)
+                options = models.content.map { it.name } + other,
+                onOptionSelect = { index, _ ->
+                    val picked = models.content.getOrNull(index)
+                    if (picked == null) actions.onOtherModel() else actions.onModelSelect(picked)
                 },
                 modifier = Modifier.fillMaxWidth().testTag(MountPassportTags.LOOKUP_MODEL),
             )
@@ -382,6 +384,7 @@ private fun NextBar(state: PassportLookupState, onNext: () -> Unit) {
                 .widthIn(max = ContentMaxWidth)
                 .padding(horizontal = CmpSpacing.space20, vertical = CmpSpacing.space12)
                 .testTag(MountPassportTags.LOOKUP_NEXT),
+            type = CmpButtonType.Accent,
         )
     }
 }

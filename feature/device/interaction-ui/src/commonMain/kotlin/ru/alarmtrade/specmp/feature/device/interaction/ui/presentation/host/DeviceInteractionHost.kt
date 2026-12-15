@@ -101,7 +101,9 @@ fun DeviceInteractionHost(
         } else {
             // Ожидаемая перезагрузка в рабочем режиме: ожидание рисует сам flow (мастер быстрого монтажа);
             // не дождались за тайм-аут — ожидание снимается, и обрыв снова показывается как потеря связи.
-            val status = if (state.reboot == DeviceReboot.Restart || linkLossHolds.count > 0) {
+            val status = if (
+                state.reboot == DeviceReboot.Restart || linkLossHolds.count > 0 || state.linkOverlaySuppressed
+            ) {
                 null
             } else {
                 when (state.session) {
@@ -214,6 +216,7 @@ internal fun DeviceStatusContent(
                                 onClick = onExit,
                                 fullWidth = true,
                                 modifier = Modifier.testTag(DEVICE_STATUS_EXIT_TAG),
+                                type = CmpButtonType.Accent,
                             )
                         }
                     }

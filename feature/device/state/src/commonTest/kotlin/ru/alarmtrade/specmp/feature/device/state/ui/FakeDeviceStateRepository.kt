@@ -14,6 +14,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.LinkInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.PowerInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
+import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SirenMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
@@ -46,6 +47,16 @@ internal class FakeDeviceStateRepository : DeviceStateRepository {
         sent += command
         return reply
     }
+
+    val activeSimRequests = mutableListOf<Int>()
+    val balances = Channel<Response<SimBalance>>(Channel.UNLIMITED)
+
+    override suspend fun setActiveSim(index: Int): Response<CommandReply> {
+        activeSimRequests += index
+        return reply
+    }
+
+    override fun simBalances(): Flow<Response<SimBalance>> = balances.receiveAsFlow()
 }
 
 /** Снимок «всё закрыто, снято с охраны»; меняется через copy. */
@@ -55,6 +66,7 @@ internal fun vehicle(
     serviceMode: Boolean = false,
     programMode: Boolean = false,
     engine: EngineInfo = EngineInfo(EngineStatus.STOPPED, temperature = 20, rpm = null, autostart = Autostart.Disabled),
+    speedKmh: Int = 0,
 ) = VehicleState(
     security = security,
     alarm = false,
@@ -63,7 +75,8 @@ internal fun vehicle(
     zones = zones,
     engine = engine,
     power = PowerInfo(voltage = 12.6f, cabinTemp = 21, outsideTemp = 12, fuelPercent = 64),
-    link = LinkInfo(gsmLevel = 3, gpsFix = true, speedKmh = 0, sms = true, calls = true),
+    speedKmh = speedKmh,
+    link = LinkInfo(gsmLevel = 3, gpsFix = true, sms = true, calls = true),
     event = null,
     can = null,
     ev = null,

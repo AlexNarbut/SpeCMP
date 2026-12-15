@@ -291,7 +291,7 @@ function SearchBar({ value, setValue, err, onSearch, onScan, inputRef, compact }
           {value && <IconBtn icon="close" label="Очистить" onClick={() => { setValue(""); inputRef.current && inputRef.current.focus(); }} />}
           {onScan && <><span style={{ width: 1, height: 28, background: "var(--outline-variant)", margin: "0 2px" }} /><IconBtn icon="qr_code_scanner" label="Сканировать штрих-код" onClick={onScan} color="var(--primary)" size={26} /></>}
         </div>
-        <CmpButton text="Найти" icon={compact ? undefined : "search"} onClick={onSearch} style={{ height: 56, padding: compact ? "0 18px" : "0 24px", whiteSpace: "nowrap", flex: "0 0 auto" }} />
+        <CmpButton type="Accent" text="Найти" icon={compact ? undefined : "search"} onClick={onSearch} style={{ height: 56, padding: compact ? "0 18px" : "0 24px", whiteSpace: "nowrap", flex: "0 0 auto" }} />
       </div>
       {err && <div role="alert" style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 24, color: "var(--error)" }}><CmpIcon icon="error" size={20} color="currentColor" /><CmpText variant="bodyMedium" color="var(--error)">{err}</CmpText></div>}
     </form>
@@ -346,7 +346,7 @@ function Scanner({ mode, code, wide, onClose, onManual, onTap }) {
             <span style={{ width: 96, height: 96, borderRadius: 999, background: "rgba(255,255,255,.12)", display: "grid", placeItems: "center" }}><CmpIcon icon={nc.icon} size={48} color={WHITE} /></span>
             <CmpText variant="headlineSmall" color={WHITE}>{nc.t}</CmpText>
             <CmpText variant="bodyLarge" color="rgba(255,255,255,.8)">{nc.x}</CmpText>
-            {nc.btn && <CmpButton text={nc.btn[0]} icon={nc.btn[1]} style={{ height: 56, padding: "0 24px", marginTop: 8 }} />}
+            {nc.btn && <CmpButton type="Accent" text={nc.btn[0]} icon={nc.btn[1]} style={{ height: 56, padding: "0 24px", marginTop: 8 }} />}
           </div>
         ) : (
           <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
@@ -452,8 +452,8 @@ function ProductInfoApp({ entry = "home", number, state0, scenario = "kit7", sca
     ? <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)", gap: 16, alignItems: "start" }}><SkCard big lines={4} /><SkCard big lines={2} /></div>
     : <div style={{ display: "flex", flexDirection: "column", gap: 12 }}><SkCard lines={4} /><SkCard lines={2} /></div>;
   else if (st.s === "notfound") body = <StateView icon="search_off" title={`Товар с номером ${st.q} не найден`} text="Проверьте номер и попробуйте ещё раз." action={canScan ? <CmpOutlinedButton size="S" text="Сканировать штрих-код" icon="qr_code_scanner" onClick={openScan} style={{ height: 56, padding: "0 24px" }} /> : null} />;
-  else if (st.s === "offline") body = <StateView icon="wifi_off" tone="offline" title="Нет подключения к интернету" text="Информация о товаре загружается с сервера. Подключитесь к сети и повторите." action={<CmpButton text="Повторить" icon="refresh" onClick={() => run(st.q)} style={{ height: 56, padding: "0 28px" }} />} />;
-  else if (st.s === "server") body = <StateView icon="cloud_off" tone="error" title="Не удалось загрузить данные" text="Сервер не ответил. Повторите через минуту." action={<CmpButton text="Повторить" icon="refresh" onClick={() => run(st.q)} style={{ height: 56, padding: "0 28px" }} />} />;
+  else if (st.s === "offline") body = <StateView icon="wifi_off" tone="offline" title="Нет подключения к интернету" text="Информация о товаре загружается с сервера. Подключитесь к сети и повторите." action={<CmpButton type="Secondary" text="Повторить" icon="refresh" onClick={() => run(st.q)} style={{ height: 56, padding: "0 28px" }} />} />;
+  else if (st.s === "server") body = <StateView icon="cloud_off" tone="error" title="Не удалось загрузить данные" text="Сервер не ответил. Повторите через минуту." action={<CmpButton type="Secondary" text="Повторить" icon="refresh" onClick={() => run(st.q)} style={{ height: 56, padding: "0 28px" }} />} />;
   else if (data) {
     const k = data.kit;
     const allOpen = k && open.size === k.comps.length;

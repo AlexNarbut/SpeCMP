@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
+import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.core.speech.HandsFreeSettings
 import ru.alarmtrade.specmp.core.speech.Speaker
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.BypassError
@@ -15,11 +17,14 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceFeature
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
+import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntryResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.disarmFrom
 import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDeviceViewModel
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.follow
 
@@ -29,6 +34,7 @@ class BypassLearningViewModel(
     private val repository: BypassLearningRepository,
     private val programMode: ProgramModeEntry,
     private val pinCooldown: ServicePinCooldown,
+    private val disarm: DisarmRepository,
     private val dispatchers: AppDispatchers,
     private val speaker: Speaker,
     private val handsFree: HandsFreeSettings,
@@ -65,15 +71,15 @@ class BypassLearningViewModel(
 
     private suspend fun onConnectionLost() = subIntent {
         reduce {
-            if (phase is BypassPhase.Running) {
-                copy(phase = BypassPhase.Start(interrupted = true), dialog = null)
-            } else {
-                this
+            when {
+                phase is BypassPhase.Running -> copy(phase = BypassPhase.Start(interrupted = true), dialog = null)
+                dialog is BypassDialog.Blocked -> copy(dialog = null)
+                else -> this
             }
         }
     }
 
-    /** Вход в режим программирования без PIN: SDK пробует сохранённый или 1111. */
+    /** Вход в режим программирования без PIN: SDK пробует сохранённый или заводской (1111, у Микробота 2222). */
     fun onStartClick() {
         if (currentState.phase is BypassPhase.Running) return
         start(pin = null)
@@ -90,9 +96,24 @@ class BypassLearningViewModel(
     fun onDialogDismiss() {
         intent {
             reduce {
-                val sending = (dialog as? BypassDialog.Pin)?.pin?.sending == true
-                if (sending) this else copy(dialog = null)
+                val busy = when (val current = dialog) {
+                    is BypassDialog.Pin -> current.pin.sending
+                    is BypassDialog.Blocked -> current.block.disarming
+                    BypassDialog.Exit, null -> false
+                }
+                if (busy) this else copy(dialog = null)
             }
+        }
+    }
+
+    /** Снято с охраны — обучение стартует само: остались другие причины — диалог вернётся уже с ними. */
+    fun onBlockDisarm() {
+        launchOnDevice {
+            val block = (currentState.dialog as? BypassDialog.Blocked)?.block
+            val disarmed = disarm.disarmFrom(block, dispatchers) { next ->
+                reduce { copy(dialog = next?.let(BypassDialog::Blocked)) }
+            }
+            if (disarmed && currentState.phase !is BypassPhase.Running) start(pin = null)
         }
     }
 
@@ -126,17 +147,23 @@ class BypassLearningViewModel(
                     copy(phase = BypassPhase.Running(), dialog = null)
                 }
             }
-            when (withContext(dispatchers.io) { programMode.enter(systemId, pin) }) {
-                ProgramModeEntryResult.ENTERED -> learn()
+            when (val result = withContext(dispatchers.io) { programMode.enter(systemId, pin) }) {
+                ProgramModeEntryResult.Entered -> learn()
 
-                ProgramModeEntryResult.PIN_LOCKED -> showPin(dialog, wrong = false)
+                ProgramModeEntryResult.PinLocked -> showPin(dialog, wrong = false)
 
-                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111) — просто запрос PIN.
-                ProgramModeEntryResult.WRONG_PIN -> showPin(dialog, wrong = pin != null)
+                // Неверный — только введённый PIN; молчаливая попытка SDK (сохранённый или 1111/2222) — запрос PIN.
+                ProgramModeEntryResult.WrongPin -> showPin(dialog, wrong = pin != null)
 
-                ProgramModeEntryResult.FAILED -> finishIfConnected(BypassResult.Error(BypassError.START_FAILED))
+                is ProgramModeEntryResult.Blocked -> showBlocked(result.blockers)
+
+                ProgramModeEntryResult.Failed -> finishIfConnected(BypassResult.Error(BypassError.START_FAILED))
             }
         }
+    }
+
+    private suspend fun showBlocked(blockers: Set<ProgramModeBlocker>) = subIntent {
+        reduce { copy(phase = BypassPhase.Start(), dialog = BypassDialog.Blocked(ProgramModeBlockState(blockers))) }
     }
 
     private suspend fun showPin(previous: BypassDialog.Pin?, wrong: Boolean) = subIntent {
@@ -165,7 +192,10 @@ class BypassLearningViewModel(
             .collect { step ->
                 when (step) {
                     is Response.Success -> onEvent(step.value)
-                    is Response.Error -> finishIfConnected(BypassResult.Error(BypassError.START_FAILED))
+
+                    // SDK перед обучением входит в режим программирования сам и проверяет состояние блока заново.
+                    is Response.Error -> step.exception.programModeBlockers?.let { showBlocked(it) }
+                        ?: finishIfConnected(BypassResult.Error(BypassError.START_FAILED))
                 }
             }
     }

@@ -49,7 +49,7 @@ sealed interface DeviceUiItem {
         val isBootMode: Boolean?,
     ) : DeviceUiItem {
         override val transport: DeviceTransport get() = DeviceTransport.USB
-        override val typeIcon: CmpIcons get() = CmpIcons.Memory
+        override val typeIcon: CmpIcons get() = CmpIcons.AlarmUnit
     }
 
     @Immutable
@@ -114,6 +114,14 @@ internal fun ScannedDevice.Serial.toUiItem(): DeviceUiItem.Serial {
 
 /** У USB вид до подключения неизвестен — его проверяет сценарий после подключения. */
 internal val DeviceUiItem.restricted: Boolean get() = this is DeviceUiItem.Ble && restricted
+
+/** «Удалить контекст»: только BLE с известным сопряжением телефона (Android); на iOS `hasPhoneBond == null`. */
+internal val DeviceUiItem.canRemovePhoneBond: Boolean
+    get() = this is DeviceUiItem.Ble && hasPhoneBond == true
+
+/** У блока есть контекст (привязка), а телефон с ним не сопряжён. iOS не сообщает о сопряжении — не определить. */
+internal val DeviceUiItem.isBoundToAnotherPhone: Boolean
+    get() = this is DeviceUiItem.Ble && hasDeviceBond && hasPhoneBond == false
 
 internal fun String.toDisplayFirmware(): String = removePrefix("VER").trim()
 

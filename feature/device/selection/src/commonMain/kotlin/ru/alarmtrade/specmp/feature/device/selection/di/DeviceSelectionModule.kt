@@ -17,8 +17,8 @@ val deviceSelectionModule = module {
             serialConnectorInteractor = { get() },
         )
     }
-    // serialEnabled — поиск COM-портов (только приложение прошивки), alarmsOnly — только сигнализации (быстрый
-    // монтаж); параметры графа поиска.
+    // serialEnabled — поиск COM-портов (только приложение прошивки), alarmsOnly — только основные блоки:
+    // сигнализации и Микробот (быстрый монтаж); параметры графа поиска.
     viewModel { (serialEnabled: Boolean, alarmsOnly: Boolean) ->
         ScanDeviceViewModel(
             get(),

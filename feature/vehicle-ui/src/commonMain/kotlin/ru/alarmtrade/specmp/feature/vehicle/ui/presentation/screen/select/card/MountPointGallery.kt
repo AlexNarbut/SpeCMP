@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.vehicle_common_btn_close
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_photo_a11y_full
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_photo_a11y_next
 import ru.alarmtrade.specmp.core.localization.resources.vehicle_photo_a11y_prev
@@ -42,9 +41,9 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
-import ru.alarmtrade.specmp.core.ui.view.dialog.CmpFullScreenDialog
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
-import ru.alarmtrade.specmp.core.ui.view.image.CmpZoomableImage
+import ru.alarmtrade.specmp.core.ui.view.image.CMP_CAR_PHOTO_RATIO
+import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -52,8 +51,6 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.MountPoint
 import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.VehicleTestTags
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.CarPhoto
-import ru.alarmtrade.specmp.feature.vehicle.ui.presentation.components.PHOTO_RATIO
 
 @Composable
 internal fun MountPointDetail(
@@ -91,7 +88,7 @@ internal fun MountPointDetail(
             }
         }
         if (point.photos.isEmpty()) {
-            CarPhoto(url = null, modifier = Modifier.fillMaxWidth().aspectRatio(PHOTO_RATIO))
+            CmpCarPhoto(url = null, modifier = Modifier.fillMaxWidth().aspectRatio(CMP_CAR_PHOTO_RATIO))
         } else {
             Gallery(point = point, photo = photo, onPhotoChange = onPhotoChange, onFullScreen = onFullScreen)
         }
@@ -109,10 +106,12 @@ private fun Gallery(point: MountPoint, photo: Int, onPhotoChange: (Int) -> Unit,
     val colors = CmpTheme.colors
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         CmpBox(
-            modifier = Modifier.fillMaxWidth().aspectRatio(PHOTO_RATIO).clip(RoundedCornerShape(CmpRadius.cardSmall)),
+            modifier = Modifier.fillMaxWidth().aspectRatio(
+                CMP_CAR_PHOTO_RATIO,
+            ).clip(RoundedCornerShape(CmpRadius.cardSmall)),
         ) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                CarPhoto(
+                CmpCarPhoto(
                     url = point.photos[page].url,
                     radius = 0.dp,
                     contentDescription = point.photos[page].name,
@@ -146,7 +145,7 @@ private fun Gallery(point: MountPoint, photo: Int, onPhotoChange: (Int) -> Unit,
                 ) {
                     itemsIndexed(point.photos) { index, item ->
                         val selected = index == pager.currentPage
-                        CarPhoto(
+                        CmpCarPhoto(
                             url = item.url,
                             radius = CmpRadius.tags,
                             modifier = Modifier
@@ -181,65 +180,6 @@ private fun Counter(index: Int, count: Int, modifier: Modifier = Modifier) {
             .background(cmpDomainColors().cameraScrim, RoundedCornerShape(CmpRadius.round))
             .padding(horizontal = CmpSpacing.space12, vertical = CmpSpacing.space4),
     )
-}
-
-@Composable
-internal fun PhotoViewer(point: MountPoint, photo: Int, onPhotoChange: (Int) -> Unit, onClose: () -> Unit) {
-    val count = point.photos.size
-    if (count == 0) return
-    val pager = rememberPagerState(initialPage = photo.coerceIn(0, count - 1)) { count }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect(onPhotoChange) }
-    val camera = cmpDomainColors()
-    CmpFullScreenDialog(onDismissRequest = onClose) {
-        CmpBox(modifier = Modifier.fillMaxSize().background(camera.camera)) {
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = true) { page ->
-                CmpZoomableImage(
-                    model = point.photos[page].url,
-                    contentDescription = point.photos[page].name,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            CmpRow(
-                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(CmpSpacing.space8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CmpText(
-                    text = point.type,
-                    style = CmpTextStyle.Headline2,
-                    color = camera.onCamera,
-                    modifier = Modifier.weight(1f).padding(start = CmpSpacing.space8),
-                )
-                CmpIconButton(
-                    onClick = onClose,
-                    icon = CmpIcons.Close,
-                    contentDescription = stringResource(Strings.string.vehicle_common_btn_close),
-                    tint = camera.onCamera,
-                )
-            }
-            CmpRow(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(CmpSpacing.space16),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-            ) {
-                CmpIconButton(
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
-                    icon = CmpIcons.ChevronLeft,
-                    contentDescription = stringResource(Strings.string.vehicle_photo_a11y_prev),
-                    enabled = pager.currentPage > 0,
-                    tint = camera.onCamera,
-                )
-                Counter(index = pager.currentPage, count = count)
-                CmpIconButton(
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                    icon = CmpIcons.ChevronRight,
-                    contentDescription = stringResource(Strings.string.vehicle_photo_a11y_next),
-                    enabled = pager.currentPage < count - 1,
-                    tint = camera.onCamera,
-                )
-            }
-        }
-    }
 }
 
 private val ThumbWidth = 64.dp

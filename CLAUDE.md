@@ -19,9 +19,10 @@
 - Если изменение затрагивает архитектуру, публичные соглашения модуля или правила разработки, обновляй соответствующую документацию проекта и локальные `AGENTS.md`.
 - Каждый `@Serializable` — с `@SerialName("<модуль>.<Класс>")`, имя после появления не меняется (`docs/patterns.md`, «Сериализация»; pre-commit хук `serial-name-check`).
 - Все строки UI — только в `core/localization` (`values*/<префикс фичи>.xml`, класс `Strings`), ключи `{feature}_{screen}_{type}[_{name}]` — `docs/localization.md`. Своих `strings.xml` в фичах не заводить.
+- Иконки — только `CmpIcons` (свои векторы `CmpCustomIcons*.kt`); Material-иконки запрещены (detekt `MaterialIcons`); нужна новая — скилл `icon-design`, если пользователь не передал иконку/изображение в дизайне.
 - Комментарии в коде — по умолчанию нет. Короткий комментарий (1–2 строки, про «почему», не «что») оставляй только у хуков/обходов (платформа, баг библиотеки/SDK, порядок вызовов ОС) и у очень специфичной реализации, которую без него не разобрать за 5 минут. Без KDoc на очевидные классы/функции/поля, без пересказа кода, истории правок и тикетов, без разделителей-секций. Подробнее — `docs/code-quality.md` → «Комментарии».
 - Документация модулей и подсистем ведётся в `.ai/agents/**/AGENTS.md` (источник) → `.ai/generate.sh`. НЕ создавай новые `README.md` ради документации: ключевые моменты вноси в соответствующий `.ai/agents/**/AGENTS.md`. Существующие `README.md` не являются source of truth.
-- Скиллы и субагенты для всех агентов (Claude Code, Codex, Kimi Code, Gemini CLI) ведутся в `.ai/skills/<skill>/` (`SKILL.md`, `roles/*.md`, ресурсы) → `.ai/generate.sh` раскладывает их в `.agents/skills/`, `.claude/skills/`, `.claude/agents/`, `.codex/agents/`, `.agents/agents/`, `.gemini/agents/`. Сгенерированное вручную не правь. Скилл UI-тестирования — `ui-test`; результаты прогонов — в `.ai-qa/` (не в git). Скилл аудита производительности (репозитории, ViewModel, Compose) — `perf-audit`; отчёты — в `.ai-perf/` (не в git). Скилл бенчмарка производительности до/после задачи на эмуляторе (старт, кадры, память, Perfetto, сценарии фич, стабильность) — `perf-bench`; замеры — в `.ai-perf/bench/` (не в git). Сгенерированное сверяет pre-commit-хук `ai-generate` (`.ai/generate.sh --check`). Скилл брифа для ручного QA (HTML «что нового и что проверить» по разделам: всё приложение, ветка или период develop) — `qa-brief`; брифы — в `.ai-qa/briefs/` (не в git).
+- Скиллы и субагенты для всех агентов (Claude Code, Codex, Kimi Code, Gemini CLI) ведутся в `.ai/skills/<skill>/` (`SKILL.md`, `roles/*.md`, ресурсы) → `.ai/generate.sh` раскладывает их в `.agents/skills/`, `.claude/skills/`, `.claude/agents/`, `.codex/agents/`, `.agents/agents/`, `.gemini/agents/`. Сгенерированное вручную не правь. Скилл UI-тестирования — `ui-test`; результаты прогонов — в `.ai-qa/` (не в git). Скилл аудита производительности (репозитории, ViewModel, Compose) — `perf-audit`; отчёты — в `.ai-perf/` (не в git). Скилл бенчмарка производительности до/после задачи на эмуляторе (старт, кадры, память, Perfetto, сценарии фич, стабильность) — `perf-bench`; замеры — в `.ai-perf/bench/` (не в git). Сгенерированное сверяет pre-commit-хук `ai-generate` (`.ai/generate.sh --check`). Скилл брифа для ручного QA (HTML «что нового и что проверить» по разделам: всё приложение, ветка или период develop) — `qa-brief`; брифы — в `.ai-qa/briefs/` (не в git). Скилл иконок в стиле приложения (2–3 варианта по описанию или вместо Material-иконки, HTML-превью на мини-макетах, экспорт выбранного в `CmpCustomIcons.kt`) — `icon-design`; прогоны — в `.ai-design/icons/` (не в git). Скилл проектирования UI/UX экранов (сценарий и состояния, референсы стиля awesome-design-md, 2–3 варианта, макеты в `design/features/`, UX-чек-лист, перенос в Compose) — `ui-design`; референсы — в `.ai-design/refs/` (не в git).
 
 ## Project Map
 
@@ -33,6 +34,7 @@
 - `build-logic/` — included build с convention-плагинами (`specmp.kmp.android`, `specmp.kmp.android-jvm`, `specmp.kmp.library`, `specmp.kmp.compose`, `specmp.detekt`), см. `docs/build.md`.
 - `quality/` — инструменты проверок кода: `quality/detekt-rules` (свои правила detekt, набор `specmp`), `quality/konsist` (архитектурные тесты Konsist), `quality/script-tests` (тесты скриптов-гейтов), см. `docs/code-quality.md`.
 - `scripts/agent-hooks/` — хуки агентов: `kotlin-quality.sh` (Spotless по правленому `.kt`/`.kts`), `protect-main.sh` (защита `main`/`master`); регистрация — `.ai/hooks/*` → `.ai/generate.sh`, см. `docs/code-quality.md` → «Хуки агентов».
+- `fastlane/` (+ `Gemfile`, `release-notes/`, картинки `design/store/export/`) — проверки, сборки и выкладка в сторы и на бэкенд спеца, см. `docs/fastlane.md`.
 - `tools/voice-test-backend/` — локальный тестовый бэкенд голоса на Python (контракт «Ассистент 2.0», методы 1–4) для проверки приложения без настоящего бэкенда; вне Gradle, свои тесты `pytest`, см. `tools/voice-test-backend/docs/guide.md`.
 - `docs/` — тематические правила и справка по архитектуре, UI, навигации и сборке.
 
@@ -49,11 +51,15 @@
 - Аудит производительности (скилл `perf-audit`, чек-лист R/V/C, отчёты Compose-компилятора): `.ai/skills/perf-audit/checklist.md`
 - Бенчмарк производительности до/после задачи (скилл `perf-bench`, `bench.sh`, сценарии, вердикт): `docs/test/perf-bench.md`
 - Бриф для ручного QA (скилл `qa-brief`, карта разделов приложения): `.ai/skills/qa-brief/sections.md`
+- Новые иконки и переработка Material-иконок (скилл `icon-design`, правила стиля и чек-лист): `.ai/skills/icon-design/style.md`
+- Проектирование и переработка экранов (скилл `ui-design`, UX-чек-лист): `.ai/skills/ui-design/ux-checklist.md`
+- Fastlane, `release-notes/`, `design/store/` (lane'ы, ключи, порядок релиза): `docs/fastlane.md`
 - Тестовый бэкенд голоса (`tools/voice-test-backend`, установка, запуск, подключение приложения, контракт): `tools/voice-test-backend/docs/guide.md`, `tools/voice-test-backend/AGENTS.md`
 
 ## Build / Platform
 
 - Сборка и tooling: `docs/build.md`
+- Релиз и выкладка в сторы (fastlane: lane'ы, ключи `local.properties`, описание версии `release-notes/`, картинки `design/store/`): `docs/fastlane.md`
 - Платформенные изменения: перед правками в `androidApp`, `desktopApp` или `iosApp` сначала прочитай ближайший применимый `AGENTS.md` и сверяйся с `docs/build.md`
 
 ## Validation
@@ -66,11 +72,12 @@
 - После правок `*.gradle.kts`, `build-logic/` или `gradle/libs.versions.toml` запускай `./gradlew assertModuleGraph` (направления зависимостей между модулями: `core` ↛ `feature`, `core`/`feature` ↛ `composeApp`/`flasherApp`, никто ↛ платформенные обёртки и `quality`, от `*-ui` зависят только composition roots); нарушение исправляй переносом кода, а не исключением, см. `docs/code-quality.md` → «graph-assert».
 - После структурных изменений (новые классы/файлы, перенос пакетов, ViewModel, репозитории, Koin-модули, импорты между слоями и модулями) запускай `./gradlew :quality:konsist:test`, см. `docs/code-quality.md` → «Konsist». После правки своих правил detekt — `./gradlew :quality:detekt-rules:test`.
 - После правок UI в `feature/*`, `core/*`, `composeApp`, `flasherApp` запускай `./gradlew uiAudit` (обходы дизайн-системы `core/ui`: сырые цвета, Material/Coil/`Image`/`Dialog` мимо `Cmp*` — сверх baseline `scripts/ui-audit/baseline.json`; свои размеры текста — без baseline), см. `docs/code-quality.md` → «UI-аудит».
-- Текст — только `CmpText(style = CmpTextStyle.*)` из шкалы 16 стилей: своих размеров, межстрочного, `TextStyle`/`TextUnit`, `.sp` вне `core/ui` нет (detekt `RawTextSize`, строгие правила UI-аудита), не хватает стиля — добавляется в шкалу, см. `docs/ui-kit.md` → «Типографика».
+- Текст — только `CmpText(style = CmpTextStyle.*)` из шкалы 17 стилей: своих размеров, межстрочного, `TextStyle`/`TextUnit`, `.sp` вне `core/ui` нет (detekt `RawTextSize`, строгие правила UI-аудита), не хватает стиля — добавляется в шкалу, см. `docs/ui-kit.md` → «Типографика».
 - Токены темы (`core/ui/.../theme/tokens/`) генерируются из `design/design-system/tokens/*.css` скриптом `scripts/ds-tokens/generate.py` — руками не править; после правки CSS-токенов запусти генератор, сверка — pre-commit хук `ds-tokens`, см. `docs/ui-kit.md` → «Система тем».
 - После правок `config/hooks/*`, `scripts/agent-hooks/*`, `scripts/ui-audit/*` или `scripts/ds-tokens/*` запускай `./gradlew scriptTest` (unittest в `quality/script-tests/`) и добавляй тест на новый случай, см. `docs/code-quality.md` → «Тесты скриптов проверок».
 - После правки `*.kt`/`*.kts`, если твой агент не запускает хук автоматически (Claude Code, Codex, Gemini CLI — запускают), выполни `scripts/agent-hooks/kotlin-quality.sh <изменённые файлы>` и исправь замечания до завершения задачи.
 - Всё одной строкой перед коммитом: `./gradlew spotlessApply && ./gradlew :androidApp:assembleDebug :flasherAndroidApp:assembleDebug :desktopApp:compileKotlin :flasherDesktopApp:compileKotlin <:модуль:jvmTest…> spotlessCheck detektCheck cpdCheck uiAudit assertModuleGraph :quality:konsist:test :quality:detekt-rules:test --continue`.
+- То же со всеми `jvmTest` и `scriptTest` — `bundle exec fastlane quality fix:true`; сборки и выкладка в сторы — lane `build`/`release`, см. `docs/fastlane.md`.
 - Производительность (скилл `perf-bench`, `B=.agents/skills/perf-bench/scripts/bench.sh`) — **не обязательна**:
   по просьбе пользователя и для задач, где важна производительность (старт, списки, тяжёлые экраны, память,
   оптимизации). В остальных задачах не запускать.

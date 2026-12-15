@@ -100,6 +100,24 @@ class FirmwareCheckGallery {
     )
 
     @Test
+    fun cardStatesNoFirmware() = render(
+        "04c_card_states_no_firmware",
+        base.copy(
+            content = LCEState.Content(
+                listOf(
+                    update.copy(status = CardStatusUi.NotFound(canCode = "1124")),
+                    actual.copy(status = CardStatusUi.NotFound(canCode = null)),
+                    unsupported.copy(
+                        kind = FirmwareModuleKind.GpsTracker,
+                        title = "Pandora GPS (GPS2)",
+                        status = CardStatusUi.Failed(FirmwareError.LoadFailed),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    @Test
     fun betaChannel() = render("05_beta_channel", base.copy(channel = FirmwareChannel.BETA))
 
     @Test

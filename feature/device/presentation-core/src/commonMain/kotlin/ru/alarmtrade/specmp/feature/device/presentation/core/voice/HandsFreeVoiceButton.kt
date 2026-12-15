@@ -254,9 +254,17 @@ private fun NoVoiceHelp(help: VoiceSettingsHelp, canInstall: Boolean, onInstall:
             text = { CmpColumn(content = { NoVoiceBody(help) }) },
             confirmButton = {
                 if (install) {
-                    CmpButton(text = stringResource(txt.deviceinteraction_voice_btn_install), onClick = onInstall)
+                    CmpButton(
+                        text = stringResource(txt.deviceinteraction_voice_btn_install),
+                        onClick = onInstall,
+                        type = CmpButtonType.Accent,
+                    )
                 } else {
-                    CmpButton(text = stringResource(txt.deviceinteraction_voice_btn_ok), onClick = onDismiss)
+                    CmpButton(
+                        text = stringResource(txt.deviceinteraction_voice_btn_ok),
+                        onClick = onDismiss,
+                        type = CmpButtonType.Accent,
+                    )
                 }
             },
             dismissButton = if (install) {
@@ -285,6 +293,7 @@ private fun NoVoiceHelp(help: VoiceSettingsHelp, canInstall: Boolean, onInstall:
                     CmpButton(
                         text = stringResource(txt.deviceinteraction_voice_btn_install),
                         onClick = onInstall,
+                        type = CmpButtonType.Accent,
                         icon = CmpIcons.Settings,
                         fullWidth = true,
                     )
@@ -298,6 +307,7 @@ private fun NoVoiceHelp(help: VoiceSettingsHelp, canInstall: Boolean, onInstall:
                     CmpButton(
                         text = stringResource(txt.deviceinteraction_voice_btn_ok),
                         onClick = onDismiss,
+                        type = CmpButtonType.Accent,
                         fullWidth = true,
                     )
                 }

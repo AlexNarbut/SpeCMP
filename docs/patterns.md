@@ -279,8 +279,10 @@ val dispatchers = testDispatchers(StandardTestDispatcher())
 | `DeviceSessionRepository` | `FakeDeviceSessionRepository(device, link)` — связь `link`, сценарные ответы списками, счётчики | `:feature:device:interaction:testing` |
 | `DeviceConnectionRepository` | `FakeDeviceConnectionRepository(states, …)` — статусы подключения, счётчики подключений/закрытий | `:feature:device:interaction:testing` |
 | `ProgramModeRepository` | `FakeProgramModeRepository` (`results` по порядку, `calls`/`exits`) | `:feature:device:interaction:testing` |
-| `DeviceSession` | `testDeviceSession(repo, conn, dispatcher, transport)` — настоящая сессия, `start()` и `attach` уже сделаны | `:feature:device:interaction:testing` |
+| `DisarmRepository` | `FakeDisarmRepository` (`results` по порядку, `calls`) | `:feature:device:interaction:testing` |
+| `DeviceSession` | `testDeviceSession(repo, conn, dispatcher, transport, peripheral)` — настоящая сессия, `start()` и `attach` уже сделаны | `:feature:device:interaction:testing` |
 | `LocalConfigurationsRepository` | `FakeLocalConfigurationsRepository` — `items`/`changes`, `createResult` + `createGate`, записи `createCalls`/`deleted` | `:feature:configurator:testing` |
+| `AccountRepository` | `FakeAccountRepository(profile)` — ответы `*Result`, `gate` для «идёт сохранение», записи вызовов; успех правки и аватара — в `profileUpdates` | `:feature:account:testing` |
 | `RegisterPushTokenUseCase` | `TestPushRegistration` — настоящий use case поверх `FakePushTokenSource`, `FakePushTokenRepository` (`sends`, `result`), `FakeSentPushTokenRepository`, `FakeAppLocaleStore` | `:feature:push:testing` |
 
 - Пояс фейка не требует: `TimeZoneSource.fixed(tz)` (`core/common`).
@@ -399,6 +401,7 @@ internal sealed interface SourceKey {
   | `throw IllegalStateException("…")` | `error("…")` / `check(...)` |
   | `flow.value = x` у `MutableStateFlow` (detekt `StateFlowValueMutation`) | `flow.update { x }` (раздел «Корутины и Flow»); читать `.value` можно, тестовые фейки — исключение |
   | комментарии `FIXME:` и `STOPSHIP:` | закрыть до коммита |
+  | Material-иконки: `androidx.compose.material.icons.*`, `Icons.Filled.X`/`Icons.AutoMirrored…` — импортом, алиасом или полным именем, в т. ч. в тестах (detekt `MaterialIcons`) | `CmpIcons.X` (свой вектор в `core/ui/.../icon/CmpCustomIcons*.kt`); нужной нет — скилл `icon-design`, либо переданная дизайном иконка в стиле кита (`ui-kit.md`, «Иконки») |
 
 - **Исключения.** Generic `catch (e: Exception/Throwable)` допустим только на границах (`core/network`,
   safe*-хелперы `ResponseExt`): везде ловим конкретный тип или оборачиваем вызов в `safeRun`. Если исключение
@@ -887,12 +890,12 @@ presentation/screen/<screen>/
 ```kotlin
 internal class AppSettingsViewModel(
     private val localeStore: AppLocaleStore,
-    private val configurationLanguages: ConfigurationLanguageStore,
+    private val specialistSettings: SpecialistSettingsStore,
     private val dispatchers: AppDispatchers,
 ) : BaseViewModel<AppSettingsState, Nothing>(AppSettingsState(current = localeStore.current())) {
 
     override suspend fun IntentScope.onStart() {
-        val language = withContext(dispatchers.io) { configurationLanguages.current() }
+        val language = withContext(dispatchers.io) { specialistSettings.configurationLanguage() }
         reduce { copy(configurationLanguage = language) }
     }
 
@@ -945,7 +948,7 @@ internal class AppSettingsViewModel(
 Параметры конструктора VM (и аргументы их дженериков) — только из разрешающего списка (Konsist
 `view-model-dependencies`): domain фич (`*Repository`, `*UseCase`, доменные сервисы и модели), presentation
 (аргументы маршрута, порты `presentation/platform`), `core`: `AppDispatchers` (диспетчер выбирает VM, «Диспетчеры»),
-`AppForegroundProvider`, `PermissionsProvider`, `AppLocaleStore`, `ConfigurationLanguageStore`, `PaneWidthStore`,
+`AppForegroundProvider`, `PermissionsProvider`, `AppLocaleStore`, `SpecialistSettingsStore`, `PaneWidthStore`,
 `TextFilePicker`/`TextFileSaver`/`ImagePicker`/`HtmlPdfRenderer`/`PdfPageRasterizer`/`BinaryFileExporter` (`core/files`), `CustomThemeStore` (`core/ui`, экран «Оформление»), `Speaker`/`HandsFreeSettings` (`core/speech`, озвучка шагов: фразы строит и произносит VM экрана), `VoiceFeedback`/`VoiceFeedbackSettings` (`core/speech`, тон и вибрация голосового ввода: когда — решает VM), `Clock`/`TimeZoneSource` («Источник времени»); Kotlin: примитивы, коллекции, `TimeSource`; `Logger`. Нельзя: data,
 типы SDK, `Flow`, `CoroutineScope`, функциональные типы. Новый тип в списке — правкой `ArchitectureTest` вместе с этим разделом.
 
@@ -1421,7 +1424,7 @@ val myFeatureModule = module {
 val viewModel = koinViewModel<MyViewModel>()
 
 // В корне композиции (composeApp/flasherApp) — и дальше параметром
-FirmwareBootGraph(onExit = onExit, onOpenSupportChat = {}, archivePicker = koinInject())
+FirmwareBootGraph(onExit = onExit, archivePicker = koinInject())
 ```
 
 **Правила:**

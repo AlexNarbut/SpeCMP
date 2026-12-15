@@ -85,6 +85,7 @@ internal fun ExitDialog(changed: Int, onWrite: () -> Unit, onDiscard: () -> Unit
                     text = stringResource(Strings.string.settings_exit_btn_write),
                     onClick = onWrite,
                     modifier = Modifier.fillMaxWidth().testTag(SettingsTestTags.EXIT_WRITE),
+                    type = CmpButtonType.Accent,
                 )
                 CmpButton(
                     text = stringResource(Strings.string.settings_exit_btn_discard),
@@ -138,7 +139,11 @@ internal fun WriteErrorDialog(changed: Int, onRetry: () -> Unit, onDismiss: () -
             )
         },
         confirmButton = {
-            CmpButton(text = stringResource(Strings.string.settings_common_btn_retry), onClick = onRetry)
+            CmpButton(
+                text = stringResource(Strings.string.settings_common_btn_retry),
+                onClick = onRetry,
+                type = CmpButtonType.Accent,
+            )
         },
         dismissButton = {
             CmpButton(
@@ -224,7 +229,11 @@ internal fun ResetErrorDialog(onRetry: () -> Unit, onDismiss: () -> Unit) {
             CmpText(text = stringResource(Strings.string.settings_reset_msg_error), style = CmpTextStyle.Paragraph2)
         },
         confirmButton = {
-            CmpButton(text = stringResource(Strings.string.settings_common_btn_retry), onClick = onRetry)
+            CmpButton(
+                text = stringResource(Strings.string.settings_common_btn_retry),
+                onClick = onRetry,
+                type = CmpButtonType.Accent,
+            )
         },
         dismissButton = {
             CmpButton(
@@ -253,6 +262,7 @@ internal fun SingleCanFirmwareDialog(canCode: String, onUpdate: () -> Unit, onDi
                 text = stringResource(Strings.string.settings_can_btn_single_update),
                 onClick = onUpdate,
                 modifier = Modifier.testTag(SettingsTestTags.CAN_SINGLE_UPDATE),
+                type = CmpButtonType.Accent,
             )
         },
         dismissButton = {

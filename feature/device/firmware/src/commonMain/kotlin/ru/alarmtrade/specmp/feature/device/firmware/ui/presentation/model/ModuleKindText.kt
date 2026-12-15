@@ -16,6 +16,7 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_ki
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_kind_watch_bluetooth
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_kind_watch_interface
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_kind_watch_main
+import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 
 // Таблица соответствия типов: сложность — число веток, делить нечего
@@ -35,4 +36,10 @@ internal fun FirmwareModuleKind.titleRes(): StringResource = when (this) {
     FirmwareModuleKind.CanModule -> Strings.string.firmware_common_value_kind_can_module
     FirmwareModuleKind.Microbot -> Strings.string.firmware_common_value_kind_microbot
     FirmwareModuleKind.Unknown -> Strings.string.firmware_common_value_kind_unknown
+}
+
+internal fun FirmwareModuleKind.icon(): CmpIcons = when (this) {
+    FirmwareModuleKind.AlarmMain -> CmpIcons.AlarmUnit
+    FirmwareModuleKind.Microbot -> CmpIcons.Immobilizer
+    else -> CmpIcons.Memory
 }

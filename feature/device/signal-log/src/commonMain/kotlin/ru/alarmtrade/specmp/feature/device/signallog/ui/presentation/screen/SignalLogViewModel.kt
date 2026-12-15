@@ -193,11 +193,7 @@ internal class SignalLogViewModel(
             if (currentState.dialog !is SignalLogDialog.ConfirmClear) return@intent
             reduce { copy(dialog = null) }
             when (withContext(dispatchers.io) { repository.clear(serial) }) {
-                is Response.Success -> {
-                    reduce { cleared() }
-                    postSideEffect(SignalLogEffect.Cleared)
-                }
-
+                is Response.Success -> reduce { cleared() }
                 is Response.Error -> postSideEffect(SignalLogEffect.Failed(SignalLogOperation.CLEAR))
             }
         }

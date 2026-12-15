@@ -19,6 +19,7 @@ internal fun facts(
     online: Boolean = true,
     firmware: String = "3.56",
     productSearch: Boolean = true,
+    microbot: Boolean = false,
 ) = DeviceFacts(
     systemId = 1,
     title = "DX-4G",
@@ -28,6 +29,7 @@ internal fun facts(
     can = can,
     online = online,
     productSearch = productSearch,
+    microbot = microbot,
 )
 
 internal val FactoryCan = CanFacts(factory = true, code = null, version = null)

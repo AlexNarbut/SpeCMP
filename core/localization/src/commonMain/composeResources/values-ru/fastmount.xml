@@ -63,7 +63,6 @@
     <string name="fastmount_check_value_factory">%1$s · заводская</string>
     <string name="fastmount_check_title_unsupported">Блок не поддерживает быстрый монтаж</string>
     <string name="fastmount_check_msg_unsupported_alarms">Быстрый монтаж доступен только для сигнализаций. Выберите другой блок или настройте этот вручную в расширенном монтаже.</string>
-    <string name="fastmount_check_msg_unsupported_microbot">Быстрый монтаж для микробота появится позже. Пока используйте расширенный монтаж.</string>
     <string name="fastmount_check_msg_unsupported_database">Модели блока нет в базе быстрого монтажа. Выберите другой блок или настройте этот вручную в расширенном монтаже.</string>
     <string name="fastmount_summary_title_screen">Сводка</string>
     <string name="fastmount_summary_title_lead">Всё готово к монтажу</string>
@@ -109,8 +108,11 @@
     <string name="fastmount_mount_format_size">%1$s МБ</string>
     <string name="fastmount_mount_btn_open_map">Открыть карту</string>
     <string name="fastmount_mount_title_description">Описание конфигурации</string>
+    <string name="fastmount_mount_item_title_details">Подробное описание</string>
+    <string name="fastmount_mount_item_subtitle_details">С картинками и таблицами</string>
     <string name="fastmount_mount_title_photos">Особенности монтажа</string>
     <string name="fastmount_mount_format_photos">Фото: %1$d</string>
+    <string name="fastmount_mount_title_documents">Документы</string>
     <string name="fastmount_mount_btn_done">Монтаж завершён</string>
     <string name="fastmount_mount_a11y_close">Закрыть</string>
     <string name="fastmount_mount_a11y_prev_photo">Предыдущее фото</string>

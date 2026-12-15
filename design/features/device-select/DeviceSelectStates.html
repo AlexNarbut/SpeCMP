@@ -52,6 +52,8 @@
     { step: "permission", title: "Запрос разрешений",   desc: "Android — BLE+USB · iOS — только BLE · Desktop — без запроса", desktop: false },
     { step: "denied",     title: "Доступ отклонён",     desc: "как включить в настройках",        desktop: false },
     { step: "adapterOff", title: "Bluetooth выключен",  desc: "включить адаптер",                 desktop: false },
+    { step: "scanning", btIssue: "adapterOff", title: "Bluetooth выключен, есть USB", desc: "поиск по USB, плашка над поиском (Android)", desktop: false },
+    { step: "list",     btIssue: "adapterOff", title: "Bluetooth выключен, найден USB-блок", desc: "плашка над списком; то же для «нет доступа» и «геолокация выключена»", desktop: false },
     { step: "scanning",   title: "Поиск устройств",     desc: "радар + авто-переход в список",     desktop: true },
     { step: "list",       title: "Список найденных",    desc: "плоский список BLE/USB · Desktop — master-detail", desktop: true },
     { step: "empty",      title: "Ничего не найдено",   desc: "поиск продолжается",               desktop: true },
@@ -72,31 +74,31 @@
     );
   }
 
-  function MobileCell({ step, dark }) {
+  function MobileCell({ step, dark, btIssue = null }) {
     return (
       <Scaled box={{ ...MOBILE, pad: 0 }}>
         <window.AndroidDevice dark={dark} width={MOBILE.w} height={MOBILE.h}>
           <div data-theme={dark ? "dark" : undefined} style={{ height: "100%" }}>
-            <window.DeviceSelectScreen key={step} platform="android" initialStep={step} demoEmpty={step === "empty"} showBack={true} />
+            <window.DeviceSelectScreen key={step + (btIssue || "")} platform="android" initialStep={step} btIssue={btIssue} demoEmpty={step === "empty"} showBack={true} />
           </div>
         </window.AndroidDevice>
       </Scaled>
     );
   }
 
-  function TabletCell({ step, dark }) {
+  function TabletCell({ step, dark, btIssue = null }) {
     return (
       <Scaled box={{ w: TABLET.w + 24, h: TABLET.h + 24, target: TABLET.target, pad: 0 }}>
         <div className="tablet">
           <div className="tscreen" data-theme={dark ? "dark" : undefined} style={{ width: TABLET.w, height: TABLET.h }}>
-            <window.DeviceSelectScreen key={step} platform="android" initialStep={step} demoEmpty={step === "empty"} showBack={true} />
+            <window.DeviceSelectScreen key={step + (btIssue || "")} platform="android" initialStep={step} btIssue={btIssue} demoEmpty={step === "empty"} showBack={true} />
           </div>
         </div>
       </Scaled>
     );
   }
 
-  function DesktopCell({ step, dark }) {
+  function DesktopCell({ step, dark, btIssue = null }) {
     return (
       <Scaled box={{ ...DESKTOP, pad: 0 }}>
         <div className="win" data-theme={dark ? "dark" : undefined} style={{ width: DESKTOP.w, height: DESKTOP.h }}>
@@ -106,7 +108,7 @@
           </div>
           <div style={{ flex: 1, minHeight: 0, display: "flex", background: "var(--background)" }}>
             <div style={{ flex: 1, minWidth: 0, height: "100%" }}>
-              <window.DeviceSelectScreen key={step} platform="desktop" initialStep={step} demoEmpty={step === "empty"} showBack={true} />
+              <window.DeviceSelectScreen key={step + (btIssue || "")} platform="desktop" initialStep={step} btIssue={btIssue} demoEmpty={step === "empty"} showBack={true} />
             </div>
           </div>
         </div>
@@ -138,19 +140,19 @@
           </div>
         </div>
         {STATES.map((st) => (
-          <div className="state" key={st.step} data-theme={dark ? "dark" : undefined}>
+          <div className="state" key={st.step + (st.btIssue || "")} data-theme={dark ? "dark" : undefined}>
             <h2>{st.title}<span className="desc">{st.desc}</span></h2>
             <div className="divider"></div>
             <div className="cols">
               <Cell icon="smartphone" label="Mobile · 412×840">
-                <MobileCell step={st.step} dark={dark} />
+                <MobileCell step={st.step} btIssue={st.btIssue} dark={dark} />
               </Cell>
               <Cell icon="tablet_mac" label="Планшет · 1280×800">
-                <TabletCell step={st.step} dark={dark} />
+                <TabletCell step={st.step} btIssue={st.btIssue} dark={dark} />
               </Cell>
               <Cell icon="desktop_windows" label="Десктоп · 1280×800">
                 {st.desktop
-                  ? <DesktopCell step={st.step} dark={dark} />
+                  ? <DesktopCell step={st.step} btIssue={st.btIssue} dark={dark} />
                   : <div className="na" style={{ width: DESKTOP.target, height: DESKTOP.h * (DESKTOP.target / DESKTOP.w) }}>Не применимо — на Desktop разрешения не запрашиваются, поток начинается с поиска</div>}
               </Cell>
             </div>

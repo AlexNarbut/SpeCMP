@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import ru.alarmtrade.devices.domain.appDevice.ConnectionType
 import ru.alarmtrade.devices.domain.errors.CannotExecuteByCurrentConnectionType
 import ru.alarmtrade.specialist.domain.alarmDevice.information.SubsystemType
+import ru.alarmtrade.specialist.domain.configuration.ConfigurationImage
 import ru.alarmtrade.specialist.domain.configuration.ConfigurationQuestion
 import ru.alarmtrade.specialist.domain.configuration.ConfigurationQuestionAnswer
 import ru.alarmtrade.specialist.domain.errors.BypassLearningWasNotFinishedException
@@ -22,9 +23,23 @@ import ru.alarmtrade.specialist.domain.fastMount.questions.FastMountQuestionTest
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountFailure
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountStep
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountDeviceClass
+import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountFileKind
+import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountImage
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.QuestionAnswer
 
 class FastMountMappersTest {
+
+    @Test
+    fun configurationFilesKeepKindAndReadableLabel() {
+        val pdf = ConfigurationImage(0, "Схема", "", "", "https://h/dx-90-key.pdf", "dx-90-key.pdf").toMountImage()
+        val jpg = ConfigurationImage(0, "", "", "https://h/s_prev.jpg", "https://h/%D0%A1.jpg", "").toMountImage()
+        val zip = ConfigurationImage(0, "", "", "", "https://h/f", "doc.zip").toMountImage()
+
+        assertEquals(MountImage("Схема", "", null, "https://h/dx-90-key.pdf", MountFileKind.PDF), pdf)
+        assertEquals(MountImage("С.jpg", "", "https://h/s_prev.jpg", "https://h/%D0%A1.jpg", MountFileKind.IMAGE), jpg)
+        assertEquals(MountFileKind.OTHER, zip.kind)
+        assertEquals("doc.zip", zip.title)
+    }
 
     @Test
     fun everyStateTitleIsMapped() {

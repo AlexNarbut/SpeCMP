@@ -15,10 +15,10 @@ interface MainRepository {
     suspend fun currentSettingsVersion(): Response<Long?>
 
     fun synchronizeSettingsVersion(): Flow<Response<MainDatabaseSyncStatus>>
+    suspend fun refreshUserAccount(): Response<Unit>
     suspend fun currentUserAppFeatures(): Response<MainUserAppFeatures>
     suspend fun currentUserCommercial(): Response<MainUserCommercial>
-    fun observeChatAvailability(): Flow<Response<Boolean>>
 
-    /** Успех — URL нового аватара для показа; профиль в кэше уже обновлён. */
-    suspend fun uploadAvatar(bytes: ByteArray, fileName: String, mimeType: String): Response<String>
+    /** Профиль после правки на экране «Аккаунт» или смены фото; кэш профиля уже обновлён. */
+    fun profileUpdates(): Flow<Response<MainUserProfile>>
 }

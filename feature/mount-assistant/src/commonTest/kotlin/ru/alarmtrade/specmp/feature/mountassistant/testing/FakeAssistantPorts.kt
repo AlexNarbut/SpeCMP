@@ -124,6 +124,8 @@ internal class FakeAssistantSettingsRepository : AssistantSettingsRepository {
     val writes = mutableListOf<Pair<Int, AssistantSettingValue>>()
     val reverts = mutableListOf<Pair<Int, AssistantSettingValue>>()
     var saves = 0
+    val disarmResults = mutableListOf<Response<Unit>>()
+    var disarms = 0
     val queries = mutableListOf<String>()
 
     override suspend fun find(query: String): Response<List<FoundSetting>> {
@@ -144,6 +146,11 @@ internal class FakeAssistantSettingsRepository : AssistantSettingsRepository {
     override suspend fun save(): Response<Unit> {
         saves++
         return saveResults.removeFirstOrNull() ?: Response.Success(Unit)
+    }
+
+    override suspend fun disarm(): Response<Unit> {
+        disarms++
+        return disarmResults.removeFirstOrNull() ?: Response.Success(Unit)
     }
 
     override suspend fun revert(settingId: Int, value: AssistantSettingValue): Response<Unit> {

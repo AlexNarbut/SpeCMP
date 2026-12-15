@@ -31,6 +31,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
+import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -49,6 +50,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.subcomponents.PinDialog
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.subcomponents.Message
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.deviceTitle
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 
 private val BodyMaxWidth = 480.dp
 private val HeroSize = 128.dp
@@ -67,6 +69,7 @@ fun FirmwareFileScreen(onBack: () -> Unit) {
             onDialogDismiss = viewModel::onDialogDismiss,
             onConfirmBoot = viewModel::onConfirmBoot,
             onPinSubmit = viewModel::onPinSubmit,
+            onBlockDisarm = viewModel::onBlockDisarm,
         )
     }
     FirmwareFileContent(state = state, actions = actions)
@@ -108,6 +111,13 @@ internal fun FirmwareFileContent(state: FirmwareFileState, actions: FirmwareFile
             dialog = dialog,
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
+        )
+
+        is CheckDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "firmware_block",
         )
 
         is CheckDialog.Description, null -> Unit
@@ -157,6 +167,7 @@ private fun ReadyBody(state: FirmwareFileState, target: FileTarget, onUpdateClic
                         fullWidth = true,
                         icon = CmpIcons.FolderOpen,
                         modifier = Modifier.testTag(FILE_UPDATE_TAG),
+                        type = CmpButtonType.Accent,
                     )
                 }
 

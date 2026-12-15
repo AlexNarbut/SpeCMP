@@ -11,8 +11,10 @@ import ru.alarmtrade.specmp.feature.authstate.data.datasource.SpecialistAuthStat
 import ru.alarmtrade.specmp.feature.authstate.data.repository.SettingsSessionMarkRepository
 import ru.alarmtrade.specmp.feature.authstate.data.repository.SpecialistAuthStateRepository
 import ru.alarmtrade.specmp.feature.authstate.data.service.AuthSessionControllerImpl
+import ru.alarmtrade.specmp.feature.authstate.data.service.InMemoryAccountDeletionNotice
 import ru.alarmtrade.specmp.feature.authstate.domain.repository.AuthStateRepository
 import ru.alarmtrade.specmp.feature.authstate.domain.repository.SessionMarkRepository
+import ru.alarmtrade.specmp.feature.authstate.domain.service.AccountDeletionNotice
 import ru.alarmtrade.specmp.feature.authstate.domain.service.AuthSessionController
 import ru.alarmtrade.specmp.feature.authstate.domain.usecase.LogoutUseCase
 import ru.alarmtrade.specmp.feature.authstate.domain.usecase.ReleaseAccountStateUseCase
@@ -32,5 +34,6 @@ val authStateModule = module {
         AuthSessionControllerImpl(get(), get(), get(), get(appScopeQualifier), get())
     }
     singleOf(::LogoutUseCase)
+    singleOf(::InMemoryAccountDeletionNotice) bind AccountDeletionNotice::class
     viewModelOf(::AuthStateViewModel)
 }

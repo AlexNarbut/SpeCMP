@@ -32,6 +32,9 @@ sealed interface UpdatePhase {
 
     data object Finishing : UpdatePhase
 
+    /** Прошита не сигнализация: возврата в рабочий режим не ждём, дальше — только поиск устройств. */
+    data object Done : UpdatePhase
+
     data class Error(val failure: FailureKind) : UpdatePhase
 
     data class Lost(val updating: Boolean) : UpdatePhase
@@ -61,12 +64,15 @@ data class FirmwareUpdateState(
     val channel: FirmwareChannel = FirmwareChannel.RELEASE,
     val confirm: ConfirmUi? = null,
     val sourceError: FirmwareError? = null,
+    val sourceNotFound: SourceNotFoundUi? = null,
     val exitDialog: Boolean = false,
     /** Блок сейчас в загрузчике (на экране успеха это значит «после прошивки блок остался в загрузчике»). */
     val inBoot: Boolean = false,
     val canExitBoot: Boolean = false,
     val exitError: Boolean = false,
     val fileError: FileError? = null,
+    /** Модулей устройства в базе нет: на выборе источника — только файл. */
+    val fileOnly: Boolean = false,
     val blockCan: BlockCanUi? = null,
     /** Данные процесса и связи; поля экрана выше считаются из них ([toState]). */
     val core: UpdateCore = UpdateCore(),
@@ -81,6 +87,7 @@ data class FirmwareUpdateState(
             UpdatePhase.Apply,
             UpdatePhase.Success,
             UpdatePhase.Finishing,
+            UpdatePhase.Done,
             -> true
 
             UpdatePhase.Loading,
@@ -105,6 +112,10 @@ data class ConfirmCanUi(val blockCode: String?, val newCode: String, val newProf
 
 enum class FileError { TooLarge, Failed }
 
+/** «Скачать»: на сервере нет прошивки в [channel]; [canCode] — искали под CAN-код блока. */
+@Immutable
+data class SourceNotFoundUi(val canCode: String?, val channel: FirmwareChannel)
+
 /** [localFile] — [newVersion] тогда имя файла, описания нет; версию и совместимость проверит только блок. */
 @Immutable
 data class ConfirmUi(
@@ -126,8 +137,8 @@ class FirmwareUpdateActions(
     val onConfirmUpdate: () -> Unit = {},
     val onCancelConfirm: () -> Unit = {},
     val onResultOk: () -> Unit = {},
+    val onSearchClick: () -> Unit = {},
     val onRetry: () -> Unit = {},
-    val onSupportClick: () -> Unit = {},
     val onReconnect: () -> Unit = {},
     val onDisconnect: () -> Unit = {},
     val onExitBootClick: () -> Unit = {},

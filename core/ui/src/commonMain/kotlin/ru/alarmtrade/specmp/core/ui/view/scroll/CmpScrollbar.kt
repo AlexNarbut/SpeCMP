@@ -20,8 +20,11 @@ fun Modifier.cmpVerticalScrollbar(state: LazyListState, color: Color): Modifier 
     val visible = info.visibleItemsInfo
     if (visible.isEmpty() || (!state.canScrollForward && !state.canScrollBackward)) return@drawWithContent
 
-    val itemSize = visible.sumOf { it.size }.toFloat() / visible.size
     val viewport = size.height
+    // Во время анимации раскрытия список бывает ниже ползунка: coerceIn(min > max) бросает исключение.
+    if (viewport < ThumbMinHeight.toPx()) return@drawWithContent
+
+    val itemSize = visible.sumOf { it.size }.toFloat() / visible.size
     val content = itemSize * info.totalItemsCount
     val scrollRange = (content - viewport).coerceAtLeast(1f)
     val scrolled = state.firstVisibleItemIndex * itemSize + state.firstVisibleItemScrollOffset

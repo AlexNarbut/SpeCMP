@@ -1,9 +1,13 @@
 package ru.alarmtrade.specmp.feature.mountpassport.presentation.screen.editor
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
+import ru.alarmtrade.specmp.core.common.device.displayNameOf
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.mountpassport.domain.model.MountPassport
@@ -109,8 +113,11 @@ internal data class PassportEditorState(
     val openSections: PersistentSet<PassportSection> = persistentSetOf(PassportSection.VEHICLE),
     val unavailablePhotos: PersistentSet<String> = persistentSetOf(),
     val missingPhotosDialog: PersistentList<String>? = null,
+    val unitModels: ImmutableList<DeviceModel> = persistentListOf(),
 ) {
     private val loaded: MountPassport? get() = passport.content
+
+    val unitModelName: String? get() = loaded?.unit?.let { unitModels.displayNameOf(it.systemName, it.productName) }
 
     /** «Перечитать» — только при подключённом том же блоке и у считанного паспорта. */
     val rereadVisible: Boolean

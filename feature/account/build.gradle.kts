@@ -9,6 +9,7 @@ kotlin {
             implementation(project(":core:specialist"))
 
             implementation(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.datetime)
 
             implementation(libs.koin.core)
             implementation(libs.kermit)

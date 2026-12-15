@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_main_title">Feedback</string>
+    <string name="feedback_main_a11y_back">Back</string>
+    <string name="feedback_main_msg_intro">Tell us what gets in the way and what to improve. If something doesn’t work, describe it in detail: what you did and what happened.</string>
+    <string name="feedback_main_label_rating">App rating</string>
+    <string name="feedback_main_hint_rating">Rate the app</string>
+    <string name="feedback_main_value_rating_1">Very bad</string>
+    <string name="feedback_main_value_rating_2">Bad</string>
+    <string name="feedback_main_value_rating_3">Okay</string>
+    <string name="feedback_main_value_rating_4">Good</string>
+    <string name="feedback_main_value_rating_5">Excellent</string>
+    <string name="feedback_main_error_rating">Choose a rating</string>
+    <string name="feedback_main_label_text">Feedback</string>
+    <string name="feedback_main_placeholder_text">Your feedback</string>
+    <string name="feedback_main_error_text">Write your feedback</string>
+    <string name="feedback_main_format_counter">%1$d / %2$d</string>
+    <string name="feedback_main_btn_send">Send</string>
+    <string name="feedback_main_loading_send">Sending…</string>
+    <string name="feedback_main_btn_retry">Retry</string>
+    <string name="feedback_main_error_send">Couldn’t send feedback</string>
+    <string name="feedback_main_msg_kept">Your rating and text are kept. Try sending again.</string>
+    <string name="feedback_main_hint_shortcut">Ctrl + Enter to send</string>
+    <string name="feedback_done_title">Thank you for your feedback!</string>
+    <string name="feedback_done_msg">We read every review and take it into account in future versions.</string>
+    <string name="feedback_done_btn_done">Done</string>
+    <string name="feedback_leave_title">Discard feedback?</string>
+    <string name="feedback_leave_msg">Your rating and text won’t be saved.</string>
+    <string name="feedback_leave_btn_leave">Leave</string>
+    <string name="feedback_leave_btn_stay">Stay</string>
+</resources>

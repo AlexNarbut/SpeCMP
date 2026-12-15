@@ -34,6 +34,7 @@ sourceSets.main { resources.srcDir(generateVersionProperties) }
 
 dependencies {
     implementation(project(":flasherApp"))
+    implementation(project(":core:specialist"))
     implementation(project(":core:ui"))
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)

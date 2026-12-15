@@ -4,6 +4,7 @@ import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.common.core.usecase.EmptyRequest
 import ru.alarmtrade.common.settings.interaction.model.menu.AlarmDeviceSettingsMenu
 import ru.alarmtrade.common.settings.interaction.model.search.SettingSearchResult
+import ru.alarmtrade.devices.domain.alarmDevice.settings.AlarmDeviceSettings
 import ru.alarmtrade.specialist.domain.alarmDevice.settings.menu.SettingItem
 import ru.alarmtrade.specialist.interactors.alarmDeviceSettings.AlarmDeviceSettingsInteractor
 import ru.alarmtrade.specialist.interactors.alarmDeviceSettings.requests.CloseDeviceSettingsRequest
@@ -25,6 +26,7 @@ internal interface DeviceSettingsDataSource {
     suspend fun copy(request: CopySettingsRequest): SpecialistResponse<SettingItem>?
     suspend fun search(request: FindSettingsRequest): SpecialistResponse<List<SettingSearchResult>>?
     suspend fun resetDeviceToFactory(): SpecialistResponse<Unit>?
+    suspend fun readDevice(): SpecialistResponse<AlarmDeviceSettings>?
 }
 
 internal class SpecialistDeviceSettingsDataSource(
@@ -54,4 +56,7 @@ internal class SpecialistDeviceSettingsDataSource(
 
     override suspend fun resetDeviceToFactory(): SpecialistResponse<Unit>? =
         alarmDevice.resolveOrNull()?.resetAlarmDeviceSettingsUseCase?.execute(EmptyRequest())
+
+    override suspend fun readDevice(): SpecialistResponse<AlarmDeviceSettings>? =
+        alarmDevice.resolveOrNull()?.readAlarmDeviceSettingsUseCase?.execute(EmptyRequest())
 }

@@ -10,8 +10,10 @@ import ru.alarmtrade.specialist.interactors.mountPassport.requests.MountPassport
 import ru.alarmtrade.specialist.interactors.mountPassport.requests.ReadMountPassportUnitRequest
 import ru.alarmtrade.specialist.interactors.mountPassport.requests.RereadMountPassportStageRequest
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.mapIfError
+import ru.alarmtrade.specmp.core.specialist.mapper.toDeviceModels
 import ru.alarmtrade.specmp.core.specialist.sdk.toResponse
 import ru.alarmtrade.specmp.core.specialist.sdk.toResponseOrUnavailable
 import ru.alarmtrade.specmp.feature.mountpassport.data.datasource.PassportReadingDataSource
@@ -46,17 +48,24 @@ internal class SpecialistPassportReadingRepository(private val dataSource: Passp
     override suspend fun findUnit(systemId: String): Response<PassportUnitLookup> =
         dataSource.find(FindMountPassportUnitRequest(systemId)).toResponse().map { it.toDomain() }
 
-    override suspend fun unitModels(): Response<List<String>> = dataSource.unitModels()
-        .toResponseOrUnavailable()
-        .map { names -> names.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted() }
+    override suspend fun unitModels(): Response<List<DeviceModel>> =
+        dataSource.unitModels().toResponseOrUnavailable().map { it.toDeviceModels() }
 
     override suspend fun createWithoutUnit(
         systemName: String,
         systemId: String,
         installer: PassportInstaller,
-    ): Response<MountPassport> =
-        dataSource.createWithoutUnit(CreateMountPassportWithoutUnitRequest(systemName, systemId, installer.toSdk()))
-            .withFiles(dataSource::files)
+        subsystemId: Long?,
+        productName: String?,
+    ): Response<MountPassport> = dataSource.createWithoutUnit(
+        CreateMountPassportWithoutUnitRequest(
+            systemName = systemName,
+            systemId = systemId,
+            installer = installer.toSdk(),
+            subsystemId = subsystemId,
+            productName = productName,
+        ),
+    ).withFiles(dataSource::files)
 }
 
 private fun Throwable.toRereadError(): Throwable = when (this) {

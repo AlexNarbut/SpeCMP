@@ -21,11 +21,14 @@ import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_a11y_refresh
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_btn_description
+import ru.alarmtrade.specmp.core.localization.resources.firmware_check_btn_enter_boot
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_btn_reinstall
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_btn_update
-import ru.alarmtrade.specmp.core.localization.resources.firmware_check_error_server
+import ru.alarmtrade.specmp.core.localization.resources.firmware_check_error_no_server
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_label_actual
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_label_dialog_full_description
+import ru.alarmtrade.specmp.core.localization.resources.firmware_check_label_not_found
+import ru.alarmtrade.specmp.core.localization.resources.firmware_check_label_not_found_can
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_label_unsupported
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_label_update_available
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_loading_search
@@ -58,8 +61,10 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.components.VersionText
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.FirmwareError
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.icon
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.titleRes
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.CardStatusUi
@@ -118,14 +123,14 @@ private fun cardBorder(highlighted: Boolean): BorderStroke = if (highlighted) {
 }
 
 @Composable
-private fun ModuleIcon(size: Dp, radius: Dp, iconSize: Dp) {
+private fun ModuleIcon(kind: FirmwareModuleKind, size: Dp, radius: Dp, iconSize: Dp) {
     val colors = CmpTheme.colors
     CmpBox(
         modifier = Modifier.size(size).background(colors.brandPrimaryHighlight, RoundedCornerShape(radius)),
         contentAlignment = Alignment.Center,
     ) {
         CmpIcon(
-            icon = CmpIcons.Memory,
+            icon = kind.icon(),
             contentDescription = null,
             modifier = Modifier.size(iconSize),
             tint = colors.brandPrimaryDefault,
@@ -143,9 +148,9 @@ private fun CardHeader(module: ModuleCardUi, onRefresh: () -> Unit, wide: Boolea
         verticalAlignment = if (wide) Alignment.CenterVertically else Alignment.Top,
     ) {
         if (wide) {
-            ModuleIcon(size = CmpSize.iconXxl, radius = CmpRadius.cardMedium, iconSize = CmpSize.iconL)
+            ModuleIcon(module.kind, size = CmpSize.iconXxl, radius = CmpRadius.cardMedium, iconSize = CmpSize.iconL)
         } else {
-            ModuleIcon(size = CmpSize.touchMin, radius = CmpRadius.cardSmall, iconSize = CmpSize.iconL)
+            ModuleIcon(module.kind, size = CmpSize.touchMin, radius = CmpRadius.cardSmall, iconSize = CmpSize.iconL)
         }
         ModuleTitle(
             module,
@@ -242,10 +247,19 @@ private fun Spinner() {
 private fun StatusBlock(module: ModuleCardUi, onDescription: () -> Unit, onUpdate: () -> Unit, onRefresh: () -> Unit) {
     when (val status = module.status) {
         CardStatusUi.NotSupported -> NotSupportedBlock()
+
         CardStatusUi.Searching -> SearchingBlock()
+
         is CardStatusUi.UpdateAvailable -> UpdateAvailableBlock(module.id, status, onDescription, onUpdate)
+
         is CardStatusUi.Actual -> ActualBlock(module.id, status, onUpdate)
-        is CardStatusUi.Failed -> FailedBlock(status.error, onRefresh)
+
+        is CardStatusUi.NotFound -> NotFoundBlock(module.id, status, onUpdate)
+
+        is CardStatusUi.Failed -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
+            FailedBlock(status.error, onRefresh)
+            EnterBootButton(module.id, onUpdate, type = CmpButtonType.Tertiary)
+        }
     }
 }
 
@@ -364,6 +378,7 @@ private fun UpdateAvailableBlock(
                     onClick = onUpdate,
                     size = CmpButtonSize.S,
                     modifier = mod.testTag(moduleUpdateTag(moduleId)),
+                    type = CmpButtonType.Accent,
                 )
             }
             if (maxWidth < StackedButtonsBelow) {
@@ -402,9 +417,33 @@ private fun ActualStatus(version: String, wide: Boolean) {
 }
 
 @Composable
-private fun ReinstallButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButtonType = CmpButtonType.Tertiary) {
+private fun NotFoundStatus(canCode: String?, wide: Boolean) {
+    val colors = CmpTheme.colors
+    CmpRow(
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CmpIcon(
+            icon = CmpIcons.Info,
+            contentDescription = null,
+            modifier = Modifier.size(CmpSize.iconM),
+            tint = colors.foregroundOnDarkSecondaryDefault,
+        )
+        CmpText(
+            text = if (canCode != null) {
+                stringResource(Strings.string.firmware_check_label_not_found_can, canCode)
+            } else {
+                stringResource(Strings.string.firmware_check_label_not_found)
+            },
+            style = if (wide) CmpTextStyle.Headline3 else CmpTextStyle.Paragraph2,
+        )
+    }
+}
+
+@Composable
+private fun BootButton(moduleId: Long, text: String, onUpdate: () -> Unit, type: CmpButtonType) {
     CmpButton(
-        text = stringResource(Strings.string.firmware_check_btn_reinstall),
+        text = text,
         onClick = onUpdate,
         type = type,
         size = CmpButtonSize.S,
@@ -413,17 +452,35 @@ private fun ReinstallButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButto
 }
 
 @Composable
+private fun ReinstallButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButtonType) {
+    BootButton(moduleId, stringResource(Strings.string.firmware_check_btn_reinstall), onUpdate, type)
+}
+
+@Composable
+private fun EnterBootButton(moduleId: Long, onUpdate: () -> Unit, type: CmpButtonType) {
+    BootButton(moduleId, stringResource(Strings.string.firmware_check_btn_enter_boot), onUpdate, type)
+}
+
+@Composable
 private fun ActualBlock(moduleId: Long, status: CardStatusUi.Actual, onUpdate: () -> Unit) {
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         ActualStatus(status.version, wide = false)
-        ReinstallButton(moduleId, onUpdate)
+        ReinstallButton(moduleId, onUpdate, type = CmpButtonType.Tertiary)
+    }
+}
+
+@Composable
+private fun NotFoundBlock(moduleId: Long, status: CardStatusUi.NotFound, onUpdate: () -> Unit) {
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
+        NotFoundStatus(status.canCode, wide = false)
+        EnterBootButton(moduleId, onUpdate, type = CmpButtonType.Tertiary)
     }
 }
 
 @Composable
 private fun FailedBlock(error: FirmwareError, onRetry: () -> Unit) {
     CmpBanner(
-        text = error.text(Strings.string.firmware_check_error_server),
+        text = error.text(Strings.string.firmware_check_error_no_server),
         tone = CmpBannerTone.Error,
         icon = CmpIcons.CloudOff,
         actionLabel = stringResource(Strings.string.firmware_common_btn_retry),
@@ -471,9 +528,18 @@ private fun ModuleCardWide(
                     UnsupportedHint()
                 }
 
+                is CardStatusUi.NotFound -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+                    InlineCurrentVersion(module.currentVersion)
+                    WideStatusRow {
+                        NotFoundStatus(status.canCode, wide = true)
+                        EnterBootButton(module.id, onUpdate, type = CmpButtonType.Secondary)
+                    }
+                }
+
                 is CardStatusUi.Failed -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
                     InlineCurrentVersion(module.currentVersion)
                     FailedBlock(status.error, onRefresh)
+                    EnterBootButton(module.id, onUpdate, type = CmpButtonType.Secondary)
                 }
             }
         }
@@ -562,6 +628,7 @@ private fun WideUpdateBlock(
                 onClick = onUpdate,
                 icon = CmpIcons.SystemUpdate,
                 modifier = Modifier.widthIn(min = WideUpdateMinWidth).testTag(moduleUpdateTag(module.id)),
+                type = CmpButtonType.Accent,
             )
         }
     }

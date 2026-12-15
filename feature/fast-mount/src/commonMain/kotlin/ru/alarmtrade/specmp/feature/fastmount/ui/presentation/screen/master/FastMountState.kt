@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.feature.fastmount.ui.presentation.screen.master
 import androidx.compose.runtime.Immutable
 import kotlin.time.TimeSource
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
+import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountConfiguration
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountPassport
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.FastMountPlan
@@ -13,7 +14,11 @@ import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountChecklist
 import ru.alarmtrade.specmp.feature.fastmount.domain.model.MountTaskStatus
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.model.FastMountError
 
-/** @property fixed блок, зафиксированный на первом подключении; монтаж идёт только с ним. */
+/**
+ * @property fixed блок, зафиксированный на первом подключении; монтаж идёт только с ним.
+ * @property microbot основной модуль блока — Микробот (по проверке блока): свой маршрут шагов SDK.
+ * @property htmlBaseUrl адрес сервера для относительных ссылок в описании конфигурации.
+ */
 @Immutable
 data class FastMountState(
     val fixed: FixedDevice? = null,
@@ -21,12 +26,15 @@ data class FastMountState(
     val wrongDevice: String? = null,
     val screen: WizardScreen = WizardScreen.CHECK,
     val check: UnitCheck = UnitCheck.Checking,
+    val microbot: Boolean = false,
     val car: MountCar? = null,
     val summary: SummaryLoad = SummaryLoad.Loading,
     val configuration: FastMountConfiguration? = null,
     val plan: FastMountPlan? = null,
     val master: MasterState = MasterState(),
     val dialog: WizardDialog? = null,
+    val block: ProgramModeBlockState? = null,
+    val htmlBaseUrl: String = "",
 ) {
     val usb: Boolean get() = fixed?.transport == ConnectionTransport.USB
 }
@@ -76,7 +84,7 @@ sealed interface UnitVerdict {
     }
 }
 
-enum class UnsupportedReason { NOT_ALARM, MICROBOT, NOT_IN_DATABASE }
+enum class UnsupportedReason { NOT_ALARM, NOT_IN_DATABASE }
 
 @Immutable
 sealed interface SummaryLoad {

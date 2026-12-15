@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_hint_firmware
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_msg_locked
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_support_chat_unread
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_support_chat_unread
@@ -152,6 +153,7 @@ private fun SectionTile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (section.firmwareDependent && !locked) FirmwareNote()
             }
             CmpIcon(
                 icon = CmpIcons.ChevronRight,
@@ -163,9 +165,32 @@ private fun SectionTile(
 }
 
 @Composable
+private fun FirmwareNote() {
+    val color = CmpTheme.colors.foregroundOnDarkSecondaryDefault
+    CmpRow(
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CmpIcon(
+            icon = CmpIcons.SystemUpdate,
+            contentDescription = null,
+            modifier = Modifier.size(CmpSize.iconS),
+            tint = color,
+        )
+        CmpText(
+            text = stringResource(Strings.string.advancedmount_sections_hint_firmware),
+            style = CmpTextStyle.Paragraph3,
+            color = color,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 private fun SectionIconBox(section: MountSection, locked: Boolean, unreadCount: Int) {
     val colors = CmpTheme.colors
-    CmpBox(modifier = Modifier.size(CmpSize.iconXxl)) {
+    CmpBox(modifier = Modifier.size(CmpSize.iconXl)) {
         CmpBox(
             modifier = Modifier.fillMaxSize().background(
                 if (locked) colors.warningHighlight else colors.brandPrimaryHighlight,
@@ -176,7 +201,7 @@ private fun SectionIconBox(section: MountSection, locked: Boolean, unreadCount: 
             CmpIcon(
                 painter = sectionPainter(section),
                 contentDescription = null,
-                modifier = Modifier.size(CmpSize.iconL),
+                modifier = Modifier.size(CmpSize.iconM),
                 tint = if (locked) colors.foregroundOnDarkPrimaryDefault else colors.brandPrimaryDefault,
             )
         }

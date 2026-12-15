@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -25,6 +26,7 @@ fun CmpPhoneField(
     supportingText: (@Composable () -> Unit)? = null,
     imeAction: ImeAction = ImeAction.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    containerColor: Color = Color.Unspecified,
 ) {
     CmpTextField(
         value = digits,
@@ -39,6 +41,7 @@ fun CmpPhoneField(
         visualTransformation = PhoneVisualTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = imeAction),
         keyboardActions = keyboardActions,
+        containerColor = containerColor,
     )
 }
 

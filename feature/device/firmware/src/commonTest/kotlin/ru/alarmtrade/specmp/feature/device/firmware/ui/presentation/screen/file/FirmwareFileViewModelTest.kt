@@ -23,6 +23,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
+import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
@@ -44,6 +46,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
+import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
 
 class FirmwareFileViewModelTest {
@@ -102,7 +105,7 @@ class FirmwareFileViewModelTest {
         val vm = FirmwareFileViewModel(
             session,
             repository,
-            FirmwareBootEntry(session, requester, cooldown, dispatchers),
+            FirmwareBootEntry(session, requester, cooldown, disarm, dispatchers),
             dispatchers,
         ).also {
             viewModels +=
@@ -240,5 +243,72 @@ class FirmwareFileViewModelTest {
         runCurrent()
 
         assertEquals(LCEState.Content(FileTarget.Supported(1)), vm.state.value.target)
+    }
+
+    private val disarm = FakeDisarmRepository()
+
+    private fun TestScope.blockedBoot(vararg blockers: ProgramModeBlocker) = run {
+        repository.modulesResult = Response.Success(listOf(mainModule))
+        sessionRepository.bootResults = listOf(
+            Response.Error(ProgramModeBlockedException(blockers.toSet())),
+            Response.Success(BootModeResult.Entered),
+        )
+        val vm = viewModel()
+        vm.onUpdateClick()
+        runCurrent()
+        vm.onConfirmBoot()
+        runCurrent()
+        vm
+    }
+
+    @Test
+    fun `an armed unit blocks boot mode with a disarm dialog, no pin and no expected reboot`() = test {
+        val vm = blockedBoot(ProgramModeBlocker.ARMED, ProgramModeBlocker.IGNITION_ON)
+
+        val dialog = assertIs<CheckDialog.Blocked>(vm.state.value.dialog)
+        assertEquals(true, dialog.block.canDisarm)
+        assertEquals(false, vm.state.value.bootFailed)
+        assertNull(session.reboot.value)
+        assertNull(requester.take())
+        assertEquals(1, sessionRepository.bootCalls)
+    }
+
+    @Test
+    fun `disarming from the dialog sends the boot command again`() = test {
+        val vm = blockedBoot(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(1, disarm.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(DeviceReboot.ToBoot, session.reboot.value)
+        assertEquals(2, sessionRepository.bootCalls)
+    }
+
+    @Test
+    fun `a failed disarm stays in the dialog with an error`() = test {
+        disarm.results = listOf(Response.Error(IllegalStateException("no answer")))
+        val vm = blockedBoot(ProgramModeBlocker.ARMED)
+
+        vm.onBlockDisarm()
+        runCurrent()
+
+        assertEquals(true, assertIs<CheckDialog.Blocked>(vm.state.value.dialog).block.disarmFailed)
+        assertEquals(1, sessionRepository.bootCalls)
+    }
+
+    @Test
+    fun `a block without the armed reason only closes`() = test {
+        val vm = blockedBoot(ProgramModeBlocker.ENGINE_RUNNING)
+
+        assertEquals(false, assertIs<CheckDialog.Blocked>(vm.state.value.dialog).block.canDisarm)
+        vm.onBlockDisarm()
+        vm.onDialogDismiss()
+        runCurrent()
+
+        assertEquals(0, disarm.calls)
+        assertNull(vm.state.value.dialog)
+        assertEquals(1, sessionRepository.bootCalls)
     }
 }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Pandora Spec — кадр песочницы «Заявки на техпомощь»</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); font-family: var(--font-sans); }
+  #root { height: 100%; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../res/nav.js"></script>
+<script>
+  // Один кадр = один iframe: у каждой фичи свои глобальные имена (PROFILES, Banner, Tile…),
+  // на одной странице они бы перезаписали друг друга. Параметры: f — фича, s — состояние,
+  // v — base (как сейчас) | вариант, t — l | d (тема).
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var f = q.get("f") || "home";
+    if (q.get("t") === "d") document.documentElement.setAttribute("data-theme", "dark");
+    window.CS_BASE = "../check-state/";
+    if (f === "bypass") {
+      // BypassClone.jsx берёт иллюстрации по пути относительно своей папки.
+      var of = window.fetch.bind(window);
+      window.fetch = function (u, o) { return of(typeof u === "string" && u.indexOf("illus/") === 0 ? "../bypass-clone/" + u : u, o); };
+    }
+    var DEPS = {
+      home: { js: ["../../res/icons/main-icons.js", "../../res/icons/section-icons.js"], jsx: ["../home/HomeScreens.jsx", "./PromoHome.jsx"] },
+      bypass: { js: [], jsx: ["../hands-free/HandsFree.jsx", "../bypass-clone/BypassClone.jsx", "./PromoErrors.jsx"] },
+      fm: { js: [], jsx: ["../hands-free/HandsFree.jsx", "../check-state/CheckState.jsx", "../mount-passport/PassportDoc.jsx", "../mount-passport/PassportEditor.jsx", "../mount-passport/PassportRead.jsx", "../mount-passport/PassportReady.jsx", "../mount-passport/PassportTransfer.jsx", "../mount-passport/PassportList.jsx", "../fast-mount/FastMount.jsx", "./PromoErrors.jsx"] },
+      fw: { js: ["../firmware/fw-i18n.js"], jsx: ["../firmware/Firmware.jsx", "./PromoErrors.jsx"] },
+      asst: { js: ["../../res/icons/section-icons.js"], jsx: ["../assistant/AssistantKit.jsx", "../product-info/ProductInfo.jsx", "../assistant/Assistant.jsx", "./PromoErrors.jsx"] },
+      chat: { js: [], jsx: ["../support-chat/SupportChatScreens.jsx", "../support-chat/SupportChat.jsx", "./PromoChat.jsx"] },
+    }[f];
+    var out = '<script src="../../_ds_bundle.js"><\/script>';
+    DEPS.js.forEach(function (s) { out += '<script src="' + s + '"><\/script>'; });
+    DEPS.jsx.forEach(function (s) { out += '<script type="text/babel" src="' + s + '"><\/script>'; });
+    out += '<script type="text/babel" src="./frame-main.jsx"><\/script>';
+    document.write(out);
+  })();
+</script>
+</head>
+<body>
+<div id="root"></div>
+</body>
+</html>

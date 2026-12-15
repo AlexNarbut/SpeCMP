@@ -92,6 +92,7 @@ internal fun ReadSteps(state: PassportReadingState, onSkipSettings: () -> Unit) 
                 last = index == steps.lastIndex,
                 transport = state.read.transport,
                 seconds = state.settingsSeconds,
+                modelName = state::modelName,
                 onSkip = onSkipSettings.takeIf { state.stop == null },
             )
         }
@@ -106,6 +107,7 @@ private fun StepRow(
     last: Boolean,
     transport: PassportTransport?,
     seconds: Int,
+    modelName: (String, String?) -> String,
     onSkip: (() -> Unit)?,
 ) {
     val colors = CmpTheme.colors
@@ -144,7 +146,7 @@ private fun StepRow(
                 )
                 if (longRead) CmpText(text = elapsed(seconds), style = CmpTextStyle.Additional0, color = muted)
             }
-            stepLine(step, status, transport)?.let { line ->
+            stepLine(step, status, transport, modelName)?.let { line ->
                 CmpText(
                     text = line,
                     style = CmpTextStyle.Paragraph2,
@@ -225,25 +227,29 @@ private fun Glyph(number: Int, status: PassportStepStatus) {
 }
 
 @Composable
-private fun stepLine(step: PassportReadStep, status: PassportStepStatus, transport: PassportTransport?): String? =
-    when (status) {
-        PassportStepStatus.Waiting -> step.waitHint()?.let { stringResource(it) }
+private fun stepLine(
+    step: PassportReadStep,
+    status: PassportStepStatus,
+    transport: PassportTransport?,
+    modelName: (String, String?) -> String,
+): String? = when (status) {
+    PassportStepStatus.Waiting -> step.waitHint()?.let { stringResource(it) }
 
-        PassportStepStatus.Reading -> stringResource(readingLine(step, transport))
+    PassportStepStatus.Reading -> stringResource(readingLine(step, transport))
 
-        is PassportStepStatus.Done -> summaryLine(status.summary)
+    is PassportStepStatus.Done -> summaryLine(status.summary, modelName)
 
-        is PassportStepStatus.NotRead -> stringResource(notReadLine(step, status.connectionLost))
+    is PassportStepStatus.NotRead -> stringResource(notReadLine(step, status.connectionLost))
 
-        is PassportStepStatus.Unavailable -> stringResource(
-            when (status.reason) {
-                PassportUnavailableReason.FACTORY_CAN -> Strings.string.mountpassport_editor_status_settings_factory
-                PassportUnavailableReason.NOT_SUPPORTED -> Strings.string.mountpassport_read_status_unavailable
-            },
-        )
+    is PassportStepStatus.Unavailable -> stringResource(
+        when (status.reason) {
+            PassportUnavailableReason.FACTORY_CAN -> Strings.string.mountpassport_editor_status_settings_factory
+            PassportUnavailableReason.NOT_SUPPORTED -> Strings.string.mountpassport_read_status_unavailable
+        },
+    )
 
-        PassportStepStatus.Skipped -> stringResource(Strings.string.mountpassport_read_status_skipped)
-    }
+    PassportStepStatus.Skipped -> stringResource(Strings.string.mountpassport_read_status_skipped)
+}
 
 private fun readingLine(step: PassportReadStep, transport: PassportTransport?): StringResource = when {
     step == PassportReadStep.SETTINGS -> Strings.string.mountpassport_read_status_settings_long
@@ -261,10 +267,20 @@ private fun notReadLine(step: PassportReadStep, connectionLost: Boolean): String
 }
 
 @Composable
-private fun summaryLine(summary: PassportStepSummary): String = when (summary) {
+private fun summaryLine(summary: PassportStepSummary, modelName: (String, String?) -> String): String = when (summary) {
     is PassportStepSummary.Block -> summary.firmwareVersion?.let {
-        stringResource(Strings.string.mountpassport_read_format_block, summary.systemName, summary.systemId, it)
-    } ?: stringResource(Strings.string.mountpassport_common_format_unit, summary.systemName, summary.systemId)
+        stringResource(
+            Strings.string.mountpassport_read_format_block,
+            modelName(summary.systemName, summary.productName),
+            summary.systemId,
+            it,
+        )
+    }
+        ?: stringResource(
+            Strings.string.mountpassport_common_format_unit,
+            modelName(summary.systemName, summary.productName),
+            summary.systemId,
+        )
 
     is PassportStepSummary.Params -> paramsLine(summary)
 

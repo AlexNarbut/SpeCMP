@@ -6,6 +6,7 @@ import ru.alarmtrade.specmp.core.barcode.BarcodeScannerAccess
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.DeviceIdQuery
+import ru.alarmtrade.specmp.core.common.device.DeviceModel
 import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.permissions.PermissionResult
 import ru.alarmtrade.specmp.core.permissions.PermissionsProvider
@@ -51,7 +52,7 @@ internal class PassportLookupViewModel(
         }
     }
 
-    fun onModelSelect(model: String) {
+    fun onModelSelect(model: DeviceModel) {
         intent { reduce { copy(model = model, customModel = false) } }
     }
 
@@ -76,7 +77,8 @@ internal class PassportLookupViewModel(
             reduce { copy(creating = true) }
             val response = withContext(dispatchers.io) {
                 val installer = (installers.installer() as? Response.Success)?.value ?: PassportInstaller()
-                reading.createWithoutUnit(model, id, installer)
+                val chosen = state.model?.takeIf { state.lookup !is UnitLookupStatus.Found && !state.customModel }
+                reading.createWithoutUnit(model, id, installer, chosen?.subsystemId, chosen?.title)
             }
             reduce { copy(creating = false) }
             when (response) {
@@ -137,7 +139,7 @@ internal class PassportLookupViewModel(
                 is Response.Error -> UnitLookupStatus.Failed(PassportError.from(response.exception))
             }
             reduce { copy(lookup = lookup) }
-            if (currentState.manual && currentState.models !is LCEState.Content) loadModels()
+            if (currentState.models !is LCEState.Content) loadModels()
         }
     }
 

@@ -18,6 +18,7 @@ val deviceSettingsUiModule = module {
             paneWidths = get(),
             carsRepository = get(),
             deviceSession = get(),
+            disarm = get(),
             dispatchers = get(),
         )
     }

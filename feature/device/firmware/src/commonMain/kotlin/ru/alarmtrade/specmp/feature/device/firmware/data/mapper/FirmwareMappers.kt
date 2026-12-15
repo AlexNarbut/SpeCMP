@@ -37,10 +37,7 @@ internal fun SubsystemInformation.toModule(transport: ConnectionTransport): Firm
     bootTarget = type.bootTarget(transport),
 )
 
-/**
- * Обновить можно, когда это разрешает SDK (`isBootSupported`) и приложение умеет войти в загрузчик этого типа;
- * иначе `null`.
- */
+/** Обновить можно, когда это разрешает SDK (`isBootSupported`) для транспорта; иначе `null`. */
 internal fun SubsystemType.bootTarget(transport: ConnectionTransport): BootModeTarget? {
     val connectionType = when (transport) {
         ConnectionTransport.BLE -> ConnectionType.BLUETOOTH
@@ -57,17 +54,18 @@ internal fun SubsystemType.bootTarget(transport: ConnectionTransport): BootModeT
         SubsystemType.GPS_TRACKER_MAIN,
         SubsystemType.BMW_BYPASS_MAIN,
         SubsystemType.REMOTE_CONTROL_MAIN,
-        -> BootModeTarget.MainProgram
-
-        SubsystemType.BLUETOOTH_MODULE -> BootModeTarget.BluetoothModule
-
-        SubsystemType.BATTERY_CHARGER_MAIN,
-        SubsystemType.WATCH_INTERFACE,
-        SubsystemType.WATCH_BLUETOOTH,
-        SubsystemType.FUEL_SENSOR,
+        SubsystemType.MICROBOT_MAIN,
         SubsystemType.CHARGING_STATION_TESTER,
         SubsystemType.CAN_STM32H563IIK,
-        SubsystemType.MICROBOT_MAIN,
+        SubsystemType.FUEL_SENSOR,
+        SubsystemType.WATCH_INTERFACE,
+        -> BootModeTarget.MainProgram
+
+        SubsystemType.BLUETOOTH_MODULE,
+        SubsystemType.WATCH_BLUETOOTH,
+        -> BootModeTarget.BluetoothModule
+
+        SubsystemType.BATTERY_CHARGER_MAIN,
         SubsystemType.UNKNOWN,
         -> null
     }

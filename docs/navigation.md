@@ -34,7 +34,8 @@ Nav3 back stack используется **внутри каждой зоны**:
 | `LoginRoute` / `RegistrationRoute` / `ForgotPasswordRoute` | `LoginNavGraph` (`feature/login`) | Login / Registration / ForgotPassword |
 | `MainRoute` | `MainNavGraph` (`feature/main`) | `HomeRoute` → `MainScreen` |
 | `SupportChatRoute` | `SupportChatEntry` (`feature/support-chat`, без собственного графа — экран один) | `SupportChatScreen` |
-| `DeviceSelectionRoute` | `DeviceSelectionNavGraph` (`feature/device/selection`) | `ScanDeviceRoute` → экран поиска |
+| `DeviceSelectionRoute` | `DeviceSelectionNavGraph` (`feature/device/selection`, `serialEnabled = true`) | `ScanDeviceRoute` → экран поиска; сессия заменяет поиск на `AdvancedMountRoute` (BLE/USB) или `SerialFirmwareRoute` (COM) |
+| `SerialFirmwareRoute` | `SerialFirmwareHome` (`composeApp/navigation/SerialFirmwareWiring.kt`, ключ — `SerialFirmwareRoute.kt`: `DeviceInteractionHost` + `SerialFirmwareScreen` из `feature/device/firmware`) | прошивка `.frm` по COM-порту |
 | `ConfiguratorRoute` | `ConfiguratorEntry` (`feature/configurator-ui`, свой nav3-граф) | «Мои конфигурации», модели, облако, редактор конфигурации |
 | `VehicleSelectRoute(request)` | `VehicleSelectEntry` (`feature/vehicle-ui`, без nav3-графа: шаги каталога — в state VM, «назад» — `NavigationBackHandler`) | каталог автомобилей и карточка |
 | `FirmwareArchiveRoute` | `FirmwareArchiveHome` (`composeApp/navigation/FirmwareArchiveWiring.kt`: `FirmwareSystemsEntry` → `FirmwareArchiveEntry` из `feature/device/firmware`, шаг — в state, «назад» — `NavigationBackHandler`) | архив прошивок без блока: системы и подсистемы → архив подсистемы |
@@ -143,6 +144,13 @@ NavDisplay(
     …
 )
 ```
+
+Экран поверх текущего без своего маршрута (шаг в state VM, как HTML-описание в карточке авто) открывается тем же
+сдвигом через `CmpPushOverlay(overlay, onBack, base = { экран под ним }) { экран поверх }` (`core/ui/navigation`):
+те же константы и спеки, «назад» (кнопка, жест Android, свайп от края на iOS) — `NavigationBackHandler` оверлея,
+жест ведёт экран за пальцем; экран под ним остаётся в композиции. Полноэкранные `CmpFullScreenDialog` (галерея,
+просмотр вложений, фото быстрого монтажа) и замены по флагу (архив прошивок поверх авто и ассистента) пока
+открываются мгновенно — кандидаты на перевод.
 
 Длительность и кривая — токены `CmpMotion.STANDARD_MS` / `standardEasing`. Дефолты Navigation3 (fade 700 мс на
 Android) не используются; новый `NavDisplay` без этих трёх параметров — ошибка ревью.

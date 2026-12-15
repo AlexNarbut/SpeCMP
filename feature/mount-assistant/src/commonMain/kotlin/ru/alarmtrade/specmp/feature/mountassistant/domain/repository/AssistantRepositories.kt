@@ -61,7 +61,11 @@ interface AssistantSettingsRepository {
 
     suspend fun write(settingId: Int, value: AssistantSettingValue): Response<Unit>
 
+    /** Блок не готов к режиму программирования — `Response.Error(ProgramModeBlockedException)`, записи не было. */
     suspend fun save(): Response<Unit>
+
+    /** Снять блок с охраны, чтобы он принял запись (BLE). */
+    suspend fun disarm(): Response<Unit>
 
     suspend fun revert(settingId: Int, value: AssistantSettingValue): Response<Unit>
 }

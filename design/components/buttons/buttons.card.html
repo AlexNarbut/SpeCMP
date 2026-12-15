@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" viewport="700x300" name="Buttons" subtitle="Filled · Outlined · Text · Icon · FAB — with states" -->
+<!-- @dsCard group="Components" viewport="700x300" name="Buttons" subtitle="CmpButton types · Icon · FAB — with states" -->
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -25,14 +25,15 @@
     return (
       <div className="col">
         <div>
-          <div className="lbl">Filled · Outlined · Text — default &amp; disabled</div>
+          <div className="lbl">CmpButton type — Accent (главное) · Primary (служебная) · Secondary · Tertiary · Danger</div>
           <div className="row">
-            <CmpButton text="Сохранить" />
-            <CmpButton text="С иконкой" icon="PlayArrow" />
-            <CmpButton text="Disabled" disabled />
-            <CmpOutlinedButton text="Отмена" />
-            <CmpTextButton text="Подробнее" />
-            <CmpTextButton text="Disabled" disabled />
+            <CmpButton type="Accent" text="Сохранить" />
+            <CmpButton type="Accent" text="С иконкой" icon="PlayArrow" />
+            <CmpButton type="Primary" text="Служебная" />
+            <CmpButton type="Secondary" text="Повторить" icon="Refresh" />
+            <CmpButton type="Tertiary" text="Подробнее" />
+            <CmpButton type="Danger" text="Удалить" />
+            <CmpButton type="Accent" text="Disabled" disabled />
           </div>
         </div>
         <div>
