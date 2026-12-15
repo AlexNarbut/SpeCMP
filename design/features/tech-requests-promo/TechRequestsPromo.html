@@ -1,0 +1,145 @@
+<!-- @dsCard group="Заявки на техпомощь" viewport="1400x1000" name="Заявки на техпомощь — песочница входов" subtitle="Как сейчас и решения владельца: главный экран (строка помощи), экраны ошибок (без кнопки чата), ассистент без изменений, плашка о заявке в чате техподдержки; Compact light/dark, Expanded" -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Pandora Spec — Заявки на техпомощь: песочница входов</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  html, body { margin: 0; }
+  body { font-family: var(--font-sans); background: #E6EBF3; padding: 20px 24px 48px; box-sizing: border-box; color: #1d2124; }
+  h1 { font-size: 26px; margin: 8px 0 6px; }
+  h2 { font-size: 22px; margin: 44px 0 4px; }
+  h3 { font-size: 17px; margin: 28px 0 10px; }
+  p.note { margin: 0 0 12px; font-size: 14px; line-height: 21px; color: #3a3f44; max-width: 980px; }
+  nav.toc { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
+  nav.toc a, a.pill { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #1A3E7A; text-decoration: none; font-size: 13px; font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .row { display: flex; gap: 28px; align-items: flex-start; overflow-x: auto; padding: 4px 4px 12px; }
+  .col { flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; background: rgba(255,255,255,.55); border-radius: 18px; padding: 14px; }
+  .col.base { background: rgba(255,255,255,.3); outline: 1px dashed #9AA6B8; outline-offset: -1px; }
+  .col-head { font-size: 15px; font-weight: 700; }
+  .col-head small { display: block; font-size: 12px; font-weight: 500; color: #5b6470; margin-top: 2px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cell { display: flex; flex-direction: column; gap: 6px; }
+  .cell a { font-size: 12px; font-weight: 600; color: #3a4452; text-decoration: none; }
+  .cell a:hover { text-decoration: underline; }
+  .frame { border-radius: 12px; overflow: hidden; box-shadow: 0 6px 22px rgba(0,0,0,.2); background: #fff; position: relative; }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+  .cap { font-size: 13px; line-height: 19px; color: #2c3238; display: flex; flex-direction: column; gap: 4px; }
+  .cap b { font-weight: 700; }
+  .rowcap { font-size: 13px; line-height: 19px; color: #2c3238; max-width: 1060px; margin: 2px 4px 0; display: grid; grid-template-columns: 70px 1fr; gap: 3px 10px; }
+  .rowcap b { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Заявки на техпомощь — песочница входов</h1>
+<p class="note">Цель владельца: за помощью с настройкой чаще идти в «Заявку на техпомощь» (специалист перезвонит, модель, прошивка и настройки блока приложатся сами), а не писать в чат по мелочам. Акцент спокойный, в обычной иерархии: без крупных акцентных блоков, FAB, контура primary и подсказок при первом входе; в текстах без обещаний и цифр. На экранах ошибок кнопка чата убирается (заявка там уже есть, у ошибки прошивки помощи не остаётся). Расширенный монтаж и ассистент монтажа остаются как в продукте — чат там сохраняется. Без подключённого блока строка помощи на главном и «Оформить заявку» в чате ведут в список заявок, с подключённым — в форму новой заявки.</p>
+<p class="note"><b>Решения перенесены в существующие макеты</b> (support-chat, bypass-clone, fast-mount, firmware) — колонка «Как сейчас» рисует их текущие компоненты, поэтому уже показывает перенесённое решение; прежнее состояние — в git до переноса. <b>Главный: строки помощи нет</b> (решение владельца изменено) — раздел 1 неактуален, на главном только новый порядок плиток с обычной плиткой «Заявки на техпомощь». Доска оставлена до просмотра владельцем. Решения — обёртки в этой папке (<code>PromoHome.jsx</code>, <code>PromoErrors.jsx</code>, <code>PromoChat.jsx</code>). Каждый кадр — отдельный iframe (<code>frame.html</code>); подпись над кадром открывает его целиком.</p>
+<nav class="toc">
+  <a href="#home">1. Главный экран</a>
+  <a href="#errors">2. Ошибки и помощь</a>
+  <a href="#chat">3. Чат техподдержки</a>
+  <a class="pill" href="../tech-requests/TechRequests.html">Макет «Заявки на техпомощь»</a>
+</nav>
+<div id="board"></div>
+
+<script>
+  var EAGER = new URLSearchParams(location.search).get("eager") === "1";
+  var PH = { w: 412, h: 915, s: 0.6, l: "Compact 412×915" };
+  var EX = { w: 1280, h: 800, s: 0.4, l: "Expanded 1280×800" };
+
+  function frame(q, size, theme) {
+    var src = "frame.html?" + q + "&t=" + theme;
+    var label = size.l + " · " + (theme === "d" ? "тёмная" : "светлая");
+    return '<div class="cell"><a href="' + src + '" target="_blank" title="Открыть кадр">' + label + '</a>' +
+      '<div class="frame" style="width:' + Math.round(size.w * size.s) + 'px;height:' + Math.round(size.h * size.s) + 'px">' +
+      '<iframe ' + (EAGER ? "" : 'loading="lazy" ') + 'title="' + label + '" src="' + src + '" style="width:' + size.w + 'px;height:' + size.h + 'px;transform:scale(' + size.s + ')"></iframe></div></div>';
+  }
+  function cap(c) {
+    if (!c) return "";
+    return '<div class="cap">' + (c.essence ? '<div><b>Суть.</b> ' + c.essence + '</div>' : "") +
+      (c.plus ? '<div><b>Плюсы.</b> ' + c.plus + '</div>' : "") + (c.risk ? '<div><b>Риски.</b> ' + c.risk + '</div>' : "") + '</div>';
+  }
+  function col(o) {
+    var w = o.width ? ' style="width:' + o.width + 'px"' : "";
+    return '<div class="col' + (o.base ? " base" : "") + '"' + w + '><div class="col-head">' + o.title + (o.sub ? "<small>" + o.sub + "</small>" : "") + '</div>' +
+      '<div class="frames">' + o.frames.join("") + '</div>' + cap(o.cap) + '</div>';
+  }
+  function rowcap(c) {
+    return '<div class="rowcap"><b>Суть</b><span>' + c.essence + '</span><b>Плюсы</b><span>' + c.plus + '</span><b>Риски</b><span>' + c.risk + '</span></div>';
+  }
+  function trio(q, find) {
+    var f = find ? "&find=" + encodeURIComponent(find) : "";
+    return [frame(q + f, PH, "l"), frame(q, PH, "d"), frame(q, EX, "l")];
+  }
+  function pair(q) { return [frame(q, PH, "l"), frame(q, PH, "d")]; }
+
+  var html = "";
+
+  // ── 1. Главный экран ──────────────────────────────────────────────────────
+  html += '<h2 id="home">1. Главный экран</h2>';
+  html += '<p class="note">Строка помощи того же веса, что инструменты: поверхность, рамка и иконка как у соседних плиток, без цвета primary.</p>';
+  html += '<div class="row">' + [
+    col({ base: true, width: 540, title: "Как сейчас", sub: "исходный экран без изменений", frames: trio("f=home&v=base"),
+      cap: { essence: "«Заявки на техпомощь» — 4-я из 7 плиток инструментов, подпись «Обратный звонок специалиста и история заявок». Чата на главном нет." } }),
+    col({ width: 540, title: "Решение: строка помощи", sub: "вопрос языком ситуации, в конце инструментов", frames: trio("f=home&v=B", "Нужна помощь с настройкой?"),
+      cap: { essence: "Плитки заявок в сетке нет; после инструментов — строка во всю ширину «Нужна помощь с настройкой?» / «Оставьте заявку на техпомощь — специалист перезвонит». Поверхность и рамка — как у инструментов. С подключённым блоком ведёт в форму новой заявки, без блока — в список заявок.",
+        plus: "Говорит о ситуации монтажника, а не о названии раздела; сетка инструментов без перестановок; на широком окне выделяется формой, не цветом.",
+        risk: "На Compact ниже первого экрана — видна только при прокрутке; название раздела пропадает с главного, тем, кто ищет «Мои заявки», сложнее." } }),
+  ].join("") + '</div>';
+
+  // ── 2. Ошибки и помощь ────────────────────────────────────────────────────
+  html += '<h2 id="errors">2. Ошибки и помощь</h2>';
+  html += '<p class="note">Везде одно изменение: кнопка или ссылка чата убрана; где есть «Заявка на техпомощь» (обход, Clone, быстрый монтаж), она остаётся — с текстом ошибки в описании заявки. У ошибки прошивки кнопки помощи не остаётся. Вес кнопок не меняется. Ассистент монтажа — без изменений.</p>';
+  var ERR = [
+    { t: "Бесключевой обход · ошибка обучения (B8)", q: "f=bypass&s=bypass",
+      c: { essence: "Было: «Повторить», «Заявка на техпомощь» (контур) и текстовая «Написать в чат поддержки». Стало: без кнопки чата.",
+        plus: "Одна дорога за помощью; текст ошибки уже в заявке, специалисту не нужно переспрашивать.",
+        risk: "Кто привык писать в чат, дойдёт до него из расширенного монтажа или ассистента." } },
+    { t: "Процедура Clone · ошибка (C6)", q: "f=bypass&s=clone_err",
+      c: { essence: "То же: «Повторить» + «Заявка на техпомощь», кнопки чата нет.", plus: "Как в обходе — одинаково по всему разделу.", risk: "Те же, что у обхода." } },
+    { t: "Процедура Clone · попытки исчерпаны (C1a)", q: "f=bypass&s=clone_zero",
+      c: { essence: "Баннер «Исчерпано число попыток CLONE. Обратитесь в тех. поддержку» → «Исчерпано число попыток Clone. Оставьте заявку на техпомощь.»; под ним одна главная кнопка «Заявка на техпомощь», без чата.",
+        plus: "Баннер называет действие так же, как кнопка.", risk: "Дополнительные попытки выдаёт специалист — нужно подтвердить, что это делают по заявке (вопрос)." } },
+    { t: "Быстрый монтаж · обход не завершён (F10c)", q: "f=fm",
+      c: { essence: "Было: «Повторить», «Заявка на техпомощь», «Написать в чат поддержки». Стало: без чата. F6b и F7b помощи не имели — не добавляли.",
+        plus: "Панель короче, главная кнопка и заявка без конкурента.", risk: "Те же, что у обхода." } },
+    { t: "Прошивка · обновление не выполнено", q: "f=fw",
+      c: { essence: "Кнопка «Написать в поддержку» (чат) убрана, заявка вместо неё не добавлена: остаются текст ошибки и «Повторить».",
+        plus: "Блок в режиме обновления — заявку с настройками не создать (canCreate); экран не обещает помощь, которую нельзя оформить.",
+        risk: "Если повтор не помогает, путь за помощью — через выход с экрана (расширенный монтаж, заявки)." } },
+  ];
+  ERR.forEach(function (e) {
+    html += '<h3>' + e.t + '</h3><div class="row">' +
+      col({ base: true, title: "Как сейчас", sub: "исходный экран без изменений", frames: pair(e.q + "&v=base") }) +
+      col({ title: "Предложение", sub: "без кнопки чата", frames: pair(e.q + "&v=promo") }) + '</div>' + rowcap(e.c);
+  });
+  html += '<h3>Ассистент монтажа · тема «Поддержка» и «Ничего не найдено»</h3><div class="row">' +
+    col({ base: true, title: "Тема «Поддержка»", sub: "без изменений — заявки и чат остаются", frames: pair("f=asst&s=topic&v=base") }) +
+    col({ base: true, title: "«Ничего не найдено»", sub: "без изменений — заявки и чат остаются", frames: pair("f=asst&s=search&v=base") }) + '</div>' +
+    '<p class="note">Без изменений: в теме «Поддержка» — «Заявка на техпомощь», «Мои заявки», «Чат поддержки» (статус «Заявка или чат»); в «Ничего не найдено» — «Заявка на техпомощь» и «Чат поддержки». Колонки «Предложение» нет — она совпала бы с текущей.</p>';
+
+  // ── 3. Чат техподдержки ───────────────────────────────────────────────────
+  html += '<h2 id="chat">3. Чат техподдержки</h2>';
+  html += '<p class="note">Внутри чата — спокойная плашка под шапкой: вопрос по монтажу лучше оформить заявкой (ответят точнее и быстрее, специалист перезвонит), в чате ответа можно ждать дольше. Действие одно — «Оформить заявку»: с подключённым блоком — форма новой заявки, без блока — список заявок; переход заменяет экран чата (в стеке «Назад» чата не остаётся), кнопка без заливки (<code>CmpButton type="Tertiary"</code>). Чат и поле ввода остаются как есть: плашка встаёт в поток, ничего не перекрывает.</p>';
+  var HIDE = "«Скрыть» хранится во ViewModel экрана — плашка возвращается при следующем входе в чат.";
+  html += '<h3>Диалог с историей</h3><div class="row">' + [
+    col({ base: true, width: 540, title: "Как сейчас", sub: "исходный чат без изменений", frames: trio("f=chat&s=dialog&v=base"),
+      cap: { essence: "Шапка «Техподдержка», история, поле ввода. О заявке в чате не сказано ничего." } }),
+    col({ width: 540, title: "Решение: плашка под шапкой", sub: "видна при входе, можно скрыть", frames: trio("f=chat&s=dialog&v=A"),
+      cap: { essence: "Тонкая плашка на поверхности карточки под шапкой: иконка, текст, «Оформить заявку», крестик «Скрыть подсказку». «Оформить заявку» заменяет экран чата: с блоком — форма заявки, без блока — список заявок. На телефоне уступает место клавиатуре, пока поле в фокусе. " + HIDE,
+        plus: "Видна сразу при входе, до того как человек начал писать; не зависит от прокрутки; закрывается одним касанием.",
+        risk: "Постоянно занимает 3 строки над историей; к плашкам быстро привыкают и перестают читать." } }),
+  ].join("") + '</div>';
+  html += '<h3>Пустой чат</h3><div class="row">' + [
+    col({ base: true, width: 540, title: "Как сейчас", sub: "исходный чат без изменений", frames: trio("f=chat&s=empty&v=base"),
+      cap: { essence: "«Сообщений пока нет» — «Опишите проблему — специалист техподдержки ответит в этом чате.»" } }),
+    col({ width: 540, title: "Решение: плашка под шапкой", frames: trio("f=chat&s=empty&v=A"),
+      cap: { essence: "Та же плашка над пустым состоянием. " + HIDE, risk: "Пустое состояние приглашает писать в чат, плашка — в заявку: два призыва рядом." } }),
+  ].join("") + '</div>';
+
+
+  document.getElementById("board").innerHTML = html;
+</script>
+</body>
+</html>
