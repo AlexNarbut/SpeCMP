@@ -18,17 +18,54 @@ val localProperties = Properties().apply {
 val releaseStoreFile = file(localProperties.getProperty("release.storeFile") ?: "keys/release_key.jks")
 val releaseStorePassword: String? = localProperties.getProperty("release.storePassword")
 
+val voiceCache = rootProject.layout.projectDirectory.dir("tools/gigaedge/.cache")
+val voiceOrtVersion = providers.fileContents(rootProject.layout.projectDirectory.file("tools/gigaedge/ort.version"))
+    .asText.get().trim()
+val voiceLibraries = voiceCache.dir("android/$voiceOrtVersion/jniLibs")
+val voiceLab = providers.gradleProperty("gigaEdgeLab").orNull == "true"
+val voiceAssetsDir = layout.buildDirectory.dir("generated/voiceAssets")
+val voiceAssets by tasks.registering(Sync::class) {
+    val models = voiceCache.dir("models")
+    val libraries = voiceLibraries
+    inputs.file(models.file("tts/model/standalone.yaml"))
+    inputs.dir(libraries)
+    doFirst {
+        val abis = libraries.asFile.listFiles().orEmpty().filter { it.isDirectory }
+        check(
+            abis.isNotEmpty() && abis.all { abi ->
+                abi.resolve("libspecmp_voice.so").isFile && abi.resolve("libonnxruntime.so").isFile
+            },
+        ) { "Run tools/gigaedge/setup-android.sh to prepare speech libraries" }
+    }
+    from(models.file("LICENSE.txt")) { into("GigaEdge") }
+    from(models.dir("tts/model")) { into("GigaEdge/tts") }
+    into(voiceAssetsDir)
+}
+
+tasks.named("preBuild") { dependsOn(voiceAssets) }
+
 android {
     namespace = "ru.alarmtrade.specmp.androidApp"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+
+    buildFeatures { buildConfig = true }
 
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
 
+        buildConfigField("boolean", "GIGA_EDGE_LAB", "false")
         applicationId = "ru.alarmtrade.pandoraspecialist"
         versionCode = libs.versions.app.versionCode.get().toInt()
         versionName = libs.versions.app.versionName.get()
+    }
+
+    sourceSets.getByName("main") {
+        assets.srcDir(voiceAssetsDir.get().asFile)
+        jniLibs.srcDir(voiceLibraries.asFile)
+    }
+    if (voiceLab) {
+        sourceSets.getByName("debug").assets.srcDir(voiceCache.dir("android/assets").asFile)
     }
 
     signingConfigs {
@@ -43,6 +80,7 @@ android {
     }
 
     buildTypes {
+        debug { buildConfigField("boolean", "GIGA_EDGE_LAB", voiceLab.toString()) }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true

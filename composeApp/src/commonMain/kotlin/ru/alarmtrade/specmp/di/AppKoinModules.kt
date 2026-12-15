@@ -1,6 +1,7 @@
 package ru.alarmtrade.specmp.di
 
 import org.koin.core.module.Module
+import ru.alarmtrade.specmp.core.ai.di.aiModule
 import ru.alarmtrade.specmp.core.common.di.commonModule
 import ru.alarmtrade.specmp.core.lifecycle.di.appLifecycleModule
 import ru.alarmtrade.specmp.core.localization.di.localizationModule
@@ -8,6 +9,7 @@ import ru.alarmtrade.specmp.core.permissions.permissionsModule
 import ru.alarmtrade.specmp.core.push.di.pushPlatformModule
 import ru.alarmtrade.specmp.core.specialist.di.specialistModules
 import ru.alarmtrade.specmp.core.speech.di.speechModule
+import ru.alarmtrade.specmp.core.voicelocal.di.localVoiceModule
 import ru.alarmtrade.specmp.feature.account.di.accountModule
 import ru.alarmtrade.specmp.feature.account.ui.di.accountUiModule
 import ru.alarmtrade.specmp.feature.advancedmount.di.advancedMountModule
@@ -53,6 +55,8 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(pushPlatformModule())
     add(appLifecycleModule)
     add(speechModule)
+    add(localVoiceModule)
+    add(aiModule)
     add(handsFreeVoiceModule)
     add(appServicesModule)
     add(authStateModule)

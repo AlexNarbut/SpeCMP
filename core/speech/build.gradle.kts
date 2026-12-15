@@ -29,6 +29,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
+            implementation(project(":core:voice"))
             implementation(project(":core:localization"))
             implementation(project(":core:lifecycle"))
             api(libs.kotlinx.coroutines.core)

@@ -33,14 +33,15 @@ import ru.alarmtrade.specmp.di.rememberPlatformKoinModules
 import ru.alarmtrade.specmp.navigation.AppNavigation
 
 /**
- * Версия — примитивами от платформы: обёртки не зависят от `core/specialist`. [storeModules] — модули магазина
- * Android-флейвора (push-сервис, `AppStore`).
+ * Версия — примитивами от платформы: обёртки не зависят от `core/specialist`. [additionalModules] — модули
+ * магазина Android или нативного голосового моста iOS.
  */
 @Composable
 fun App(
     appVersionName: String,
     appVersionCode: Int,
-    storeModules: List<Module> = emptyList(),
+    additionalModules: List<Module> = emptyList(),
+    assistantTools: @Composable () -> Unit = {},
     onThemeChange: @Composable (isDark: Boolean) -> Unit = {},
 ) {
     // Язык процесса — до первой композиции; SDK получает его в AppStartViewModel.
@@ -50,7 +51,7 @@ fun App(
 
     KoinApplication(application = {
         modules(
-            platformModules + storeModules + appKoinModules(appVersionName, appVersionCode),
+            platformModules + additionalModules + appKoinModules(appVersionName, appVersionCode),
         )
     }) {
         // moko-permissions: контроллер (app-scoped, его берут VM фич) привязывается к жизненному циклу
@@ -78,7 +79,9 @@ fun App(
             ProvideCmpImageLoader(rememberCmpImageLoader()) {
                 AppTheme(onThemeChange, themeStore = DefaultAppThemeStore, customThemeStore = DefaultCustomThemeStore) {
                     if (appStartState.isReady) {
-                        CmpBox(modifier = Modifier.fillMaxSize().clearFocusOnTapOutside()) { AppNavigation() }
+                        CmpBox(modifier = Modifier.fillMaxSize().clearFocusOnTapOutside()) {
+                            AppNavigation(assistantTools)
+                        }
                     } else {
                         CmpSurface(modifier = Modifier.fillMaxSize()) {}
                     }

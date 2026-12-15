@@ -88,7 +88,11 @@ import ru.alarmtrade.specmp.feature.appsettings.domain.model.VoiceServerKind
 private val ContentMaxWidth = 720.dp
 
 @Composable
-internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActions) {
+internal fun AppSettingsScreen(
+    state: AppSettingsState,
+    actions: AppSettingsActions,
+    assistantTools: @Composable () -> Unit = {},
+) {
     CmpScaffold(
         topBar = {
             CmpTopAppBar(
@@ -118,6 +122,7 @@ internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActi
                 contentAlignment = Alignment.TopCenter,
             ) {
                 SettingsContent(
+                    assistantTools = assistantTools,
                     state = state,
                     actions = actions,
                     modifier = Modifier
@@ -137,7 +142,12 @@ internal fun AppSettingsScreen(state: AppSettingsState, actions: AppSettingsActi
 }
 
 @Composable
-private fun SettingsContent(state: AppSettingsState, actions: AppSettingsActions, modifier: Modifier = Modifier) {
+private fun SettingsContent(
+    state: AppSettingsState,
+    actions: AppSettingsActions,
+    modifier: Modifier = Modifier,
+    assistantTools: @Composable () -> Unit,
+) {
     CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space32)) {
         SettingsSection(stringResource(Strings.string.appsettings_main_title_general)) {
             LanguageCard(state, actions)
@@ -157,6 +167,7 @@ private fun SettingsContent(state: AppSettingsState, actions: AppSettingsActions
         }
         SettingsSection(stringResource(Strings.string.appsettings_main_label_assistant)) {
             AssistantRows(state, actions)
+            assistantTools()
         }
         state.voiceServer?.let { server ->
             SettingsSection(stringResource(Strings.string.appsettings_main_label_voice_server)) {

@@ -16,7 +16,7 @@ sealed interface SpeechAvailability {
     data object Unsupported : SpeechAvailability
 }
 
-/** Голос системы под язык приложения; фраза, совпадающая с последней поставленной, не повторяется. */
+/** Озвучка подсказок экрана; фраза, совпадающая с последней поставленной, не повторяется. */
 interface Speaker {
     val availability: StateFlow<SpeechAvailability>
 

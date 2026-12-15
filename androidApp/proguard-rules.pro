@@ -5,3 +5,5 @@
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 # Аннотации компиляции Tink (security-crypto) в runtime не нужны.
 -dontwarn com.google.errorprone.annotations.**
+# JNI связывает методы GigaEdge по полному имени класса.
+-keep class ru.alarmtrade.specmp.core.voicelocal.EdgeNative { native <methods>; }

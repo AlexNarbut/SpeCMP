@@ -12,7 +12,12 @@ import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.App
 
 /** [bleTransferAvailable] — на платформе есть подключение по Bluetooth: решает composition root. */
 @Composable
-fun AppSettingsEntry(onBack: () -> Unit, onPushRules: () -> Unit, bleTransferAvailable: Boolean) {
+fun AppSettingsEntry(
+    onBack: () -> Unit,
+    onPushRules: () -> Unit,
+    bleTransferAvailable: Boolean,
+    assistantTools: @Composable () -> Unit = {},
+) {
     val viewModel = koinViewModel<AppSettingsViewModel> { parametersOf(bleTransferAvailable) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val actions = remember(viewModel, onBack, onPushRules) {
@@ -32,5 +37,5 @@ fun AppSettingsEntry(onBack: () -> Unit, onPushRules: () -> Unit, bleTransferAva
             onBleSafeTransferConfirm = viewModel::onBleSafeTransferConfirm,
         )
     }
-    AppSettingsScreen(state, actions)
+    AppSettingsScreen(state, actions, assistantTools)
 }

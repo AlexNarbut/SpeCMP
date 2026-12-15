@@ -1,0 +1,5 @@
+# core/ai
+
+- KMP-модуль для текстовых запросов к внешнему ИИ. Фича получает `AiClient` в конструкторе, передаёт `AiRequest(text, instruction)` в `complete` и обрабатывает `AiResult.Answer` или `AiResult.Error`. Модуль не зависит от голосового SDK, микрофона и UI. Инструкцию и контекст выбирает вызывающая фича. История между запросами не хранится.
+- `aiModule` использует платформенный `AiTransport` из корня. Без транспорта сервис отвечает `UNAVAILABLE`. Провайдер Chat Completions использует `Qwen3.8-Flash-Next`, температуру 0.2 и лимит 512 токенов. Проверки формата и ошибок находятся в `ChatCompletionsTest`, сеть не нужна.
+- На JVM и Android работает `GatewayTransport` с отдельным хранилищем доверенных CA. Источник секрета на Mac — Keychain, на Windows и Linux — `VOICE_LLM_API_KEY`, на Android — шифротекст в noBackupFilesDir и закрытый ключ в Android Keystore. В iPhone Debug работает `IosAiTransport` с отдельным `IosAiRequest` на каждый вызов. В журнал не выводить токен, заголовки, вопросы или ответы. Настройка — `docs/build.md` → «Тест голоса GigaEdge».

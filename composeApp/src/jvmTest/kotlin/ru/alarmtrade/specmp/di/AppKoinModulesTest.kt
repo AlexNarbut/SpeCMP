@@ -7,6 +7,7 @@ import org.koin.dsl.module
 import org.koin.test.verify.ParameterTypeInjection
 import org.koin.test.verify.definition
 import org.koin.test.verify.verify
+import ru.alarmtrade.specmp.core.ai.AiTransport
 import ru.alarmtrade.specmp.core.files.BinaryFileExporter
 import ru.alarmtrade.specmp.core.files.BinaryFilePicker
 import ru.alarmtrade.specmp.core.files.HtmlPdfRenderer
@@ -14,6 +15,7 @@ import ru.alarmtrade.specmp.core.files.ImagePicker
 import ru.alarmtrade.specmp.core.files.PdfPageRasterizer
 import ru.alarmtrade.specmp.core.files.TextFilePicker
 import ru.alarmtrade.specmp.core.files.TextFileSaver
+import ru.alarmtrade.specmp.core.voicelocal.LocalVoicePlatform
 import ru.alarmtrade.specmp.feature.appupdate.domain.service.AppUpdateInstaller
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.clone.CloneViewModel
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveRequest
@@ -38,7 +40,15 @@ class AppKoinModulesTest {
         module { includes(appKoinModules(appVersionName = "1.0", appVersionCode = 1)) }.verify(
             // Settings, Set транспортов, Pair сервисов, признак отладочного сервера голоса — значения в лямбдах;
             // установщик обновления — платформенный модуль.
-            extraTypes = listOf(Settings::class, Set::class, Pair::class, Boolean::class, AppUpdateInstaller::class),
+            extraTypes = listOf(
+                Settings::class,
+                Set::class,
+                Pair::class,
+                Boolean::class,
+                AppUpdateInstaller::class,
+                LocalVoicePlatform::class,
+                AiTransport::class,
+            ),
             // Параметры ViewModel из parametersOf экрана.
             injections = listOf(
                 definition<SupportChatNotificationsViewModel>(SupportChatNotifier::class),

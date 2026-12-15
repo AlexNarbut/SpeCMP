@@ -51,8 +51,6 @@ import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
-import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
-import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneTone
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
 import specmp.feature.device.state.generated.resources.Res
 import specmp.feature.device.state.generated.resources.devicestate_status_active_arm
@@ -268,7 +266,7 @@ private fun HeroSubtitle(state: CheckStateState, color: Color) {
         stale != null -> stringResource(Strings.string.devicestate_hero_format_stale, stale)
 
         state.alarm -> {
-            val zones = Zone.entries.filter { vehicle.zone(it).tone == ZoneTone.ALARM }.map { stringResource(it.label) }
+            val zones = vehicle.alarmZones().map { stringResource(it.label) }
             if (zones.isEmpty()) {
                 null
             } else {

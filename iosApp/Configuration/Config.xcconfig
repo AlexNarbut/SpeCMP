@@ -6,3 +6,9 @@ IPHONEOS_DEPLOYMENT_TARGET = 17.2
 // Leave empty for simulator builds. Set your Apple Developer Team ID locally
 // or select a team in Xcode before installing on a physical device.
 TEAM_ID =
+
+GIGA_EDGE_LIBRARY[sdk=iphoneos*] = libVoiceTts.a
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos*] = $(inherited) GIGA_EDGE_TTS
+SWIFT_OBJC_BRIDGING_HEADER[sdk=iphoneos*] = $(SRCROOT)/../tools/gigaedge/VoiceEngine.h
+OTHER_LDFLAGS[sdk=iphoneos*] = $(inherited) "$(SRCROOT)/../tools/gigaedge/.cache/$(GIGA_EDGE_LIBRARY)" -lc++ -framework CoreML -framework Accelerate
+#include? "../../tools/gigaedge/.cache/VoiceLab.xcconfig"

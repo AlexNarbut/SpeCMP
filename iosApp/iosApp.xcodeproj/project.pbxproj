@@ -89,6 +89,7 @@
 				AD244A2E80775FB4DAA0D619 /* Sources */,
 				9C2EF647371174386889BF30 /* Frameworks */,
 				D84781696896104C8B6450C6 /* Resources */,
+				D2D72DDABE10755411D14912 /* Copy speech models */,
 				7A3C1E5B9D2F4A6C8E0B1D3F /* Set App Version */,
 			);
 			buildRules = (
@@ -154,6 +155,18 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		D2D72DDABE10755411D14912 /* Copy speech models */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Copy speech models";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/scripts/voice-lab.sh\"\n";
+		};
 		53644ACF32CDC60CF2A7E962 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

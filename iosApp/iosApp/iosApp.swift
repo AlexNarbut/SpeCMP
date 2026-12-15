@@ -21,9 +21,25 @@ struct ComposeView: UIViewControllerRepresentable {
         let info = Bundle.main.infoDictionary!
         let version = info["CFBundleShortVersionString"] as! String
         let build = Int(info["CFBundleVersion"] as! String)!
+        #if GIGA_EDGE_LAB
+        PandoraKey.provisionIfRequested()
+        let makeAiRequest: (() -> IosAiRequest)? = { PandoraClient() }
+        let makeVoiceEngine: (() -> IosVoiceEngine)? = { PhoneVoiceEngine() }
+        #else
+        let makeAiRequest: (() -> IosAiRequest)? = nil
+        let makeVoiceEngine: (() -> IosVoiceEngine)? = nil
+        #endif
+        #if GIGA_EDGE_TTS && !GIGA_EDGE_LAB
+        let makeTts: (() -> IosTtsBridge)? = { PhoneSynthesizer() }
+        #else
+        let makeTts: (() -> IosTtsBridge)? = nil
+        #endif
         return MainViewControllerKt.MainViewController(
             appVersionName: version,
-            appVersionCode: Int32(build)
+            appVersionCode: Int32(build),
+            makeVoiceEngine: makeVoiceEngine,
+            makeTts: makeTts,
+            makeAiRequest: makeAiRequest
         )
     }
 

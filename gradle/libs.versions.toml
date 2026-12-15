@@ -58,10 +58,10 @@ android-minSdk = "24"
 android-targetSdk = "36"
 
 alarmtrade-common-specialist = "1.2.46"
-# Временно: specialist-voice в mavenLocal есть только 1.2.24 — до публикации SDK feature/assistant-voice на версии specialist.
+# Временно: specialist-voice в mavenLocal есть только 1.2.24 (у origin — 1.2.38 со своего mavenLocal) — до публикации SDK feature/assistant-voice на версии specialist.
 alarmtrade-common-specialist-voice = "1.2.24"
 alarmtrade-common = "2.0.150"
-alarmtrade-permissions = "2.0.136"
+alarmtrade-permissions = "2.0.145"
 
 [libraries]
 sherpa-onnx-android = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-android", version.ref = "sherpa-onnx" }
