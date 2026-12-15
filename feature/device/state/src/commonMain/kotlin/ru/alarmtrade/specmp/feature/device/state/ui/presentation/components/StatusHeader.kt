@@ -50,6 +50,7 @@ import ru.alarmtrade.specmp.core.ui.view.progress.CmpSkeleton
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.state.domain.model.DeviceEventKind
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneTone
@@ -279,7 +280,7 @@ private fun HeroSubtitle(state: CheckStateState, color: Color) {
             }
         }
 
-        else -> vehicle.event?.let { stringResource(it.text) }
+        else -> vehicle.event?.takeIf { it != DeviceEventKind.CAR_STATE }?.let { stringResource(it.text) }
     } ?: return
     CmpText(text = text, style = CmpTextStyle.Paragraph2, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
