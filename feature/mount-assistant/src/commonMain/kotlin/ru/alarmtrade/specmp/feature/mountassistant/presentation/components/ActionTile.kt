@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,7 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpClickableCard
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItemStatus
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTagTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
@@ -50,8 +52,8 @@ internal enum class TileVariant { HERO, TOPIC, ACTION, SETTING }
 
 internal enum class TileCorner { NONE, MORE, OPENS, LOCK }
 
-/** REGULAR — плитка сетки, DENSE — низкая плитка карусели. Строка колонки пульта — [AssistantRow]. */
-internal enum class TileForm { REGULAR, DENSE }
+/** REGULAR — плитка сетки, DENSE — низкая плитка карусели, ROW — строка от 64 dp (колонка пульта низкого окна). */
+internal enum class TileForm { REGULAR, DENSE, ROW }
 
 /** Плитка пульта: содержимое уже переведено в строки; [filled] — следующий шаг или рекомендуемое действие. */
 internal data class TileContent(
@@ -73,6 +75,8 @@ private val TileShape: RoundedCornerShape
 private val TileMinHeight = 124.dp
 private val HeroMinHeight = 112.dp
 private val DenseLeadSize = 40.dp
+private val RowMinHeight = 64.dp
+private val StatusDotSize = 8.dp
 private val PulseRingMax = 6.dp
 private val PulseRingMin = 2.dp
 private val DashWidth = 1.5.dp
@@ -117,6 +121,11 @@ internal fun ActionTile(
         when (form) {
             TileForm.DENSE -> {
                 DenseTileBody(content, filled)
+                return@CmpClickableCard
+            }
+
+            TileForm.ROW -> {
+                RowTileBody(content, filled)
                 return@CmpClickableCard
             }
 
@@ -195,6 +204,64 @@ private fun DenseTileBody(content: TileContent, filled: Boolean) {
             TileCornerIcon(content)
         }
     }
+}
+
+@Composable
+private fun RowTileBody(content: TileContent, filled: Boolean) {
+    CmpRow(
+        modifier = Modifier.heightIn(min = RowMinHeight)
+            .padding(horizontal = CmpSpacing.space12, vertical = CmpSpacing.space8),
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TileIcon(content, filled, size = DenseLeadSize)
+        CmpColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
+            CmpText(
+                text = content.title,
+                style = CmpTextStyle.Headline3,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            RowSubtitle(content, filled)
+        }
+        if (content.value != null) CmpTag(text = content.value) else TileCornerIcon(content)
+    }
+}
+
+@Composable
+private fun RowSubtitle(content: TileContent, filled: Boolean) {
+    if (content.subtitle.isBlank()) return
+    val colors = CmpTheme.colors
+    val tone = content.tone
+    val warn = tone == StatusTone.WARN || tone == StatusTone.LOCK
+    CmpRow(
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (tone != null && content.variant == TileVariant.TOPIC && !content.blocked) {
+            CmpBox(
+                modifier = Modifier.size(StatusDotSize).background(tone.dotColor(), CircleShape),
+            )
+        }
+        CmpText(
+            text = content.subtitle,
+            style = CmpTextStyle.Paragraph3,
+            color = when {
+                filled -> colors.foregroundOnDarkPrimaryDefault
+                content.blocked || warn -> colors.warningDefault
+                else -> colors.foregroundOnDarkSecondaryDefault
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun StatusTone.dotColor(): Color = when (this) {
+    StatusTone.OK -> CmpTheme.colors.successDefault
+    StatusTone.WARN, StatusTone.LOCK -> CmpTheme.colors.warningDefault
+    StatusTone.OFF, StatusTone.NEUTRAL -> CmpTheme.colors.borderLight
 }
 
 @Composable
@@ -343,4 +410,10 @@ internal fun StatusTone.tagTone(): CmpTagTone = when (this) {
     StatusTone.OK -> CmpTagTone.Success
     StatusTone.WARN, StatusTone.LOCK -> CmpTagTone.Warning
     StatusTone.OFF, StatusTone.NEUTRAL -> CmpTagTone.Neutral
+}
+
+internal fun StatusTone.listStatus(): CmpListItemStatus? = when (this) {
+    StatusTone.OK -> CmpListItemStatus.Ok
+    StatusTone.WARN, StatusTone.LOCK -> CmpListItemStatus.Warn
+    StatusTone.OFF, StatusTone.NEUTRAL -> null
 }

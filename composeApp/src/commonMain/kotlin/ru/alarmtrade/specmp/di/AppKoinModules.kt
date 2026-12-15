@@ -37,6 +37,7 @@ import ru.alarmtrade.specmp.feature.feedback.di.feedbackModule
 import ru.alarmtrade.specmp.feature.login.di.loginModule
 import ru.alarmtrade.specmp.feature.main.di.mainModule
 import ru.alarmtrade.specmp.feature.mountassistant.di.mountAssistantModule
+import ru.alarmtrade.specmp.feature.mountassistant.di.v2.mountAssistantV2Module
 import ru.alarmtrade.specmp.feature.mountpassport.di.mountPassportModule
 import ru.alarmtrade.specmp.feature.productinfo.di.productInfoModule
 import ru.alarmtrade.specmp.feature.push.di.pushModule
@@ -91,6 +92,7 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(advancedMountModule)
     add(fastMountModule)
     add(mountAssistantModule)
+    add(mountAssistantV2Module)
     add(mountPassportModule)
     add(mountPassportPortsModule)
     add(assistantPortsModule)

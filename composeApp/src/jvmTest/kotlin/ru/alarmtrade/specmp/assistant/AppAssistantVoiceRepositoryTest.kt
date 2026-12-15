@@ -25,12 +25,12 @@ import ru.alarmtrade.specialist.voice.VoiceState
 import ru.alarmtrade.specialist.voice.VoiceStatus
 import ru.alarmtrade.specialist.voice.VoiceTimeoutStage
 import ru.alarmtrade.specmp.core.common.Response
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.AssistantVoiceException
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEndReason
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceFailure
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceRequest
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.AssistantVoiceException
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceEndReason
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceRequest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppAssistantVoiceRepositoryTest {

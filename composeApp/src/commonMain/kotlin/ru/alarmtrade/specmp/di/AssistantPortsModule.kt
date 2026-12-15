@@ -29,7 +29,7 @@ import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantFi
 import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantPassportRepository
 import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantProductRepository
 import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantStateRepository
-import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantVoiceRepository
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.repository.AssistantVoiceRepository
 
 /** Ассистент не зависит от обособленных фич прошивки, автозапуска, состояния и товара: их связывает корень. */
 val assistantPortsModule = module {

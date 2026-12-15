@@ -82,7 +82,6 @@ internal fun AdvancedMountAssistant(
         return
     }
     MountAssistantEntry(
-        resumed = rememberAssistantResume(device) != null,
         onBack = onBack,
         onNavigate = { target ->
             val section = target.section()

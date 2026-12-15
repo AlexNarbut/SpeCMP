@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import ru.alarmtrade.specmp.core.common.Response
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceAvailability
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceEvent
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceRequest
-import ru.alarmtrade.specmp.feature.mountassistant.domain.repository.AssistantVoiceRepository
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceAvailability
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceEvent
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceRequest
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.repository.AssistantVoiceRepository
 
 /**
  * Временный прямой клиент локального тестового бэкенда (контракт «Ассистента 2.0», методы 1, 3 и 4) — только

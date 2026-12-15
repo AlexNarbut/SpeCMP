@@ -13,8 +13,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.AssistantVoiceException
-import ru.alarmtrade.specmp.feature.mountassistant.domain.model.VoiceFailure
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.AssistantVoiceException
+import ru.alarmtrade.specmp.feature.mountassistant.domain.v2.model.VoiceFailure
 
 private const val CLOSE_TIMEOUT_MS = 1_000L
 

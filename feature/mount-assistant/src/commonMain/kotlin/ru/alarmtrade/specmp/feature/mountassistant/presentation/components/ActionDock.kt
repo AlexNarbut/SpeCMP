@@ -1,10 +1,9 @@
 package ru.alarmtrade.specmp.feature.mountassistant.presentation.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -26,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -46,7 +44,6 @@ import ru.alarmtrade.specmp.core.localization.resources.mountassistant_dock_titl
 import ru.alarmtrade.specmp.core.localization.resources.mountassistant_product_format_short
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
-import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
@@ -54,10 +51,8 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
-import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpBorder
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
-import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -131,9 +126,8 @@ internal fun DockLevelHead(
 }
 
 /**
- * Уровни пульта сменяются сдвигом на 28 dp с проявлением за 260 мс: назад к темам — слева, остальное — справа;
- * прежний уровень уходит сразу. [carouselHeight] `null` — сетка в 2 колонки, [rows] — строки в одну колонку
- * (низкое окно).
+ * Уровни пульта сменяются сдвигом: вглубь — справа, назад — слева. [carouselHeight] `null` — сетка в 2 колонки,
+ * [rows] — строки в одну колонку (низкое окно).
  */
 @Composable
 internal fun DockTiles(
@@ -144,23 +138,13 @@ internal fun DockTiles(
     horizontalPadding: Dp = CmpSpacing.screenPaddingH,
     rows: Boolean = false,
 ) {
-    val still = cmpReduceMotion()
-    val shift = with(LocalDensity.current) { SlideShift.roundToPx() }
     AnimatedContent(
         targetState = dock,
         contentKey = { it.head.levelKey() },
         transitionSpec = {
-            if (still) {
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                val back = initialState.head is DockHead.Topic && targetState.head == DockHead.Home
-                val spec = tween<IntOffset>(SLIDE_MILLIS, easing = CmpMotion.standardEasing)
-                (
-                    slideInHorizontally(spec) { if (back) -shift else shift } +
-                        fadeIn(tween(SLIDE_MILLIS, easing = CmpMotion.standardEasing))
-                    )
-                    .togetherWith(ExitTransition.None)
-            }
+            val deeper = targetState.head is DockHead.Topic
+            (slideInHorizontally(tween(SLIDE_MILLIS)) { if (deeper) it / SLIDE_PART else -it / SLIDE_PART } + fadeIn())
+                .togetherWith(fadeOut(tween(SLIDE_MILLIS)))
         },
         label = "dock-level",
     ) { level ->
@@ -173,9 +157,9 @@ internal fun DockTiles(
 }
 
 private const val SLIDE_MILLIS = 260
-private val SlideShift = 28.dp
+private const val SLIDE_PART = 6
 
-private fun DockHead.levelKey(): String = when (this) {
+internal fun DockHead.levelKey(): String = when (this) {
     DockHead.Home -> "home"
     is DockHead.Topic -> "topic:$topic"
     is DockHead.Found, DockHead.Nothing -> "search"
@@ -200,7 +184,7 @@ internal fun carouselTileHeight(screenHeight: Dp): Dp {
 
 /** Ленивый список не выравнивает плитки по самой высокой (intrinsic ему недоступен) — высота одна, от экрана. */
 @Composable
-private fun TileCarousel(
+internal fun TileCarousel(
     tiles: ImmutableList<DockTile>,
     firmwareVersion: String,
     tileHeight: Dp,
@@ -228,22 +212,21 @@ private fun TileCarousel(
 
 @Composable
 private fun TileRows(tiles: ImmutableList<DockTile>, firmwareVersion: String, onTile: (DockTile) -> Unit) {
-    AssistantRowGroup {
-        tiles.forEachIndexed { index, tile ->
-            if (index > 0) CmpDivider()
-            AssistantRow(
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
+        tiles.forEach { tile ->
+            ActionTile(
                 content = tileContent(tile, firmwareVersion),
                 onClick = { onTile(tile) },
                 tag = tileTag(tile),
-                modifier = Modifier.fillMaxWidth(),
                 pulseSeq = tile.pulseSeq(),
+                form = TileForm.ROW,
             )
         }
     }
 }
 
 @Composable
-private fun TileGrid(tiles: ImmutableList<DockTile>, firmwareVersion: String, onTile: (DockTile) -> Unit) {
+internal fun TileGrid(tiles: ImmutableList<DockTile>, firmwareVersion: String, onTile: (DockTile) -> Unit) {
     val hero = tiles.firstOrNull() as? DockTile.Hero
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         if (hero != null) {
@@ -269,7 +252,7 @@ private fun TileGrid(tiles: ImmutableList<DockTile>, firmwareVersion: String, on
     }
 }
 
-private fun DockTile.pulseSeq(): Long? = when (this) {
+internal fun DockTile.pulseSeq(): Long? = when (this) {
     is DockTile.Topic -> pulseSeq
     is DockTile.Hero -> pulseSeq
     else -> null
