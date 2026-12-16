@@ -1173,7 +1173,7 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
 }
 
 // ── Экран ────────────────────────────────────────────────────────────────────
-function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, idleV = "c", idleInit = {} }) {
+function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {} }) {
   const { useState, useEffect, useRef } = React;
   const init = React.useMemo(() => {
     const o = makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode);
@@ -1446,15 +1446,23 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
       ? [{ k: "checks", title: `Проверки ${closed}/${tasks.length}` }, { k: "cmds", title: "Команды" }, { k: "details", title: "Подробно" }]
       : [{ k: "cmds", title: "Команды" }, { k: "details", title: "Подробно" }];
     const pv = pane && tabsR.some((t) => t.k === pane) ? pane : tabsR[0].k;
+    // tileMax (предложение): правая панель — не шире двух плиток по tileMax, остаток ширины — «живому» слева.
+    // На сгибе раскладного (hingeAt) панели остаются равными.
     const half = hingeAt || width / 2;
+    const cap = tileMax && !hingeAt;
+    const rightW = cap ? Math.min(width - half, 2 * tileMax + 8 + 32) : width - half;
+    const leftW = width - rightW;
+    const cols = cap ? (rightW - 32 >= 2 * 140 + 8 ? 2 : 1) : half >= 400 ? 2 : 1;
+    // Машина растёт с левой панелью, но вместе со статусом и показателями помещается по высоте окна.
+    const carW = cap ? Math.max(Math.min(200, half * 0.46), Math.min(320, leftW * 0.6, (height - 420) * 0.522)) : Math.min(200, half * 0.46);
     body = (
       <React.Fragment>
-        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `${half}px minmax(0, 1fr)` }}>
+        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `${leftW}px minmax(0, 1fr)` }}>
           {scrollCol(<React.Fragment>
             {hero}{banners}
             <Card pad={12}>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} width={Math.min(200, half * 0.46)} /></div>
+                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} width={carW} /></div>
                 {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} />}
                 {!loading && <MetricStrip d={d} changed={changed} tick={tick} wrap />}
               </div>
@@ -1463,15 +1471,19 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           <div style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column" }}>
             <PaneTabs tabs={tabsR} value={pv} onChange={setPane} />
             {toastEl}
-            {scrollCol(pv === "checks" ? checklist : pv === "cmds" ? <CommandsPanel bare cols={half >= 400 ? 2 : 1} cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} /> : details(130), { padding: "12px 16px 16px" })}
+            {scrollCol(pv === "checks" ? checklist : pv === "cmds" ? <CommandsPanel bare cols={cols} cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} /> : details(130), { padding: "12px 16px 16px" })}
           </div>
         </div>
-        {dock && <div style={{ padding: "12px 16px 16px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)", display: "grid", gridTemplateColumns: `${half}px minmax(0, 1fr)` }}><span /><div style={{ paddingLeft: 16 }}>{nextBtn(true)}</div></div>}
+        {dock && <div style={{ padding: "12px 16px 16px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)", display: "grid", gridTemplateColumns: `${leftW}px minmax(0, 1fr)` }}><span /><div style={{ paddingLeft: 16 }}>{nextBtn(true)}</div></div>}
       </React.Fragment>
     );
   } else if (L2 === "desk") {
     // Планшет-ландшафт: машина всегда видна слева, зоны — в центре без вкладок, справа команды или чек-лист.
-    const leftW = width >= 1240 ? 340 : 300, rightW = width >= 1240 ? 400 : 340;
+    // cmdMax (предложение): колонка команд не шире cmdMax, освободившееся — левой колонке и машине. Чек-лист — без изменений.
+    const leftW0 = width >= 1240 ? 340 : 300, rightW0 = width >= 1240 ? 400 : 340;
+    const rightW = cmdMax && !hasChecks ? Math.min(rightW0, cmdMax) : rightW0;
+    const leftW = leftW0 + (rightW0 - rightW);
+    const deskCar = rightW === rightW0 ? 170 : Math.round(Math.max(170, Math.min(leftW * 0.6, (height - 380) * 0.522)));
     body = (
       <React.Fragment>
         <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `${leftW}px minmax(0, 1fr) ${rightW}px`, gap: 16, padding: "12px 16px 0", maxWidth: 1600, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
@@ -1479,7 +1491,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
             {hero}{banners}
             <Card pad={12}>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} width={170} /></div>
+                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} width={deskCar} /></div>
                 {!loading && <MetricStrip d={d} changed={changed} tick={tick} wrap />}
               </div>
             </Card>
