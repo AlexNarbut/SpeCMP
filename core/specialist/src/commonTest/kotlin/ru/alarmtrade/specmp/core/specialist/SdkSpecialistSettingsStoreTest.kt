@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.specmp.core.common.HoldDuration
@@ -57,6 +58,17 @@ class SdkSpecialistSettingsStoreTest {
         root.putString("bletransfer.hold", "FOREVER")
 
         assertEquals(HoldDuration.NORMAL, store().holdDuration())
+    }
+
+    @Test
+    fun `command buttons keep their order and reset to nothing`() = runTest {
+        assertNull(store().commandButtons())
+
+        assertIs<Response.Success<Unit>>(store().saveCommandButtons(listOf("TRUNK", "ARM")))
+        assertEquals(listOf("TRUNK", "ARM"), store().commandButtons())
+
+        assertIs<Response.Success<Unit>>(store().saveCommandButtons(null))
+        assertNull(store().commandButtons())
     }
 
     @Test

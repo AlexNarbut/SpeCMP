@@ -30,4 +30,10 @@ interface SpecialistSettingsStore {
     fun holdDuration(): HoldDuration
 
     suspend fun saveHoldDuration(duration: HoldDuration): Response<Unit>
+
+    /** Свои кнопки пульта «Проверки состояния» по порядку; `null` — пользователь их не настраивал. */
+    fun commandButtons(): List<String>?
+
+    /** `null` — вернуть набор по умолчанию. */
+    suspend fun saveCommandButtons(buttons: List<String>?): Response<Unit>
 }

@@ -9,10 +9,12 @@ class FakeSpecialistSettingsStore(
     var configurationLanguage: ConfigurationLanguage? = ConfigurationLanguage.RU,
     var bleSafeTransfer: Boolean = false,
     var holdDuration: HoldDuration = HoldDuration.NORMAL,
+    var commandButtons: List<String>? = null,
 ) : SpecialistSettingsStore {
     var configurationLanguageSaveResponse: Response<Unit> = Response.Success(Unit)
     var bleSafeTransferSaveResponse: Response<Unit> = Response.Success(Unit)
     var holdDurationSaveResponse: Response<Unit> = Response.Success(Unit)
+    var commandButtonsSaveResponse: Response<Unit> = Response.Success(Unit)
 
     override suspend fun configurationLanguage(): ConfigurationLanguage? = configurationLanguage
 
@@ -33,5 +35,12 @@ class FakeSpecialistSettingsStore(
     override suspend fun saveHoldDuration(duration: HoldDuration): Response<Unit> {
         if (holdDurationSaveResponse is Response.Success) holdDuration = duration
         return holdDurationSaveResponse
+    }
+
+    override fun commandButtons(): List<String>? = commandButtons
+
+    override suspend fun saveCommandButtons(buttons: List<String>?): Response<Unit> {
+        if (commandButtonsSaveResponse is Response.Success) commandButtons = buttons
+        return commandButtonsSaveResponse
     }
 }

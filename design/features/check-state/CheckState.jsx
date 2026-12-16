@@ -160,7 +160,7 @@ const EFFECT = {
   extend: (d) => { d.engine.left += 300; d.engine.total += 300; d.event = "Продление автозапуска"; },
   stop: (d) => { Object.assign(d.engine, { state: "off", auto: "enabled", left: 0, rpm: null }); d.z.ign = "off"; if (d.power.volt) d.power.volt = 12.5; d.event = "Остановка двигателя"; },
   trunk: (d) => { d.z.trunk = "on"; d.event = "Открыт багажник"; },
-  heater: (d) => { d.heater.on = !d.heater.on; d.event = d.heater.on ? "Подогреватель включён" : "Подогреватель выключен"; },
+  heater: (d) => { d.heater = d.heater || { on: false, t: 0, volt: 0, power: 0, errors: false }; d.heater.on = !d.heater.on; d.event = d.heater.on ? "Подогреватель включён" : "Подогреватель выключен"; },
   heaterReset: (d) => { d.heater.errors = false; d.event = "Ошибки подогревателя сброшены"; },
   service: (d) => { d.service = !d.service; d.event = d.service ? "Режим ТО включён" : "Режим ТО выключен"; },
   prog: (d) => { d.prog = !d.prog; d.event = d.prog ? "Режим программирования включён" : "Режим программирования выключен"; },
@@ -208,15 +208,47 @@ function commandsFor(d, mode) {
   if (d.engine.auto === "running") L.push({ k: "extend", label: "Продлить автозапуск", icon: "li:engine_prolong" });
   if (d.engine.state !== "off") L.push({ k: "stop", label: "Остановить двигатель", icon: "li:engine_stop" });
   L.push({ k: "trunk", label: "Открыть багажник", icon: "li:open_trunk" });
-  if (d.heater) L.push({ k: "heater", label: d.heater.on ? "Выключить подогреватель" : "Включить подогреватель", icon: "li:heater" });
+  L.push({ k: "heater", label: d.heater && d.heater.on ? "Выключить подогреватель" : "Включить подогреватель", icon: "li:heater" });
   if (d.heater && d.heater.errors) L.push({ k: "heaterReset", label: "Сбросить ошибки подогревателя", icon: "li:clear_heater_errors" });
   L.push({ k: "service", label: d.service ? "Выключить режим ТО" : "Включить режим ТО", icon: d.service ? "li:service_mode_disable" : "li:service_mode_enable" });
-  if (mode === "advanced") L.push({ k: "prog", label: d.prog ? "Выключить режим программирования" : "Включить режим программирования", icon: d.prog ? "li:program_mode_disable" : "li:program_mode" });
+  if (mode === "advanced") L.push({ k: "prog", label: d.prog ? "Выключить режим программи\u00adрования" : "Включить режим программи\u00adрования", icon: d.prog ? "li:program_mode_disable" : "li:program_mode" });
   L.push({ k: "panic", label: "Паника", icon: "li:alarm", danger: true });
   L.push({ k: "light", label: "Световой путь", icon: "li:light_way" });
   return L;
 }
 const CMD_LABEL = { arm: "Поставить на охрану", disarm: "Снять с охраны", start: "Запустить двигатель", extend: "Продлить автозапуск", stop: "Остановить двигатель", trunk: "Открыть багажник", heater: "Подогреватель", heaterReset: "Сбросить ошибки подогревателя", service: "Режим ТО", prog: "Режим программирования", panic: "Паника", light: "Световой путь", idle: "Запись холостого хода" };
+
+// Свои кнопки на пульте (в приложении; проп pinsV): пять мест и порядок выбирает пользователь, остальное — в шторке.
+// Парные команды занимают одно место; недоступная сейчас остаётся на месте приглушённой, причина — тостом.
+const PIN_DEFAULT = ["arm", "disarm", "start", "service", "heater"];
+const PIN_ALL = [
+  { k: "arm", label: "Поставить на охрану", short: "Охрана", icon: "li:active_arm" },
+  { k: "disarm", label: "Снять с охраны", short: "Снять", icon: "li:active_disarm" },
+  { k: "start", label: "Запустить / остановить двигатель", short: "Запуск", icon: "li:engine_start", danger: true },
+  { k: "service", label: "Режим ТО", short: "Режим ТО", icon: "li:service_mode_enable" },
+  { k: "heater", label: "Подогреватель", short: "Подогрев", icon: "li:heater" },
+  { k: "trunk", label: "Открыть багажник", short: "Багажник", icon: "li:open_trunk" },
+  { k: "idle", label: "Записать холостой ход", short: "Холостой ход", icon: "li:speed" },
+  { k: "panic", label: "Паника", short: "Паника", icon: "li:alarm", danger: true },
+  { k: "light", label: "Световой путь", short: "Световой путь", icon: "li:light_way" },
+  { k: "prog", label: "Режим программи\u00adрования", short: "Режим прогр.", icon: "li:program_mode" },
+  { k: "sim", label: "Выбрать SIM", short: "Выбрать SIM", icon: "li:sim" },
+  { k: "balance", label: "Запросить баланс SIM", short: "Баланс SIM", icon: "li:balance_sim" },
+];
+const PIN_MAP = Object.fromEntries(PIN_ALL.map((c) => [c.k, c]));
+const PIN_MISSING = { prog: "В быстром монтаже недоступно", sim: "В быстром монтаже недоступно", balance: "В быстром монтаже недоступно" };
+function pinnedCmds(pins, cmds, onBlocked) {
+  return pins.map((k) => cmds.find((c) => c.k === k || (k === "start" && c.k === "stop"))
+    || { ...PIN_MAP[k], danger: false, sheet: true, blocked: PIN_MISSING[k] || "Сейчас недоступно", onBlocked: () => onBlocked(PIN_MISSING[k] || "Сейчас недоступно") });
+}
+function shortLabel(c, d) {
+  if (c.blocked && PIN_MAP[c.k]) return PIN_MAP[c.k].short;
+  if (c.k === "service") return d.service ? "Выкл. ТО" : "Вкл. ТО";
+  if (c.k === "heater") return d.heater && d.heater.on ? "Выкл. подогрев" : "Вкл. подогрев";
+  if (c.k === "prog") return d.prog ? "Выкл. прогр." : "Вкл. прогр.";
+  return (PIN_MAP[c.k] || {}).short;
+}
+const PinCtx = React.createContext(null);
 
 // ── Примитивы ────────────────────────────────────────────────────────────────
 function useWidth() {
@@ -783,12 +815,19 @@ function CmdButton({ c, st, disabled, onFire, onDanger }) {
   }
   return <CmdView c={c} st={st} p={h.p} hint={h.hint} disabled={disabled} handlers={h.handlers} />;
 }
+// Что в этом списке спрашивает подтверждение: на пульт могли вынести любую из команд.
+function confirmText(cmds) {
+  const n = [["start", "запуск двигателя"], ["panic", "паника"], ["idle", "холостой ход"]].filter(([k]) => cmds.some((c) => c.k === k && !(k === "idle" && !c.sheet))).map((x) => x[1]);
+  if (!n.length) return "";
+  const t = n.length > 1 ? `${n.slice(0, -1).join(", ")} и ${n[n.length - 1]}` : n[0];
+  return `${t[0].toUpperCase()}${t.slice(1)} — с подтверждением.`;
+}
 function CommandsPanel({ cmds, cmdSt, disabled, onFire, onDanger, cols = 2, bare }) {
   const body = (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: "var(--r-card-small-radius)", background: "var(--secondary-container)", color: "var(--on-secondary-container)" }}>
         <CmpIcon icon="touch_app" size={24} />
-        <CmpText variant="bodyMedium" color="var(--on-secondary-container)">{`Удерживайте кнопку ${holdText(React.useContext(HoldCtx))}. ${cmds.some((c) => c.sheet) ? "Запуск двигателя, паника и холостой ход" : "Запуск двигателя и паника"} — с подтверждением.`}</CmpText>
+        <CmpText variant="bodyMedium" color="var(--on-secondary-container)">{`Удерживайте кнопку ${holdText(React.useContext(HoldCtx))}. ${confirmText(cmds)}`}</CmpText>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 8 }}>
         {cmds.map((c) => <CmdButton key={c.k} c={c} st={cmdSt[c.k]} disabled={disabled} onFire={onFire} onDanger={onDanger} />)}
@@ -1006,19 +1045,115 @@ function LostOverlay({ onBack }) {
 
 // ── Пульт: машина + показатели + основные команды (первая вкладка) ─────────
 const SHORT = { arm: "Охрана", disarm: "Снять", start: "Запуск", stop: "Стоп", extend: "Продлить", trunk: "Багажник", panic: "Паника" };
+function SquareFace({ icon, iconColor, text, fg, ring }) {
+  const two = text.length > 11;
+  return (
+    <React.Fragment>
+      <span style={{ position: "relative", height: two ? 30 : 40, display: "grid", placeItems: "center" }}>{ring || <Ico icon={icon} size={two ? 28 : 34} color={iconColor} />}</span>
+      <span style={{ position: "relative", padding: "0 4px", textAlign: "center", fontFamily: "var(--font-sans)", fontSize: "var(--t-additional0-size)", fontWeight: 700, lineHeight: 1.1, color: fg }}>{text}</span>
+    </React.Fragment>
+  );
+}
 function CmdSquare({ c, st, disabled, onFire, onDanger }) {
-  const h = useHold(React.useContext(HoldCtx), () => onFire(c), !c.danger && !disabled);
+  const ms = React.useContext(HoldCtx), pin = React.useContext(PinCtx);
+  const tap = c.danger || c.sheet;
+  const h = useHold(ms, () => onFire(c), !tap && !disabled);
   const s = st && st.st; const off = disabled || s === "sending";
-  const p = c.danger ? 0 : h.p;
+  const p = tap ? 0 : h.p;
   const bg = s === "success" ? "color-mix(in srgb, var(--success) 26%, var(--surface-container-high))" : s === "error" ? "var(--error-container)" : "var(--background-surface-highlight)";
   const icon = s === "success" ? "check_circle" : s === "error" ? "error" : c.icon;
-  const cap = p > 0 ? "Держите…" : h.hint && !c.danger ? "Держите 1 с" : s === "error" ? "Ошибка" : s === "success" ? "Готово" : SHORT[c.k] || c.label;
-  const fg = s === "error" ? "var(--on-error-container)" : h.hint || p > 0 ? "var(--primary)" : "var(--on-surface)";
+  const cap = p > 0 ? "Держите…" : h.hint && !tap ? `Держите ${holdText(ms)}` : s === "error" ? "Ошибка" : s === "success" ? "Готово" : (pin && shortLabel(c, pin.d)) || SHORT[c.k] || c.label;
+  const fg = s === "error" ? "var(--on-error-container)" : h.hint || p > 0 ? "var(--primary)" : c.blocked ? "var(--on-surface-variant)" : "var(--on-surface)";
+  const open = () => (c.blocked ? c.onBlocked() : c.onOpen ? c.onOpen() : onDanger(c));
   return (
-    <div role="button" aria-label={c.label} tabIndex={off ? -1 : 0} onClick={c.danger && !off ? () => onDanger(c) : undefined} {...(!c.danger && !off ? h.handlers : {})}
-      style={{ position: "relative", overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", touchAction: "manipulation", height: 72, boxSizing: "border-box", borderRadius: "var(--r-card-medium-radius)", background: bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, cursor: off ? "default" : "pointer", opacity: disabled ? 0.45 : 1, border: h.hint && !p ? "2px solid var(--primary)" : "2px solid transparent", transition: "background .25s" }}>
-      <span style={{ position: "relative", height: 40, display: "grid", placeItems: "center" }}>{(p > 0 || s === "sending") ? <RingIcon icon={c.icon} color="var(--primary)" p={p} sending={s === "sending"} size={40} iconSize={30} /> : <Ico icon={icon} size={34} color={c.danger && !s ? "var(--error)" : s === "error" ? "var(--on-error-container)" : "var(--primary)"} />}</span>
-      <span style={{ position: "relative", fontFamily: "var(--font-sans)", fontSize: "var(--t-additional0-size)", fontWeight: 700, lineHeight: 1.1, color: fg }}>{cap}</span>
+    <div role="button" aria-label={c.label} aria-disabled={off || !!c.blocked} tabIndex={off ? -1 : 0} onClick={tap && !off ? open : undefined} {...(!tap && !off ? h.handlers : {})}
+      style={{ position: "relative", overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", touchAction: "manipulation", height: 72, boxSizing: "border-box", borderRadius: "var(--r-card-medium-radius)", background: bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, cursor: off ? "default" : "pointer", opacity: disabled ? 0.45 : 1, border: h.hint && !p ? "2px solid var(--primary)" : c.blocked ? "2px dashed var(--outline-variant)" : "2px solid transparent", transition: "background .25s" }}>
+      <SquareFace icon={icon} text={cap} fg={fg} iconColor={c.blocked ? "var(--on-surface-variant)" : c.danger && !s ? "var(--error)" : s === "error" ? "var(--on-error-container)" : "var(--primary)"}
+        ring={(p > 0 || s === "sending") && <RingIcon icon={c.icon} color="var(--primary)" p={p} sending={s === "sending"} size={cap.length > 11 ? 30 : 40} iconSize={cap.length > 11 ? 22 : 30} />} />
+    </div>
+  );
+}
+// Настройка кнопок: слева пять мест в том же порядке, что на пульте, справа команды, которые можно поставить.
+// Нажал одно, нажал другое — поменялись. Сохраняется сразу, команды в блок отсюда не уходят.
+function PinSetup({ pins, d, mode, low, wide, slotsW, init, onChange, onClose }) {
+  const [sel, setSel] = React.useState(init && init.sel ? init.sel : null);
+  const [fresh, setFresh] = React.useState(init && init.fresh != null ? init.fresh : null);
+  const rest = PIN_ALL.filter((c) => !pins.includes(c.k));
+  const isDefault = pins.join() === PIN_DEFAULT.join();
+  const missing = (k) => ["prog", "sim", "balance"].includes(k) && mode === "quick";
+  const tap = (k) => {
+    setFresh(null);
+    if (sel === k) { setSel(null); return; }
+    if (!sel || (!pins.includes(sel) && !pins.includes(k))) { setSel(k); return; }
+    const a = pins.indexOf(sel), b = pins.indexOf(k), next = pins.slice();
+    if (a >= 0) next[a] = k;
+    if (b >= 0) next[b] = sel;
+    onChange(next); setSel(null); setFresh(a >= 0 ? k : sel);
+  };
+  const onPult = sel && pins.includes(sel);
+  const hint = !sel ? (fresh ? "Сохранено. Можно менять дальше" : "Нажмите кнопку, которую хотите заменить") : onPult ? "Теперь нажмите команду или кнопку, с которой поменять" : "Теперь нажмите место на экране";
+  const title = (t) => <CmpText variant="titleMedium" weight={700} style={{ display: "block", minHeight: 24 }}>{t}</CmpText>;
+  const slot = (k, i) => {
+    const c = PIN_MAP[k], on = sel === k, target = sel && !on;
+    return (
+      <button key={i} type="button" aria-pressed={on} aria-label={`Место ${i + 1}: ${c.label}`} onClick={() => tap(k)}
+        style={{ position: "relative", height: 72, padding: 0, boxSizing: "border-box", borderRadius: "var(--r-card-medium-radius)", background: on ? "var(--primary-container)" : fresh === k ? "color-mix(in srgb, var(--success) 26%, var(--surface-container-high))" : "var(--background-surface-highlight)", border: on ? "3px solid var(--primary)" : target ? "2px solid color-mix(in srgb, var(--primary) 50%, transparent)" : "2px solid transparent", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, cursor: "pointer", transition: "background var(--motion-fast)" }}>
+        <SquareFace icon={c.icon} text={c.short} fg={on ? "var(--on-primary-container)" : "var(--on-surface)"} iconColor={on ? "var(--on-primary-container)" : missing(k) ? "var(--on-surface-variant)" : c.danger ? "var(--error)" : "var(--primary)"} />
+      </button>
+    );
+  };
+  const row = (c) => {
+    const on = sel === c.k, why = missing(c.k) && PIN_MISSING[c.k];
+    return (
+      <button key={c.k} type="button" aria-pressed={on} onClick={() => tap(c.k)}
+        style={{ minHeight: 60, padding: "6px 10px", boxSizing: "border-box", borderRadius: "var(--r-card-medium-radius)", background: on ? "var(--primary-container)" : "var(--background-surface-card)", border: on ? "3px solid var(--primary)" : "1.5px solid var(--outline-variant)", display: "flex", alignItems: "center", gap: 12, textAlign: "left", cursor: "pointer", color: on ? "var(--on-primary-container)" : "var(--on-surface)" }}>
+        <span style={{ display: "flex", visibility: onPult ? "visible" : "hidden" }}><CmpIcon icon="arrow_back" size={24} color="var(--primary)" /></span>
+        <Ico icon={c.icon} size={30} color={on ? "var(--on-primary-container)" : why ? "var(--on-surface-variant)" : c.danger ? "var(--error)" : "var(--primary)"} />
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          <span style={{ fontFamily: "var(--font-sans)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, lineHeight: 1.2 }}>{wide || low ? c.label : c.short}</span>
+          {why && <span style={{ fontFamily: "var(--font-sans)", fontSize: "var(--t-additional0-size)", lineHeight: 1.2, color: on ? "inherit" : "var(--on-surface-variant)" }}>{why}</span>}
+        </span>
+      </button>
+    );
+  };
+  const hintEl = (
+    <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, minHeight: low ? 48 : 64, boxSizing: "border-box", padding: "8px 12px", borderRadius: "var(--r-card-small-radius)", background: "var(--secondary-container)" }}>
+      <CmpIcon icon={fresh ? "check_circle" : "touch_app"} size={24} color="var(--on-secondary-container)" />
+      <CmpText variant={low ? "bodyMedium" : "bodyLarge"} color="var(--on-secondary-container)" style={{ flex: 1 }}>{hint}</CmpText>
+    </div>
+  );
+  const buttons = (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
+      <CmpOutlinedButton text="Сбросить" disabled={isDefault} fullWidth style={BIG} onClick={() => { onChange(PIN_DEFAULT); setSel(null); setFresh(null); }} />
+      <CmpButton type="Accent" text="Готово" fullWidth style={BIG} onClick={onClose} />
+    </div>
+  );
+  const list = <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{title("Другие команды")}{rest.map(row)}</div>;
+  const slots = (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {title("На экране")}
+      <div style={{ display: "grid", gridTemplateColumns: low ? "repeat(3, minmax(0, 1fr))" : "minmax(0, 1fr)", gap: 8 }}>{pins.map(slot)}</div>
+    </div>
+  );
+  return (
+    <div role="dialog" aria-label="Настройка кнопок" data-screen-label="Настройка кнопок" style={{ position: "absolute", inset: 0, zIndex: 8, display: "flex", flexDirection: "column", background: "var(--background)" }}>
+      <CmpTopAppBar title="Настройка кнопок" navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={onClose} />} />
+      {low ? (
+        <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `${slotsW}px minmax(0, 1fr)`, gap: 12, padding: "8px 12px 12px" }}>
+          <div style={{ minHeight: 0, display: "flex", flexDirection: "column", gap: 8 }}><div style={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column", gap: 8 }}>{hintEl}{slots}</div>{buttons}</div>
+          <div style={{ minHeight: 0, overflow: "auto" }}>{list}</div>
+        </div>
+      ) : (
+        <React.Fragment>
+          <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+            <div style={{ maxWidth: 720, margin: "0 auto", padding: 14, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 12 }}>
+              {hintEl}
+              <div style={{ display: "grid", gridTemplateColumns: `${wide ? 200 : 96}px minmax(0, 1fr)`, gap: wide ? 24 : 12, alignItems: "start" }}>{slots}{list}</div>
+            </div>
+          </div>
+          <div style={{ padding: "12px 14px 14px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)" }}><div style={{ maxWidth: 692, margin: "0 auto" }}>{buttons}</div></div>
+        </React.Fragment>
+      )}
     </div>
   );
 }
@@ -1087,7 +1222,7 @@ function ActiveChips({ d, changed, tick, edge }) {
     </div>
   );
 }
-function AllCommandsSheet({ children, onClose, closing, title = "Все команды" }) {
+function AllCommandsSheet({ children, onClose, closing, title = "Все команды", footer }) {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 8, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "color-mix(in srgb, var(--scrim) 42%, transparent)" }} />
@@ -1097,7 +1232,8 @@ function AllCommandsSheet({ children, onClose, closing, title = "Все кома
           <CmpText variant="headlineSmall" style={{ flex: 1 }}>{title}</CmpText>
           <CmpIconButton icon="Close" contentDescription="Закрыть" onClick={onClose} />
         </div>
-        <div style={{ overflow: "auto", padding: "4px 16px 20px" }}>{children}</div>
+        <div style={{ overflow: "auto", padding: footer ? "4px 16px 12px" : "4px 16px 20px" }}>{children}</div>
+        {footer && <div style={{ padding: "12px 16px 20px", borderTop: "1px solid var(--border-highlight)" }}>{footer}</div>}
       </div>
     </div>
   );
@@ -1166,7 +1302,8 @@ function DetailsWide({ d, changed, tick, onZone, loading }) {
 // заполняет ширину, но не выше колонки команд; ряды показателей и зон — до краёв экрана. Широкое — карточка, машина [carW].
 function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll, carW = 196, edge }) {
   const keys = ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"];
-  const pc = keys.map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
+  const pin = React.useContext(PinCtx);
+  const pc = pin ? pin.cmds : keys.map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
   const bare = edge != null;
   const cellRef = React.useRef(null), colRef = React.useRef(null);
   const [fitW, setFitW] = React.useState(carW);
@@ -1185,7 +1322,7 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
         <div ref={cellRef} style={{ opacity: loading ? 0.3 : 1, transition: "opacity .3s" }}><Vehicle d={loading ? baseData() : d} temps={!loading} width={bare ? fitW : carW} /></div>
         <div ref={colRef} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {pc.map((c) => <CmdSquare key={c.k} c={c} st={cmdSt[c.k]} disabled={loading} onFire={onFire} onDanger={onDanger} />)}
-          <button type="button" onClick={onAll} style={{ minHeight: 48, padding: bare ? "0 8px" : undefined, border: "none", borderRadius: 999, background: "transparent", color: "var(--primary)", fontFamily: "var(--font-sans)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, cursor: "pointer" }}>Все команды</button>
+          <button type="button" onClick={onAll} style={{ minHeight: 48, padding: bare ? "0 8px" : undefined, border: "none", borderRadius: 999, background: "transparent", color: "var(--primary)", fontFamily: "var(--font-sans)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, cursor: "pointer" }}>{pin ? "Другие команды" : "Все команды"}</button>
         </div>
       </div>
       {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} edge={edge} />}
@@ -1195,7 +1332,7 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
 }
 
 // ── Экран ────────────────────────────────────────────────────────────────────
-function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {}, tempV = "num", patch, holdMs = 1000 }) {
+function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {}, tempV = "num", patch, holdMs = 1000, pinsV = false, pinsInit = {} }) {
   const { useState, useEffect, useRef } = React;
   const init = React.useMemo(() => {
     const o = makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode);
@@ -1205,6 +1342,8 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
     return o;
   }, []);
   const [idleOpen, setIdleOpen] = React.useState(!!idleInit.sheet);
+  const [pins, setPins] = React.useState(pinsInit.pins || PIN_DEFAULT);
+  const [setupOpen, setSetupOpen] = React.useState(!!pinsInit.setup);
   const [rootRef, width, height] = useWidth();
   const L2 = layoutV === "v2" ? layoutV2(width, height) : null;
   const wide = L2 ? L2 !== "compact" : width >= 760;
@@ -1351,6 +1490,14 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const secs = Math.max(0, Math.round((now - lastAt) / 1000));
   const cmds = commandsFor(d, mode);
   if (idleV === "a" || idleV === "c") cmds.splice(cmds.findIndex((c) => c.k === "trunk"), 0, { ...idleCommand(d, stale, idleV === "c"), onOpen: openIdle, onBlocked: () => showBlocked(idleOff(dRef.current, stale)) });
+  if (pinsV && mode !== "quick") cmds.push(
+    { ...PIN_MAP.sim, sheet: true, onOpen: () => showBlocked("Здесь откроется выбор SIM") },
+    { ...PIN_MAP.balance, sheet: true, onOpen: () => showBlocked("Запрос баланса отправлен") });
+  const pinned = pinsV ? pinnedCmds(pins, cmds, showBlocked) : null;
+  const restCmds = pinned ? cmds.filter((c) => !pinned.some((x) => x.k === c.k)) : cmds;
+  // Раскладки, где команды видны целиком: выбранные идут первыми.
+  const allCmds = pinned ? [...pinned, ...restCmds] : cmds;
+  const setupBtn = pinsV && <CmpOutlinedButton text="Настроить кнопки" icon="tune" fullWidth style={BIG} onClick={() => afterAll(() => setSetupOpen(true))} />;
   const idleCtx = idleV === "b" ? { off: !!idleOff(d, stale), written: d.idleRpm, open: () => setIdleOpen(true) } : null;
   const alarm = !loading && isAlarm(d);
   const closed = tasks.filter((t) => ts[t.id] !== "pending").length;
@@ -1408,12 +1555,12 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
 
   let body;
   const onDanger = openDanger;
-  const pultKeys = ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"].map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
+  const pultKeys = pinned || ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"].map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
   const squares = (cols) => (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 8 }}>
       {pultKeys.map((c) => <CmdSquare key={c.k} c={c} st={cmdSt[c.k]} disabled={loading} onFire={fire} onDanger={onDanger} />)}
       <button type="button" onClick={goAll} style={{ height: 72, border: "1.5px solid var(--outline-variant)", borderRadius: "var(--r-card-medium-radius)", background: "transparent", color: "var(--primary)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "var(--font-sans)", fontSize: "var(--t-additional0-size)", fontWeight: 700, cursor: "pointer" }}>
-        <CmpIcon icon="apps" size={30} color="var(--primary)" />Все команды
+        <CmpIcon icon="apps" size={30} color="var(--primary)" />{pinsV ? "Другие команды" : "Все команды"}
       </button>
     </div>
   );
@@ -1494,7 +1641,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           <div style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column" }}>
             <PaneTabs tabs={tabsR} value={pv} onChange={setPane} />
             {toastEl}
-            {scrollCol(pv === "checks" ? checklist : pv === "cmds" ? <CommandsPanel bare cols={cols} cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} /> : details(130), { padding: "12px 16px 16px" })}
+            {scrollCol(pv === "checks" ? checklist : pv === "cmds" ? <React.Fragment><CommandsPanel bare cols={cols} cmds={allCmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} />{setupBtn}</React.Fragment> : details(130), { padding: "12px 16px 16px" })}
           </div>
         </div>
         {dock && <div style={{ padding: "12px 16px 16px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)", display: "grid", gridTemplateColumns: `${leftW}px minmax(0, 1fr)` }}><span /><div style={{ paddingLeft: 16 }}>{nextBtn(true)}</div></div>}
@@ -1526,7 +1673,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           </React.Fragment>)}
           <div style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column" }}>
             {toastEl}
-            {scrollCol(checklist || <Card title="Команды"><CommandsPanel bare cols={1} cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} /></Card>)}
+            {scrollCol(checklist || <Card title="Команды"><div style={{ display: "flex", flexDirection: "column", gap: 12 }}><CommandsPanel bare cols={1} cmds={allCmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} />{setupBtn}</div></Card>)}
           </div>
         </div>
         {dock && <div style={{ padding: "12px 16px 16px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)", display: "flex", justifyContent: "flex-end" }}><div style={{ width: rightW }}>{nextBtn(true)}</div></div>}
@@ -1590,7 +1737,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           {window.HfVoiceIcon && <window.HfVoiceIcon />}
         </div>
       ) : <CmpTopAppBar title="Проверка состояния" subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={back} />} actions={window.HfVoiceIcon ? <window.HfVoiceIcon /> : undefined} />}
-      <HoldCtx.Provider value={holdMs}><IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}>{body}</TempCtx.Provider></IdleCtx.Provider></HoldCtx.Provider>
+      <HoldCtx.Provider value={holdMs}><IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}><PinCtx.Provider value={pinned && { cmds: pinned, d }}>{body}</PinCtx.Provider></TempCtx.Provider></IdleCtx.Provider></HoldCtx.Provider>
       {detailsOpen && <AllCommandsSheet title="Подробно" onClose={() => setDetailsOpen(false)}>{details(140)}</AllCommandsSheet>}
       {checksOpen && <AllCommandsSheet title="Проверки" onClose={() => setChecksOpen(false)}>{checklist}</AllCommandsSheet>}
       {alarm && <span className="cs-anim" style={{ position: "absolute", inset: 0, zIndex: 7, border: "6px solid var(--error)", pointerEvents: "none", animation: "csBorder 1s ease-in-out infinite" }} />}
@@ -1599,7 +1746,8 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           <CmpSnackbar role="status" message={snack.text} actionLabel={snack.k ? "Повторить" : undefined} onActionClick={() => { const k = snack.k; setSnack(null); send({ k }); }} style={{ width: "100%", borderRadius: "var(--r-card-small-radius)", minHeight: 56 }} />
         </div>
       )}
-      {allOpen && <AllCommandsSheet closing={allClosing} onClose={() => setAllOpen(false)}><CommandsPanel bare cols={wide ? 3 : 2} cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={openDanger} /></AllCommandsSheet>}
+      {allOpen && <AllCommandsSheet closing={allClosing} title={pinsV && L2 !== "desk" ? "Другие команды" : undefined} footer={setupBtn} onClose={() => setAllOpen(false)}><CommandsPanel bare cols={wide ? 3 : 2} cmds={L2 === "desk" ? allCmds : restCmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={openDanger} /></AllCommandsSheet>}
+      {setupOpen && <PinSetup pins={pins} d={d} mode={mode} low={L2 === "low"} wide={wide} slotsW={Math.min(420, Math.round(width * 0.44))} init={pinsInit} onChange={setPins} onClose={() => setSetupOpen(false)} />}
       {idleOpen && <IdleSheet d={d} st={cmdSt.idle} stale={stale} compactH={height < 640} onWrite={() => send({ k: "idle" })} onClose={() => setIdleOpen(false)} />}
       {sheet && <DangerSheet k={sheet} d={d} onCancel={() => setSheet(null)} onConfirm={() => { const k = sheet; setSheet(null); send({ k }); }} />}
       {dialog && dialog.type === "exit" && (

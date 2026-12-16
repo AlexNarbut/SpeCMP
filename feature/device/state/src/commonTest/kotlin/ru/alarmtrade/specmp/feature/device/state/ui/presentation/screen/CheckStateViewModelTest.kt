@@ -53,6 +53,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.CommandReply
 import ru.alarmtrade.specmp.feature.device.state.domain.model.DeviceEventKind
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
+import ru.alarmtrade.specmp.feature.device.state.domain.model.HeaterInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SimBalance
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
@@ -126,6 +127,120 @@ class CheckStateViewModelTest {
     @Test
     fun `hold time follows the app settings`() = runTest(dispatcher) {
         assertEquals(HoldDuration.LONG, viewModel().state.value.holdDuration)
+    }
+
+    private val heater = HeaterInfo(on = false, temperature = 18, voltage = 12f, powerPercent = 0, hasErrors = false)
+
+    @Test
+    fun `heater is offered and sent even when the unit reports nothing about it`() = test {
+        val vm = viewModel()
+        emit(vehicle())
+        assertNull(vehicle().heater)
+        assertEquals(StateCommand.HEATER_ON, vm.state.value.pultCommands.last().command)
+        assertNull(vm.state.value.blocker(StateCommand.HEATER_ON))
+
+        vm.onCommand(StateCommand.HEATER_ON)
+        runCurrent()
+        assertEquals(listOf(StateCommand.HEATER_ON), repository.sent.toList())
+    }
+
+    @Test
+    fun `paired commands keep one place and follow the vehicle`() = test {
+        val vm = viewModel()
+        emit(vehicle().copy(serviceMode = true, heater = heater.copy(on = true)))
+
+        assertEquals(
+            listOf(
+                StateCommand.ARM,
+                StateCommand.DISARM,
+                StateCommand.START_ENGINE,
+                StateCommand.SERVICE_MODE_OFF,
+                StateCommand.HEATER_OFF,
+            ),
+            vm.state.value.pultCommands.map { it.command },
+        )
+    }
+
+    @Test
+    fun `replaced and swapped buttons are saved in order, reset brings the defaults back`() = test {
+        val vm = viewModel()
+        emit(vehicle())
+        vm.onSetupOpen()
+        vm.onSetupPick(PultButton.SERVICE_MODE)
+        vm.onSetupPick(PultButton.PANIC)
+        runCurrent()
+        assertEquals(ButtonSetup(placed = PultButton.PANIC), vm.state.value.setup)
+
+        vm.onSetupPick(PultButton.ARM)
+        vm.onSetupPick(PultButton.HEATER)
+        runCurrent()
+        val expected =
+            listOf(PultButton.HEATER, PultButton.DISARM, PultButton.ENGINE, PultButton.PANIC, PultButton.ARM)
+        assertEquals(expected, vm.state.value.buttons)
+        assertEquals(expected.map { it.name }, specialistSettings.commandButtons)
+        assertEquals(expected, viewModel().state.value.buttons)
+        assertTrue(repository.sent.isEmpty())
+
+        vm.onSetupReset()
+        vm.onSetupClose()
+        runCurrent()
+        assertNull(specialistSettings.commandButtons)
+        assertEquals(DefaultButtons, vm.state.value.buttons)
+        assertNull(vm.state.value.setup)
+    }
+
+    @Test
+    fun `command picked first waits for a place and a second tap clears the choice`() = test {
+        val vm = viewModel()
+        vm.onSetupOpen()
+        vm.onSetupPick(PultButton.PANIC)
+        vm.onSetupPick(PultButton.LIGHT_WAY)
+        runCurrent()
+        assertEquals(PultButton.LIGHT_WAY, vm.state.value.setup?.selected)
+        assertNull(vm.state.value.customButtons)
+
+        vm.onSetupPick(PultButton.LIGHT_WAY)
+        runCurrent()
+        assertEquals(ButtonSetup(), vm.state.value.setup)
+    }
+
+    @Test
+    fun `failed save keeps the buttons and the choice`() = test {
+        specialistSettings.commandButtonsSaveResponse = Response.Error(IllegalStateException())
+        val vm = viewModel()
+        vm.onSetupOpen()
+        vm.onSetupPick(PultButton.ARM)
+        vm.onSetupPick(PultButton.PANIC)
+        runCurrent()
+
+        assertNull(vm.state.value.customButtons)
+        assertEquals(PultButton.ARM, vm.state.value.setup?.selected)
+    }
+
+    @Test
+    fun `broken saved buttons fall back to the defaults`() {
+        assertNull(parseButtons(listOf("ARM", "DISARM")))
+        assertNull(parseButtons(listOf("ARM", "ARM", "DISARM", "PANIC", "TRUNK")))
+        assertNull(parseButtons(listOf("ARM", "DISARM", "PANIC", "TRUNK", "UNKNOWN")))
+    }
+
+    @Test
+    fun `missing commands tell the reason instead of being sent`() = test {
+        val vm = viewModel()
+        val oneSim = vehicle().let { it.copy(link = it.link.copy(gsmLevel = 3, simCount = 1)) }
+        emit(oneSim)
+        vm.onCommand(StateCommand.SELECT_SIM)
+        emit(oneSim.copy(link = oneSim.link.copy(gsmLevel = null)))
+        vm.onCommand(StateCommand.REQUEST_SIM_BALANCE)
+        runCurrent()
+
+        assertEquals(
+            listOf(CommandBlocker.ONE_SIM, CommandBlocker.NO_GSM)
+                .map { CheckStateEffect.CommandBlocked(it) },
+            effects.toList(),
+        )
+        assertTrue(repository.sent.isEmpty())
+        assertEquals(CommandBlocker.FAST_MOUNT, missingReason(StateCommand.PROGRAM_MODE_ON, oneSim, fastMount = true))
     }
 
     private fun TestScope.emit(state: VehicleState) {

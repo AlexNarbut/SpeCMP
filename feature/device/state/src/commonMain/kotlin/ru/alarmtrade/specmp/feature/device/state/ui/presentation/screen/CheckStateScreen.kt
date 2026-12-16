@@ -61,7 +61,9 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_screen
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_format_hold_hint
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_other
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_section
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_sheet
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_details_btn_open
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_keep
@@ -84,13 +86,14 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_b
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_checks
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_finish
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pin_msg_program
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_all_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_device_commands
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_other_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_format_checks
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_details
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_pult
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
+import ru.alarmtrade.specmp.core.ui.navigation.CmpPushOverlay
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
@@ -129,6 +132,7 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.voice.rememberHands
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ActiveZones
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.AllCommandsSheet
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ButtonSetupScreen
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.CheckStateBanner
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ChecklistPanel
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.CommandsGrid
@@ -144,6 +148,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Metr
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PanelSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PultPane
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SectionCard
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SetupButton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SimDialogs
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusHero
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusPill
@@ -186,6 +191,10 @@ internal data class CheckStateActions(
     val onIdleSpeedSave: () -> Unit = {},
     val onSimSelected: (Int) -> Unit = {},
     val onSimBalanceDismiss: () -> Unit = {},
+    val onSetupOpen: () -> Unit = {},
+    val onSetupClose: () -> Unit = {},
+    val onSetupPick: (PultButton) -> Unit = {},
+    val onSetupReset: () -> Unit = {},
 )
 
 /** Только BLE: при USB плитку не показывает расширенный монтаж. */
@@ -201,7 +210,7 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
             is CheckStateEffect.CommandFinished -> scope.launch { showResult(snackbar, effect, viewModel::onRetry) }
-            is CheckStateEffect.IdleSpeedBlocked -> blockedToast.show(effect.reason.text)
+            is CheckStateEffect.CommandBlocked -> blockedToast.show(effect.reason.text)
             CheckStateEffect.Close -> leave()
             CheckStateEffect.Next -> fastMount?.onNext?.invoke()
         }
@@ -231,6 +240,10 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
             onIdleSpeedSave = viewModel::onIdleSpeedSave,
             onSimSelected = viewModel::onSimSelected,
             onSimBalanceDismiss = viewModel::onSimBalanceDismiss,
+            onSetupOpen = viewModel::onSetupOpen,
+            onSetupClose = viewModel::onSetupClose,
+            onSetupPick = viewModel::onSetupPick,
+            onSetupReset = viewModel::onSetupReset,
         )
     }
     if (fastMount != null) {
@@ -289,6 +302,32 @@ internal fun CheckStateContent(
     voice: HandsFreeVoice? = null,
     initialAllCommands: Boolean = false,
 ) {
+    CmpPushOverlay(
+        overlay = state.setup,
+        onBack = actions.onSetupClose,
+        modifier = Modifier.fillMaxSize(),
+        base = { CheckStateBase(state, actions, fastMount, snackbar, initialTab, voice, initialAllCommands) },
+    ) { setup ->
+        ButtonSetupScreen(
+            setup = setup,
+            state = state,
+            onPick = actions.onSetupPick,
+            onReset = actions.onSetupReset,
+            onClose = actions.onSetupClose,
+        )
+    }
+}
+
+@Composable
+private fun CheckStateBase(
+    state: CheckStateState,
+    actions: CheckStateActions,
+    fastMount: CheckStateFastMount?,
+    snackbar: CmpSnackbarHostState,
+    initialTab: Int?,
+    voice: HandsFreeVoice?,
+    initialAllCommands: Boolean,
+) {
     val subtitle = state.deviceId?.let { id -> deviceTitle(state.deviceName.orEmpty(), id) }
     var allCommands by rememberSaveable { mutableStateOf(initialAllCommands) }
     val onFire: (CommandUi) -> Unit =
@@ -319,21 +358,29 @@ internal fun CheckStateContent(
                 if (state.alarm) AlarmBorder()
             }
         }
+        if (allCommands) {
+            // Три колонки с чек-листом: пульта на экране нет — лист показывает все команды.
+            val pult = layout != CheckStateLayout.Desk
+            AllCommandsSheet(
+                commands = if (pult) state.otherCommands else state.pultCommands + state.otherCommands,
+                title = if (pult) {
+                    Strings.string.devicestate_commands_title_other
+                } else {
+                    Strings.string.devicestate_commands_title_sheet
+                },
+                status = { state.status(it.command) },
+                blocker = { state.blocker(it.command) },
+                enabled = state.commandsIdle,
+                holdDuration = state.holdDuration,
+                columns = 2,
+                onFire = onFire,
+                onDismiss = { allCommands = false },
+                onSetup = actions.onSetupOpen,
+                snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
+            )
+        }
     }
     sheet?.let { kind -> PanelSheets(kind, state, fastMount, onDismiss = { sheet = null }) }
-    if (allCommands) {
-        AllCommandsSheet(
-            commands = state.commands,
-            status = { state.status(it.command) },
-            blocker = { state.blocker(it.command) },
-            enabled = state.commandsIdle,
-            holdDuration = state.holdDuration,
-            columns = 2,
-            onFire = onFire,
-            onDismiss = { allCommands = false },
-            snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
-        )
-    }
     CheckStateDialogs(state, actions)
     SimDialogs(
         dialog = state.dialog,
@@ -620,8 +667,9 @@ private fun LowLayout(parts: Parts, width: Dp, height: Dp) {
             } else {
                 ScrollColumn(Modifier.weight(1f)) {
                     CommandsGrid(
-                        commands = state.commands.filter { it.primary },
+                        commands = state.pultCommands,
                         status = { state.status(it.command) },
+                        blocker = { state.blocker(it.command) },
                         enabled = state.commandsIdle,
                         holdDuration = state.holdDuration,
                         columns = LOW_COMMAND_COLUMNS,
@@ -629,7 +677,7 @@ private fun LowLayout(parts: Parts, width: Dp, height: Dp) {
                         compact = true,
                     )
                     CmpButton(
-                        text = stringResource(Strings.string.devicestate_pult_btn_all_commands),
+                        text = stringResource(Strings.string.devicestate_pult_btn_other_commands),
                         onClick = parts.onAllCommands,
                         type = CmpButtonType.Tertiary,
                         size = CmpButtonSize.S,
@@ -720,7 +768,7 @@ private fun CommandsSection(parts: Parts, columns: Int) {
     }
 }
 
-/** Подсказка «удерживайте» и все команды сеткой — каждая команда показывается один раз. */
+/** Подсказка «удерживайте» и все команды сеткой: сначала выбранные для пульта, каждая — один раз. */
 @Composable
 private fun CommandsBlock(parts: Parts, columns: Int) {
     val state = parts.state
@@ -731,7 +779,7 @@ private fun CommandsBlock(parts: Parts, columns: Int) {
             icon = CmpIcons.TouchApp,
         )
         CommandsGrid(
-            commands = state.commands,
+            commands = state.pultCommands + state.otherCommands,
             status = { state.status(it.command) },
             enabled = state.commandsIdle,
             holdDuration = state.holdDuration,
@@ -739,6 +787,7 @@ private fun CommandsBlock(parts: Parts, columns: Int) {
             blocker = { state.blocker(it.command) },
             onFire = parts.onFire,
         )
+        SetupButton(onClick = parts.actions.onSetupOpen)
     }
 }
 

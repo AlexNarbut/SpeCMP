@@ -57,7 +57,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_gps_fix
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_no_gps
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_off
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_all_commands
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_other_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_format_hold
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_msg_all_ok
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_celsius
@@ -205,15 +205,16 @@ internal fun PultPane(
             commands = {
                 CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
                     PrimaryCommands(
-                        commands = state.commands,
+                        commands = state.pultCommands,
                         status = { state.status(it.command) },
+                        blocker = { state.blocker(it.command) },
                         enabled = !state.loading && state.pending == null,
                         hold = hold,
                         holdDuration = state.holdDuration,
                         onFire = onFire,
                     )
                     CmpButton(
-                        text = stringResource(Strings.string.devicestate_pult_btn_all_commands),
+                        text = stringResource(Strings.string.devicestate_pult_btn_other_commands),
                         onClick = onAllCommands,
                         type = CmpButtonType.Tertiary,
                         size = CmpButtonSize.S,

@@ -56,7 +56,7 @@ class CheckStateViewModel(
     private val dispatchers: AppDispatchers,
     private val speaker: Speaker,
     private val handsFree: HandsFreeSettings,
-    specialistSettings: SpecialistSettingsStore,
+    private val specialistSettings: SpecialistSettingsStore,
     private val fastMount: Boolean,
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : BaseDeviceViewModel<CheckStateState, CheckStateEffect>(
@@ -65,6 +65,7 @@ class CheckStateViewModel(
         fastMount = fastMount,
         commands = commandsFor(null, fastMount),
         holdDuration = specialistSettings.holdDuration(),
+        customButtons = parseButtons(specialistSettings.commandButtons()),
     ),
 ) {
 
@@ -175,9 +176,12 @@ class CheckStateViewModel(
         intent {
             val state = currentState
             if (state.pending != null || state.loading) return@intent
+            val blocker = state.blocker(command)
             when {
+                blocker != null -> postSideEffect(CheckStateEffect.CommandBlocked(blocker))
+
                 command == StateCommand.SAVE_IDLE_SPEED ->
-                    unlessIdleSpeedBlocked { reduce { copy(dialog = CheckStateDialog.IdleSpeed()) } }
+                    reduce { copy(dialog = CheckStateDialog.IdleSpeed()) }
 
                 state.commands.any { it.command == command && it.danger } ->
                     reduce { copy(dialog = CheckStateDialog.Confirm(command)) }
@@ -219,7 +223,10 @@ class CheckStateViewModel(
     fun onRetry(command: StateCommand) {
         if (currentState.pending != null) return
         if (command == StateCommand.SAVE_IDLE_SPEED) {
-            intent { unlessIdleSpeedBlocked { saveIdleSpeed() } }
+            intent {
+                val blocker = currentState.blocker(command)
+                if (blocker == null) saveIdleSpeed() else postSideEffect(CheckStateEffect.CommandBlocked(blocker))
+            }
         } else {
             send(command)
         }
@@ -306,6 +313,48 @@ class CheckStateViewModel(
         }
     }
 
+    fun onSetupOpen() {
+        intent { reduce { copy(setup = ButtonSetup()) } }
+    }
+
+    fun onSetupClose() {
+        intent { reduce { copy(setup = null) } }
+    }
+
+    /** Два нажатия подряд меняют кнопки местами; обе не с пульта — выбор переходит на вторую. */
+    fun onSetupPick(button: PultButton) {
+        intent {
+            val selected = (currentState.setup ?: return@intent).selected
+            val buttons = currentState.buttons
+            when {
+                selected == button -> reduce { copy(setup = ButtonSetup()) }
+
+                selected == null || (selected !in buttons && button !in buttons) ->
+                    reduce { copy(setup = ButtonSetup(selected = button)) }
+
+                else -> saveButtons(
+                    buttons.swapped(selected, button),
+                    placed = if (selected in buttons) button else selected,
+                )
+            }
+        }
+    }
+
+    fun onSetupReset() {
+        intent { saveButtons(null, placed = null) }
+    }
+
+    private suspend fun saveButtons(buttons: List<PultButton>?, placed: PultButton?) = subIntent {
+        val response = withContext(dispatchers.io) {
+            specialistSettings.saveCommandButtons(buttons?.map { it.name })
+        }
+        if (response is Response.Error) {
+            logger.w(response.exception) { "Command buttons are not saved" }
+        } else {
+            reduce { copy(customButtons = buttons, setup = setup?.let { ButtonSetup(placed = placed) }) }
+        }
+    }
+
     fun onNext(notDone: Int, total: Int) {
         intent {
             if (notDone > 0) {
@@ -330,11 +379,6 @@ class CheckStateViewModel(
             StateCommand.SELECT_SIM -> openSimSheet()
             else -> execute(command) { repository.send(command) }
         }
-    }
-
-    private suspend fun unlessIdleSpeedBlocked(action: suspend () -> Unit) = subIntent {
-        val reason = currentState.blocker(StateCommand.SAVE_IDLE_SPEED)
-        if (reason == null) action() else postSideEffect(CheckStateEffect.IdleSpeedBlocked(reason))
     }
 
     // Блок запоминает свои текущие обороты, числа в команде нет: записанным считаем последний показанный снимок.

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -35,6 +36,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateActions
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateContent
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.PultButton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.ReplacingToast
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.commandsFor
 import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
@@ -43,6 +45,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
 class AllCommandsSheetTest {
 
     private val fired = mutableListOf<StateCommand>()
+    private var setups = 0
     private val snackbar = CmpSnackbarHostState()
     private val close = text(Strings.string.devicestate_commands_a11y_close)
     private val running =
@@ -56,8 +59,12 @@ class AllCommandsSheetTest {
             AppTheme(onThemeChange = {}) {
                 Box(Modifier.size(412.dp, 760.dp)) {
                     CheckStateContent(
-                        state = CheckStateState(vehicle = vehicle, commands = commandsFor(vehicle, fastMount = false)),
-                        actions = CheckStateActions(onCommand = { fired += it }),
+                        state = CheckStateState(
+                            vehicle = vehicle,
+                            commands = commandsFor(vehicle, fastMount = false),
+                            customButtons = SheetWithDangerCommands,
+                        ),
+                        actions = CheckStateActions(onCommand = { fired += it }, onSetupOpen = { setups++ }),
                         snackbar = snackbar,
                         initialAllCommands = true,
                     )
@@ -68,7 +75,6 @@ class AllCommandsSheetTest {
         onNodeWithContentDescription(close).assertExists()
     }
 
-    // Основные команды есть и на пульте под листом.
     private fun ComposeUiTest.tap(command: StateCommand) {
         onNode(hasTestTag(COMMAND_TAG_PREFIX + command.name.lowercase()) and hasAnyAncestor(isDialog()))
             .performScrollTo()
@@ -101,6 +107,24 @@ class AllCommandsSheetTest {
 
     @Test
     fun `idle speed hides the sheet first`() = opensAfterHiding(StateCommand.SAVE_IDLE_SPEED, running)
+
+    @Test
+    fun `the sheet has only commands outside the pult`() = runComposeUiTest {
+        open(stopped)
+        for (command in listOf(StateCommand.ARM, StateCommand.OPEN_TRUNK)) {
+            onNode(hasTestTag(COMMAND_TAG_PREFIX + command.name.lowercase()) and hasAnyAncestor(isDialog()))
+                .assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `setup opens after the sheet hides`() = runComposeUiTest {
+        open(stopped)
+        onNodeWithTag(SETUP_OPEN_TAG).performClick()
+        waitForIdle()
+        assertEquals(1, setups)
+        onNodeWithContentDescription(close).assertDoesNotExist()
+    }
 
     @Test
     fun `second tap while the sheet is hiding is ignored`() = runComposeUiTest {
@@ -149,6 +173,13 @@ class AllCommandsSheetTest {
     }
 
     private companion object {
+        val SheetWithDangerCommands = listOf(
+            PultButton.ARM,
+            PultButton.DISARM,
+            PultButton.SERVICE_MODE,
+            PultButton.LIGHT_WAY,
+            PultButton.TRUNK,
+        )
         const val FRAMES_WHILE_HIDING = 3
         const val REPEATED_TAPS = 3
         const val TOAST_SHOWN_MILLIS = 1_000L

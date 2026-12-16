@@ -16,7 +16,7 @@ import ru.alarmtrade.specmp.core.specialist.sdk.toResponse
 
 /**
  * Язык конфигураций хранит SDK и сам подставляет во все запросы каталога и конфигураций; режим передачи BLE SDK
- * получает при подключении, поэтому он и удержание кнопок хранятся у приложения ([settings]).
+ * получает при подключении, поэтому он и настройки кнопок команд хранятся у приложения ([settings]).
  */
 internal class SdkSpecialistSettingsStore(
     private val interactor: Lazy<AppDeviceInformationInteractor>,
@@ -44,8 +44,20 @@ internal class SdkSpecialistSettingsStore(
     override suspend fun saveHoldDuration(duration: HoldDuration): Response<Unit> =
         safeRun { settings.putString(HOLD_DURATION, duration.name) }
 
+    override fun commandButtons(): List<String>? = settings.getStringOrNull(COMMAND_BUTTONS)?.split(BUTTON_SEPARATOR)
+
+    override suspend fun saveCommandButtons(buttons: List<String>?): Response<Unit> = safeRun {
+        if (buttons == null) {
+            settings.remove(COMMAND_BUTTONS)
+        } else {
+            settings.putString(COMMAND_BUTTONS, buttons.joinToString(BUTTON_SEPARATOR))
+        }
+    }
+
     private companion object {
         const val BLE_SAFE_TRANSFER = "safe"
         const val HOLD_DURATION = "hold"
+        const val COMMAND_BUTTONS = "buttons"
+        const val BUTTON_SEPARATOR = ","
     }
 }

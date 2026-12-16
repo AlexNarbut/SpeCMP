@@ -51,8 +51,8 @@ import ru.alarmtrade.specmp.core.ui.view.sheet.CmpBottomSheet
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.core.ui.view.text.cmpTextLinesHeight
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandBlocker
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandOutcome
-import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.IdleSpeedBlocker
 
 internal const val IDLE_SPEED_SAVE_TAG = "devicestate_idlespeed_save"
 
@@ -61,7 +61,7 @@ internal const val IDLE_SPEED_SAVE_TAG = "devicestate_idlespeed_save"
 internal fun IdleSpeedSheet(
     rpm: Int,
     savedRpm: Int?,
-    blocker: IdleSpeedBlocker?,
+    blocker: CommandBlocker?,
     saving: Boolean,
     result: CommandOutcome?,
     onSave: () -> Unit,
@@ -141,7 +141,7 @@ private class IdleSpeedStatus(val icon: CmpIcons, val tint: Color, val text: Str
 private fun idleSpeedStatus(
     rpm: Int,
     savedRpm: Int?,
-    blocker: IdleSpeedBlocker?,
+    blocker: CommandBlocker?,
     result: CommandOutcome?,
 ): IdleSpeedStatus {
     val colors = CmpTheme.colors

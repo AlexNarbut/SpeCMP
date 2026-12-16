@@ -34,12 +34,14 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStat
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.ChecklistStatus
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.ChecklistTask
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.ButtonSetup
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateActions
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateContent
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateDialog
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandOutcome
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandStatus
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.PultButton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.commandsFor
 import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
 
@@ -333,6 +335,48 @@ class CheckStateGallery {
                 initialAllCommands = true,
             )
         }
+
+    private val heated = normal.copy(
+        heater = HeaterInfo(on = false, temperature = 18, voltage = 12.5f, powerPercent = 0, hasErrors = false),
+    )
+
+    private fun setup(name: String, vehicle: VehicleState, setup: ButtonSetup?, custom: List<PultButton>? = null) =
+        render("b_$name", state(vehicle).copy(setup = setup, customButtons = custom), tab = 0)
+
+    private val ownButtons =
+        listOf(
+            PultButton.HEATER,
+            PultButton.IDLE_SPEED,
+            PultButton.PROGRAM_MODE,
+            PultButton.SIM_BALANCE,
+            PultButton.PANIC,
+        )
+
+    @Test
+    fun b01Default() = setup("01_default", heated, setup = null)
+
+    @Test
+    fun b02Setup() = setup("02_setup", heated, ButtonSetup())
+
+    @Test
+    fun b03ButtonSelected() = setup("03_button_selected", heated, ButtonSetup(selected = PultButton.HEATER))
+
+    @Test
+    fun b04CommandSelected() = setup("04_command_selected", heated, ButtonSetup(selected = PultButton.TRUNK))
+
+    @Test
+    fun b05Placed() = setup("05_placed", normal, ButtonSetup(placed = PultButton.PANIC), ownButtons)
+
+    @Test
+    fun b06OwnButtonsBlocked() = setup("06_own_blocked", normal, setup = null, custom = ownButtons)
+
+    @Test
+    fun b07SetupNarrow() = StateGallery.render(outDir, "check_b_07_setup_narrow", windows = NarrowPhones) {
+        CheckStateContent(
+            state = state(heated).copy(setup = ButtonSetup(selected = PultButton.ENGINE)),
+            actions = CheckStateActions(),
+        )
+    }
 
     @Test
     fun i10AllCommands() = allCommands("i_10_all_commands", idling)

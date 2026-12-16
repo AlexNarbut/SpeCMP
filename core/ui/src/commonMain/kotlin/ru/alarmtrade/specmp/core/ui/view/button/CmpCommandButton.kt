@@ -58,7 +58,8 @@ enum class CmpCommandTone { Normal, Caution, Danger, Muted }
 
 /**
  * [Row] — строка 56dp: значок слева, подпись и строка состояния (диагностика); [Tile] — плитка 104dp и [Square] —
- * квадрат 72dp: значок с кольцом сверху, подпись снизу (команды «Проверки состояния»).
+ * квадрат 72dp: значок с кольцом сверху, подпись снизу (команды «Проверки состояния»); подпись с переносом строки в
+ * [Square] — две строки и значок меньше.
  */
 enum class CmpCommandLayout { Row, Tile, Square }
 
@@ -97,7 +98,11 @@ fun CmpCommandButton(
     } else {
         CommandTile(
             content = content,
-            size = if (layout == CmpCommandLayout.Tile) TileSize.Tile else TileSize.Square,
+            size = when {
+                layout == CmpCommandLayout.Tile -> TileSize.Tile
+                '\n' in label -> TileSize.SquareTwoLines
+                else -> TileSize.Square
+            },
             holdProgress = holdProgress,
             modifier = base,
             decorationModifier = Modifier.background(background, shape).border(CmpBorderWidth.listItem, border, shape),
@@ -252,6 +257,7 @@ private enum class TileSize(
     val maxLines: Int,
 ) {
     Square(72.dp, 40.dp, 34.dp, CmpSpacing.space4, CmpTextStyle.Additional0, 1),
+    SquareTwoLines(72.dp, 28.dp, CmpSize.iconM, CmpSpacing.space4, CmpTextStyle.Additional0, 2),
     Tile(104.dp, 52.dp, CmpSize.iconXl, CmpSpacing.space8, CmpTextStyle.Headline3, 2),
 }
 

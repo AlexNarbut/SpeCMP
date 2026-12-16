@@ -16,6 +16,8 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 /**
  * @property staleSeconds новых снимков нет столько секунд (≥ порога) при живой связи; `null` — данные свежие.
  * @property savedIdleSpeed обороты холостого хода, записанные в блок с этого экрана (метка на тахометре).
+ * @property customButtons кнопки пульта, выбранные пользователем; `null` — набор по умолчанию.
+ * @property setup открыто окно «Настройка кнопок».
  * @property programExiting быстрый монтаж: приложение само выводит блок из режима программирования.
  */
 @Immutable
@@ -38,17 +40,38 @@ data class CheckStateState(
     val simBalance: SimBalance? = null,
     val savedIdleSpeed: Int? = null,
     val holdDuration: HoldDuration = HoldDuration.NORMAL,
+    val customButtons: List<PultButton>? = null,
+    val setup: ButtonSetup? = null,
 ) {
     val loading: Boolean get() = vehicle == null
 
     /** Тревога видна только под охраной (как в макете): иначе «Тревога» в зоне — просто её значение. */
     val alarm: Boolean get() = vehicle?.alarm == true
 
+    val buttons: List<PultButton>
+        get() = customButtons ?: DefaultButtons
+
+    val pultCommands: List<CommandUi>
+        get() = buttons.map { button ->
+            val command = button.command(vehicle)
+            commands.find { it.command == command } ?: CommandUi(command)
+        }
+
+    /** Доступные команды, которых нет на пульте. */
+    val otherCommands: List<CommandUi>
+        get() {
+            val pult = pultCommands.map { it.command }
+            return commands.filter { it.command !in pult }
+        }
+
     fun status(command: StateCommand): CommandStatus = statuses[command] ?: CommandStatus.Idle
 
     /** Почему команду сейчас не выполнить; кнопка приглушена, но нажимается — причину показывает тост. */
-    fun blocker(command: StateCommand): IdleSpeedBlocker? =
-        if (command == StateCommand.SAVE_IDLE_SPEED && !loading) idleSpeedBlocker(vehicle, staleSeconds) else null
+    fun blocker(command: StateCommand): CommandBlocker? = when {
+        vehicle == null -> null
+        command == StateCommand.SAVE_IDLE_SPEED -> idleSpeedBlocker(vehicle, staleSeconds)
+        else -> missingReason(command, vehicle, fastMount)
+    }
 
     /** Блокировка ввода PIN — в открытый диалог PIN; без него не меняется. */
     fun withPinLock(lock: Duration?): CheckStateState {
@@ -61,7 +84,6 @@ data class CheckStateState(
 @Immutable
 data class CommandUi(
     val command: StateCommand,
-    val primary: Boolean = false,
     val danger: Boolean = false,
     val tap: Boolean = false,
     val sheet: Boolean = false,
@@ -81,7 +103,7 @@ sealed interface CommandStatus {
 
 enum class CommandOutcome { DONE, REJECTED, NO_REPLY, NO_LINK }
 
-enum class IdleSpeedBlocker { ENGINE_OFF, STALE }
+enum class CommandBlocker { ENGINE_OFF, STALE, FAST_MOUNT, NO_GSM, ONE_SIM }
 
 @Immutable
 sealed interface CheckStateDialog {
@@ -104,12 +126,12 @@ sealed interface CheckStateDialog {
     data class FastFinish(val notDone: Int, val total: Int) : CheckStateDialog
 }
 
-internal fun idleSpeedBlocker(vehicle: VehicleState?, staleSeconds: Int?): IdleSpeedBlocker? {
+internal fun idleSpeedBlocker(vehicle: VehicleState?, staleSeconds: Int?): CommandBlocker? {
     val engine = vehicle?.engine
     val rpm = engine?.rpm ?: 0
     return when {
-        engine?.status != EngineStatus.RUNNING || rpm <= 0 -> IdleSpeedBlocker.ENGINE_OFF
-        staleSeconds != null -> IdleSpeedBlocker.STALE
+        engine?.status != EngineStatus.RUNNING || rpm <= 0 -> CommandBlocker.ENGINE_OFF
+        staleSeconds != null -> CommandBlocker.STALE
         else -> null
     }
 }
@@ -117,23 +139,23 @@ internal fun idleSpeedBlocker(vehicle: VehicleState?, staleSeconds: Int?): IdleS
 internal fun commandsFor(vehicle: VehicleState?, fastMount: Boolean): List<CommandUi> {
     val engineRunning = vehicle?.engine?.status == EngineStatus.RUNNING
     val autostartRunning = vehicle?.engine?.autostart is Autostart.Running
-    val heater = vehicle?.heater
+    val heater = if (vehicle?.heater?.on == true) StateCommand.HEATER_OFF else StateCommand.HEATER_ON
     val service = if (vehicle?.serviceMode == true) StateCommand.SERVICE_MODE_OFF else StateCommand.SERVICE_MODE_ON
     val program = if (vehicle?.programMode == true) StateCommand.PROGRAM_MODE_OFF else StateCommand.PROGRAM_MODE_ON
     val link = vehicle?.link
     val gsmSims = if (link != null && link.gsmOn && !fastMount) link.simCount else 0
     return buildList {
-        add(CommandUi(StateCommand.ARM, primary = true))
-        add(CommandUi(StateCommand.DISARM, primary = true))
-        if (!engineRunning) add(CommandUi(StateCommand.START_ENGINE, primary = true, danger = true))
+        add(CommandUi(StateCommand.ARM))
+        add(CommandUi(StateCommand.DISARM))
+        if (!engineRunning) add(CommandUi(StateCommand.START_ENGINE, danger = true))
         if (autostartRunning) add(CommandUi(StateCommand.EXTEND_AUTOSTART))
-        if (engineRunning) add(CommandUi(StateCommand.STOP_ENGINE, primary = true))
+        if (engineRunning) add(CommandUi(StateCommand.STOP_ENGINE))
         add(CommandUi(StateCommand.SAVE_IDLE_SPEED, sheet = true))
-        add(CommandUi(StateCommand.OPEN_TRUNK, primary = true))
-        if (heater != null) add(CommandUi(if (heater.on) StateCommand.HEATER_OFF else StateCommand.HEATER_ON))
+        add(CommandUi(StateCommand.OPEN_TRUNK))
+        add(CommandUi(heater))
         add(CommandUi(service))
         if (!fastMount) add(CommandUi(program))
-        add(CommandUi(StateCommand.PANIC, primary = true, danger = true))
+        add(CommandUi(StateCommand.PANIC, danger = true))
         add(CommandUi(StateCommand.LIGHT_WAY))
         if (gsmSims >= 2) add(CommandUi(StateCommand.SELECT_SIM, sheet = true))
         if (gsmSims >= 1) add(CommandUi(StateCommand.REQUEST_SIM_BALANCE, tap = true))

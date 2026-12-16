@@ -125,7 +125,7 @@ class CheckStateIdleSpeedTest {
     @Test
     fun `stopped engine or missing revs block the command with a toast`() = test {
         val vm = viewModel(vehicle())
-        val reason = CheckStateEffect.IdleSpeedBlocked(IdleSpeedBlocker.ENGINE_OFF)
+        val reason = CheckStateEffect.CommandBlocked(CommandBlocker.ENGINE_OFF)
 
         vm.onCommand(StateCommand.SAVE_IDLE_SPEED)
         runCurrent()
@@ -149,7 +149,7 @@ class CheckStateIdleSpeedTest {
         vm.onCommand(StateCommand.SAVE_IDLE_SPEED)
         runCurrent()
 
-        assertEquals(CheckStateEffect.IdleSpeedBlocked(IdleSpeedBlocker.STALE), effects.single())
+        assertEquals(CheckStateEffect.CommandBlocked(CommandBlocker.STALE), effects.single())
         assertNull(vm.state.value.dialog)
     }
 
@@ -248,7 +248,7 @@ class CheckStateIdleSpeedTest {
         vm.onRetry(StateCommand.SAVE_IDLE_SPEED)
         runCurrent()
 
-        assertEquals(CheckStateEffect.IdleSpeedBlocked(IdleSpeedBlocker.ENGINE_OFF), effects.single())
+        assertEquals(CheckStateEffect.CommandBlocked(CommandBlocker.ENGINE_OFF), effects.single())
         assertTrue(repository.sent.isEmpty())
     }
 
@@ -260,7 +260,7 @@ class CheckStateIdleSpeedTest {
         save(vm)
 
         assertEquals(CheckStateDialog.IdleSpeed(), vm.state.value.dialog)
-        assertEquals(IdleSpeedBlocker.ENGINE_OFF, vm.state.value.blocker(StateCommand.SAVE_IDLE_SPEED))
+        assertEquals(CommandBlocker.ENGINE_OFF, vm.state.value.blocker(StateCommand.SAVE_IDLE_SPEED))
         assertTrue(repository.sent.isEmpty())
         assertTrue(effects.isEmpty())
     }
