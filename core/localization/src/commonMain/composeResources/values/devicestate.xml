@@ -83,6 +83,7 @@
     <string name="devicestate_metric_value_gps_fix">Fix</string>
     <string name="devicestate_unit_format_volt">%1$s V</string>
     <string name="devicestate_unit_format_celsius">%1$d °C</string>
+    <string name="devicestate_unit_format_degree">%1$d°</string>
     <string name="devicestate_unit_format_percent">%1$d %</string>
     <string name="devicestate_unit_format_kmh">%1$d km/h</string>
     <string name="devicestate_unit_format_km">%1$s km</string>

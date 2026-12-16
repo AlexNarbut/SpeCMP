@@ -182,6 +182,8 @@ function idleCommand(d, stale, sheet) {
   return { k: "idle", label: "Записать холостой ход", icon: "li:speed", cap, off: !!off };
 }
 const IdleCtx = React.createContext(null);
+// Температуры на силуэте: "num" — только число (принято, как в приложении), "plate" — иконка и число на плашке, null — в полосе показателей.
+const TempCtx = React.createContext(null);
 
 // CmpTachometer ещё не попал в _ds_bundle.js — подключаем исходник компонента.
 const tachReady = DS.CmpTachometer ? Promise.resolve(DS.CmpTachometer) : fetch("../../components/progress/CmpTachometer.jsx").then((r) => r.text()).then((t) => {
@@ -404,12 +406,27 @@ function vehicleLayers(d) {
   if (d.siren) L.push([{ signals: "siren_1", warnings: "siren_2" }[d.siren.k], VC.active]);
   if (d.hf) L.push([{ arming: "hf_open", disarming: "hf_close", both: "hf_open_close" }[d.hf.k], VC.active]);
   // Пропеллер — при любом работающем двигателе (ключом, дистанционно, автозапуском). Оборот 1,2 с вокруг оси 261,172.8 в поле 522×1000.
-  if (d.engine.state === "on") { L.push(["engine_running", VC.active, "csRotor 1.2s linear infinite"]); }
+  if (d.engine.state === "on") { L.push(["engine_running", { rest: VC.active, alarm: "var(--on-error)" }[toneOf(d.z.hood)] || "var(--on-primary)", "csRotor 1.2s linear infinite"]); }
   return L;
 }
 // Давление в шинах у колёс, бар: центры подписей — 10 % / 90 % ширины, 25 % / 75 % высоты (как в старом Android).
 const WHEELS = [["fl", 10, 25], ["fr", 90, 25], ["rl", 10, 75], ["rr", 90, 75]];
-function Vehicle({ d, width = 150, labelRot = 0 }) {
+// Центры подписей в поле 522×1000: капот под пропеллером и крыша за замком; на повёрнутой машине — сбоку от оси.
+const TEMP_AT = { engine: [261, 250], cabin: [261, 686] };
+const TEMP_AT_H = { engine: [180, 187], cabin: [180, 630] };
+function VehicleTemps({ d, kind, turned }) {
+  const at = turned ? TEMP_AT_H : TEMP_AT, hood = toneOf(d.z.hood), plate = kind === "plate";
+  return [["engine", "li:engine", d.power.tEngine, "Двигатель"], ["cabin", "li:cabin", d.power.tCabin, "Салон"]].filter((x) => x[2] != null).map(([k, icon, v, l]) => (
+    <span key={k} data-temp={k} aria-label={`${l} ${v} °C`} style={{ position: "absolute", left: at[k][0] / 5.22 + "%", top: (at[k][1] - (!plate && !turned && k === "engine" ? 6 : 0)) / 10 + "%", transform: `translate(-50%,-50%) rotate(${turned ? -90 : 0}deg)`, display: "inline-flex", alignItems: "center", gap: 4, boxSizing: "border-box",
+      ...(plate ? { padding: turned ? "0 6px" : "2px 8px 2px 6px", borderRadius: "var(--r-tags-radius, 12px)", background: "linear-gradient(var(--background-surface-card), var(--background-surface-card)), var(--background)" } : null),
+      fontFamily: "var(--font-sans)", fontVariantNumeric: "tabular-nums", fontSize: "var(--t-headline3-size)", lineHeight: "var(--t-headline3-line)", fontWeight: 700, whiteSpace: "nowrap",
+      color: !plate && k === "engine" && hood !== "rest" ? (hood === "alarm" ? "var(--on-error)" : "var(--on-primary)") : "var(--on-surface)" }}>
+      {kind === "plate" && !turned && <Ico icon={icon} size={20} color="var(--primary)" />}{turned ? `${v}°` : `${v} °C`}
+    </span>
+  ));
+}
+function Vehicle({ d, width = 150, labelRot = 0, temps = true }) {
+  const tempKind = React.useContext(TempCtx);
   const tires = d.can && d.can.tires;
   return (
     <div style={{ position: "relative", width, height: Math.round((width * 1000) / 522), margin: "0 auto" }}>
@@ -417,6 +434,7 @@ function Vehicle({ d, width = 150, labelRot = 0 }) {
       {tires && WHEELS.map(([k, x, y]) => (
         <span key={k} style={{ position: "absolute", left: x + "%", top: y + "%", transform: `translate(-50%,-50%) rotate(${labelRot}deg)`, fontSize: "var(--t-paragraph2-size)", lineHeight: "var(--t-paragraph2-line)", fontWeight: 500, color: "var(--on-surface)", whiteSpace: "nowrap" }}>{tires[k].toFixed(1)}</span>
       ))}
+      {temps && tempKind && <VehicleTemps d={d} kind={tempKind} turned={labelRot !== 0} />}
     </div>
   );
 }
@@ -428,7 +446,7 @@ function BodyScheme({ d, changed, tick, onZone, carW = 132 }) {
       <div style={{ display: "grid", gridTemplateColumns: `minmax(0,1fr) ${carW}px minmax(0,1fr)`, columnGap: 6, rowGap: 6, alignItems: "stretch", maxWidth: 520, margin: "0 auto" }}>
         <div /><DoorChip {...p("hood")} side="center" /><div />
         <div style={side}><DoorChip {...p("door_fl")} side="left" /><DoorChip {...p("door_rl")} side="left" /></div>
-        <Vehicle d={d} width={carW} />
+        <Vehicle d={d} width={carW} temps={false} />
         <div style={side}><DoorChip {...p("door_fr")} side="right" /><DoorChip {...p("door_rr")} side="right" /></div>
         <div /><DoorChip {...p("trunk")} side="center" /><div />
       </div>
@@ -1000,14 +1018,14 @@ function CmdSquare({ c, st, disabled, onFire, onDanger }) {
     </div>
   );
 }
-function stripItems(d) {
+function stripItems(d, onCar) {
   const e = d.engine, p = d.power, l = d.link;
   return [
     e.auto === "running" && { icon: "li:autostart", v: mmss(e.left), l: "Автозапуск", on: true },
     e.state !== "off" && e.rpm != null && { icon: "li:speed", v: fmt(e.rpm), l: "об/мин", ck: "rpm" },
     p.volt != null && { icon: "li:voltage", v: p.volt.toFixed(1) + " В", l: "Сеть", ck: "volt" },
-    p.tEngine != null && { icon: "li:engine", v: p.tEngine + " °C", l: "Двигатель" },
-    p.tCabin != null && { icon: "li:cabin", v: p.tCabin + " °C", l: "Салон" },
+    !onCar && p.tEngine != null && { icon: "li:engine", v: p.tEngine + " °C", l: "Двигатель" },
+    !onCar && p.tCabin != null && { icon: "li:cabin", v: p.tCabin + " °C", l: "Салон" },
     p.tOut != null && { icon: "li:out_temp", v: p.tOut + " °C", l: "Снаружи" },
     p.fuel != null && { icon: "li:fuel", v: p.fuel + " %", l: "Топливо" },
     d.speed != null && { icon: "li:vehicle_speed", v: d.speed + " км/ч", l: "Скорость", ck: "speed" },
@@ -1031,10 +1049,10 @@ function RpmButton({ m, idle }) {
   );
 }
 function MetricStrip({ d, changed, tick, wrap, edge }) {
-  const idle = React.useContext(IdleCtx);
+  const idle = React.useContext(IdleCtx), onCar = !!React.useContext(TempCtx);
   return (
     <div style={{ display: "flex", flexWrap: wrap ? "wrap" : "nowrap", gap: 8, overflowX: wrap ? "visible" : "auto", paddingBottom: 2, scrollbarWidth: "none", ...edgeRow(edge) }}>
-      {stripItems(d).map((m) => idle && m.ck === "rpm" ? <RpmButton key={m.l} m={m} idle={idle} /> : (
+      {stripItems(d, onCar).map((m) => idle && m.ck === "rpm" ? <RpmButton key={m.l} m={m} idle={idle} /> : (
         <div key={m.l} style={{ position: "relative", flex: "0 0 auto", minWidth: 88, boxSizing: "border-box", padding: "8px 12px", borderRadius: "var(--r-card-small-radius)", background: m.on ? "var(--primary-container)" : "var(--background-surface-highlight)", color: m.on ? "var(--on-primary-container)" : "var(--on-surface)", display: "flex", flexDirection: "column", gap: 2 }}>
           <Flash on={m.ck && !!changed[m.ck]} k={tick} />
           <span style={{ position: "relative", display: "flex", alignItems: "center", gap: 6 }}>
@@ -1081,11 +1099,11 @@ function AllCommandsSheet({ children, onClose, closing, title = "Все кома
   );
 }
 // Широкое окно: машина развёрнута горизонтально (носом вправо) — низкий пульт, команды строкой под ней.
-function VehicleH({ d, height = 180 }) {
+function VehicleH({ d, height = 180, temps }) {
   const w = Math.round((height * 1000) / 522);
   return (
     <div style={{ position: "relative", width: w, maxWidth: "100%", height, margin: "0 auto" }}>
-      <div style={{ position: "absolute", left: (w - height) / 2, top: (height - w) / 2, width: height, height: w, transform: "rotate(90deg)" }}><Vehicle d={d} width={height} labelRot={-90} /></div>
+      <div style={{ position: "absolute", left: (w - height) / 2, top: (height - w) / 2, width: height, height: w, transform: "rotate(90deg)" }}><Vehicle d={d} width={height} labelRot={-90} temps={temps} /></div>
     </div>
   );
 }
@@ -1096,7 +1114,7 @@ function PultWide({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, on
     <Card pad={12}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 16, alignItems: "center" }}>
-          <div style={{ opacity: loading ? 0.3 : 1, transition: "opacity .3s", padding: "4px 0" }}><VehicleH d={loading ? baseData() : d} height={carH} /></div>
+          <div style={{ opacity: loading ? 0.3 : 1, transition: "opacity .3s", padding: "4px 0" }}><VehicleH d={loading ? baseData() : d} temps={!loading} height={carH} /></div>
           {loading ? <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{[0, 1, 2, 3].map((i) => <Skel key={i} h={56} w={88} r={14} />)}</div> : <MetricStrip d={d} changed={changed} tick={tick} wrap />}
         </div>
         {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} />}
@@ -1160,7 +1178,7 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {loading ? <div style={{ display: "flex", gap: 8 }}>{[0, 1, 2, 3].map((i) => <Skel key={i} h={56} w={88} r={14} />)}</div> : <MetricStrip d={d} changed={changed} tick={tick} edge={edge} />}
       <div style={{ display: "grid", gridTemplateColumns: bare ? "minmax(0,1fr) 96px" : "minmax(0,1fr) 108px", gap: bare ? 8 : 10, alignItems: "start" }}>
-        <div ref={cellRef} style={{ opacity: loading ? 0.3 : 1, transition: "opacity .3s" }}><Vehicle d={loading ? baseData() : d} width={bare ? fitW : carW} /></div>
+        <div ref={cellRef} style={{ opacity: loading ? 0.3 : 1, transition: "opacity .3s" }}><Vehicle d={loading ? baseData() : d} temps={!loading} width={bare ? fitW : carW} /></div>
         <div ref={colRef} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {pc.map((c) => <CmdSquare key={c.k} c={c} st={cmdSt[c.k]} disabled={loading} onFire={onFire} onDanger={onDanger} />)}
           <button type="button" onClick={onAll} style={{ minHeight: 48, padding: bare ? "0 8px" : undefined, border: "none", borderRadius: 999, background: "transparent", color: "var(--primary)", fontFamily: "var(--font-sans)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, cursor: "pointer" }}>Все команды</button>
@@ -1173,10 +1191,11 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
 }
 
 // ── Экран ────────────────────────────────────────────────────────────────────
-function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {} }) {
+function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {}, tempV = "num", patch }) {
   const { useState, useEffect, useRef } = React;
   const init = React.useMemo(() => {
     const o = makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode);
+    if (patch) patch(o.data);
     if (idleInit.st) o.cmd.idle = idleInit.st;
     if (idleInit.written) o.data.idleRpm = idleInit.written;
     return o;
@@ -1413,7 +1432,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `minmax(0, 1fr) ${rightW}px`, gap: 12, padding: "8px 12px 12px" }}>
         {scrollCol(<React.Fragment>
           {banners}
-          <div style={{ opacity: loading ? 0.3 : 1 }}><VehicleH d={loading ? baseData() : d} height={Math.max(110, Math.min(150, height - 250))} /></div>
+          <div style={{ opacity: loading ? 0.3 : 1 }}><VehicleH d={loading ? baseData() : d} temps={!loading} height={Math.max(110, Math.min(150, height - 250))} /></div>
           {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} />}
           {!loading && <MetricStrip d={d} changed={changed} tick={tick} />}
         </React.Fragment>, { paddingBottom: 4 })}
@@ -1462,7 +1481,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
             {hero}{banners}
             <Card pad={12}>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} width={carW} /></div>
+                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} temps={!loading} width={carW} /></div>
                 {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} />}
                 {!loading && <MetricStrip d={d} changed={changed} tick={tick} wrap />}
               </div>
@@ -1491,7 +1510,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
             {hero}{banners}
             <Card pad={12}>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} width={deskCar} /></div>
+                <div style={{ opacity: loading ? 0.3 : 1 }}><Vehicle d={loading ? baseData() : d} temps={!loading} width={deskCar} /></div>
                 {!loading && <MetricStrip d={d} changed={changed} tick={tick} wrap />}
               </div>
             </Card>
@@ -1567,7 +1586,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           {window.HfVoiceIcon && <window.HfVoiceIcon />}
         </div>
       ) : <CmpTopAppBar title="Проверка состояния" subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={back} />} actions={window.HfVoiceIcon ? <window.HfVoiceIcon /> : undefined} />}
-      <IdleCtx.Provider value={idleCtx}>{body}</IdleCtx.Provider>
+      <IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}>{body}</TempCtx.Provider></IdleCtx.Provider>
       {detailsOpen && <AllCommandsSheet title="Подробно" onClose={() => setDetailsOpen(false)}>{details(140)}</AllCommandsSheet>}
       {checksOpen && <AllCommandsSheet title="Проверки" onClose={() => setChecksOpen(false)}>{checklist}</AllCommandsSheet>}
       {alarm && <span className="cs-anim" style={{ position: "absolute", inset: 0, zIndex: 7, border: "6px solid var(--error)", pointerEvents: "none", animation: "csBorder 1s ease-in-out infinite" }} />}

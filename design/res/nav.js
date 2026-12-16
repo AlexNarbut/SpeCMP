@@ -60,6 +60,7 @@
     'check-state-foldable': 'features/check-state/CheckStateFoldable.html',
     'check-state-split-portrait':  'features/check-state/CheckStateSplitPortrait.html',
     'check-state-split-landscape': 'features/check-state/CheckStateSplitLandscape.html',
+    'check-state-temps': 'features/check-state/CheckStateTemps.html',
     'check-state-propeller': 'features/check-state/CheckStatePropeller.html',
     'check-state-idle-rpm': 'features/check-state/CheckStateIdleRpm.html',
     'peripheral-devices':         'features/peripheral-devices/PeripheralDevices.html',

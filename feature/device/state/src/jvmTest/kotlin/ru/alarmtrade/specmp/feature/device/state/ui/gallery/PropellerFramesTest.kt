@@ -17,14 +17,21 @@ import ru.alarmtrade.specmp.core.ui.theme.AppTheme
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
+import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
+import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.VehicleSchematic
 import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
 
 /** Вращение пропеллера по кадрам; PNG — `build/state-gallery/device-state/propeller_frames.png`. */
 class PropellerFramesTest {
 
-    private fun frames(status: EngineStatus, times: List<Long>): List<Image> {
+    private fun frames(
+        status: EngineStatus,
+        times: List<Long>,
+        zones: Map<Zone, ZoneValue> = emptyMap(),
+    ): List<Image> {
         val state = vehicle(engine = EngineInfo(status, temperature = 80, rpm = 820, autostart = Autostart.Enabled))
+            .let { it.copy(zones = it.zones + zones) }
         val scene = ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
             AppTheme(onThemeChange = {}) { VehicleSchematic(state, Modifier.fillMaxSize()) }
         }
@@ -61,6 +68,14 @@ class PropellerFramesTest {
 
         images.zipWithNext().forEach { (a, b) -> assertTrue(difference(a, b) > 0) }
         assertEquals(0, difference(images.first(), images.last()))
+    }
+
+    @Test
+    fun `propeller stays visible on the filled hood`() {
+        listOf(ZoneValue.ON, ZoneValue.ALARM).forEach { hood ->
+            val (a, b) = frames(EngineStatus.RUNNING, listOf(0L, TURN_MS / STEPS), mapOf(Zone.HOOD to hood))
+            assertTrue(difference(a, b) > 0, "Пропеллер не виден: $hood")
+        }
     }
 
     @Test
