@@ -8,7 +8,8 @@ case "$selection" in
     *) echo "GIGA_EDGE_MODELS must be all, tts or asr" >&2; exit 1 ;;
 esac
 for part in "${parts[@]}"; do
-    if [[ ! -f ".cache/models/$part/model/standalone.yaml" || ! -d .cache/sources/eigen ]]; then
+    if [[ ! -f ".cache/models/$part/model/standalone.yaml" || ! -d .cache/sources/eigen
+        || ! -f .cache/models/tts/model/compact.version ]]; then
         GIGA_EDGE_MODELS="$selection" ./setup.sh --prepare-only
         break
     fi

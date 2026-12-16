@@ -8,7 +8,7 @@ case "${GIGA_EDGE_MODELS:-all}" in
     *) echo "GIGA_EDGE_MODELS must be all, tts or asr" >&2; exit 1 ;;
 esac
 include=(LICENSE.txt)
-for part in "${parts[@]}"; do include+=("$part/*"); done
+for part in "${parts[@]}"; do [[ "$part" == tts ]] || include+=("$part/*"); done
 base=$PWD
 cache="$base/.cache"
 sdk=2b6ffad3c4f07be7a1447f267c1e12009698c6eb
@@ -46,8 +46,23 @@ if [[ ! -x "$hf" ]]; then
     "$venv/$bin/python" -m pip install 'huggingface_hub[cli]==0.36.0'
     hf="$venv/$bin/hf"
 fi
-HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_TELEMETRY=1 "$hf" download ai-sage/GigaEdge-Models \
-    --revision "$models" --include "${include[@]}" --local-dir models --max-workers 4
+download() {
+    HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_TELEMETRY=1 "$hf" download ai-sage/GigaEdge-Models \
+        --revision "$models" --local-dir "$1" --max-workers 4 --include "${@:2}"
+}
+download models "${include[@]}"
+if [[ " ${parts[*]} " == *' tts '* ]]; then
+    # The voice is downloaded to original/ and packed to half the size into models/.
+    if [[ -d models/tts/model && ! -f models/tts/model/compact.version && ! -d original/tts ]]; then
+        mkdir -p original
+        mv models/tts original/tts
+    fi
+    download original 'tts/*'
+    if [[ ! -x "compact-env/$bin/python" ]]; then "$python" -m venv compact-env; fi
+    "compact-env/$bin/python" -m pip install --quiet --disable-pip-version-check onnx==1.23.2 numpy
+    mkdir -p models/tts
+    "compact-env/$bin/python" "$base/compact-tts.py" original/tts/model models/tts/model
+fi
 # Each submodel runs as a standalone graph on the caller's thread.
 for part in "${parts[@]}"; do
     dir="models/$part/model"
