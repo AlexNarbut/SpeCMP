@@ -14,6 +14,11 @@
     <string name="appsettings_main_label_conf_language">Язык конфигураций</string>
     <string name="appsettings_main_hint_conf_language">На этом языке показываются каталог автомобилей и готовые конфигурации. Применяется сразу, без перезапуска.</string>
     <string name="appsettings_main_error_conf_language">Не удалось сменить язык конфигураций. Попробуйте ещё раз.</string>
+    <string name="appsettings_main_label_hold">Удержание кнопок</string>
+    <string name="appsettings_main_hint_hold">Сколько держать кнопку команды в «Проверке состояния», включая запуск двигателя и панику.</string>
+    <string name="appsettings_main_value_hold_short">Короткое, 0,5 с</string>
+    <string name="appsettings_main_value_hold_normal">Обычное, 1 с</string>
+    <string name="appsettings_main_value_hold_long">Долгое, 1,5 с</string>
     <string name="appsettings_main_label_push">Push-уведомления</string>
     <string name="appsettings_main_btn_push_rules">Выбрать уведомления</string>
     <string name="appsettings_main_label_assistant">Ассистент</string>

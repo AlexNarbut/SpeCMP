@@ -5,6 +5,7 @@ import ru.alarmtrade.common.app.interactors.appInformation.requests.SaveLanguage
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.specialist.interactors.appDevice.AppDeviceInformationInteractor
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.SpecialistSettingsStore
 import ru.alarmtrade.specmp.core.common.map
@@ -15,7 +16,7 @@ import ru.alarmtrade.specmp.core.specialist.sdk.toResponse
 
 /**
  * Язык конфигураций хранит SDK и сам подставляет во все запросы каталога и конфигураций; режим передачи BLE SDK
- * получает при подключении, поэтому хранится у приложения ([settings]).
+ * получает при подключении, поэтому он и удержание кнопок хранятся у приложения ([settings]).
  */
 internal class SdkSpecialistSettingsStore(
     private val interactor: Lazy<AppDeviceInformationInteractor>,
@@ -37,7 +38,14 @@ internal class SdkSpecialistSettingsStore(
     override suspend fun saveBleSafeTransfer(enabled: Boolean): Response<Unit> =
         safeRun { settings.putBoolean(BLE_SAFE_TRANSFER, enabled) }
 
+    override fun holdDuration(): HoldDuration =
+        HoldDuration.entries.find { it.name == settings.getStringOrNull(HOLD_DURATION) } ?: HoldDuration.NORMAL
+
+    override suspend fun saveHoldDuration(duration: HoldDuration): Response<Unit> =
+        safeRun { settings.putString(HOLD_DURATION, duration.name) }
+
     private companion object {
         const val BLE_SAFE_TRANSFER = "safe"
+        const val HOLD_DURATION = "hold"
     }
 }

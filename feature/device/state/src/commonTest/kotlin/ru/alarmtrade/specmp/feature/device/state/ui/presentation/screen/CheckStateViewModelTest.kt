@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.jetbrains.compose.resources.getString
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.ProgramModeBlockedException
 import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
@@ -36,6 +37,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_zones_format
 import ru.alarmtrade.specmp.core.speech.SpeechMode
 import ru.alarmtrade.specmp.core.testing.FakeHandsFreeSettings
 import ru.alarmtrade.specmp.core.testing.FakeSpeaker
+import ru.alarmtrade.specmp.core.testing.FakeSpecialistSettingsStore
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
@@ -93,6 +95,8 @@ class CheckStateViewModelTest {
         }
     }
 
+    private val specialistSettings = FakeSpecialistSettingsStore(holdDuration = HoldDuration.LONG)
+
     private fun TestScope.viewModel(fastMount: Boolean = false): CheckStateViewModel {
         val dispatchers = testDispatchers(dispatcher)
         val session =
@@ -108,6 +112,7 @@ class CheckStateViewModelTest {
             dispatchers,
             speaker,
             handsFree,
+            specialistSettings,
             fastMount,
             time,
         )
@@ -116,6 +121,11 @@ class CheckStateViewModelTest {
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
         runCurrent()
         return vm
+    }
+
+    @Test
+    fun `hold time follows the app settings`() = runTest(dispatcher) {
+        assertEquals(HoldDuration.LONG, viewModel().state.value.holdDuration)
     }
 
     private fun TestScope.emit(state: VehicleState) {

@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.localization.AppLocale
 import ru.alarmtrade.specmp.core.testing.FakeSpecialistSettingsStore
@@ -78,6 +79,27 @@ class AppSettingsViewModelTest {
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `hold time is saved and shown`() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertEquals(HoldDuration.NORMAL, vm.state.value.holdDuration)
+
+        vm.onHoldDurationSelect(HoldDuration.SHORT)
+
+        assertEquals(HoldDuration.SHORT, specialistSettings.holdDuration)
+        assertEquals(HoldDuration.SHORT, vm.state.value.holdDuration)
+    }
+
+    @Test
+    fun `failed hold time save keeps the previous value`() = runTest(dispatcher) {
+        specialistSettings.holdDurationSaveResponse = Response.Error(IllegalStateException())
+        val vm = viewModel()
+
+        vm.onHoldDurationSelect(HoldDuration.LONG)
+
+        assertEquals(HoldDuration.NORMAL, vm.state.value.holdDuration)
+    }
 
     @Test
     fun `apply without a change does nothing`() = runTest(dispatcher) {

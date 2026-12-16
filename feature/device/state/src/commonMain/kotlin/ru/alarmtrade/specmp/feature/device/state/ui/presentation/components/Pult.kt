@@ -41,6 +41,7 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_format_gsm
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label_autostart
@@ -59,7 +60,6 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_all_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_format_hold
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_msg_all_ok
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_msg_hold_hint
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_celsius
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_degree
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_kmh
@@ -178,7 +178,7 @@ internal fun PultPane(
     modifier: Modifier = Modifier,
 ) {
     val vehicle = state.vehicle
-    val progress = holdProgress(hold, HOLD_MILLIS_PULT)
+    val progress = holdProgress(hold, state.holdDuration.millis)
     CmpColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
         if (vehicle == null) {
             CmpRow(horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
@@ -199,7 +199,7 @@ internal fun PultPane(
                         vehicle = vehicle,
                         modifier = Modifier.alpha(if (vehicle == null) LOADING_ALPHA else 1f),
                     )
-                    HoldOverlay(hold = hold, progress = progress)
+                    HoldOverlay(hold = hold, progress = progress, duration = state.holdDuration)
                 }
             },
             commands = {
@@ -209,6 +209,7 @@ internal fun PultPane(
                         status = { state.status(it.command) },
                         enabled = !state.loading && state.pending == null,
                         hold = hold,
+                        holdDuration = state.holdDuration,
                         onFire = onFire,
                     )
                     CmpButton(
@@ -272,7 +273,7 @@ private fun Modifier.edgeScroll(inset: Dp): Modifier {
 }
 
 @Composable
-private fun BoxScope.HoldOverlay(hold: HoldState, progress: Float) {
+private fun BoxScope.HoldOverlay(hold: HoldState, progress: Float, duration: HoldDuration) {
     val command = hold.command
     if (command == null || (!hold.pressed && !hold.hint)) return
     val colors = CmpTheme.colors
@@ -291,7 +292,7 @@ private fun BoxScope.HoldOverlay(hold: HoldState, progress: Float) {
             text = if (hold.pressed) {
                 stringResource(Strings.string.devicestate_pult_format_hold, stringResource(command.label))
             } else {
-                stringResource(Strings.string.devicestate_pult_msg_hold_hint)
+                holdHint(duration)
             },
             style = CmpTextStyle.Headline3,
             color = colors.foregroundOnDarkPrimaryDefault,

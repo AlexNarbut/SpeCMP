@@ -4,7 +4,7 @@
 // изменения (нажатие на зону в демо, команды) применяются на следующем тике и подсвечиваются.
 // Зоны — два варианта подачи: list (группы строк с подписями) | scheme (схема кузова + плитки).
 // Команды — удержание 1 с с полосой заполнения; опасные (запуск двигателя, паника) — лист подтверждения
-// с удержанием 2 с. Адаптив: <760 — липкий статус + вкладки; ≥760 — две колонки (состояние | команды/чек-лист).
+// с удержанием; время — выбор в «Настройках». Адаптив: <760 — липкий статус + вкладки; ≥760 — две колонки (состояние | команды/чек-лист).
 
 const DS = window.PandoraSpecDesignSystem_b8d6e1;
 const { CmpTopAppBar, CmpIconButton, CmpButton, CmpOutlinedButton, CmpSurface, CmpText, CmpIcon, CmpCircularProgressIndicator, CmpLinearProgressIndicator, CmpTabRow, CmpSnackbar } = DS;
@@ -182,6 +182,9 @@ function idleCommand(d, stale, sheet) {
   return { k: "idle", label: "Записать холостой ход", icon: "li:speed", cap, off: !!off };
 }
 const IdleCtx = React.createContext(null);
+// Время удержания кнопок, мс: выбор в «Настройках» приложения — 500, 1000 (по умолчанию) или 1500.
+const HoldCtx = React.createContext(1000);
+const holdText = (ms) => `${String(ms / 1000).replace(".", ",")} с`;
 // Температуры на силуэте: "num" — только число (принято, как в приложении), "plate" — иконка и число на плашке, null — в полосе показателей.
 const TempCtx = React.createContext(null);
 
@@ -773,7 +776,7 @@ function CmdView({ c, st, p = 0, hint, disabled, handlers = {}, onClick }) {
   );
 }
 function CmdButton({ c, st, disabled, onFire, onDanger }) {
-  const h = useHold(1000, () => onFire(c), !c.danger && !c.sheet && !disabled && !c.off);
+  const h = useHold(React.useContext(HoldCtx), () => onFire(c), !c.danger && !c.sheet && !disabled && !c.off);
   if (c.danger || c.sheet) {
     const open = () => (c.blocked ? c.onBlocked() : c.onOpen ? c.onOpen() : onDanger(c));
     return <CmdView c={c} st={st} disabled={disabled} onClick={open} handlers={{ onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } } }} />;
@@ -785,7 +788,7 @@ function CommandsPanel({ cmds, cmdSt, disabled, onFire, onDanger, cols = 2, bare
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: "var(--r-card-small-radius)", background: "var(--secondary-container)", color: "var(--on-secondary-container)" }}>
         <CmpIcon icon="touch_app" size={24} />
-        <CmpText variant="bodyMedium" color="var(--on-secondary-container)">{`Удерживайте кнопку 1 секунду. ${cmds.some((c) => c.sheet) ? "Запуск двигателя, паника и холостой ход" : "Запуск двигателя и паника"} — с подтверждением.`}</CmpText>
+        <CmpText variant="bodyMedium" color="var(--on-secondary-container)">{`Удерживайте кнопку ${holdText(React.useContext(HoldCtx))}. ${cmds.some((c) => c.sheet) ? "Запуск двигателя, паника и холостой ход" : "Запуск двигателя и паника"} — с подтверждением.`}</CmpText>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 8 }}>
         {cmds.map((c) => <CmdButton key={c.k} c={c} st={cmdSt[c.k]} disabled={disabled} onFire={onFire} onDanger={onDanger} />)}
@@ -796,7 +799,8 @@ function CommandsPanel({ cmds, cmdSt, disabled, onFire, onDanger, cols = 2, bare
 }
 
 // ── Лист подтверждения опасной команды ──────────────────────────────────────
-function HoldBar({ text, ms = 2000, onDone, tone = "error" }) {
+function HoldBar({ text, onDone, tone = "error" }) {
+  const ms = React.useContext(HoldCtx);
   const h = useHold(ms, onDone);
   const bg = tone === "error" ? "var(--error)" : "var(--primary)";
   const fg = tone === "error" ? "var(--on-error)" : "var(--on-primary)";
@@ -837,7 +841,7 @@ function DangerSheet({ k, d, onCancel, onConfirm }) {
             ))}
           </div>
         )}
-        <HoldBar text={start ? "Удерживайте 2 с — запустить" : "Удерживайте 2 с — включить"} onDone={onConfirm} />
+        <HoldBar text={`Удерживайте ${holdText(React.useContext(HoldCtx))} — ${start ? "запустить" : "включить"}`} onDone={onConfirm} />
         <CmpOutlinedButton text="Отмена" fullWidth onClick={onCancel} style={{ height: 56, fontSize: "var(--t-paragraph2-size)" }} />
       </div>
     </div>
@@ -1003,7 +1007,7 @@ function LostOverlay({ onBack }) {
 // ── Пульт: машина + показатели + основные команды (первая вкладка) ─────────
 const SHORT = { arm: "Охрана", disarm: "Снять", start: "Запуск", stop: "Стоп", extend: "Продлить", trunk: "Багажник", panic: "Паника" };
 function CmdSquare({ c, st, disabled, onFire, onDanger }) {
-  const h = useHold(1000, () => onFire(c), !c.danger && !disabled);
+  const h = useHold(React.useContext(HoldCtx), () => onFire(c), !c.danger && !disabled);
   const s = st && st.st; const off = disabled || s === "sending";
   const p = c.danger ? 0 : h.p;
   const bg = s === "success" ? "color-mix(in srgb, var(--success) 26%, var(--surface-container-high))" : s === "error" ? "var(--error-container)" : "var(--background-surface-highlight)";
@@ -1191,7 +1195,7 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
 }
 
 // ── Экран ────────────────────────────────────────────────────────────────────
-function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {}, tempV = "num", patch }) {
+function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {}, tempV = "num", patch, holdMs = 1000 }) {
   const { useState, useEffect, useRef } = React;
   const init = React.useMemo(() => {
     const o = makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode);
@@ -1586,7 +1590,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           {window.HfVoiceIcon && <window.HfVoiceIcon />}
         </div>
       ) : <CmpTopAppBar title="Проверка состояния" subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={back} />} actions={window.HfVoiceIcon ? <window.HfVoiceIcon /> : undefined} />}
-      <IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}>{body}</TempCtx.Provider></IdleCtx.Provider>
+      <HoldCtx.Provider value={holdMs}><IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}>{body}</TempCtx.Provider></IdleCtx.Provider></HoldCtx.Provider>
       {detailsOpen && <AllCommandsSheet title="Подробно" onClose={() => setDetailsOpen(false)}>{details(140)}</AllCommandsSheet>}
       {checksOpen && <AllCommandsSheet title="Проверки" onClose={() => setChecksOpen(false)}>{checklist}</AllCommandsSheet>}
       {alarm && <span className="cs-anim" style={{ position: "absolute", inset: 0, zIndex: 7, border: "6px solid var(--error)", pointerEvents: "none", animation: "csBorder 1s ease-in-out infinite" }} />}

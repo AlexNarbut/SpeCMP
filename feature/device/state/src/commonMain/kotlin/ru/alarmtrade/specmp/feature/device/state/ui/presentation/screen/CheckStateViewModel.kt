@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.SpecialistSettingsStore
 import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.getValueIfSuccess
 import ru.alarmtrade.specmp.core.common.onError
@@ -55,11 +56,16 @@ class CheckStateViewModel(
     private val dispatchers: AppDispatchers,
     private val speaker: Speaker,
     private val handsFree: HandsFreeSettings,
+    specialistSettings: SpecialistSettingsStore,
     private val fastMount: Boolean,
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : BaseDeviceViewModel<CheckStateState, CheckStateEffect>(
     deviceSession,
-    CheckStateState(fastMount = fastMount, commands = commandsFor(null, fastMount)),
+    CheckStateState(
+        fastMount = fastMount,
+        commands = commandsFor(null, fastMount),
+        holdDuration = specialistSettings.holdDuration(),
+    ),
 ) {
 
     override suspend fun IntentScope.onStart() {

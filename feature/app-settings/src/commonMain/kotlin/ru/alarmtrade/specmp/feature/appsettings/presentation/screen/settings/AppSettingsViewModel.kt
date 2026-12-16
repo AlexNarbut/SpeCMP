@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings
 import kotlinx.coroutines.withContext
 import ru.alarmtrade.specmp.core.common.AppDispatchers
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.SpecialistSettingsStore
 import ru.alarmtrade.specmp.core.common.onError
@@ -32,6 +33,7 @@ internal class AppSettingsViewModel(
         canVibrate = feedback.canVibrate,
         bleTransferAvailable = bleTransferAvailable,
         bleSafeTransfer = specialistSettings.bleSafeTransfer(),
+        holdDuration = specialistSettings.holdDuration(),
     ),
 ) {
 
@@ -77,6 +79,17 @@ internal class AppSettingsViewModel(
 
     fun onAssistantVibrationToggle(enabled: Boolean) {
         feedbackSettings.setVibration(enabled)
+    }
+
+    fun onHoldDurationSelect(duration: HoldDuration) {
+        intent {
+            val response = withContext(dispatchers.io) { specialistSettings.saveHoldDuration(duration) }
+            if (response is Response.Error) {
+                logger.w(response.exception) { "Failed to save the hold duration" }
+            } else {
+                reduce { copy(holdDuration = duration) }
+            }
+        }
     }
 
     fun onVoiceServerSelect(kind: VoiceServerKind) {

@@ -23,9 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.stringResource
-import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_msg_hold_hint
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
@@ -63,6 +61,7 @@ internal fun CheckStateBanner(
     actionEnabled: Boolean = true,
     actionCommand: StateCommand? = null,
     sharedHold: HoldState? = null,
+    holdDuration: HoldDuration = HoldDuration.NORMAL,
     onAction: () -> Unit = {},
 ) {
     val colors = CmpTheme.colors
@@ -96,7 +95,7 @@ internal fun CheckStateBanner(
             CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
                 CmpText(text = title, style = CmpTextStyle.Headline3)
                 CmpText(
-                    text = if (hint) stringResource(Strings.string.devicestate_pult_msg_hold_hint) else text,
+                    text = if (hint) holdHint(holdDuration) else text,
                     style = CmpTextStyle.Paragraph3,
                     color = colors.foregroundOnDarkSecondaryDefault,
                 )
@@ -109,6 +108,7 @@ internal fun CheckStateBanner(
                     ownHold = ownHold,
                     sharedHold = sharedHold,
                     command = actionCommand,
+                    holdDuration = holdDuration,
                     onFire = onAction,
                 )
             }
@@ -126,9 +126,10 @@ private fun BannerAction(
     ownHold: HoldState,
     sharedHold: HoldState?,
     command: StateCommand?,
+    holdDuration: HoldDuration,
     onFire: () -> Unit,
 ) {
-    val progress = if (sharedHold == null) holdProgress(ownHold, HOLD_MILLIS) else 0f
+    val progress = if (sharedHold == null) holdProgress(ownHold, holdDuration.millis) else 0f
     val source = remember { MutableInteractionSource() }
     CmpBox(modifier = Modifier.cmpPressScale(source)) {
         CmpButton(
@@ -152,7 +153,7 @@ private fun BannerAction(
                 .semantics { contentDescription = action }
                 .holdToFire(
                     enabled = enabled,
-                    millis = HOLD_MILLIS,
+                    millis = holdDuration.millis,
                     label = action,
                     state = sharedHold ?: ownHold,
                     owner = command,

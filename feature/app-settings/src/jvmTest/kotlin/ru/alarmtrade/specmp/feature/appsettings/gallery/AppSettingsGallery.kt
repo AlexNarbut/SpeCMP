@@ -13,7 +13,7 @@ import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.App
 class AppSettingsGallery {
 
     private val outDir = File("build/state-gallery/appsettings")
-    private val actions = AppSettingsActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val actions = AppSettingsActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
     private val initial = AppSettingsState(
         current = AppLocale.Russian,
         configurationLanguage = ConfigurationLanguage.RU,

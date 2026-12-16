@@ -41,17 +41,22 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_status_done
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_a11y_close
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_sheet
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_btn_cancel
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_btn_hold_panic
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_btn_hold_start
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_format_hold_panic
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_format_hold_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_msg_panic
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_msg_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_title_panic
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_title_start
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_hold_value_long
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_hold_value_normal
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_hold_value_short
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_format_hold_hint
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
@@ -103,11 +108,21 @@ import specmp.feature.device.state.generated.resources.devicestate_cmd_sim_balan
 import specmp.feature.device.state.generated.resources.devicestate_ic_speed
 
 internal const val COMMAND_TAG_PREFIX = "devicestate_cmd_"
-internal const val HOLD_MILLIS_PULT = 1_000L
 internal const val CONFIRM_HOLD_TAG = "devicestate_confirm_hold"
-internal const val HOLD_MILLIS = 1_000L
-private const val CONFIRM_HOLD_MILLIS = 2_000
 private const val HINT_MILLIS = 1_800L
+
+@Composable
+internal fun holdText(duration: HoldDuration): String = stringResource(
+    when (duration) {
+        HoldDuration.SHORT -> Strings.string.devicestate_hold_value_short
+        HoldDuration.NORMAL -> Strings.string.devicestate_hold_value_normal
+        HoldDuration.LONG -> Strings.string.devicestate_hold_value_long
+    },
+)
+
+@Composable
+internal fun holdHint(duration: HoldDuration): String =
+    stringResource(Strings.string.devicestate_pult_format_hold_hint, holdText(duration))
 
 @Stable
 internal class HoldState {
@@ -236,6 +251,7 @@ internal fun CommandButton(
     command: CommandUi,
     status: CommandStatus,
     enabled: Boolean,
+    holdDuration: HoldDuration,
     onFire: (CommandUi) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
@@ -244,7 +260,7 @@ internal fun CommandButton(
 ) {
     val ownHold = remember(command.command) { HoldState() }
     val hold = sharedHold ?: ownHold
-    val progress = if (sharedHold == null) holdProgress(ownHold, HOLD_MILLIS) else 0f
+    val progress = if (sharedHold == null) holdProgress(ownHold, holdDuration.millis) else 0f
     val label = stringResource(if (compact) command.command.shortLabel else command.command.label)
     val result = (status as? CommandStatus.Finished)?.outcome?.let { stringResource(it.status) }
     val active = enabled && status != CommandStatus.Sending
@@ -254,7 +270,7 @@ internal fun CommandButton(
         icon = commandPainter(command.command),
         onClick = null,
         modifier = modifier
-            .commandGesture(command, active, label, hold, shape) { onFire(command) }
+            .commandGesture(command, active, label, hold, holdDuration, shape) { onFire(command) }
             .testTag(COMMAND_TAG_PREFIX + command.command.name.lowercase()),
         status = status.toCmp(),
         caption = result ?: blocker?.let { stringResource(it.text) },
@@ -281,6 +297,7 @@ private fun Modifier.commandGesture(
     active: Boolean,
     label: String,
     hold: HoldState,
+    duration: HoldDuration,
     shape: RoundedCornerShape,
     onFire: () -> Unit,
 ): Modifier {
@@ -290,7 +307,7 @@ private fun Modifier.commandGesture(
     } else {
         cmpPressScale(source).holdToFire(
             enabled = active,
-            millis = HOLD_MILLIS,
+            millis = duration.millis,
             label = label,
             state = hold,
             owner = command.command,
@@ -305,6 +322,7 @@ internal fun CommandsGrid(
     commands: List<CommandUi>,
     status: (CommandUi) -> CommandStatus,
     enabled: Boolean,
+    holdDuration: HoldDuration,
     columns: Int,
     onFire: (CommandUi) -> Unit,
     modifier: Modifier = Modifier,
@@ -322,6 +340,7 @@ internal fun CommandsGrid(
                         command = command,
                         status = status(command),
                         enabled = enabled,
+                        holdDuration = holdDuration,
                         onFire = onFire,
                         compact = compact,
                         blocker = blocker(command),
@@ -344,6 +363,7 @@ internal fun AllCommandsSheet(
     status: (CommandUi) -> CommandStatus,
     blocker: (CommandUi) -> IdleSpeedBlocker?,
     enabled: Boolean,
+    holdDuration: HoldDuration,
     columns: Int,
     onFire: (CommandUi) -> Unit,
     onDismiss: () -> Unit,
@@ -364,6 +384,7 @@ internal fun AllCommandsSheet(
             commands = commands,
             status = status,
             enabled = enabled,
+            holdDuration = holdDuration,
             columns = columns,
             blocker = blocker,
             onFire = { command ->
@@ -420,7 +441,13 @@ internal fun PanelSheet(
 }
 
 @Composable
-internal fun DangerSheet(command: StateCommand, vehicle: VehicleState?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun DangerSheet(
+    command: StateCommand,
+    vehicle: VehicleState?,
+    holdDuration: HoldDuration,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val colors = CmpTheme.colors
     val start = command == StateCommand.START_ENGINE
     CmpBottomSheet(onDismissRequest = onDismiss) {
@@ -472,14 +499,15 @@ internal fun DangerSheet(command: StateCommand, vehicle: VehicleState?, onConfir
             CmpHoldToConfirmButton(
                 text = stringResource(
                     if (start) {
-                        Strings.string.devicestate_danger_btn_hold_start
+                        Strings.string.devicestate_danger_format_hold_start
                     } else {
-                        Strings.string.devicestate_danger_btn_hold_panic
+                        Strings.string.devicestate_danger_format_hold_panic
                     },
+                    holdText(holdDuration),
                 ),
                 doneText = stringResource(Strings.string.devicestate_cmd_status_done),
                 onConfirm = onConfirm,
-                durationMs = CONFIRM_HOLD_MILLIS,
+                durationMs = holdDuration.millis.toInt(),
                 modifier = Modifier.testTag(CONFIRM_HOLD_TAG),
             )
             CmpButton(
@@ -539,6 +567,7 @@ internal fun PrimaryCommands(
     status: (CommandUi) -> CommandStatus,
     enabled: Boolean,
     hold: HoldState,
+    holdDuration: HoldDuration,
     onFire: (CommandUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -548,6 +577,7 @@ internal fun PrimaryCommands(
                 command = command,
                 status = status(command),
                 enabled = enabled,
+                holdDuration = holdDuration,
                 onFire = onFire,
                 compact = true,
                 sharedHold = hold,

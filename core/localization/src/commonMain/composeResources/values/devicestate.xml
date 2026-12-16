@@ -65,7 +65,10 @@
     <string name="devicestate_zones_format_chip">%1$s: %2$s</string>
     <string name="devicestate_pult_msg_all_ok">All closed, sensors normal</string>
     <string name="devicestate_pult_format_hold">Hold — %1$s</string>
-    <string name="devicestate_pult_msg_hold_hint">Hold the button\nfor 1 second</string>
+    <string name="devicestate_pult_format_hold_hint">Hold the button\nfor %1$s</string>
+    <string name="devicestate_hold_value_short">0.5 s</string>
+    <string name="devicestate_hold_value_normal">1 s</string>
+    <string name="devicestate_hold_value_long">1.5 s</string>
     <string name="devicestate_pult_btn_all_commands">All commands</string>
     <string name="devicestate_metric_label_autostart">Autostart</string>
     <string name="devicestate_metric_label_rpm">rpm</string>
@@ -220,7 +223,7 @@
     <string name="devicestate_cmd_format_rejected">The unit did not execute: %1$s</string>
     <string name="devicestate_cmd_format_no_link">No connection to the unit: %1$s</string>
     <string name="devicestate_cmd_btn_retry">Retry</string>
-    <string name="devicestate_cmd_msg_hold_hint">Hold the button for 1 second. Engine start, panic and idle speed ask for confirmation.</string>
+    <string name="devicestate_cmd_format_hold_hint">Hold the button for %1$s. Engine start, panic and idle speed ask for confirmation.</string>
     <string name="devicestate_commands_title_section">Commands</string>
     <string name="devicestate_commands_title_sheet">All commands</string>
     <string name="devicestate_commands_a11y_close">Close</string>
@@ -228,8 +231,8 @@
     <string name="devicestate_danger_msg_start">The engine will start remotely. Make sure the car will not move and nobody is nearby.</string>
     <string name="devicestate_danger_title_panic">Turn on panic?</string>
     <string name="devicestate_danger_msg_panic">The siren and hazard lights will turn on. Warn people nearby.</string>
-    <string name="devicestate_danger_btn_hold_start">Hold 2 s to start</string>
-    <string name="devicestate_danger_btn_hold_panic">Hold 2 s to turn on</string>
+    <string name="devicestate_danger_format_hold_start">Hold %1$s to start</string>
+    <string name="devicestate_danger_format_hold_panic">Hold %1$s to turn on</string>
     <string name="devicestate_danger_btn_cancel">Cancel</string>
     <string name="devicestate_idlespeed_title_sheet">Idle speed</string>
     <string name="devicestate_idlespeed_a11y_gauge">Engine speed</string>

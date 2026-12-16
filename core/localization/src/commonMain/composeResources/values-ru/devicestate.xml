@@ -65,7 +65,10 @@
     <string name="devicestate_zones_format_chip">%1$s: %2$s</string>
     <string name="devicestate_pult_msg_all_ok">Всё закрыто, датчики в норме</string>
     <string name="devicestate_pult_format_hold">Удерживайте — %1$s</string>
-    <string name="devicestate_pult_msg_hold_hint">Удерживайте кнопку\n1 секунду</string>
+    <string name="devicestate_pult_format_hold_hint">Удерживайте кнопку\n%1$s</string>
+    <string name="devicestate_hold_value_short">0,5 с</string>
+    <string name="devicestate_hold_value_normal">1 с</string>
+    <string name="devicestate_hold_value_long">1,5 с</string>
     <string name="devicestate_pult_btn_all_commands">Все команды</string>
     <string name="devicestate_metric_label_autostart">Автозапуск</string>
     <string name="devicestate_metric_label_rpm">об/мин</string>
@@ -220,7 +223,7 @@
     <string name="devicestate_cmd_format_rejected">Блок не выполнил команду: %1$s</string>
     <string name="devicestate_cmd_format_no_link">Нет связи с блоком: %1$s</string>
     <string name="devicestate_cmd_btn_retry">Повторить</string>
-    <string name="devicestate_cmd_msg_hold_hint">Удерживайте кнопку 1 секунду. Запуск двигателя, паника и холостой ход — с подтверждением.</string>
+    <string name="devicestate_cmd_format_hold_hint">Удерживайте кнопку %1$s. Запуск двигателя, паника и холостой ход — с подтверждением.</string>
     <string name="devicestate_commands_title_section">Команды</string>
     <string name="devicestate_commands_title_sheet">Все команды</string>
     <string name="devicestate_commands_a11y_close">Закрыть</string>
@@ -228,8 +231,8 @@
     <string name="devicestate_danger_msg_start">Двигатель запустится дистанционно. Проверьте, что машина не тронется с места и рядом нет людей.</string>
     <string name="devicestate_danger_title_panic">Включить панику?</string>
     <string name="devicestate_danger_msg_panic">Включатся сирена и аварийная сигнализация. Предупредите людей рядом.</string>
-    <string name="devicestate_danger_btn_hold_start">Удерживайте 2 с — запустить</string>
-    <string name="devicestate_danger_btn_hold_panic">Удерживайте 2 с — включить</string>
+    <string name="devicestate_danger_format_hold_start">Удерживайте %1$s — запустить</string>
+    <string name="devicestate_danger_format_hold_panic">Удерживайте %1$s — включить</string>
     <string name="devicestate_danger_btn_cancel">Отмена</string>
     <string name="devicestate_idlespeed_title_sheet">Обороты холостого хода</string>
     <string name="devicestate_idlespeed_a11y_gauge">Обороты двигателя</string>

@@ -3,6 +3,7 @@ package ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import kotlin.time.TimeMark
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
@@ -36,6 +37,7 @@ data class CheckStateState(
     val resultSeq: Int = 0,
     val simBalance: SimBalance? = null,
     val savedIdleSpeed: Int? = null,
+    val holdDuration: HoldDuration = HoldDuration.NORMAL,
 ) {
     val loading: Boolean get() = vehicle == null
 

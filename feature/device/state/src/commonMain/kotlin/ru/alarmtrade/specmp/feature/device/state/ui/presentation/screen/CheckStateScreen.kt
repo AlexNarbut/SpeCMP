@@ -60,7 +60,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_a11y_b
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_details
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_screen
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_btn_retry
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_msg_hold_hint
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_format_hold_hint
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_section
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_details_btn_open
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_cancel
@@ -149,6 +149,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Stat
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusPill
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesList
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesSkeleton
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.holdText
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.label
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.sentMessage
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.snackbarFormat
@@ -326,6 +327,7 @@ internal fun CheckStateContent(
             status = { state.status(it.command) },
             blocker = { state.blocker(it.command) },
             enabled = state.commandsIdle,
+            holdDuration = state.holdDuration,
             columns = 2,
             onFire = onFire,
             onDismiss = { allCommands = false },
@@ -621,6 +623,7 @@ private fun LowLayout(parts: Parts, width: Dp, height: Dp) {
                         commands = state.commands.filter { it.primary },
                         status = { state.status(it.command) },
                         enabled = state.commandsIdle,
+                        holdDuration = state.holdDuration,
                         columns = LOW_COMMAND_COLUMNS,
                         onFire = parts.onFire,
                         compact = true,
@@ -723,7 +726,7 @@ private fun CommandsBlock(parts: Parts, columns: Int) {
     val state = parts.state
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
         CmpBanner(
-            text = stringResource(Strings.string.devicestate_cmd_msg_hold_hint),
+            text = stringResource(Strings.string.devicestate_cmd_format_hold_hint, holdText(state.holdDuration)),
             tone = CmpBannerTone.Info,
             icon = CmpIcons.TouchApp,
         )
@@ -731,6 +734,7 @@ private fun CommandsBlock(parts: Parts, columns: Int) {
             commands = state.commands,
             status = { state.status(it.command) },
             enabled = state.commandsIdle,
+            holdDuration = state.holdDuration,
             columns = columns,
             blocker = { state.blocker(it.command) },
             onFire = parts.onFire,
@@ -775,6 +779,7 @@ private fun StatusArea(state: CheckStateState, actions: CheckStateActions, pultH
             actionEnabled = state.commandsIdle,
             actionCommand = StateCommand.PROGRAM_MODE_OFF,
             sharedHold = pultHold,
+            holdDuration = state.holdDuration,
             onAction = { actions.onCommand(StateCommand.PROGRAM_MODE_OFF) },
         )
     }
@@ -801,6 +806,7 @@ private fun ColumnScope.Banners(state: CheckStateState, actions: CheckStateActio
             actionEnabled = state.commandsIdle,
             actionCommand = StateCommand.SERVICE_MODE_OFF,
             sharedHold = pultHold,
+            holdDuration = state.holdDuration,
             onAction = { actions.onCommand(StateCommand.SERVICE_MODE_OFF) },
         )
     }
@@ -893,6 +899,7 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
         is CheckStateDialog.Confirm -> DangerSheet(
             command = dialog.command,
             vehicle = state.vehicle,
+            holdDuration = state.holdDuration,
             onConfirm = actions.onConfirm,
             onDismiss = actions.onDialogDismiss,
         )

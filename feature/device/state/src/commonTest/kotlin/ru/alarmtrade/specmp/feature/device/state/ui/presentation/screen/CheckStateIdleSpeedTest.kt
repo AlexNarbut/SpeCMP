@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.setMain
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.testing.FakeHandsFreeSettings
 import ru.alarmtrade.specmp.core.testing.FakeSpeaker
+import ru.alarmtrade.specmp.core.testing.FakeSpecialistSettingsStore
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
@@ -83,6 +84,7 @@ class CheckStateIdleSpeedTest {
             testDispatchers(dispatcher),
             FakeSpeaker(),
             FakeHandsFreeSettings(enabled = false),
+            FakeSpecialistSettingsStore(),
             fastMount,
             time,
         ).also { viewModels += it }

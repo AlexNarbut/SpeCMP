@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.settings.AppSettingsFactory
 import ru.alarmtrade.specmp.core.testing.InMemorySettings
@@ -40,6 +41,22 @@ class SdkSpecialistSettingsStoreTest {
         store().saveBleSafeTransfer(true)
 
         assertEquals(setOf("bletransfer.safe"), root.keys)
+    }
+
+    @Test
+    fun `hold time is one second by default and survives a new store instance`() = runTest {
+        assertEquals(HoldDuration.NORMAL, store().holdDuration())
+
+        assertIs<Response.Success<Unit>>(store().saveHoldDuration(HoldDuration.SHORT))
+
+        assertEquals(HoldDuration.SHORT, store().holdDuration())
+    }
+
+    @Test
+    fun `unknown stored hold time falls back to the default`() {
+        root.putString("bletransfer.hold", "FOREVER")
+
+        assertEquals(HoldDuration.NORMAL, store().holdDuration())
     }
 
     @Test
