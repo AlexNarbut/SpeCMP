@@ -169,8 +169,8 @@ const EFFECT = {
   idle: (d, it) => { d.idleRpm = it.v; d.event = "Запись холостого хода"; },
 };
 
-// Запись холостого хода (предложение, проп idleV): "a" — команда в «Все команды», "b" — кнопка у оборотов в полосе показателей,
-// "c" — команда, по нажатию открывает лист из "b".
+// Запись холостого хода (проп idleV): "c" (по умолчанию, как в приложении) — команда, по нажатию открывает лист с тахометром;
+// отклонённые варианты: "a" — команда в «Все команды», "b" — кнопка у оборотов в полосе показателей.
 const IDLE_ZONE = [600, 1000];
 const idleOff = (d, stale) => (d.engine.state === "off" || !d.engine.rpm ? "Сначала запустите двигатель" : stale ? "Нет свежих оборотов" : null);
 const idleHint = (rpm) => (rpm > IDLE_ZONE[1] ? "выше обычных" : rpm < IDLE_ZONE[0] ? "ниже обычных" : null);
@@ -182,6 +182,17 @@ function idleCommand(d, stale, sheet) {
   return { k: "idle", label: "Записать холостой ход", icon: "li:speed", cap, off: !!off };
 }
 const IdleCtx = React.createContext(null);
+
+// CmpTachometer ещё не попал в _ds_bundle.js — подключаем исходник компонента.
+const tachReady = DS.CmpTachometer ? Promise.resolve(DS.CmpTachometer) : fetch("../../components/progress/CmpTachometer.jsx").then((r) => r.text()).then((t) => {
+  const src = t.replace(/^import .*$/m, "").replace("export function", "function") + "\nreturn CmpTachometer;";
+  return new Function("React", Babel.transform(src, { presets: ["react"], parserOpts: { allowReturnOutsideFunction: true } }).code)(React);
+});
+function useTachometer() {
+  const [T, setT] = React.useState(() => DS.CmpTachometer || null);
+  React.useEffect(() => { let on = true; tachReady.then((c) => on && setT(() => c)).catch(() => {}); return () => { on = false; }; }, []);
+  return T;
+}
 
 function commandsFor(d, mode) {
   const L = [
@@ -817,7 +828,7 @@ function DangerSheet({ k, d, onCancel, onConfirm }) {
 
 // ── Лист записи холостого хода (вариант B) ──────────────────────────────────
 function IdleSheet({ d, st, stale, compactH, onWrite, onClose }) {
-  const Tach = DS.CmpTachometer || window.CmpTachometer;
+  const Tach = useTachometer();
   // Результат остаётся в листе до закрытия или новой записи, хотя на кнопках команд он гаснет.
   const [last, setLast] = React.useState(st);
   React.useEffect(() => { if (st) setLast(st); }, [st]);
@@ -1162,7 +1173,7 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
 }
 
 // ── Экран ────────────────────────────────────────────────────────────────────
-function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, idleV, idleInit = {} }) {
+function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, idleV = "c", idleInit = {} }) {
   const { useState, useEffect, useRef } = React;
   const init = React.useMemo(() => {
     const o = makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode);
