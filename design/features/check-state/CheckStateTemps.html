@@ -1,0 +1,112 @@
+<!-- @dsCard group="Проверка состояния" viewport="1400x1100" name="Проверка состояния — температуры на машине" subtitle="Вариант A — в приложении: двигатель и салон на силуэте, верхняя полоса короче; два варианта, все состояния и размеры" -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Pandora Spec — Проверка состояния: температуры на машине</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  html, body { margin: 0; }
+  body { font-family: var(--font-sans); background: #E6EBF3; color: #1b1d1e; min-height: 100vh; }
+  .wrap { max-width: 1640px; margin: 0 auto; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 32px; }
+  .toolbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; background: #E6EBF3; }
+  .seg { display: flex; flex-wrap: wrap; background: #fff; border-radius: 18px; padding: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .seg button { border: none; background: transparent; padding: 8px 14px; border-radius: 999px; font: 500 14px var(--font-sans); cursor: pointer; color: #4A5874; }
+  .seg button.on { background: #0A1A3A; color: #fff; }
+  h1 { font-size: 28px; margin: 0; } h2 { font-size: 24px; margin: 0; } h3 { font-size: 18px; margin: 8px 0 0; }
+  p { font-size: 16px; line-height: 1.5; max-width: 900px; margin: 6px 0 0; color: #2b2f31; }
+  section { display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  figcaption { font: 600 14px/1.35 var(--font-sans); }
+  .dev { background: #1b1d1e; padding: 10px; border-radius: 26px; box-shadow: 0 12px 30px rgba(0,0,0,.22); }
+  .scr { overflow: hidden; border-radius: 16px; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../res/nav.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel" src="../hands-free/HandsFree.jsx?v=3"></script>
+<script type="text/babel" src="./CheckState.jsx?v=27"></script>
+<script type="text/babel">
+  const V = {
+    num: ["Вариант A. Только число — принят", "Место говорит само: на капоте двигатель, на крыше салон. Меньше всего мелочей на рисунке. Риск: новичок может не сразу понять, что это за числа."],
+    plate: ["Вариант B. Значок и число на плашке", "Те же значки, что были в верхней полосе. Читается и на закрашенном капоте. Риск: рисунок машины плотнее."],
+  };
+  const hot = (d) => { d.power.tEngine = 104; d.power.tCabin = 38; };
+  const cold = (d) => { d.power.tEngine = -28; d.power.tCabin = -24; };
+  const full = (d) => { hot(d); Object.keys(d.z).forEach((k) => { d.z[k] = k === "shock" || k === "extra" ? "warn" : "on"; }); d.engine.state = "on"; d.engine.rpm = 820; d.heater = { on: true, t: 40, volt: 12.5, power: 2, errors: false }; };
+  const STATES = [
+    ["Автозапуск: самая длинная полоса", "S7"],
+    ["Капот открыт, двигатель работает", "S7k", (d) => { d.z.hood = "on"; }],
+    ["Тревога: капот", "S5", (d) => { d.z.hood = "alarm"; }],
+    ["Мороз", "S2", cold],
+    ["Всё включено, двигатель горячий", "S9", full],
+    ["Режим ТО", "S6"],
+    ["Нет температуры двигателя", "S8"],
+    ["Загрузка", "S1"],
+  ];
+  const SIZES = [
+    ["Раскладной, сложен", 344, 882, 0.72],
+    ["Телефон, ландшафт", 915, 412, 0.72],
+    ["Раскладной, портрет", 690, 829, 0.72, 345],
+    ["Раскладной, ландшафт", 829, 690, 0.72, 414.5],
+    ["Планшет, портрет", 800, 1280, 0.55],
+    ["Планшет, ландшафт", 1280, 800, 0.6],
+  ];
+  const Seg = ({ items, value, onChange }) => <div className="seg">{items.map(([k, l]) => <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>)}</div>;
+  function Frame({ cap, w = 412, h = 915, s = 0.72, dark, ...p }) {
+    return (
+      <figure data-cap={cap} style={{ width: w * s + 20 }}>
+        <figcaption>{cap}</figcaption>
+        <div className="dev"><div className="scr" style={{ width: w * s, height: h * s }}>
+          <div data-theme={dark ? "dark" : undefined} style={{ width: w, height: h, transform: `scale(${s})`, transformOrigin: "top left", background: "var(--background)" }}>
+            <window.CheckStateScreen {...p} />
+          </div>
+        </div></div>
+      </figure>
+    );
+  }
+  function App() {
+    const q = new URLSearchParams(location.search);
+    const [v, setV] = React.useState(q.get("v") || "num");
+    const [dark, setDark] = React.useState(q.get("theme") === "dark");
+    const c = { tempV: v, dark };
+    return (
+      <div className="wrap">
+        <div>
+          <h1>Проверка состояния: температуры на машине</h1>
+          <p>Температуры двигателя и салона переезжают из верхней полосы на рисунок машины. Полоса становится короче на два показателя, и без прокрутки видно больше остальных.</p>
+        </div>
+        <div className="toolbar">
+          <Seg items={[["num", "A: только число"], ["plate", "B: значок на плашке"]]} value={v} onChange={setV} />
+          <Seg items={[["l", "Светлая"], ["d", "Тёмная"]]} value={dark ? "d" : "l"} onChange={(x) => setDark(x === "d")} />
+        </div>
+        <section>
+          <div><h2>Было и варианты</h2><p>Двигатель заглушен. Сравните, какие показатели видны в полосе без прокрутки.</p></div>
+          <div className="row" id="cmp">
+            <Frame cap="Было" preset="S2" dark={dark} tempV={null} s={0.9} />
+            <Frame cap="A: только число — принят" preset="S2" dark={dark} tempV="num" s={0.9} />
+            <Frame cap="B: значок на плашке" preset="S2" dark={dark} tempV="plate" s={0.9} />
+          </div>
+        </section>
+        <section key={v}>
+          <div><h2>{V[v][0]}</h2><p>{V[v][1]}</p></div>
+          <h3>Состояния</h3>
+          <div className="row" id="states">{STATES.map(([cap, preset, patch]) => <Frame key={cap} cap={cap} preset={preset} patch={patch} {...c} />)}</div>
+          <h3>Быстрый монтаж</h3>
+          <div className="row"><Frame cap="Телефон: вкладка «Пульт»" mode="quick" preset="S7k" idleInit={{ tab: "pult" }} {...c} /></div>
+          <h3>Все размеры экрана</h3>
+          <div className="row" id="sizes">{SIZES.map(([cap, w, h, s, hinge]) => <Frame key={cap} cap={`${cap}, ${w}×${h}`} w={w} h={h} s={s} hingeAt={hinge} preset="S7k" {...c} />)}</div>
+        </section>
+      </div>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

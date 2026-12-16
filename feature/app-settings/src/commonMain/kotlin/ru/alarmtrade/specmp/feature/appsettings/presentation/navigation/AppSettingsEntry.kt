@@ -35,6 +35,7 @@ fun AppSettingsEntry(
             onVoiceServerUrlChange = viewModel::onVoiceServerUrlChange,
             onBleSafeTransferChange = viewModel::onBleSafeTransferChange,
             onBleSafeTransferConfirm = viewModel::onBleSafeTransferConfirm,
+            onHoldDurationSelect = viewModel::onHoldDurationSelect,
         )
     }
     AppSettingsScreen(state, actions, assistantTools)

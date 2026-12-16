@@ -39,19 +39,26 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_status_done
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_a11y_close
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_sheet
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_other
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_btn_cancel
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_btn_hold_panic
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_btn_hold_start
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_format_hold_panic
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_format_hold_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_msg_panic
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_msg_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_title_panic
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_danger_title_start
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_hold_value_long
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_hold_value_normal
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_hold_value_short
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_format_hold_hint
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_btn_open
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
@@ -79,6 +86,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneTone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandBlocker
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandOutcome
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandStatus
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandUi
@@ -99,13 +107,25 @@ import specmp.feature.device.state.generated.resources.devicestate_cmd_service_m
 import specmp.feature.device.state.generated.resources.devicestate_cmd_service_mode_enable
 import specmp.feature.device.state.generated.resources.devicestate_cmd_sim
 import specmp.feature.device.state.generated.resources.devicestate_cmd_sim_balance
+import specmp.feature.device.state.generated.resources.devicestate_ic_speed
 
 internal const val COMMAND_TAG_PREFIX = "devicestate_cmd_"
-internal const val HOLD_MILLIS_PULT = 1_000L
+internal const val SETUP_OPEN_TAG = "devicestate_setup_open"
 internal const val CONFIRM_HOLD_TAG = "devicestate_confirm_hold"
-internal const val HOLD_MILLIS = 1_000L
-private const val CONFIRM_HOLD_MILLIS = 2_000
 private const val HINT_MILLIS = 1_800L
+
+@Composable
+internal fun holdText(duration: HoldDuration): String = stringResource(
+    when (duration) {
+        HoldDuration.SHORT -> Strings.string.devicestate_hold_value_short
+        HoldDuration.NORMAL -> Strings.string.devicestate_hold_value_normal
+        HoldDuration.LONG -> Strings.string.devicestate_hold_value_long
+    },
+)
+
+@Composable
+internal fun holdHint(duration: HoldDuration): String =
+    stringResource(Strings.string.devicestate_pult_format_hold_hint, holdText(duration))
 
 @Stable
 internal class HoldState {
@@ -186,11 +206,11 @@ internal fun commandPainter(command: StateCommand): Painter = painterResource(
 
         StateCommand.DISARM -> Res.drawable.devicestate_cmd_disalarm
 
-        StateCommand.START_ENGINE -> Res.drawable.devicestate_cmd_engine_start
-
-        StateCommand.EXTEND_AUTOSTART -> Res.drawable.devicestate_cmd_engine_prolong
-
-        StateCommand.STOP_ENGINE -> Res.drawable.devicestate_cmd_engine_stop
+        StateCommand.START_ENGINE,
+        StateCommand.EXTEND_AUTOSTART,
+        StateCommand.STOP_ENGINE,
+        StateCommand.SAVE_IDLE_SPEED,
+        -> engineIcon(command)
 
         StateCommand.OPEN_TRUNK -> Res.drawable.devicestate_cmd_open_trunk
 
@@ -214,6 +234,13 @@ internal fun commandPainter(command: StateCommand): Painter = painterResource(
     },
 )
 
+private fun engineIcon(command: StateCommand): DrawableResource = when (command) {
+    StateCommand.EXTEND_AUTOSTART -> Res.drawable.devicestate_cmd_engine_prolong
+    StateCommand.STOP_ENGINE -> Res.drawable.devicestate_cmd_engine_stop
+    StateCommand.SAVE_IDLE_SPEED -> Res.drawable.devicestate_ic_speed
+    else -> Res.drawable.devicestate_cmd_engine_start
+}
+
 private fun modeIcon(command: StateCommand): DrawableResource = when (command) {
     StateCommand.SERVICE_MODE_OFF -> Res.drawable.devicestate_cmd_service_mode_disable
     StateCommand.PROGRAM_MODE_ON -> Res.drawable.devicestate_cmd_program_mode_enable
@@ -227,15 +254,18 @@ internal fun CommandButton(
     command: CommandUi,
     status: CommandStatus,
     enabled: Boolean,
+    holdDuration: HoldDuration,
     onFire: (CommandUi) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     sharedHold: HoldState? = null,
+    blocker: CommandBlocker? = null,
 ) {
     val ownHold = remember(command.command) { HoldState() }
     val hold = sharedHold ?: ownHold
-    val progress = if (sharedHold == null) holdProgress(ownHold, HOLD_MILLIS) else 0f
+    val progress = if (sharedHold == null) holdProgress(ownHold, holdDuration.millis) else 0f
     val label = stringResource(if (compact) command.command.shortLabel else command.command.label)
+    val opensByTap = command.opensSheet || command.tap || blocker != null
     val result = (status as? CommandStatus.Finished)?.outcome?.let { stringResource(it.status) }
     val active = enabled && status != CommandStatus.Sending
     val shape = RoundedCornerShape(CmpRadius.cardMedium)
@@ -244,12 +274,18 @@ internal fun CommandButton(
         icon = commandPainter(command.command),
         onClick = null,
         modifier = modifier
-            .commandGesture(command, active, label, hold, shape) { onFire(command) }
+            .commandGesture(command.command, opensByTap, active, label.replace('\n', ' '), hold, holdDuration, shape) {
+                onFire(command)
+            }
             .testTag(COMMAND_TAG_PREFIX + command.command.name.lowercase()),
         status = status.toCmp(),
-        caption = result,
+        caption = result ?: blocker?.let { stringResource(it.text) },
         enabled = enabled,
-        tone = if (command.danger) CmpCommandTone.Danger else CmpCommandTone.Normal,
+        tone = when {
+            blocker != null -> CmpCommandTone.Muted
+            command.danger -> CmpCommandTone.Danger
+            else -> CmpCommandTone.Normal
+        },
         layout = if (compact) CmpCommandLayout.Square else CmpCommandLayout.Tile,
         holdProgress = progress,
     )
@@ -263,23 +299,25 @@ private fun CommandStatus.toCmp(): CmpCommandStatus = when (this) {
 
 @Composable
 private fun Modifier.commandGesture(
-    command: CommandUi,
+    command: StateCommand,
+    opensByTap: Boolean,
     active: Boolean,
     label: String,
     hold: HoldState,
+    duration: HoldDuration,
     shape: RoundedCornerShape,
     onFire: () -> Unit,
 ): Modifier {
     val source = remember { MutableInteractionSource() }
-    return if (command.danger || command.tap) {
+    return if (opensByTap) {
         cmpPressable(onClick = onFire, enabled = active, shape = shape, interactionSource = source)
     } else {
         cmpPressScale(source).holdToFire(
             enabled = active,
-            millis = HOLD_MILLIS,
+            millis = duration.millis,
             label = label,
             state = hold,
-            owner = command.command,
+            owner = command,
             interactionSource = source,
             onFire = onFire,
         )
@@ -291,10 +329,12 @@ internal fun CommandsGrid(
     commands: List<CommandUi>,
     status: (CommandUi) -> CommandStatus,
     enabled: Boolean,
+    holdDuration: HoldDuration,
     columns: Int,
     onFire: (CommandUi) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    blocker: (CommandUi) -> CommandBlocker? = { null },
 ) {
     CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         commands.chunked(columns).forEach { row ->
@@ -307,8 +347,10 @@ internal fun CommandsGrid(
                         command = command,
                         status = status(command),
                         enabled = enabled,
+                        holdDuration = holdDuration,
                         onFire = onFire,
                         compact = compact,
+                        blocker = blocker(command),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -318,57 +360,123 @@ internal fun CommandsGrid(
     }
 }
 
+/**
+ * Команда, которая открывает свой лист, сначала прячет этот: листы не лежат друг на друге. [snackbarHost] — тосты
+ * поверх листа: хост экрана под ним не виден.
+ */
 @Composable
 internal fun AllCommandsSheet(
     commands: List<CommandUi>,
     status: (CommandUi) -> CommandStatus,
+    blocker: (CommandUi) -> CommandBlocker?,
     enabled: Boolean,
+    holdDuration: HoldDuration,
     columns: Int,
     onFire: (CommandUi) -> Unit,
     onDismiss: () -> Unit,
+    onSetup: () -> Unit,
+    snackbarHost: @Composable () -> Unit,
+    title: StringResource = Strings.string.devicestate_commands_title_other,
 ) {
-    PanelSheet(title = stringResource(Strings.string.devicestate_commands_title_sheet), onDismiss = onDismiss) {
+    var next by remember { mutableStateOf<(() -> Unit)?>(null) }
+    PanelSheet(
+        title = stringResource(title),
+        onDismiss = onDismiss,
+        visible = next == null,
+        onHide = {
+            onDismiss()
+            next?.invoke()
+        },
+        snackbarHost = snackbarHost,
+        footer = { SetupButton(onClick = { if (next == null) next = onSetup }) },
+    ) {
         CommandsGrid(
             commands = commands,
             status = status,
             enabled = enabled,
+            holdDuration = holdDuration,
             columns = columns,
-            onFire = onFire,
+            blocker = blocker,
+            onFire = { command ->
+                when {
+                    next != null -> Unit
+                    command.opensSheet && blocker(command) == null -> next = { onFire(command) }
+                    else -> onFire(command)
+                }
+            },
             modifier = Modifier.padding(top = CmpSpacing.space4),
         )
     }
 }
 
-/** Лист снизу с заголовком и «Закрыть»: все команды, «Подробно», весь чек-лист в низком окне. */
+/**
+ * Лист снизу с заголовком и «Закрыть»: все команды, «Подробно», весь чек-лист в низком окне. [visible] `false` —
+ * лист уезжает, затем [onHide] (см. [CmpBottomSheet]).
+ */
 @Composable
-internal fun PanelSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    CmpBottomSheet(onDismissRequest = onDismiss) {
-        CmpColumn(
-            modifier = Modifier.fillMaxWidth().padding(
-                start = CmpSpacing.screenPaddingH,
-                end = CmpSpacing.space12,
-                bottom = CmpSpacing.space24,
-            ),
-        ) {
-            CmpRow(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CmpText(text = title, style = CmpTextStyle.Headline1, modifier = Modifier.weight(1f))
-                CmpIconButton(
-                    onClick = onDismiss,
-                    icon = CmpIcons.Close,
-                    contentDescription = stringResource(Strings.string.devicestate_commands_a11y_close),
-                )
-            }
+internal fun PanelSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    visible: Boolean = true,
+    onHide: () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
+    footer: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CmpBottomSheet(onDismissRequest = onDismiss, visible = visible, onHide = onHide) {
+        CmpBox {
             CmpColumn(
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(end = CmpSpacing.space12),
-                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-                content = content,
-            )
+                modifier = Modifier.fillMaxWidth().padding(
+                    start = CmpSpacing.screenPaddingH,
+                    end = CmpSpacing.space12,
+                    bottom = CmpSpacing.space24,
+                ),
+            ) {
+                CmpRow(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    CmpText(text = title, style = CmpTextStyle.Headline1, modifier = Modifier.weight(1f))
+                    CmpIconButton(
+                        onClick = onDismiss,
+                        icon = CmpIcons.Close,
+                        contentDescription = stringResource(Strings.string.devicestate_commands_a11y_close),
+                    )
+                }
+                CmpColumn(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(end = CmpSpacing.space12),
+                    verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+                    content = content,
+                )
+                if (footer != null) {
+                    CmpBox(modifier = Modifier.padding(top = CmpSpacing.space12, end = CmpSpacing.space12)) { footer() }
+                }
+            }
+            CmpBox(modifier = Modifier.align(Alignment.BottomCenter)) { snackbarHost() }
         }
     }
 }
 
 @Composable
-internal fun DangerSheet(command: StateCommand, vehicle: VehicleState?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun SetupButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    CmpButton(
+        text = stringResource(Strings.string.devicestate_setup_btn_open),
+        onClick = onClick,
+        type = CmpButtonType.Secondary,
+        icon = CmpIcons.Tune,
+        fullWidth = true,
+        modifier = modifier.testTag(SETUP_OPEN_TAG),
+    )
+}
+
+@Composable
+internal fun DangerSheet(
+    command: StateCommand,
+    vehicle: VehicleState?,
+    holdDuration: HoldDuration,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val colors = CmpTheme.colors
     val start = command == StateCommand.START_ENGINE
     CmpBottomSheet(onDismissRequest = onDismiss) {
@@ -420,14 +528,15 @@ internal fun DangerSheet(command: StateCommand, vehicle: VehicleState?, onConfir
             CmpHoldToConfirmButton(
                 text = stringResource(
                     if (start) {
-                        Strings.string.devicestate_danger_btn_hold_start
+                        Strings.string.devicestate_danger_format_hold_start
                     } else {
-                        Strings.string.devicestate_danger_btn_hold_panic
+                        Strings.string.devicestate_danger_format_hold_panic
                     },
+                    holdText(holdDuration),
                 ),
                 doneText = stringResource(Strings.string.devicestate_cmd_status_done),
                 onConfirm = onConfirm,
-                durationMs = CONFIRM_HOLD_MILLIS,
+                durationMs = holdDuration.millis.toInt(),
                 modifier = Modifier.testTag(CONFIRM_HOLD_TAG),
             )
             CmpButton(
@@ -487,18 +596,22 @@ internal fun PrimaryCommands(
     status: (CommandUi) -> CommandStatus,
     enabled: Boolean,
     hold: HoldState,
+    holdDuration: HoldDuration,
     onFire: (CommandUi) -> Unit,
     modifier: Modifier = Modifier,
+    blocker: (CommandUi) -> CommandBlocker? = { null },
 ) {
     CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-        commands.filter { it.primary }.forEach { command ->
+        commands.forEach { command ->
             CommandButton(
                 command = command,
                 status = status(command),
                 enabled = enabled,
+                holdDuration = holdDuration,
                 onFire = onFire,
                 compact = true,
                 sharedHold = hold,
+                blocker = blocker(command),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

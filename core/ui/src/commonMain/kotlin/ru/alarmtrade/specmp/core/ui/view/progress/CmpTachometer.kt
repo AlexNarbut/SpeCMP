@@ -65,6 +65,7 @@ data class CmpTachometerZone(val from: Int, val to: Int)
 object CmpTachometerDefaults {
     val PhoneMaxWidth: Dp = 340.dp
     val TabletMaxWidth: Dp = 400.dp
+    val LowHeightMaxWidth: Dp = 260.dp
     val IdleZone: CmpTachometerZone = CmpTachometerZone(600, 1000)
 }
 
@@ -214,11 +215,11 @@ private fun ReadoutValue(value: Int, unit: String, reduceMotion: Boolean) {
             modifier = Modifier.alignByBaseline(),
             color = color,
             maxLines = 1,
-            style = CmpTextStyle.Accent2.toTextStyle().copy(fontFeatureSettings = TABULAR_NUMS),
+            style = CmpTextStyle.Accent3.toTextStyle().copy(fontFeatureSettings = TABULAR_NUMS),
         )
         CmpText(
             text = unit,
-            style = CmpTextStyle.Headline2,
+            style = CmpTextStyle.Headline3,
             modifier = Modifier.alignByBaseline(),
             color = colors.foregroundOnDarkSecondaryDefault,
             maxLines = 1,
@@ -376,5 +377,5 @@ private const val TABULAR_NUMS = "tnum"
 
 // cubic-bezier(.3, 1.4, .5, 1) из макета: лёгкий перелёт стрелки.
 private val NeedleEasing = CubicBezierEasing(0.3f, 1.4f, 0.5f, 1f)
-private val SkeletonWidth = 150.dp
-private val SkeletonHeight = 52.dp
+private val SkeletonWidth = 112.dp
+private val SkeletonHeight = 36.dp

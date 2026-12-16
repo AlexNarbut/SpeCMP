@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.device.state.ui
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
@@ -22,12 +23,13 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
 import ru.alarmtrade.specmp.feature.device.state.domain.repository.DeviceStateRepository
 
-/** Снимки шлёт тест ([emit]); команды отвечают [reply], запросы копятся в [sent]. */
+/** Снимки шлёт тест ([emit]); команды отвечают [reply] (с [gate] — только после него), запросы копятся в [sent]. */
 internal class FakeDeviceStateRepository : DeviceStateRepository {
     var subscriptions = 0
     var active = 0
     val sent = mutableListOf<StateCommand>()
     var reply: Response<CommandReply> = Response.Success(CommandReply.DONE)
+    var gate: CompletableDeferred<Unit>? = null
     private var channel = Channel<Response<VehicleState>>(Channel.UNLIMITED)
 
     override fun states(): Flow<Response<VehicleState>> {
@@ -45,6 +47,7 @@ internal class FakeDeviceStateRepository : DeviceStateRepository {
 
     override suspend fun send(command: StateCommand): Response<CommandReply> {
         sent += command
+        gate?.await()
         return reply
     }
 

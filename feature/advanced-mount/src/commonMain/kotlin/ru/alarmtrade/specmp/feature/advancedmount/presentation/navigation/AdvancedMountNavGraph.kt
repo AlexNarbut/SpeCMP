@@ -87,7 +87,6 @@ fun AdvancedMountNavGraph(
     canDiagnostics: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
     outputsDiagnostics: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
     heater: @Composable (onBack: () -> Unit) -> Unit,
-    idleSpeed: @Composable (onBack: () -> Unit) -> Unit,
     fuelCalibration: @Composable (onBack: () -> Unit) -> Unit,
     systemDevices: @Composable (onBack: () -> Unit, onOpenPairing: () -> Unit) -> Unit,
     dynamicDevices: @Composable (onBack: () -> Unit, onOpenSystemDevices: () -> Unit) -> Unit,
@@ -194,8 +193,6 @@ fun AdvancedMountNavGraph(
                     }
 
                     MountSection.HEATER -> heater { backStack.popSafe() }
-
-                    MountSection.IDLE_SPEED -> idleSpeed { backStack.popSafe() }
 
                     MountSection.FUEL_CALIBRATION -> fuelCalibration { backStack.popSafe() }
 

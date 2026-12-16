@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<title>Pandora Spec — Диагностика: климат, CAN, выходы, подогреватель, холостой ход, топливо</title>
+<title>Pandora Spec — Диагностика: климат, CAN, выходы, подогреватель, топливо</title>
 <link rel="stylesheet" href="../../styles.css">
 <style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
 @keyframes dgSpin{to{transform:rotate(360deg)}}
@@ -360,56 +360,6 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
           </div>
         </sc-if>
 
-        <sc-if value="{{ isIdle }}" hint-placeholder-val="{{ false }}">
-          <div style="width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
-            <p style="margin:0;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant);text-wrap:pretty">Для корректной работы автозапуска запишите в блок обороты холостого хода. Запустите двигатель, дождитесь ровных оборотов и нажмите «Записать».</p>
-            <div style="display:flex;flex-direction:column;gap:16px;padding:24px 20px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
-              <div style="display:flex;align-items:center;gap:12px">
-                <span dangerouslySetInnerHTML="{{ id.svg }}" aria-hidden="true" style="width:40px;height:40px;flex:none;display:flex;color:var(--on-surface-variant)"></span>
-                <span style="flex:1;font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700;color:var(--on-surface-variant)">Текущие обороты</span>
-                <sc-if value="{{ id.live }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);font-weight:700;color:var(--on-surface-variant)"><span style="width:10px;height:10px;border-radius:5px;background:var(--success-default);animation:{{ id.pulse }}"></span>сейчас</span></sc-if>
-              </div>
-              <div role="meter" aria-label="Обороты двигателя" aria-valuemin="0" aria-valuemax="6000" aria-valuenow="{{ id.value }}" style="position:relative;width:100%;max-width:{{ id.maxW }};margin:0 auto;aspect-ratio:320/262">
-                <svg viewBox="0 0 320 262" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
-                  <path d="{{ tach.track }}" style="fill:none;stroke:var(--background-surface-highlight);stroke-width:16px;stroke-linecap:round"></path>
-                  <path d="{{ tach.zone }}" style="fill:none;stroke:var(--success-default);stroke-width:5px;stroke-linecap:round;opacity:.75"></path>
-                  <sc-for list="{{ tach.ticks }}" as="t" hint-placeholder-count="31">
-                    <path d="{{ tach.red }}" style="fill:none;stroke:var(--error);stroke-width:16px;opacity:.28"></path>
-                    <line x1="{{ t.x1 }}" y1="{{ t.y1 }}" x2="{{ t.x2 }}" y2="{{ t.y2 }}" style="stroke:{{ t.c }};stroke-width:{{ t.w }};stroke-linecap:round"></line>
-                  </sc-for>
-                  <path d="{{ tach.value }}" style="fill:none;stroke:var(--primary);stroke-width:16px;stroke-linecap:round;transition:d .4s"></path>
-                  <sc-if value="{{ tach.hasMark }}" hint-placeholder-val="{{ false }}">
-                    <line x1="{{ tach.mark.x1 }}" y1="{{ tach.mark.y1 }}" x2="{{ tach.mark.x2 }}" y2="{{ tach.mark.y2 }}" style="stroke:var(--on-surface);stroke-width:5px;stroke-linecap:round"></line>
-                  </sc-if>
-                  <sc-if value="{{ tach.needleOn }}" hint-placeholder-val="{{ true }}">
-                    <g style="transform:rotate({{ tach.deg }});transform-origin:160px 150px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)">
-                      <line x1="160" y1="150" x2="{{ tach.nx }}" y2="{{ tach.ny }}" style="stroke:var(--on-surface);stroke-width:5px;stroke-linecap:round"></line>
-                    </g>
-                    <circle cx="160" cy="150" r="11" style="fill:var(--on-surface)"></circle>
-                    <circle cx="160" cy="150" r="4" style="fill:var(--background-surface-card)"></circle>
-                  </sc-if>
-                </svg>
-                <sc-for list="{{ tach.labels }}" as="l" hint-placeholder-count="7">
-                  <span style="position:absolute;left:{{ l.left }};top:{{ l.top }};transform:translate(-50%,-50%);font-size:var(--t-paragraph3-size);line-height:1;font-weight:700;color:var(--on-surface-variant);font-variant-numeric:tabular-nums">{{ l.t }}</span>
-                </sc-for>
-                <div style="position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:2px">
-                  <sc-if value="{{ id.loading }}" hint-placeholder-val="{{ false }}"><span aria-label="Ждём обороты" style="height:52px;width:150px;border-radius:12px;background:var(--background-surface-highlight);animation:dgShimmer 1.4s ease-in-out infinite"></span></sc-if>
-                  <sc-if value="{{ id.hasVal }}" hint-placeholder-val="{{ true }}">
-                    <div style="display:flex;align-items:baseline;gap:8px">
-                      <span style="font-size:52px;line-height:56px;font-weight:700;letter-spacing:-1px;color:{{ id.fg }};font-variant-numeric:tabular-nums">{{ id.value }}</span>
-                      <span style="font-size:var(--t-headline2-size);font-weight:700;color:var(--on-surface-variant)">об/мин</span>
-                    </div>
-                  </sc-if>
-                </div>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">
-                <span style="display:flex;align-items:center;gap:8px"><span style="width:20px;height:5px;border-radius:3px;background:var(--success-default);opacity:.75"></span>обычный холостой ход 600–1000</span>
-                <sc-if value="{{ tach.hasMark }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px"><span style="width:5px;height:16px;border-radius:3px;background:var(--on-surface)"></span>{{ tach.markTxt }}</span></sc-if>
-              </div>
-            </div>
-          </div>
-        </sc-if>
-
         <sc-if value="{{ isFuel }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid;grid-template-columns:{{ twoCols }};gap:16px;align-items:start">
             <div style="display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:18px;background:var(--background-surface-card);border:1px solid var(--border-highlight)">
@@ -557,11 +507,11 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;climate&quot;,&quot;options&quot;:[&quot;climate&quot;,&quot;can&quot;,&quot;outputs&quot;,&quot;heater&quot;,&quot;idle&quot;,&quot;fuel&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;normal&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;loading&quot;,&quot;sending&quot;,&quot;sent&quot;,&quot;changed&quot;,&quot;unsupported&quot;,&quot;stale&quot;,&quot;temp&quot;,&quot;temp-err&quot;,&quot;lost&quot;,&quot;bottom&quot;,&quot;hold&quot;,&quot;dialog&quot;,&quot;running&quot;,&quot;running-inf&quot;,&quot;empty&quot;,&quot;time&quot;,&quot;unl-on&quot;,&quot;off&quot;,&quot;ignite&quot;,&quot;errors&quot;,&quot;wait&quot;,&quot;send-err&quot;,&quot;zero&quot;,&quot;confirm&quot;,&quot;written&quot;,&quot;write-err&quot;,&quot;engine-off&quot;,&quot;prog&quot;,&quot;picking&quot;,&quot;added&quot;,&quot;removed&quot;,&quot;add-err&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;compact&quot;,&quot;options&quot;:[&quot;compact&quot;,&quot;medium&quot;,&quot;expanded&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;confirm&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;hold&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;hold&quot;,&quot;dialog&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;tempCtl&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;stepper&quot;,&quot;options&quot;:[&quot;stepper&quot;,&quot;slider&quot;,&quot;field&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;unlimited&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;keep&quot;,&quot;options&quot;:[&quot;keep&quot;,&quot;drop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;fuelLog&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;keep&quot;,&quot;options&quot;:[&quot;keep&quot;,&quot;drop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;bare&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;climate&quot;,&quot;options&quot;:[&quot;climate&quot;,&quot;can&quot;,&quot;outputs&quot;,&quot;heater&quot;,&quot;fuel&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;normal&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;loading&quot;,&quot;sending&quot;,&quot;sent&quot;,&quot;changed&quot;,&quot;unsupported&quot;,&quot;stale&quot;,&quot;temp&quot;,&quot;temp-err&quot;,&quot;lost&quot;,&quot;bottom&quot;,&quot;hold&quot;,&quot;dialog&quot;,&quot;running&quot;,&quot;running-inf&quot;,&quot;empty&quot;,&quot;time&quot;,&quot;unl-on&quot;,&quot;off&quot;,&quot;ignite&quot;,&quot;errors&quot;,&quot;wait&quot;,&quot;send-err&quot;,&quot;confirm&quot;,&quot;engine-off&quot;,&quot;prog&quot;,&quot;picking&quot;,&quot;added&quot;,&quot;removed&quot;,&quot;add-err&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;compact&quot;,&quot;options&quot;:[&quot;compact&quot;,&quot;medium&quot;,&quot;expanded&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;confirm&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;hold&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;hold&quot;,&quot;dialog&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;tempCtl&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;stepper&quot;,&quot;options&quot;:[&quot;stepper&quot;,&quot;slider&quot;,&quot;field&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;unlimited&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;keep&quot;,&quot;options&quot;:[&quot;keep&quot;,&quot;drop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;fuelLog&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;keep&quot;,&quot;options&quot;:[&quot;keep&quot;,&quot;drop&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;bare&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
 const truthy = v => v === true || v === 'true' || v === '1' || v === 1;
 const noop = () => {};
 const FRAMES = { compact: { w: 412, h: 915, label: 'Телефон 412' }, medium: { w: 800, h: 1280, label: 'Планшет 800' }, expanded: { w: 1280, h: 800, label: 'Планшет 1280' } };
-const TITLES = { climate: 'Управление климатом', can: 'Диагностика CAN', outputs: 'Диагностика выходов', heater: 'Предпусковой подогреватель', idle: 'Обучение холостому ходу', fuel: 'Калибровка топлива' };
+const TITLES = { climate: 'Управление климатом', can: 'Диагностика CAN', outputs: 'Диагностика выходов', heater: 'Предпусковой подогреватель', fuel: 'Калибровка топлива' };
 const CL = [
   { g: 'Сиденья и руль', rows: [['seatHeat', 'Подогрев сидений', 'pd:seat_heat', 'level'], ['seatVent', 'Вентиляция сидений', 'air', 'level'], ['wheel', 'Подогрев руля', 'pd:steering_heat', 'bool']] },
   { g: 'Стёкла и окна', rows: [['glass', 'Подогрев стекла', 'pd:glass_heat', 'bool'], ['defrost', 'Размораживатель', 'pd:heater', 'bool'], ['comfort', 'Комфорт', 'swap_vert', 'comfort']] },
@@ -619,22 +569,14 @@ const swatch = cs => {
 const fmtS = v => v % 10 === 0 ? String(v / 10) : (v / 10).toFixed(1).replace('.', ',');
 const PRESETS = [5, 8, 10, 20, 50];
 const SVG_NAMES = ['seat_heat', 'steering_heat', 'glass_heat', 'heater', 'climate', 'arm', 'disarm', 'trunk', 'headlights', 'horn', 'siren', 'autostart'].map(n => 'pd:' + n)
-  .concat(['ic_preheater_body', 'ic_preheater_status_disable', 'ic_preheater_status_enable', 'ic_preheater_status_flame', 'ic_preheater_propeller', 'ic_preheater_propeller_disable', 'ic_state_heater_temp', 'ic_state_heater_voltage', 'ic_state_heater_power', 'ic_menu_idle_speed', 'ic_calibration_fuel'].map(n => 'lg:' + n));
+  .concat(['ic_preheater_body', 'ic_preheater_status_disable', 'ic_preheater_status_enable', 'ic_preheater_status_flame', 'ic_preheater_propeller', 'ic_preheater_propeller_disable', 'ic_state_heater_temp', 'ic_state_heater_voltage', 'ic_state_heater_power', 'ic_calibration_fuel'].map(n => 'lg:' + n));
 const VB = { 'lg:ic_preheater_propeller': '225.6 81.5 96 96', 'lg:ic_preheater_propeller_disable': '225.6 81.5 96 96', 'lg:ic_state_heater_voltage': '9 6.3 62 62', 'lg:ic_state_heater_power': '9 6.3 62 62', 'lg:ic_state_heater_temp': '9 6.3 62 62', 'pd:heater': '21 25.5 160 160' };
 const svgPath = k => (k.slice(0, 3) === 'pd:' ? 'icons/' : 'legacy/') + k.slice(3) + '.svg';
 const H = k => ({ __html: SVG[k] || '' });
 const LEVELS = [0, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100];
-const TM = 6000, TCX = 160, TCY = 150, TR = 128;
-const tAng = v => (210 - 240 * Math.max(0, Math.min(v, TM)) / TM) * Math.PI / 180;
-const tPt = (v, r) => [+(TCX + r * Math.cos(tAng(v))).toFixed(1), +(TCY - r * Math.sin(tAng(v))).toFixed(1)];
-const tArc = (a, b, r) => { if (b <= a) return 'M0 0'; const p = tPt(a, r), q = tPt(b, r); return 'M' + p[0] + ' ' + p[1] + ' A' + r + ' ' + r + ' 0 ' + ((b - a) / TM * 240 > 180 ? 1 : 0) + ' 1 ' + q[0] + ' ' + q[1]; };
-const T_TICKS = []; for (let v = 0; v <= TM; v += 200) { const major = v % 500 === 0, big = v % 1000 === 0; const o = tPt(v, TR - 14), i = tPt(v, TR - (big ? 34 : major ? 28 : 22)); T_TICKS.push({ x1: o[0], y1: o[1], x2: i[0], y2: i[1], w: big ? '4px' : major ? '3px' : '2px', c: big || major ? 'var(--on-surface)' : 'var(--border-tertiary)' }); }
-const T_LABELS = [0, 1000, 2000, 3000, 4000, 5000, 6000].map(v => { const p = tPt(v, TR - 54); return { left: (p[0] / 320 * 100).toFixed(2) + '%', top: (p[1] / 262 * 100).toFixed(2) + '%', t: String(v) }; });
-const T_NEEDLE = tPt(0, TR - 22);
 const HN = 45, HSEG = Array.from({ length: HN }, (_, i) => { const a = (225 - 270 * i / (HN - 1)) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { t: i / (HN - 1), x1: +(150 + 104 * c).toFixed(1), y1: +(150 - 104 * s).toFixed(1), x2: +(150 + 126 * c).toFixed(1), y2: +(150 - 126 * s).toFixed(1) }; });
 const heatCol = t => t < .3 ? 'var(--info-default)' : 'color-mix(in srgb, var(--error) ' + Math.round((t - .3) / .7 * 100) + '%, var(--warning-default))';
 const dec = (v, n) => v.toFixed(n).replace('.', ',');
-const rpmJit = () => 772 + Math.round(Math.random() * 22);
 const SVG = window.__dgSvg || (window.__dgSvg = {});
 const svgOf = n => SVG[n] || '';
 const loadSvgs = () => window.__dgSvgP || (window.__dgSvgP = Promise.all(SVG_NAMES.map(n => fetch(svgPath(n)).then(r => r.text()).then(t => { SVG[n] = t.replace(/<\?xml[^>]*>/, '').replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/#000000\b|#000\b/gi, 'currentColor').replace(/<svg\b/, '<svg width="100%" height="100%"').replace(/viewBox="[^"]*"/, m => VB[n] ? 'viewBox="' + VB[n] + '"' : m); }).catch(() => {}))));
@@ -656,7 +598,6 @@ class Component extends DCLogic {
       tDraft: 22, tStr: '22', tErr: false, pulse: 8, unl: false, run: {}, timeStr: '0,8', timeErr: false,
       fuelLog: p.fuelLog || 'keep', engine: true, prog: false,
       heat: { st: 'flame', t: 64, volt: 12.4, power: 60, errs: [], type: 'Webasto' }, hLoading: false, hCmd: null, hNote: null,
-      rpm: 780, iLoading: false, iCmd: false, iNote: null, iWritten: null,
       fuel: { active: false, lvl: null, pts: [], checking: false, cmd: null }, fNote: null
     };
     if (sc === 'lost') s.link = 'lost';
@@ -693,13 +634,6 @@ class Component extends DCLogic {
       if (sc === 'wait') { s.heat = off; s.hNote = { type: 'wait' }; }
       if (sc === 'send-err') { s.heat = off; s.hNote = { type: 'err' }; }
     }
-    if (s.screen === 'idle') {
-      if (sc === 'loading') s.iLoading = true;
-      if (sc === 'zero') { s.engine = false; s.rpm = 0; }
-      if (sc === 'confirm') s.dialog = { kind: 'idle', title: 'Записать 780 об/мин как холостой ход?', fire: noop };
-      if (sc === 'written') { s.iNote = { type: 'ok', title: 'Холостой ход записан: 780 об/мин', sub: 'Значение оборотов отправлено в блок' }; s.iWritten = 780; }
-      if (sc === 'write-err') s.iNote = { type: 'err' };
-    }
     if (s.screen === 'fuel') {
       const act = { active: true, lvl: 50, pts: [0], checking: false, cmd: null };
       if (sc === 'engine-off') { s.engine = false; s.fNote = { type: 'err', title: 'Двигатель не запущен', sub: 'Запустите его или проверьте подключение сигнализации' }; }
@@ -732,9 +666,9 @@ class Component extends DCLogic {
       }, 100);
     }
   }
-  componentWillUnmount() { this.timers.forEach(clearTimeout); clearInterval(this._tick); clearInterval(this._run); clearInterval(this._hold); clearInterval(this._rpm); }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); clearInterval(this._tick); clearInterval(this._run); clearInterval(this._hold); clearInterval(this._heat); }
   startSims() {
-    this._rpm = setInterval(() => this.setState(s => ({ rpm: s.engine ? rpmJit() : 0, heat: s.heat.st === 'flame' ? { ...s.heat, t: Math.min(85, s.heat.t + 1), volt: 12.4, power: 60 } : s.heat.st === 'off' && s.heat.t > 18 ? { ...s.heat, t: s.heat.t - 1 } : s.heat })), 500);
+    this._heat = setInterval(() => this.setState(s => ({ heat: s.heat.st === 'flame' ? { ...s.heat, t: Math.min(85, s.heat.t + 1), volt: 12.4, power: 60 } : s.heat.st === 'off' && s.heat.t > 18 ? { ...s.heat, t: s.heat.t - 1 } : s.heat })), 500);
   }
   heatCmd(k) {
     if (this.isStatic || this.state.hCmd) return;
@@ -749,11 +683,6 @@ class Component extends DCLogic {
         this.later(() => this.setState(s => s.heat.st === 'ignite' ? { heat: { ...s.heat, st: 'flame', power: 60, volt: 12.4 } } : null), 4000);
       }, 1800);
     }, 900);
-  }
-  idleWrite(v) {
-    if (this.isStatic) return;
-    this.setState({ iCmd: true, iNote: null });
-    this.later(() => this.setState(s => s.resp === 'ok' ? { iCmd: false, iWritten: v, iNote: { type: 'ok', title: 'Холостой ход записан: ' + v + ' об/мин', sub: 'Значение оборотов отправлено в блок' } } : { iCmd: false, iNote: { type: 'err' } }), 1000);
   }
   fuelStart() {
     if (this.isStatic || this.state.fuel.checking) return;
@@ -998,12 +927,6 @@ class Component extends DCLogic {
       errTitle: (this._he || []).length === 1 ? 'Ошибка подогревателя' : (this._he || []).length + ' ошибки подогревателя',
       clear: () => this.heatCmd('clear'), clearOff: !!s.hCmd, clearSpin: s.hCmd === 'clear', clearIco: s.hCmd !== 'clear'
     };
-    const rpmShown = s.iLoading ? 0 : s.rpm, wr = s.iWritten;
-    const tach = { track: tArc(0, TM, TR), red: tArc(5000, TM, TR), zone: tArc(600, 1000, TR + 18), ticks: T_TICKS, labels: T_LABELS, value: tArc(0, rpmShown, TR),
-      needleOn: !s.iLoading, deg: (240 * Math.min(rpmShown, TM) / TM).toFixed(1) + 'deg', nx: T_NEEDLE[0], ny: T_NEEDLE[1],
-      hasMark: wr != null && !s.iLoading, mark: wr != null ? (() => { const a = tPt(wr, TR + 12), b = tPt(wr, TR + 28); return { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }; })() : {}, markTxt: wr != null ? 'записано в блок: ' + wr : '' };
-    const idv = { maxW: compact ? '340px' : '400px', svg: H('lg:ic_menu_idle_speed'), loading: s.iLoading, hasVal: !s.iLoading, live: !s.iLoading && s.rpm > 0, pulse: bare ? 'none' : 'dgPulse 1.8s ease-out infinite',
-      value: String(s.rpm), fg: s.rpm > 0 ? 'var(--on-surface)' : 'var(--on-surface-variant)', pct: s.iLoading ? '0%' : Math.min(100, s.rpm / 30).toFixed(1) + '%' };
     const fz = s.fuel, logOn = s.fuelLog === 'keep' && fz.active, need = Math.max(0, 2 - fz.pts.length);
     const fu = { svgIll: H('lg:ic_calibration_fuel'), illW: compact ? (fz.active ? '160px' : '240px') : '320px', active: fz.active, logOn,
       hintOn: fz.active && !logOn,
@@ -1018,10 +941,6 @@ class Component extends DCLogic {
       if (s.hNote) notices.push(note(s.hNote));
       if (!hl) actions.push(hOn ? act('Остановить подогреватель', 'stop', { kind: 'danger', spin: s.hCmd === 'stop', off: hl || !!s.hCmd || (s.hNote && s.hNote.type === 'wait'), click: () => this.heatCmd('stop') })
         : act('Запустить подогреватель', 'local_fire_department', { spin: s.hCmd === 'start', off: hl || !!s.hCmd || (s.hNote && s.hNote.type === 'wait'), click: () => this.heatCmd('start') }));
-    } else if (s.screen === 'idle') {
-      if (!s.iLoading && s.rpm <= 0) notices.push(note({ type: 'warn', title: 'Некорректное значение оборотов', sub: 'Запустите двигатель или проверьте подключение' }));
-      if (s.iNote) notices.push(note(s.iNote));
-      if (!s.iLoading && s.rpm > 0) actions.push(act(s.iCmd ? 'Записываем…' : 'Записать холостой ход', 'save', { spin: s.iCmd, click: () => { const v = s.rpm; this.setState({ dialog: { kind: 'idle', title: 'Записать ' + v + ' об/мин как холостой ход?', fire: () => this.idleWrite(v) } }); } }));
     } else if (s.screen === 'fuel') {
       if (s.fNote) notices.push(note(s.fNote));
       if (!fz.active) actions.push(act(fz.checking ? 'Проверяем…' : 'Начать калибровку', 'play_arrow', { spin: fz.checking, click: () => this.fuelStart() }));
@@ -1031,13 +950,13 @@ class Component extends DCLogic {
         actions.push(act('Добавить' + L, 'add', { spin: fz.cmd === 'add', off: fz.lvl == null || !!fz.cmd, click: () => this.fuelCmd('add') }));
       }
     }
-    const newScr = ['heater', 'idle', 'fuel'].includes(s.screen);
+    const newScr = ['heater', 'fuel'].includes(s.screen);
 
     const dl = s.dialog || {};
     const on = a => ({ bg: a ? '#2F6BFF' : 'transparent', fg: a ? '#FFFFFF' : '#0A1A3A' });
     const grp = (label, key, opts, extra) => ({ label, items: opts.map(([k, l]) => ({ label: l, ...on(s[key] === k), pick: () => this.setState({ [key]: k, ...(extra ? extra(k) : {}) }) })) });
     const ctrlGroups = bare ? [] : [
-      grp('Экран', 'screen', [['climate', 'Климат'], ['can', 'CAN'], ['outputs', 'Выходы'], ['heater', 'Подогреватель'], ['idle', 'Холостой ход'], ['fuel', 'Топливо']], () => ({ sheet: null, dialog: null })),
+      grp('Экран', 'screen', [['climate', 'Климат'], ['can', 'CAN'], ['outputs', 'Выходы'], ['heater', 'Подогреватель'], ['fuel', 'Топливо']], () => ({ sheet: null, dialog: null })),
       grp('Окно', 'frame', Object.keys(FRAMES).map(k => [k, FRAMES[k].label])),
       grp('Тема', 'theme', [['light', 'Светлая'], ['dark', 'Тёмная']]),
       grp('Ответ блока', 'resp', [['ok', 'Поддерживается'], ['err', 'Не поддерживается']]),
@@ -1066,7 +985,7 @@ class Component extends DCLogic {
       scrollRef: this.scrollRef, lost,
       showStrip: s.screen === 'climate' && !lost, strip,
       isClimate: s.screen === 'climate' && !lost, isCan: s.screen === 'can' && !lost, isOut: s.screen === 'outputs' && !lost,
-      isHeater: s.screen === 'heater' && !lost, isIdle: s.screen === 'idle' && !lost, isFuel: s.screen === 'fuel' && !lost, ht, hh, id: idv, fu, tach,
+      isHeater: s.screen === 'heater' && !lost, isFuel: s.screen === 'fuel' && !lost, ht, hh, fu,
       twoCols: ex ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)',
       showFooter: newScr && !lost && (notices.length + actions.length > 0), notices, noticesShown: notices.length ? (this._nl = notices) : (this._nl || []), nc: clp(notices.length > 0, 10, 'b'), actions, hasActions: actions.length > 0, footMaxW: compact ? 'none' : '720px',
       climGroups, canGroups, outs, tc, outEmpty: s.model === 'none', outFull: s.model !== 'none',
@@ -1089,8 +1008,8 @@ class Component extends DCLogic {
       sheetOk: isTemp ? sendTemp : saveTime, sheetOkLabel: isTemp ? 'Отправить' : 'Готово',
       closeSheet: () => { if (!bare) this.setState({ sheet: null }); },
       dlgOn: !!s.dialog && !lost,
-      dlg: { title: dl.title || '', icon: dl.kind === 'idle' ? 'speed' : dl.kind === 'noise' ? 'volume_up' : 'warning', icFg: dl.kind === 'idle' ? 'var(--primary)' : 'var(--warning-default)', okLabel: dl.kind === 'idle' ? 'Записать' : 'Отправить', anim: bare ? 'none' : 'dgUp .18s ease-out',
-        body: dl.kind === 'idle' ? 'Блок запомнит эти обороты как холостой ход и будет опираться на них при автозапуске.' : dl.kind === 'noise' ? 'Прозвучит громкий сигнал. Предупредите людей рядом с машиной.' : 'Стёкла, люк или зеркала начнут двигаться. Проверьте, что в проёмах нет рук и предметов.' },
+      dlg: { title: dl.title || '', icon: dl.kind === 'noise' ? 'volume_up' : 'warning', icFg: 'var(--warning-default)', okLabel: 'Отправить', anim: bare ? 'none' : 'dgUp .18s ease-out',
+        body: dl.kind === 'noise' ? 'Прозвучит громкий сигнал. Предупредите людей рядом с машиной.' : 'Стёкла, люк или зеркала начнут двигаться. Проверьте, что в проёмах нет рук и предметов.' },
       dlgCancel: () => { if (!bare) this.setState({ dialog: null }); },
       dlgOk: () => { if (bare) return; const f = dl.fire; this.setState({ dialog: null }); f && f(); },
       stop: e => e.stopPropagation()

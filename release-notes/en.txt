@@ -1,9 +1,10 @@
-Pandora Specialist 10.0.15
+Pandora Specialist 10.0.16
 
-• Account: profile, photo and password change, account deletion — from the side menu.
-• Feedback with star rating.
-• Configurator: action bar, configuration from the unit, "Save" in the editor.
-• Simplified vehicle selection, car thumbnails.
-• Device search: new card; Android — "Remove context".
-• Settings by section; "Secure Bluetooth transfer" — if the connection drops while writing settings.
-• Unit time sync on connection, SIM balance fix.
+State check:
+• Your own command buttons on the screen: choose and reorder.
+• Idle speed recording.
+• Engine and cabin temperatures on the car outline.
+• Button hold time — in Settings.
+
+• Hands-free: new voice that works offline.
+• Tech support requests — with a hint in the chat.

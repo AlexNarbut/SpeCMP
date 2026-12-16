@@ -6,6 +6,7 @@ enum class StateCommand {
     START_ENGINE,
     EXTEND_AUTOSTART,
     STOP_ENGINE,
+    SAVE_IDLE_SPEED,
     OPEN_TRUNK,
     HEATER_ON,
     HEATER_OFF,

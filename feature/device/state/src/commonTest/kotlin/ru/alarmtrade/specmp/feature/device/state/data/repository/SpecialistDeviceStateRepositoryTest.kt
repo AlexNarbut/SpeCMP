@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.devices.domain.alarmDevice.commands.ArmCommand
+import ru.alarmtrade.devices.domain.alarmDevice.commands.CalibrateIdleSpeedCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.ControlCommandResponse
 import ru.alarmtrade.devices.domain.alarmDevice.commands.RequestSimBalanceCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.SetActiveSimCommand
@@ -95,6 +96,15 @@ class SpecialistDeviceStateRepositoryTest {
         assertEquals(emptyList(), dataSource.commands)
 
         assertIs<Response.Error>(repository.send(StateCommand.ARM))
+    }
+
+    @Test
+    fun `idle speed is saved with the calibrate command`() = runTest {
+        dataSource.reply = SpecialistResponse.Success(reply(isSuccess = true))
+
+        assertEquals(Response.Success(CommandReply.DONE), repository.send(StateCommand.SAVE_IDLE_SPEED))
+
+        assertIs<CalibrateIdleSpeedCommand>(dataSource.commands.single().command)
     }
 
     @Test

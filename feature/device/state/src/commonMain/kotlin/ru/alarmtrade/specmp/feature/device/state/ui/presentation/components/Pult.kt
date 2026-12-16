@@ -21,14 +21,18 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -37,6 +41,7 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_format_gsm
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label_autostart
@@ -52,11 +57,11 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_label
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_gps_fix
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_no_gps
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_metric_value_off
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_all_commands
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_other_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_format_hold
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_msg_all_ok
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_msg_hold_hint
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_celsius
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_degree
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_kmh
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_percent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_volt
@@ -68,6 +73,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
+import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -95,8 +101,6 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckSta
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandUi
 import specmp.feature.device.state.generated.resources.Res
 import specmp.feature.device.state.generated.resources.devicestate_ic_autostart
-import specmp.feature.device.state.generated.resources.devicestate_ic_cabin
-import specmp.feature.device.state.generated.resources.devicestate_ic_engine
 import specmp.feature.device.state.generated.resources.devicestate_ic_fuel
 import specmp.feature.device.state.generated.resources.devicestate_ic_gps
 import specmp.feature.device.state.generated.resources.devicestate_ic_network_0
@@ -111,14 +115,13 @@ import specmp.feature.device.state.generated.resources.devicestate_ic_voltage
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_on
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_angle_sensor
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_autostart_rotate_1
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_autostart_rotate_2
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_body
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_left_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_left_open
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_right_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_right_open
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_brake
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_engine_running
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_alarm
@@ -147,7 +150,10 @@ import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_r
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_trunk
 
 private const val VEHICLE_RATIO = 522f / 1000f
-private const val AUTOSTART_FRAME_MILLIS = 500
+private const val PROPELLER_TURN_MILLIS = 1200
+
+// Ось пропеллера в поле силуэта 522×1000.
+private val PropellerHub = TransformOrigin(261f / 522f, 172.8f / 1000f)
 private const val LOADING_ALPHA = 0.3f
 private const val SKELETON_METRICS = 4
 private const val CHIPS_SKELETON_FRACTION = 0.7f
@@ -172,7 +178,7 @@ internal fun PultPane(
     modifier: Modifier = Modifier,
 ) {
     val vehicle = state.vehicle
-    val progress = holdProgress(hold, HOLD_MILLIS_PULT)
+    val progress = holdProgress(hold, state.holdDuration.millis)
     CmpColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
         if (vehicle == null) {
             CmpRow(horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
@@ -193,20 +199,22 @@ internal fun PultPane(
                         vehicle = vehicle,
                         modifier = Modifier.alpha(if (vehicle == null) LOADING_ALPHA else 1f),
                     )
-                    HoldOverlay(hold = hold, progress = progress)
+                    HoldOverlay(hold = hold, progress = progress, duration = state.holdDuration)
                 }
             },
             commands = {
                 CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
                     PrimaryCommands(
-                        commands = state.commands,
+                        commands = state.pultCommands,
                         status = { state.status(it.command) },
+                        blocker = { state.blocker(it.command) },
                         enabled = !state.loading && state.pending == null,
                         hold = hold,
+                        holdDuration = state.holdDuration,
                         onFire = onFire,
                     )
                     CmpButton(
-                        text = stringResource(Strings.string.devicestate_pult_btn_all_commands),
+                        text = stringResource(Strings.string.devicestate_pult_btn_other_commands),
                         onClick = onAllCommands,
                         type = CmpButtonType.Tertiary,
                         size = CmpButtonSize.S,
@@ -266,7 +274,7 @@ private fun Modifier.edgeScroll(inset: Dp): Modifier {
 }
 
 @Composable
-private fun BoxScope.HoldOverlay(hold: HoldState, progress: Float) {
+private fun BoxScope.HoldOverlay(hold: HoldState, progress: Float, duration: HoldDuration) {
     val command = hold.command
     if (command == null || (!hold.pressed && !hold.hint)) return
     val colors = CmpTheme.colors
@@ -285,7 +293,7 @@ private fun BoxScope.HoldOverlay(hold: HoldState, progress: Float) {
             text = if (hold.pressed) {
                 stringResource(Strings.string.devicestate_pult_format_hold, stringResource(command.label))
             } else {
-                stringResource(Strings.string.devicestate_pult_msg_hold_hint)
+                holdHint(duration)
             },
             style = CmpTextStyle.Headline3,
             color = colors.foregroundOnDarkPrimaryDefault,
@@ -337,20 +345,6 @@ private fun stripItems(vehicle: VehicleState): List<StripItem> {
                 Res.drawable.devicestate_ic_voltage,
                 stringResource(Strings.string.devicestate_unit_format_volt, formatOneDecimal(power.voltage)),
                 stringResource(Strings.string.devicestate_metric_label_network),
-            ),
-        )
-        add(
-            StripItem(
-                Res.drawable.devicestate_ic_engine,
-                stringResource(Strings.string.devicestate_unit_format_celsius, engine.temperature),
-                stringResource(Strings.string.devicestate_metric_label_engine),
-            ),
-        )
-        add(
-            StripItem(
-                Res.drawable.devicestate_ic_cabin,
-                stringResource(Strings.string.devicestate_unit_format_celsius, power.cabinTemp),
-                stringResource(Strings.string.devicestate_metric_label_cabin),
             ),
         )
         add(
@@ -514,19 +508,28 @@ internal fun ActiveZones(vehicle: VehicleState, changed: Set<Zone>, tick: Int, e
 
 @Composable
 internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modifier, labelRotation: Float = 0f) {
+    CmpBox(modifier = modifier.aspectRatio(VEHICLE_RATIO)) {
+        VehicleLayers(vehicle, Modifier.matchParentSize(), labelRotation)
+        vehicle?.let { VehicleTemps(it, labelRotation, Modifier.matchParentSize()) }
+    }
+}
+
+/** Силуэт без температур. */
+@Composable
+internal fun VehicleLayers(vehicle: VehicleState?, modifier: Modifier = Modifier, labelRotation: Float = 0f) {
     val layers = vehicleLayers(vehicle)
     val running = vehicle?.overlays()?.contains(VehicleOverlay.ENGINE_RUNNING) == true
-    val frame = if (running) autostartFrame() else 0
-    CmpBox(modifier = modifier.aspectRatio(VEHICLE_RATIO)) {
+    val angle = if (running) propellerAngle() else null
+    CmpBox(modifier = modifier) {
         layers.forEach { layer ->
-            if (layer.frame == null || layer.frame == frame) {
-                CmpIcon(
-                    painter = painterResource(layer.drawable),
-                    contentDescription = null,
-                    tint = layer.color,
-                    modifier = Modifier.matchParentSize(),
-                )
-            }
+            CmpIcon(
+                painter = painterResource(layer.drawable),
+                contentDescription = null,
+                tint = layer.color,
+                modifier = Modifier.matchParentSize().then(
+                    if (layer.spins && angle != null) Modifier.propellerSpin(angle) else Modifier,
+                ),
+            )
         }
         vehicle?.wheelPressure?.let { WheelPressure(it, labelRotation) }
     }
@@ -560,27 +563,99 @@ private fun BoxScope.WheelPressure(tires: TirePressure, labelRotation: Float) {
     }
 }
 
+/** Капот открыт или в тревоге — залит цветом: рисунок и число на нём контрастные. */
+private val VehicleState.hoodFilled: Boolean get() = zone(Zone.HOOD).tone != ZoneTone.REST
+
+/** Свободное поле под число в координатах силуэта 522×1000: центр, длина вдоль текста и высота строки. */
+private class TempSlot(val x: Float, val y: Float, val length: Float, val height: Float)
+
+private val UprightTempSlots = listOf(TempSlot(261f, 244f, 190f, 64f), TempSlot(261f, 684f, 220f, 100f))
+
+// Машина на боку: вдоль оси числу мешают пропеллер и замок, поэтому оба числа сбоку от неё, на одной линии и без «C».
+private val TurnedTempSlots = listOf(TempSlot(180f, 187f, 165f, 88f), TempSlot(180f, 630f, 165f, 88f))
+
+/** Температуры на силуэте: двигатель — на капоте, салон — на крыше. Не влезает в поле — число уменьшается. */
+@Composable
+internal fun VehicleTemps(vehicle: VehicleState, labelRotation: Float, modifier: Modifier = Modifier) {
+    val colors = CmpTheme.colors
+    val turned = labelRotation != 0f
+    val slots = if (turned) TurnedTempSlots else UprightTempSlots
+    Layout(
+        modifier = modifier,
+        content = {
+            TempLabel(
+                label = stringResource(Strings.string.devicestate_metric_label_engine),
+                degrees = vehicle.engine.temperature,
+                short = turned,
+                color = if (vehicle.hoodFilled) colors.onBrand else colors.foregroundOnDarkPrimaryDefault,
+            )
+            TempLabel(
+                label = stringResource(Strings.string.devicestate_metric_label_cabin),
+                degrees = vehicle.power.cabinTemp,
+                short = turned,
+                color = colors.foregroundOnDarkPrimaryDefault,
+            )
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(Constraints()) }
+        val unit = constraints.maxHeight / SILHOUETTE_HEIGHT
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { index, placeable ->
+                val slot = slots[index]
+                val fit = minOf(1f, slot.length * unit / placeable.width, slot.height * unit / placeable.height)
+                val x = (slot.x * unit - placeable.width / 2f).roundToInt()
+                val y = (slot.y * unit - placeable.height / 2f).roundToInt()
+                placeable.placeWithLayer(x, y) {
+                    rotationZ = labelRotation
+                    scaleX = fit
+                    scaleY = fit
+                }
+            }
+        }
+    }
+}
+
+private const val SILHOUETTE_HEIGHT = 1000f
+
+@Composable
+private fun TempLabel(label: String, degrees: Int, short: Boolean, color: Color) {
+    val value = stringResource(Strings.string.devicestate_unit_format_celsius, degrees)
+    CmpText(
+        text = if (short) stringResource(Strings.string.devicestate_unit_format_degree, degrees) else value,
+        style = CmpTextStyle.Headline3,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "$label $value" },
+    )
+}
+
 private const val WHEEL_LEFT = 0.10f
 private const val WHEEL_RIGHT = 0.90f
 private const val WHEEL_FRONT = 0.25f
 private const val WHEEL_REAR = 0.75f
 
+/** Угол поворота; `null` — «Уменьшить движение», пропеллер стоит. */
 @Composable
-private fun autostartFrame(): Int {
-    val transition = rememberInfiniteTransition(label = "autostart")
-    val value by transition.animateFloat(
+private fun propellerAngle(): State<Float>? {
+    if (cmpReduceMotion()) return null
+    return rememberInfiniteTransition(label = "propeller").animateFloat(
         initialValue = 0f,
-        targetValue = 2f,
+        targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            tween(AUTOSTART_FRAME_MILLIS * 2, easing = LinearEasing),
+            tween(PROPELLER_TURN_MILLIS, easing = LinearEasing),
             RepeatMode.Restart,
         ),
-        label = "autostartFrame",
+        label = "propellerAngle",
     )
-    return value.toInt().coerceIn(0, 1)
 }
 
-private data class Layer(val drawable: DrawableResource, val color: Color, val frame: Int? = null)
+// Угол читается только при отрисовке слоя: силуэт не пересобирается на каждом кадре.
+private fun Modifier.propellerSpin(angle: State<Float>): Modifier = graphicsLayer {
+    transformOrigin = PropellerHub
+    rotationZ = angle.value
+}
+
+private data class Layer(val drawable: DrawableResource, val color: Color, val spins: Boolean = false)
 
 @Composable
 private fun layerColor(tone: ZoneTone): Color {
@@ -641,8 +716,11 @@ private fun extraModeLayers(vehicle: VehicleState): List<Layer> {
             VehicleOverlay.HEATER -> listOf(Layer(Res.drawable.devicestate_vehicle_heater, active))
 
             VehicleOverlay.ENGINE_RUNNING -> listOf(
-                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_1, active, frame = 0),
-                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_2, active, frame = 1),
+                Layer(
+                    drawable = Res.drawable.devicestate_vehicle_engine_running,
+                    color = if (vehicle.hoodFilled) CmpTheme.colors.onBrand else active,
+                    spins = true,
+                ),
             )
 
             VehicleOverlay.SIREN_SIGNALS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_1, active))

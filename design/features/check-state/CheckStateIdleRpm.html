@@ -1,0 +1,171 @@
+<!-- @dsCard group="Проверка состояния" viewport="1400x1100" name="Проверка состояния — запись холостого хода" subtitle="Вариант C — в приложении: команда и лист с тахометром; A и B — для сравнения. Все состояния, телефон и планшет, light & dark" -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Pandora Spec — Проверка состояния: запись холостого хода</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  html, body { margin: 0; }
+  body { font-family: var(--font-sans); background: #E6EBF3; color: #1b1d1e; min-height: 100vh; }
+  .wrap { max-width: 1640px; margin: 0 auto; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 32px; }
+  .toolbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; background: #E6EBF3; }
+  .seg { display: flex; flex-wrap: wrap; background: #fff; border-radius: 18px; padding: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .seg button { border: none; background: transparent; padding: 8px 14px; border-radius: 999px; font: 500 14px var(--font-sans); cursor: pointer; color: #4A5874; }
+  .seg button.on { background: #0A1A3A; color: #fff; }
+  h1 { font-size: 28px; margin: 0; } h2 { font-size: 24px; margin: 0; } h3 { font-size: 18px; margin: 8px 0 0; }
+  p { font-size: 16px; line-height: 1.5; max-width: 900px; margin: 6px 0 0; color: #2b2f31; }
+  section { display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  figcaption { font: 600 14px/1.35 var(--font-sans); }
+  .dev { background: #1b1d1e; padding: 10px; border-radius: 26px; box-shadow: 0 12px 30px rgba(0,0,0,.22); }
+  .scr { overflow: hidden; border-radius: 16px; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../res/nav.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel" src="../hands-free/HandsFree.jsx?v=3"></script>
+<script type="text/babel" src="./CheckState.jsx?v=27"></script>
+<script type="text/babel">
+  const ERR = { st: "error", msg: "Блок не ответил" };
+  const VARIANTS = {
+    c: {
+      title: "Вариант C. Команда, которая открывает лист записи",
+      text: "Кнопка «Записать холостой ход» стоит среди остальных команд. Обычное нажатие, без удержания, закрывает «Все команды» и открывает лист с тахометром; запись — кнопкой в листе. После записи или отмены — возврат на пульт. Если записать нельзя, причину показывает тост.",
+      main: { all: true },
+      states: [
+        ["Нажали: лист записи", "S7k", { sheet: true }],
+        ["Двигатель заглушен: кнопка приглушена", "S2", { all: true }],
+        ["Нажали при заглушенном двигателе: тост", "S2", { all: true, toast: "Сначала запустите двигатель" }],
+        ["Двигатель не прогрет", "S7c", { sheet: true }],
+        ["Ждём ответа блока", "S7k", { sheet: true, st: { st: "sending" } }],
+        ["Записано", "S7k", { sheet: true, written: 820, st: { st: "success" } }],
+        ["Ошибка", "S7k", { sheet: true, st: ERR }],
+        ["Двигатель заглох при открытом листе", "S2", { sheet: true }],
+        ["Нажали, когда данные устарели: тост", "S7s", { all: true, toast: "Нет свежих оборотов" }],
+      ],
+    },
+    a: {
+      title: "Вариант A. Команда в «Все команды»",
+      text: "Ещё одна кнопка рядом с запуском и остановкой двигателя. Удержание 1 с, как у остальных команд; на кнопке — текущие обороты. Плюс: привычный жест, новых элементов на пульте нет. Риск: на телефоне нужно открыть «Все команды», кнопку можно не заметить.",
+      main: { all: true },
+      states: [
+        ["Двигатель заглушен: кнопка видна, но недоступна", "S2", { all: true }],
+        ["Двигатель не прогрет", "S7c", { all: true }],
+        ["Ждём ответа блока", "S7k", { all: true, st: { st: "sending" } }],
+        ["Записано", "S7k", { all: true, written: 820, st: { st: "success", msg: "Записано 820\u00a0об/\u2060мин" } }],
+        ["Ошибка", "S7k", { all: true, st: ERR }],
+        ["Данные устарели", "S7s", { all: true }],
+      ],
+    },
+    b: {
+      title: "Вариант B. Кнопка у оборотов",
+      text: "Пока двигатель работает, показатель оборотов на пульте становится кнопкой. Нажатие открывает лист с тахометром и записью. Плюс: видно сразу после запуска, обороты можно проверить перед записью. Риск: полоса показателей меняется при запуске, остальные показатели сдвигаются вправо.",
+      main: {},
+      states: [
+        ["Лист записи", "S7k", { sheet: true }],
+        ["Двигатель не прогрет", "S7c", { sheet: true }],
+        ["Ждём ответа блока", "S7k", { sheet: true, st: { st: "sending" } }],
+        ["Записано", "S7k", { sheet: true, written: 820, st: { st: "success" } }],
+        ["Ошибка", "S7k", { sheet: true, st: ERR }],
+        ["Двигатель заглох при открытом листе", "S2", { sheet: true }],
+        ["Двигатель заглушен: пульт как сейчас", "S2", {}],
+        ["После записи", "S7k", { written: 820 }],
+        ["Данные устарели", "S7s", {}],
+      ],
+    },
+  };
+  // [название, ширина, высота, масштаб, сгиб]
+  const SIZES = [
+    ["Раскладной, сложен", 344, 882, 0.72],
+    ["Телефон, портрет", 412, 915, 0.72],
+    ["Телефон, ландшафт", 915, 412, 0.72],
+    ["Раскладной, портрет", 690, 829, 0.72, 345],
+    ["Раскладной, ландшафт", 829, 690, 0.72, 414.5],
+    ["Планшет, портрет", 800, 1280, 0.55],
+    ["Планшет, ландшафт", 1280, 800, 0.6],
+  ];
+  const Seg = ({ items, value, onChange }) => <div className="seg">{items.map(([k, l]) => <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>)}</div>;
+  function Frame({ cap, w = 412, h = 915, s = 0.72, dark, ...p }) {
+    return (
+      <figure style={{ width: w * s + 20 }}>
+        <figcaption>{cap}</figcaption>
+        <div className="dev"><div className="scr" style={{ width: w * s, height: h * s }}>
+          <div data-theme={dark ? "dark" : undefined} style={{ width: w, height: h, transform: `scale(${s})`, transformOrigin: "top left", background: "var(--background)" }}>
+            <window.CheckStateScreen {...p} />
+          </div>
+        </div></div>
+      </figure>
+    );
+  }
+  function App() {
+    const q = new URLSearchParams(location.search);
+    const [v, setV] = React.useState(q.get("v") || "c");
+    const [dark, setDark] = React.useState(q.get("theme") === "dark");
+    const [resp, setResp] = React.useState("ok");
+    const [k, setK] = React.useState(0);
+    return (
+      <div className="wrap">
+        <div>
+          <h1>Проверка состояния: запись оборотов холостого хода</h1>
+          <p>Монтажник запустил двигатель, проверяет статусы и здесь же записывает холостой ход, не уходя в «Диагностику». Экраны живые: кнопки нажимаются, обороты обновляются раз в 3 с.</p>
+        </div>
+        <div className="toolbar">
+          <Seg items={[["c", "Вариант C: гибрид"], ["a", "Вариант A"], ["b", "Вариант B"], ["all", "Все варианты"]]} value={v} onChange={setV} />
+          <Seg items={[["l", "Светлая"], ["d", "Тёмная"]]} value={dark ? "d" : "l"} onChange={(x) => setDark(x === "d")} />
+          <Seg items={[["ok", "Блок отвечает"], ["timeout", "Не отвечает"], ["nolink", "Нет связи"]]} value={resp} onChange={setResp} />
+          <Seg items={[["r", "Сбросить"]]} onChange={() => setK(k + 1)} />
+        </div>
+        {["c", "a", "b"].filter((x) => v === "all" || v === x).map((x) => {
+          const V = VARIANTS[x], c = { idleV: x, dark, response: resp };
+          return (
+            <section key={x + k} data-v={x}>
+              <div><h2>{V.title}</h2><p>{V.text}</p></div>
+              <div className="row">
+                {x !== "b" && <Frame cap="Пульт: вход через «Все команды»" preset="S7k" {...c} />}
+                <Frame cap={x !== "b" ? "«Все команды», двигатель работает" : "Пульт, двигатель работает"} preset="S7k" idleInit={V.main} {...c} />
+                {V.states.map(([cap, preset, init]) => <Frame key={cap} cap={cap} preset={preset} idleInit={init} {...c} />)}
+              </div>
+              {x === "c" && (
+                <React.Fragment>
+                  <h3>Быстрый монтаж</h3>
+                  <p>Та же кнопка в «Все команды». Чек-лист и шаги не меняются.</p>
+                  <div className="row" data-quick>
+                    <Frame cap="Телефон: вкладка «Пульт»" mode="quick" preset="S7k" idleInit={{ tab: "pult" }} {...c} />
+                    <Frame cap="«Все команды»" mode="quick" preset="S7k" idleInit={{ tab: "pult", all: true }} {...c} />
+                    <Frame cap="Лист записи" mode="quick" preset="S7k" idleInit={{ tab: "pult", sheet: true }} {...c} />
+                    <Frame cap="Тост: двигатель заглушен" mode="quick" preset="F1" idleInit={{ tab: "pult", all: true, toast: "Сначала запустите двигатель" }} {...c} />
+                    <Frame cap="Планшет, портрет: вкладка «Команды»" w={800} h={1280} s={0.55} mode="quick" preset="S7k" idleInit={{ pane: "cmds" }} {...c} />
+                    <Frame cap="Планшет, ландшафт: через «Команды блоку»" w={1280} h={800} s={0.6} mode="quick" preset="S7k" idleInit={{ all: true }} {...c} />
+                  </div>
+                </React.Fragment>
+              )}
+              <h3>Все размеры экрана</h3>
+              <p>{x === "c" ? "Команды с новой кнопкой и лист, который она открывает. На телефоне команды сначала нужно открыть." : x === "a" ? "Слева экран с работающим двигателем, справа — «Все команды». Где команды видны сразу, открывать их не нужно." : "Слева экран с работающим двигателем, справа — открытый лист записи."}</p>
+              {SIZES.map(([name, w, h, s, hinge]) => {
+                const inline = w >= 600 && h >= 520, direct = x === "a" && inline;
+                const size = { w, h, s, preset: "S7k", hingeAt: hinge, ...c };
+                return (
+                  <div className="row" key={name} data-size={`${w}x${h}`}>
+                    <Frame cap={`${name}, ${w}×${h}${x !== "b" && inline ? ": кнопка в списке команд" : ""}`} {...size} />
+                    {x === "c" && !inline && <Frame cap="«Все команды»" idleInit={{ all: true }} {...size} />}
+                    {!direct && <Frame cap={x === "a" ? "«Все команды»" : "Лист записи"} idleInit={x === "a" ? { all: true } : { sheet: true }} {...size} />}
+                  </div>
+                );
+              })}
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

@@ -16,6 +16,11 @@
     <string name="appsettings_main_label_conf_language">Configuration language</string>
     <string name="appsettings_main_hint_conf_language">The vehicle catalog and ready-made configurations are shown in this language. Applies right away, no restart needed.</string>
     <string name="appsettings_main_error_conf_language">Couldn't change the configuration language. Try again.</string>
+    <string name="appsettings_main_label_hold">Button hold time</string>
+    <string name="appsettings_main_hint_hold">How long to hold a command button in “State check”, including engine start and panic.</string>
+    <string name="appsettings_main_value_hold_short">Short, 0.5 s</string>
+    <string name="appsettings_main_value_hold_normal">Normal, 1 s</string>
+    <string name="appsettings_main_value_hold_long">Long, 1.5 s</string>
     <string name="appsettings_main_label_push">Push notifications</string>
     <string name="appsettings_main_btn_push_rules">Choose notifications</string>
     <string name="appsettings_main_label_assistant">Assistant</string>

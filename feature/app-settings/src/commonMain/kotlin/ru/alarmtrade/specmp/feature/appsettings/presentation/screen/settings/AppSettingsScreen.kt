@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.common.ConfigurationLanguage
+import ru.alarmtrade.specmp.core.common.HoldDuration
 import ru.alarmtrade.specmp.core.localization.AppLocale
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_a11y_back
@@ -36,6 +37,7 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_pus
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_btn_turn_on
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_error_conf_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_conf_language
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_hold
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_secure_ble
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_hint_voice_server_url
@@ -43,6 +45,7 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_a
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_sound
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_assistant_vibration
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_conf_language
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_hold
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_language
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_push
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_label_secure_ble
@@ -58,6 +61,9 @@ import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_d
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_general
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_restart
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_title_secure_ble_confirm
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_hold_long
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_hold_normal
+import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_hold_short
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_en
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_language_ru
 import ru.alarmtrade.specmp.core.localization.resources.appsettings_main_value_voice_server_sdk
@@ -152,6 +158,7 @@ private fun SettingsContent(
         SettingsSection(stringResource(Strings.string.appsettings_main_title_general)) {
             LanguageCard(state, actions)
             ConfigurationLanguageCard(state, actions.onConfigurationLanguageSelect)
+            if (state.bleTransferAvailable) HoldDurationCard(state.holdDuration, actions.onHoldDurationSelect)
         }
         if (state.bleTransferAvailable) {
             SettingsSection(stringResource(Strings.string.appsettings_main_title_data)) {
@@ -187,7 +194,7 @@ private fun VoiceServerCard(kind: VoiceServerKind, url: String, actions: AppSett
             modifier = Modifier.padding(bottom = CmpSpacing.space8),
         )
         VoiceServerKind.entries.forEach { option ->
-            LanguageRow(
+            OptionRow(
                 name = stringResource(
                     when (option) {
                         VoiceServerKind.SDK_STUB -> Strings.string.appsettings_main_value_voice_server_sdk
@@ -282,7 +289,7 @@ private fun LanguageCard(state: AppSettingsState, actions: AppSettingsActions) {
         CardTitle(stringResource(Strings.string.appsettings_main_label_language))
         CmpColumn(modifier = Modifier.padding(top = CmpSpacing.space8)) {
             AppLocale.entries.forEach { locale ->
-                LanguageRow(
+                OptionRow(
                     name = localeName(locale),
                     selected = locale == state.selected,
                     onClick = { actions.onLocaleSelect(locale) },
@@ -301,7 +308,7 @@ private fun LanguageCard(state: AppSettingsState, actions: AppSettingsActions) {
 }
 
 @Composable
-private fun LanguageRow(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun OptionRow(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     CmpRow(
         modifier = modifier
             .fillMaxWidth()
@@ -326,7 +333,7 @@ private fun ConfigurationLanguageCard(state: AppSettingsState, onSelect: (Config
             modifier = Modifier.padding(top = CmpSpacing.space4, bottom = CmpSpacing.space8),
         )
         ConfigurationLanguage.entries.forEach { language ->
-            LanguageRow(
+            OptionRow(
                 name = languageName(language),
                 selected = language == state.configurationLanguage,
                 onClick = { onSelect(language) },
@@ -342,6 +349,36 @@ private fun ConfigurationLanguageCard(state: AppSettingsState, onSelect: (Config
         }
     }
 }
+
+@Composable
+private fun HoldDurationCard(selected: HoldDuration, onSelect: (HoldDuration) -> Unit) {
+    SettingsCard {
+        CardTitle(stringResource(Strings.string.appsettings_main_label_hold))
+        CmpText(
+            text = stringResource(Strings.string.appsettings_main_hint_hold),
+            style = CmpTextStyle.Paragraph2,
+            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            modifier = Modifier.padding(top = CmpSpacing.space4, bottom = CmpSpacing.space8),
+        )
+        HoldDuration.entries.forEach { duration ->
+            OptionRow(
+                name = holdName(duration),
+                selected = duration == selected,
+                onClick = { onSelect(duration) },
+                modifier = Modifier.testTag("appsettings_hold_${duration.name.lowercase()}"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun holdName(duration: HoldDuration): String = stringResource(
+    when (duration) {
+        HoldDuration.SHORT -> Strings.string.appsettings_main_value_hold_short
+        HoldDuration.NORMAL -> Strings.string.appsettings_main_value_hold_normal
+        HoldDuration.LONG -> Strings.string.appsettings_main_value_hold_long
+    },
+)
 
 @Composable
 private fun SafeTransferRow(enabled: Boolean, onChange: (Boolean) -> Unit) {

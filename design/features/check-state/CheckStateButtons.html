@@ -1,0 +1,112 @@
+<!-- @dsCard group="Проверка состояния" viewport="1400x1100" name="Проверка состояния — свои кнопки" subtitle="Предложение: пять кнопок пульта и их порядок выбирает пользователь, остальные — в шторке" -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Pandora Spec — Проверка состояния: свои кнопки</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  html, body { margin: 0; }
+  body { font-family: var(--font-sans); background: #E6EBF3; color: #1b1d1e; min-height: 100vh; }
+  .wrap { max-width: 1640px; margin: 0 auto; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 32px; }
+  .toolbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; background: #E6EBF3; }
+  .seg { display: flex; flex-wrap: wrap; background: #fff; border-radius: 18px; padding: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .seg button { border: none; background: transparent; padding: 8px 14px; border-radius: 999px; font: 500 14px var(--font-sans); cursor: pointer; color: #4A5874; }
+  .seg button.on { background: #0A1A3A; color: #fff; }
+  h1 { font-size: 28px; margin: 0; } h2 { font-size: 24px; margin: 0; } h3 { font-size: 18px; margin: 8px 0 0; }
+  p { font-size: 16px; line-height: 1.5; max-width: 900px; margin: 6px 0 0; color: #2b2f31; }
+  section { display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  figcaption { font: 600 14px/1.35 var(--font-sans); }
+  .dev { background: #1b1d1e; padding: 10px; border-radius: 26px; box-shadow: 0 12px 30px rgba(0,0,0,.22); }
+  .scr { overflow: hidden; border-radius: 16px; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../res/nav.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel" src="../hands-free/HandsFree.jsx?v=3"></script>
+<script type="text/babel" src="./CheckState.jsx?v=27"></script>
+<script type="text/babel">
+  const heat = (d) => { d.heater = { on: false, t: 18, volt: 12.5, power: 0, errors: false }; };
+  const heatOn = (d) => { heat(d); d.heater.on = true; };
+  const ALL = { pinsV: true, preset: "S2", patch: heat };
+  const OWN = ["arm", "trunk", "start", "idle", "panic"];
+  const FLOW = [
+    ["1. Пульт: кнопки по умолчанию", {}],
+    ["2. Шторка: остальные команды и вход в настройку", { idleInit: { all: true } }],
+    ["3. Настройка кнопок", { pinsInit: { setup: true } }],
+    ["4. Выбрана кнопка «Подогрев»", { pinsInit: { setup: true, sel: "heater" } }],
+    ["5. На её место встал «Багажник»", { pinsInit: { setup: true, pins: ["arm", "disarm", "start", "service", "trunk"], fresh: "trunk" } }],
+    ["6. Пульт после «Готово»", { pinsInit: { pins: ["arm", "disarm", "start", "service", "trunk"] } }],
+  ];
+  const STATES = [
+    ["Двигатель работает: «Стоп» на месте «Запуска»", { preset: "S7" }],
+    ["ТО и подогреватель включены", { preset: "S6", patch: heatOn }],
+    ["Свой набор: багажник, холостой ход, паника", { pinsInit: { pins: OWN } }],
+    ["Шторка при своём наборе", { pinsInit: { pins: OWN }, idleInit: { all: true } }],
+    ["Загрузка", { preset: "S1" }],
+    ["Настройка: сначала выбрана команда", { pinsInit: { setup: true, sel: "trunk" } }],
+    ["Быстрый монтаж: пульт", { mode: "quick", preset: "F1", idleInit: { tab: "pult" } }],
+  ];
+  const SIZES = [
+    ["Раскладной, сложен", 344, 882, 0.72],
+    ["Телефон, ландшафт", 915, 412, 0.72],
+    ["Раскладной, портрет", 690, 829, 0.72, 345],
+    ["Раскладной, ландшафт", 829, 690, 0.72, 414.5],
+    ["Планшет, портрет", 800, 1280, 0.55],
+    ["Планшет, ландшафт", 1280, 800, 0.6],
+  ];
+  const Seg = ({ items, value, onChange }) => <div className="seg">{items.map(([k, l]) => <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>)}</div>;
+  function Frame({ cap, w = 412, h = 915, s = 0.72, dark, ...p }) {
+    return (
+      <figure data-cap={cap} style={{ width: w * s + 20 }}>
+        <figcaption>{cap}</figcaption>
+        <div className="dev"><div className="scr" style={{ width: w * s, height: h * s }}>
+          <div data-theme={dark ? "dark" : undefined} style={{ width: w, height: h, transform: `scale(${s})`, transformOrigin: "top left", background: "var(--background)" }}>
+            <window.CheckStateScreen {...p} />
+          </div>
+        </div></div>
+      </figure>
+    );
+  }
+  function App() {
+    const q = new URLSearchParams(location.search);
+    const [dark, setDark] = React.useState(q.get("theme") === "dark");
+    const c = { ...ALL, dark };
+    const sizes = (extra) => SIZES.map(([cap, w, h, s, hinge]) => <Frame key={cap} cap={`${cap}, ${w}×${h}`} w={w} h={h} s={s} hingeAt={hinge} {...c} {...extra} />);
+    return (
+      <div className="wrap">
+        <div>
+          <h1>Проверка состояния: свои кнопки</h1>
+          <p>Пять кнопок рядом с машиной и их порядок выбирает пользователь, остальные команды лежат в шторке. Все экраны живые: их можно нажимать.</p>
+        </div>
+        <div className="toolbar"><Seg items={[["l", "Светлая"], ["d", "Тёмная"]]} value={dark ? "d" : "l"} onChange={(x) => setDark(x === "d")} /></div>
+        <section>
+          <div><h2>Как поменять кнопку</h2><p>Слева кнопки, которые сейчас на экране, в том же порядке. Справа команды, которые можно поставить. Нажать кнопку, затем команду. Две кнопки подряд меняются местами. Выбор сохраняется сразу.</p></div>
+          <div className="row" id="flow">{FLOW.map(([cap, p]) => <Frame key={cap} cap={cap} {...c} {...p} s={0.8} />)}</div>
+        </section>
+        <section>
+          <div><h2>Состояния</h2><p>ТО, подогреватель и режим программирования занимают по одному месту: подпись говорит, что сделает нажатие.</p></div>
+          <div className="row" id="states">{STATES.map(([cap, p]) => <Frame key={cap} cap={cap} {...c} {...p} />)}</div>
+        </section>
+        <section>
+          <div><h2>Экран на всех размерах</h2><p>На планшете и раскладном все команды видны сразу: выбранные идут первыми, вход в настройку — под списком.</p></div>
+          <div className="row" id="sizes">{sizes({})}</div>
+        </section>
+        <section>
+          <div><h2>Настройка на всех размерах</h2></div>
+          <div className="row" id="setup">{sizes({ pinsInit: { setup: true, sel: "heater" } })}</div>
+        </section>
+      </div>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

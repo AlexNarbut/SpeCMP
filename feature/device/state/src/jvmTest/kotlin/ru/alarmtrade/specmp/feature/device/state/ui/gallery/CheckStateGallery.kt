@@ -1,8 +1,13 @@
 package ru.alarmtrade.specmp.feature.device.state.ui.gallery
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import java.io.File
 import kotlin.test.Test
 import ru.alarmtrade.specmp.core.speech.SpeechAvailability
+import ru.alarmtrade.specmp.core.ui.view.dialog.rememberCmpSnackbarHostState
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.HandsFreeVoice
 import ru.alarmtrade.specmp.feature.device.presentation.core.voice.HandsFreeVoiceState
@@ -29,12 +34,14 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStat
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.ChecklistStatus
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.ChecklistTask
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.ButtonSetup
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateActions
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateContent
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateDialog
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandOutcome
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandStatus
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.PultButton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.commandsFor
 import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
 
@@ -267,6 +274,117 @@ class CheckStateGallery {
         tab = 0,
     )
 
+    private val idling = normal.copy(engine = EngineInfo(EngineStatus.RUNNING, 64, 820, Autostart.Enabled))
+
+    private fun idleSpeed(
+        name: String,
+        vehicle: VehicleState = idling,
+        dialog: CheckStateDialog.IdleSpeed = CheckStateDialog.IdleSpeed(),
+        change: CheckStateState.() -> CheckStateState = { this },
+    ) = render("i_$name", state(vehicle).copy(dialog = dialog).change(), tab = 0)
+
+    @Test
+    fun i01Ready() = idleSpeed("01_ready")
+
+    @Test
+    fun i02High() =
+        idleSpeed("02_high", idling.copy(engine = EngineInfo(EngineStatus.RUNNING, 9, 1340, Autostart.Enabled)))
+
+    @Test
+    fun i03Low() =
+        idleSpeed("03_low", idling.copy(engine = EngineInfo(EngineStatus.RUNNING, 64, 450, Autostart.Enabled)))
+
+    @Test
+    fun i04Saving() = idleSpeed("04_saving", dialog = CheckStateDialog.IdleSpeed(saving = true)) {
+        copy(pending = StateCommand.SAVE_IDLE_SPEED)
+    }
+
+    @Test
+    fun i05Saved() = idleSpeed("05_saved", dialog = CheckStateDialog.IdleSpeed(result = CommandOutcome.DONE)) {
+        copy(savedIdleSpeed = 820)
+    }
+
+    @Test
+    fun i06Failed() = idleSpeed("06_failed", dialog = CheckStateDialog.IdleSpeed(result = CommandOutcome.NO_REPLY))
+
+    @Test
+    fun i07EngineStopped() = idleSpeed("07_engine_stopped", vehicle = normal)
+
+    @Test
+    fun i08Stale() = idleSpeed("08_stale") { copy(staleSeconds = 16) }
+
+    @Test
+    fun i09LargeFont() = StateGallery.render(outDir, "check_i_09_large_font") {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.6f)) {
+            CheckStateContent(
+                state = state(idling).copy(dialog = CheckStateDialog.IdleSpeed()),
+                actions = CheckStateActions(),
+            )
+        }
+    }
+
+    private fun allCommands(name: String, vehicle: VehicleState, toast: String? = null) =
+        StateGallery.render(outDir, "check_$name") {
+            val snackbar = rememberCmpSnackbarHostState()
+            LaunchedEffect(Unit) { toast?.let { snackbar.showSnackbar(it) } }
+            CheckStateContent(
+                state = state(vehicle),
+                actions = CheckStateActions(),
+                snackbar = snackbar,
+                initialAllCommands = true,
+            )
+        }
+
+    private val heated = normal.copy(
+        heater = HeaterInfo(on = false, temperature = 18, voltage = 12.5f, powerPercent = 0, hasErrors = false),
+    )
+
+    private fun setup(name: String, vehicle: VehicleState, setup: ButtonSetup?, custom: List<PultButton>? = null) =
+        render("b_$name", state(vehicle).copy(setup = setup, customButtons = custom), tab = 0)
+
+    private val ownButtons =
+        listOf(
+            PultButton.HEATER,
+            PultButton.IDLE_SPEED,
+            PultButton.PROGRAM_MODE,
+            PultButton.SIM_BALANCE,
+            PultButton.PANIC,
+        )
+
+    @Test
+    fun b01Default() = setup("01_default", heated, setup = null)
+
+    @Test
+    fun b02Setup() = setup("02_setup", heated, ButtonSetup())
+
+    @Test
+    fun b03ButtonSelected() = setup("03_button_selected", heated, ButtonSetup(selected = PultButton.HEATER))
+
+    @Test
+    fun b04CommandSelected() = setup("04_command_selected", heated, ButtonSetup(selected = PultButton.TRUNK))
+
+    @Test
+    fun b05Placed() = setup("05_placed", normal, ButtonSetup(placed = PultButton.PANIC), ownButtons)
+
+    @Test
+    fun b06OwnButtonsBlocked() = setup("06_own_blocked", normal, setup = null, custom = ownButtons)
+
+    @Test
+    fun b07SetupNarrow() = StateGallery.render(outDir, "check_b_07_setup_narrow", windows = NarrowPhones) {
+        CheckStateContent(
+            state = state(heated).copy(setup = ButtonSetup(selected = PultButton.ENGINE)),
+            actions = CheckStateActions(),
+        )
+    }
+
+    @Test
+    fun i10AllCommands() = allCommands("i_10_all_commands", idling)
+
+    @Test
+    fun i11AllCommandsBlocked() =
+        allCommands("i_11_all_commands_blocked", normal, toast = "Сначала запустите двигатель")
+
     private val tasks = listOf(
         ChecklistTask("t1", "Откройте водительскую дверь", ChecklistStatus.PASSED, zone = Zone.DOOR_FRONT_LEFT),
         ChecklistTask("t2", "Откройте капот", zone = Zone.HOOD),
@@ -344,6 +462,14 @@ class CheckStateGallery {
         "s24_voice_off",
         state(normal),
         voice = HandsFreeVoice(HandsFreeVoiceState(availability = SpeechAvailability.Ready)),
+    )
+
+    @Test
+    fun f07IdleSpeed() = render(
+        "f07_idle_speed",
+        state(idling, fastMount = true).copy(dialog = CheckStateDialog.IdleSpeed()),
+        tab = 1,
+        fastMount = fast(tasks),
     )
 
     private companion object {

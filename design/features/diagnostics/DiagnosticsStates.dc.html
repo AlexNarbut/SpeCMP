@@ -16,8 +16,8 @@
 </helmet>
 <div style="padding:64px;display:flex;flex-direction:column;gap:72px;width:max-content">
   <header style="display:flex;flex-direction:column;gap:12px;max-width:1040px">
-    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">Диагностика в «Расширенном монтаже» — 6 разделов: состояния и компоненты</h1>
-    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">ТЗ: uploads/diagnostics-design-brief.md. Управление климатом, Диагностика CAN, Диагностика выходов, Предпусковой подогреватель, Обучение холостому ходу, Калибровка топлива. Только Bluetooth и не Микробот: телефон и планшет, на Desktop разделов нет. Интерактивный прототип со всеми переходами и переключателями вариантов — <a href="Diagnostics.dc.html">Diagnostics.dc.html</a>.</p>
+    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">Диагностика в «Расширенном монтаже» — 5 разделов: состояния и компоненты</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">ТЗ: uploads/diagnostics-design-brief.md. Управление климатом, Диагностика CAN, Диагностика выходов, Предпусковой подогреватель, Калибровка топлива. Только Bluetooth и не Микробот: телефон и планшет, на Desktop разделов нет. Интерактивный прототип со всеми переходами и переключателями вариантов — <a href="Diagnostics.dc.html">Diagnostics.dc.html</a>.</p>
   </header>
 
   <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
@@ -192,15 +192,6 @@ const HEAT = [
   ['H6', 'Ошибка отправки', 'send-err', ''],
   ['H7', 'Потеря связи', 'lost', '']
 ];
-const IDLE = [
-  ['I1', 'Загрузка', 'loading', 'Кнопки нет'],
-  ['I2', 'Обороты 0', 'zero', 'Предупреждение, кнопки нет'],
-  ['I3', 'Можно записать', 'normal', 'Число обновляется раз в 0,5 с'],
-  ['I4', 'Подтверждение', 'confirm', 'Число в заголовке — то, что запишется'],
-  ['I5', 'Записано', 'written', ''],
-  ['I5', 'Ошибка', 'write-err', ''],
-  ['I6', 'Потеря связи', 'lost', '']
-];
 const FUEL = [
   ['F1', 'Начальный экран', 'normal', 'Пояснение по шагам'],
   ['F2', 'Двигатель не запущен', 'engine-off', 'По нажатию «Начать»'],
@@ -223,7 +214,7 @@ class Component extends DCLogic {
   componentDidMount() {
     const clean = t => t.replace(/<\?xml[^>]*>/, '').replace(/<metadata>[\s\S]*?<\/metadata>/, '').replace(/#000000\b|#000\b/gi, 'currentColor').replace(/<svg\b/, '<svg width="100%" height="100%"');
     fetch('icons/climate.svg').then(r => r.text()).then(t => this.setState({ climate: clean(t) })).catch(() => {});
-    [['preheater', 'legacy/ic_menu_preheater.svg'], ['idle', 'legacy/ic_menu_idle_speed.svg'], ['fuel', 'legacy/ic_state_fuel.svg']].forEach(([k, p]) => fetch(p).then(r => r.text()).then(t => this.setState(s => ({ svg: { ...s.svg, [k]: clean(t) } }))).catch(() => {}));
+    [['preheater', 'legacy/ic_menu_preheater.svg'], ['fuel', 'legacy/ic_state_fuel.svg']].forEach(([k, p]) => fetch(p).then(r => r.text()).then(t => this.setState(s => ({ svg: { ...s.svg, [k]: clean(t) } }))).catch(() => {}));
   }
   renderVals() {
     const COL = { orange: '#F28C28', black: '#1C1C1E', white: '#F7F7F5', red: '#D7322C', blue: '#1F5FD1', green: '#2E8B3A', yellow: '#F3C613', grey: '#8C9196', violet: '#7A3FA6', pink: '#EC8DB4', brown: '#7A4A28' };
@@ -239,14 +230,13 @@ class Component extends DCLogic {
         { title: '6 · Диагностика выходов — телефон', rows: [{ items: mk('outputs', 'light', OUT) }, { items: mk('outputs', 'dark', OUT.slice(0, 5)) }] },
         { title: '7 · Выходы — режим «Без ограничения» (выбор владельца)', rows: [{ items: mk('outputs', 'light', UNL).concat(mk('outputs', 'dark', UNL.slice(1, 2))) }] },
         { title: '8 · Предпусковой подогреватель — телефон', hasNote: true, note: 'Главное — сегментная шкала температуры 0–100 °C (холодные сегменты синие, горячие — оранжевые→красные) с крупным числом и анимированной иконкой нагрева; под ней фазы Выключен → Розжиг → Пламя. Напряжение и мощность — плитки с сегментными полосками; вентилятор вращается быстрее при большей мощности. Ошибки — компактная карточка над шкалой (видна без прокрутки даже на низких экранах) с кодами и кнопкой «Очистить».', rows: chunk(mk('heater', 'light', HEAT), 9).concat([{ items: mk('heater', 'dark', HEAT.slice(1, 6)) }]) },
-        { title: '9 · Обучение холостому ходу — телефон', hasNote: true, note: 'Обороты показывает компонент CmpTachometer (components/progress/): стрелка, дуга значения, зона обычного холостого хода 600–1000, метка записанного значения. Требования к реализации — CmpTachometer.prompt.md.', rows: [{ items: mk('idle', 'light', IDLE) }, { items: mk('idle', 'dark', IDLE.slice(1, 5)) }] },
-        { title: '10 · Калибровка топлива — телефон', hasNote: true, note: 'Список точек сеанса показан как предложение (вопрос 6). Вариант без списка — последний кадр второй строки.', rows: [{ items: mk('fuel', 'light', FUEL) }, { items: mk('fuel', 'dark', FUEL.slice(2, 6)).concat(mk('fuel', 'light', [['Вариант', 'Без списка точек', 'added', 'Только подтверждение + подсказка «минимум две»', { fuelLog: 'drop' }]])) }] },
-        { title: '11 · Планшет', hasNote: true, note: 'Medium 800 — две колонки карточек/групп. Expanded 1280 — климат в три колонки; выходы: время импульса закреплено слева, список в две колонки.', rows: [
+        { title: '9 · Калибровка топлива — телефон', hasNote: true, note: 'Список точек сеанса показан как предложение (вопрос 6). Вариант без списка — последний кадр второй строки.', rows: [{ items: mk('fuel', 'light', FUEL) }, { items: mk('fuel', 'dark', FUEL.slice(2, 6)).concat(mk('fuel', 'light', [['Вариант', 'Без списка точек', 'added', 'Только подтверждение + подсказка «минимум две»', { fuelLog: 'drop' }]])) }] },
+        { title: '10 · Планшет', hasNote: true, note: 'Medium 800 — две колонки карточек/групп. Expanded 1280 — климат в три колонки; выходы: время импульса закреплено слева, список в две колонки.', rows: [
           { items: [tab('Expanded', 'Климат', 'climate', 'normal', 'light', 'expanded', ''), tab('Expanded', 'Климат, тёмная, ввод температуры', 'climate', 'temp', 'dark', 'expanded', 'Диалог по центру вместо листа')] },
           { items: [tab('Expanded', 'CAN', 'can', 'unsupported', 'light', 'expanded', ''), tab('Expanded', 'Выходы, тёмная', 'outputs', 'running', 'dark', 'expanded', '')] },
           { items: [tab('Medium', 'Климат', 'climate', 'sent', 'dark', 'medium', ''), tab('Medium', 'CAN', 'can', 'normal', 'light', 'medium', ''), tab('Medium', 'Выходы', 'outputs', 'normal', 'light', 'medium', '')] },
           { items: [tab('Expanded', 'Подогреватель', 'heater', 'errors', 'light', 'expanded', 'Иллюстрация слева, значения и ошибки справа'), tab('Expanded', 'Калибровка топлива', 'fuel', 'added', 'dark', 'expanded', 'Пояснение слева, выбор уровня и точки справа')] },
-          { items: [tab('Medium', 'Подогреватель', 'heater', 'normal', 'dark', 'medium', ''), tab('Medium', 'Холостой ход', 'idle', 'normal', 'light', 'medium', 'Колонка max 640'), tab('Medium', 'Калибровка топлива', 'fuel', 'picking', 'light', 'medium', '')] }
+          { items: [tab('Medium', 'Подогреватель', 'heater', 'normal', 'dark', 'medium', ''), tab('Medium', 'Калибровка топлива', 'fuel', 'picking', 'light', 'medium', '')] }
         ] }
       ].map(g => ({ hasNote: false, note: '', ...g })),
       themes: [{ key: 'light', label: 'Светлая' }, { key: 'dark', label: 'Тёмная' }],
@@ -255,7 +245,6 @@ class Component extends DCLogic {
         { icon: 'lan', svgOn: false, matOn: true, svgHtml: { __html: '' }, title: 'Диагностика CAN', sub: 'Замки, стёкла, свет, клаксон — команда в машину по CAN' },
         { icon: 'cable', svgOn: false, matOn: true, svgHtml: { __html: '' }, title: 'Диагностика выходов', sub: 'Импульс на выход блока — проверка провода на жгуте' },
         { icon: '', svgOn: true, matOn: false, svgHtml: { __html: this.state.svg.preheater || '' }, title: 'Предпусковой подогреватель', sub: 'Статус, температура, ошибки; запуск и остановка' },
-        { icon: '', svgOn: true, matOn: false, svgHtml: { __html: this.state.svg.idle || '' }, title: 'Обучение холостому ходу', sub: 'Запишите обороты холостого хода для автозапуска' },
         { icon: '', svgOn: true, matOn: false, svgHtml: { __html: this.state.svg.fuel || '' }, title: 'Калибровка топлива', sub: 'Точки уровня при аналоговом датчике' }
       ],
       icons: [
@@ -296,9 +285,8 @@ class Component extends DCLogic {
         'Выходы: имя технического выхода моноширинным, под ним провода — образец 48×20 с продольными полосами, название цвета, номер контакта. Обводка образца видна в обеих темах.',
         'Время импульса: ± по 0,1 с, быстрые значения 0,5–5 с, тап по значению — точный ввод. Слайдер не используем: на 20 с шаг 0,1 пальцем не попасть.',
         'Подзаголовок про прошивку — на плитке. На экранах — только в тексте ошибки.',
-        'Подогреватель, холостой ход, топливо: действия и результат — в нижней панели у большого пальца; результат остаётся до следующего действия, не исчезает как тост.',
+        'Подогреватель, топливо: действия и результат — в нижней панели у большого пальца; результат остаётся до следующего действия, не исчезает как тост.',
         'Подогреватель: сегментная шкала температуры + фазы работы вместо слоёв старой иллюстрации; значения подписаны, иконки напряжения и вентилятора — из старого приложения; «Очистить ошибки» — в карточке ошибок.',
-        'Холостой ход: компонент CmpTachometer вместо растровой картинки — стрелочная шкала 0–6000, дуга значения, зона 600–1000, метка «записано в блок»; число крупно в об/мин; кнопка видна только при оборотах > 0.',
         'Топливо: 13 уровней кнопками 56 dp вместо списка в диалоге; «Добавить / Удалить» с выбранным числом на кнопке. Режим программирования выводим сами и продолжаем без повторного нажатия.'
       ],
       questions: [
@@ -309,7 +297,7 @@ class Component extends DCLogic {
         { t: '5. Оговорка про прошивку', d: 'Вместо жёлтой «i» с диалогом — третья строка плитки с иконкой, видна сразу. Плюс пояснение в тексте ошибки «не поддерживается».' },
         { t: '6. Список точек топлива за сеанс', d: 'Показан как предложение («Записано в этом сеансе», счётчик до двух). Вариант без списка — тоже есть.' },
         { t: '7. Тип подогревателя, формат ошибок', d: 'Тип — в подписи статуса («Webasto · статус получен только что»). Коды — числом, моноширинным: «Код 12». Hex — сменить формат без изменения макета.' },
-        { t: '8. Справка при первом входе', d: 'Не нужна: пояснение уже на экранах (холостой ход, топливо), у подогревателя значения подписаны.' }
+        { t: '8. Справка при первом входе', d: 'Не нужна: пояснение уже на экране топлива, у подогревателя значения подписаны.' }
       ],
       renames: ['«Диагностика Can» → «Диагностика CAN»', '«Размораживатель(Defroster)» → «Размораживатель»', '«Обдув (вентиляция) сидений» → «Вентиляция сидений»', '«Вкл/Выкл» → «Включить» / «Выключить»; статусы «Включено» / «Выключено»', 'Выходы: «Вкл/Выкл» → «Импульс»']
     };

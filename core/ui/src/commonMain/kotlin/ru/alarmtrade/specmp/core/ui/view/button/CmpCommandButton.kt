@@ -50,12 +50,16 @@ import ru.alarmtrade.specmp.core.ui.view.text.cmpTextLinesHeight
 /** Итог команды на блок: ждёт нажатия, отправляется (повтор заблокирован), отправлено, не выполнено. */
 enum class CmpCommandStatus { Idle, Sending, Done, Failed }
 
-/** Цвет значка в покое: обычная — бренд, [Caution] — двигает или шумит, [Danger] — опасная. */
-enum class CmpCommandTone { Normal, Caution, Danger }
+/**
+ * Цвет значка в покое: обычная — бренд, [Caution] — двигает или шумит, [Danger] — опасная, [Muted] — сейчас не
+ * выполнить, но нажимается (причину показывает экран): значок и подпись вторичным цветом.
+ */
+enum class CmpCommandTone { Normal, Caution, Danger, Muted }
 
 /**
  * [Row] — строка 56dp: значок слева, подпись и строка состояния (диагностика); [Tile] — плитка 104dp и [Square] —
- * квадрат 72dp: значок с кольцом сверху, подпись снизу (команды «Проверки состояния»).
+ * квадрат 72dp: значок с кольцом сверху, подпись снизу (команды «Проверки состояния»); подпись с переносом строки в
+ * [Square] — две строки и значок меньше.
  */
 enum class CmpCommandLayout { Row, Tile, Square }
 
@@ -87,13 +91,18 @@ fun CmpCommandButton(
     val base = modifier
         .then(if (onClick != null) Modifier.cmpPressable(onClick, enabled = active, shape = shape) else Modifier)
         .semantics { if (caption != null) stateDescription = caption }
-    val content = CommandContent(label, icon, status, caption, active, if (active) iconTint else iconTint.dim())
+    val tint = if (active) iconTint else iconTint.dim()
+    val content = CommandContent(label, icon, status, caption, active, tint, look.label)
     if (layout == CmpCommandLayout.Row) {
         CommandRow(content, holdProgress, base.clip(shape).background(background, shape))
     } else {
         CommandTile(
             content = content,
-            size = if (layout == CmpCommandLayout.Tile) TileSize.Tile else TileSize.Square,
+            size = when {
+                layout == CmpCommandLayout.Tile -> TileSize.Tile
+                '\n' in label -> TileSize.SquareTwoLines
+                else -> TileSize.Square
+            },
             holdProgress = holdProgress,
             modifier = base,
             decorationModifier = Modifier.background(background, shape).border(CmpBorderWidth.listItem, border, shape),
@@ -109,6 +118,7 @@ private class CommandContent(
     val caption: String?,
     val active: Boolean,
     val tint: Color,
+    val ink: Color,
 )
 
 @Composable
@@ -163,7 +173,11 @@ private fun CommandRow(content: CommandContent, holdProgress: Float, modifier: M
             CmpText(
                 text = content.label,
                 style = CmpTextStyle.Headline3,
-                color = if (content.active || content.status == CmpCommandStatus.Sending) ink else ink.dim(),
+                color = if (content.active || content.status == CmpCommandStatus.Sending) {
+                    content.ink
+                } else {
+                    content.ink.dim()
+                },
             )
             if (content.caption != null) {
                 CmpText(
@@ -225,7 +239,7 @@ private fun CommandTile(
             CmpText(
                 text = content.label,
                 style = size.label,
-                color = CmpTheme.colors.foregroundOnDarkPrimaryDefault,
+                color = content.ink,
                 textAlign = TextAlign.Center,
                 maxLines = size.maxLines,
                 overflow = TextOverflow.Ellipsis,
@@ -243,11 +257,12 @@ private enum class TileSize(
     val maxLines: Int,
 ) {
     Square(72.dp, 40.dp, 34.dp, CmpSpacing.space4, CmpTextStyle.Additional0, 1),
+    SquareTwoLines(72.dp, 28.dp, CmpSize.iconM, CmpSpacing.space4, CmpTextStyle.Additional0, 2),
     Tile(104.dp, 52.dp, CmpSize.iconXl, CmpSpacing.space8, CmpTextStyle.Headline3, 2),
 }
 
 @Immutable
-private data class CommandLook(val background: Color, val border: Color, val icon: Color)
+private data class CommandLook(val background: Color, val border: Color, val icon: Color, val label: Color)
 
 @Composable
 private fun commandLook(status: CmpCommandStatus, tone: CmpCommandTone, layout: CmpCommandLayout): CommandLook {
@@ -258,12 +273,14 @@ private fun commandLook(status: CmpCommandStatus, tone: CmpCommandTone, layout: 
             background = colors.successHighlight,
             border = if (tiles) colors.successDefault.copy(alpha = TONE_BORDER_ALPHA) else Color.Transparent,
             icon = colors.successDefault,
+            label = colors.foregroundOnDarkPrimaryDefault,
         )
 
         CmpCommandStatus.Failed -> CommandLook(
             background = colors.errorHighlight,
             border = if (tiles) colors.errorDefault.copy(alpha = TONE_BORDER_ALPHA) else Color.Transparent,
             icon = colors.errorDefault,
+            label = colors.foregroundOnDarkPrimaryDefault,
         )
 
         CmpCommandStatus.Idle, CmpCommandStatus.Sending -> CommandLook(
@@ -273,6 +290,12 @@ private fun commandLook(status: CmpCommandStatus, tone: CmpCommandTone, layout: 
                 CmpCommandTone.Normal -> colors.brandPrimaryDefault
                 CmpCommandTone.Caution -> colors.warningDefault
                 CmpCommandTone.Danger -> colors.errorDefault
+                CmpCommandTone.Muted -> colors.foregroundOnDarkSecondaryDefault
+            },
+            label = if (tone == CmpCommandTone.Muted) {
+                colors.foregroundOnDarkSecondaryDefault
+            } else {
+                colors.foregroundOnDarkPrimaryDefault
             },
         )
     }

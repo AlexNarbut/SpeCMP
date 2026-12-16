@@ -17,6 +17,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_lig
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_panic
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_program_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_program_on
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_save_idle_speed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_on
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_sim_balance
@@ -24,6 +25,9 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_sim
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_stop
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_trunk
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_msg_fast_mount
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_msg_no_gsm
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_msg_one_sim
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_status_done
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_status_no_link
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_status_no_reply
@@ -31,7 +35,17 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_status_r
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_arm
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_disarm
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_extend
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_heater_off
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_heater_on
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_idle
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_light
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_panic
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_program_off
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_program_on
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_service_off
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_service_on
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_sim_balance
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_sim_select
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_start
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_stop
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_value_short_trunk
@@ -55,6 +69,15 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_event_value_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_active_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_disarmed
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_idlespeed_msg_engine_off
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_idlespeed_msg_stale
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_item_engine
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_item_heater
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_item_program
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_item_service
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_value_short_heater
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_value_short_program
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_setup_value_short_service
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_balance_sent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_select_sent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_brake
@@ -98,7 +121,10 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneGroup
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneKind
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandBlocker
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandOutcome
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.PultButton
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.command
 
 internal val Zone.label: StringResource
     get() = when (this) {
@@ -188,6 +214,7 @@ internal val StateCommand.label: StringResource
         StateCommand.START_ENGINE -> Strings.string.devicestate_cmd_item_start
         StateCommand.EXTEND_AUTOSTART -> Strings.string.devicestate_cmd_item_extend
         StateCommand.STOP_ENGINE -> Strings.string.devicestate_cmd_item_stop
+        StateCommand.SAVE_IDLE_SPEED -> Strings.string.devicestate_cmd_item_save_idle_speed
         StateCommand.OPEN_TRUNK -> Strings.string.devicestate_cmd_item_trunk
         StateCommand.HEATER_ON -> Strings.string.devicestate_cmd_item_heater_on
         StateCommand.HEATER_OFF -> Strings.string.devicestate_cmd_item_heater_off
@@ -210,7 +237,34 @@ internal val StateCommand.shortLabel: StringResource
         StateCommand.STOP_ENGINE -> Strings.string.devicestate_cmd_value_short_stop
         StateCommand.OPEN_TRUNK -> Strings.string.devicestate_cmd_value_short_trunk
         StateCommand.PANIC -> Strings.string.devicestate_cmd_value_short_panic
-        else -> label
+        StateCommand.SERVICE_MODE_ON -> Strings.string.devicestate_cmd_value_short_service_on
+        StateCommand.SERVICE_MODE_OFF -> Strings.string.devicestate_cmd_value_short_service_off
+        StateCommand.HEATER_ON -> Strings.string.devicestate_cmd_value_short_heater_on
+        StateCommand.HEATER_OFF -> Strings.string.devicestate_cmd_value_short_heater_off
+        StateCommand.PROGRAM_MODE_ON -> Strings.string.devicestate_cmd_value_short_program_on
+        StateCommand.PROGRAM_MODE_OFF -> Strings.string.devicestate_cmd_value_short_program_off
+        StateCommand.SAVE_IDLE_SPEED -> Strings.string.devicestate_cmd_value_short_idle
+        StateCommand.LIGHT_WAY -> Strings.string.devicestate_cmd_value_short_light
+        StateCommand.SELECT_SIM -> Strings.string.devicestate_cmd_value_short_sim_select
+        StateCommand.REQUEST_SIM_BALANCE -> Strings.string.devicestate_cmd_value_short_sim_balance
+    }
+
+/** Название кнопки в настройке: у парных команд — без «включить» и «выключить». */
+internal val PultButton.label: StringResource
+    get() = when (this) {
+        PultButton.ENGINE -> Strings.string.devicestate_setup_item_engine
+        PultButton.SERVICE_MODE -> Strings.string.devicestate_setup_item_service
+        PultButton.HEATER -> Strings.string.devicestate_setup_item_heater
+        PultButton.PROGRAM_MODE -> Strings.string.devicestate_setup_item_program
+        else -> command(null).label
+    }
+
+internal val PultButton.shortLabel: StringResource
+    get() = when (this) {
+        PultButton.SERVICE_MODE -> Strings.string.devicestate_setup_value_short_service
+        PultButton.HEATER -> Strings.string.devicestate_setup_value_short_heater
+        PultButton.PROGRAM_MODE -> Strings.string.devicestate_setup_value_short_program
+        else -> command(null).shortLabel
     }
 
 internal val CommandOutcome.status: StringResource
@@ -219,6 +273,15 @@ internal val CommandOutcome.status: StringResource
         CommandOutcome.REJECTED -> Strings.string.devicestate_cmd_status_rejected
         CommandOutcome.NO_REPLY -> Strings.string.devicestate_cmd_status_no_reply
         CommandOutcome.NO_LINK -> Strings.string.devicestate_cmd_status_no_link
+    }
+
+internal val CommandBlocker.text: StringResource
+    get() = when (this) {
+        CommandBlocker.ENGINE_OFF -> Strings.string.devicestate_idlespeed_msg_engine_off
+        CommandBlocker.STALE -> Strings.string.devicestate_idlespeed_msg_stale
+        CommandBlocker.FAST_MOUNT -> Strings.string.devicestate_cmd_msg_fast_mount
+        CommandBlocker.NO_GSM -> Strings.string.devicestate_cmd_msg_no_gsm
+        CommandBlocker.ONE_SIM -> Strings.string.devicestate_cmd_msg_one_sim
     }
 
 /** Своё сообщение вместо «Отправлено: …» — у команд SIM, ответ на которые приходит не сразу. */

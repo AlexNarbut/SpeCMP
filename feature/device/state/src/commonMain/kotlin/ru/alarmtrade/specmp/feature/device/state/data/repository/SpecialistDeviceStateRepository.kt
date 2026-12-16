@@ -11,6 +11,7 @@ import ru.alarmtrade.common.core.response.Response as SdkResponse
 import ru.alarmtrade.devices.domain.alarmDevice.commands.AlarmControlCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.ArmCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.BeepCommand
+import ru.alarmtrade.devices.domain.alarmDevice.commands.CalibrateIdleSpeedCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.DisarmCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.OpenTrunkCommand
 import ru.alarmtrade.devices.domain.alarmDevice.commands.RequestSimBalanceCommand
@@ -87,6 +88,7 @@ private fun StateCommand.toSdk(): AlarmControlCommand? = when (this) {
     StateCommand.DISARM -> DisarmCommand()
     StateCommand.START_ENGINE, StateCommand.EXTEND_AUTOSTART -> StartEngineCommand()
     StateCommand.STOP_ENGINE -> StopEngineCommand()
+    StateCommand.SAVE_IDLE_SPEED -> CalibrateIdleSpeedCommand()
     StateCommand.OPEN_TRUNK -> OpenTrunkCommand()
     StateCommand.HEATER_ON -> TurnOnHeaterCommand()
     StateCommand.HEATER_OFF -> TurnOffHeaterCommand()

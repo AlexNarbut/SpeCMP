@@ -187,7 +187,6 @@ class MountSectionTest {
         MountSection.CAN_DIAGNOSTICS,
         MountSection.OUTPUTS_DIAGNOSTICS,
         MountSection.HEATER,
-        MountSection.IDLE_SPEED,
         MountSection.FUEL_CALIBRATION,
     )
 }

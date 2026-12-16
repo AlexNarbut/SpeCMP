@@ -35,7 +35,6 @@ enum class MountSection(val needsCan: Boolean = false, val firmwareDependent: Bo
     CAN_DIAGNOSTICS(needsCan = true, firmwareDependent = true),
     OUTPUTS_DIAGNOSTICS(needsCan = true, firmwareDependent = true),
     HEATER(needsCan = true, firmwareDependent = true),
-    IDLE_SPEED(needsCan = true, firmwareDependent = true),
     FUEL_CALIBRATION(needsCan = true, firmwareDependent = true),
 
     MOUNT_PASSPORT,
@@ -79,7 +78,6 @@ internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean, microbot: Boolea
             MountSection.CAN_DIAGNOSTICS,
             MountSection.OUTPUTS_DIAGNOSTICS,
             MountSection.HEATER,
-            MountSection.IDLE_SPEED,
             MountSection.FUEL_CALIBRATION,
             -> bluetooth && !microbot
 

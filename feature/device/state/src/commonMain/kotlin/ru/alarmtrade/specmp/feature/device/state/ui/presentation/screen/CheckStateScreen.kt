@@ -36,7 +36,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -55,8 +60,10 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_a11y_b
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_details
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_screen
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_btn_retry
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_msg_hold_hint
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_format_hold_hint
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_other
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_section
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_sheet
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_details_btn_open
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_keep
@@ -79,13 +86,14 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_b
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_checks
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_finish
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pin_msg_program
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_all_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_device_commands
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_other_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_format_checks
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_details
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_pult
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
+import ru.alarmtrade.specmp.core.ui.navigation.CmpPushOverlay
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
@@ -124,6 +132,7 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.voice.rememberHands
 import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ActiveZones
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.AllCommandsSheet
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ButtonSetupScreen
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.CheckStateBanner
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ChecklistPanel
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.CommandsGrid
@@ -132,20 +141,24 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Engi
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ExtraGroups
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.HoldState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.HorizontalVehicle
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.IdleSpeedSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LinkCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LiveCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.MetricStrip
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PanelSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PultPane
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SectionCard
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SetupButton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SimDialogs
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusHero
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusPill
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesList
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesSkeleton
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.holdText
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.label
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.sentMessage
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.snackbarFormat
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.text
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 
 internal const val CHECK_STATE_NEXT_TAG = "devicestate_next"
@@ -175,8 +188,13 @@ internal data class CheckStateActions(
     val onFastBackConfirm: () -> Unit = {},
     val onNext: () -> Unit = {},
     val onFinishConfirm: () -> Unit = {},
+    val onIdleSpeedSave: () -> Unit = {},
     val onSimSelected: (Int) -> Unit = {},
     val onSimBalanceDismiss: () -> Unit = {},
+    val onSetupOpen: () -> Unit = {},
+    val onSetupClose: () -> Unit = {},
+    val onSetupPick: (PultButton) -> Unit = {},
+    val onSetupReset: () -> Unit = {},
 )
 
 /** Только BLE: при USB плитку не показывает расширенный монтаж. */
@@ -186,11 +204,13 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberCmpSnackbarHostState()
     val scope = rememberCoroutineScope()
+    val blockedToast = remember(scope, snackbar) { ReplacingToast(scope, snackbar) }
     val leave = fastMount?.onBack ?: onBack
     val checklist = fastMount?.checklist
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
             is CheckStateEffect.CommandFinished -> scope.launch { showResult(snackbar, effect, viewModel::onRetry) }
+            is CheckStateEffect.CommandBlocked -> blockedToast.show(effect.reason.text)
             CheckStateEffect.Close -> leave()
             CheckStateEffect.Next -> fastMount?.onNext?.invoke()
         }
@@ -217,8 +237,13 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
                 viewModel.onNext(notDone = tasks.size - (checklist?.closed ?: 0), total = tasks.size)
             },
             onFinishConfirm = viewModel::onFinishConfirm,
+            onIdleSpeedSave = viewModel::onIdleSpeedSave,
             onSimSelected = viewModel::onSimSelected,
             onSimBalanceDismiss = viewModel::onSimBalanceDismiss,
+            onSetupOpen = viewModel::onSetupOpen,
+            onSetupClose = viewModel::onSetupClose,
+            onSetupPick = viewModel::onSetupPick,
+            onSetupReset = viewModel::onSetupReset,
         )
     }
     if (fastMount != null) {
@@ -249,6 +274,16 @@ private suspend fun showResult(
     if (failed && result == CmpSnackbarResult.ActionPerformed) onRetry(effect.command)
 }
 
+/** Повторное нажатие заменяет прежний тост, а не встаёт за ним в очередь. */
+internal class ReplacingToast(private val scope: CoroutineScope, private val snackbar: CmpSnackbarHostState) {
+    private val job = MutableStateFlow<Job?>(null)
+
+    fun show(message: StringResource) {
+        val toast = scope.launch { snackbar.showSnackbar(getString(message)) }
+        job.getAndUpdate { toast }?.cancel()
+    }
+}
+
 private enum class Tab { CHECKS, PULT, DETAILS }
 
 /** Листы низкого окна: «Подробно» и весь чек-лист. */
@@ -265,9 +300,36 @@ internal fun CheckStateContent(
     snackbar: CmpSnackbarHostState = rememberCmpSnackbarHostState(),
     initialTab: Int? = null,
     voice: HandsFreeVoice? = null,
+    initialAllCommands: Boolean = false,
+) {
+    CmpPushOverlay(
+        overlay = state.setup,
+        onBack = actions.onSetupClose,
+        modifier = Modifier.fillMaxSize(),
+        base = { CheckStateBase(state, actions, fastMount, snackbar, initialTab, voice, initialAllCommands) },
+    ) { setup ->
+        ButtonSetupScreen(
+            setup = setup,
+            state = state,
+            onPick = actions.onSetupPick,
+            onReset = actions.onSetupReset,
+            onClose = actions.onSetupClose,
+        )
+    }
+}
+
+@Composable
+private fun CheckStateBase(
+    state: CheckStateState,
+    actions: CheckStateActions,
+    fastMount: CheckStateFastMount?,
+    snackbar: CmpSnackbarHostState,
+    initialTab: Int?,
+    voice: HandsFreeVoice?,
+    initialAllCommands: Boolean,
 ) {
     val subtitle = state.deviceId?.let { id -> deviceTitle(state.deviceName.orEmpty(), id) }
-    var allCommands by rememberSaveable { mutableStateOf(false) }
+    var allCommands by rememberSaveable { mutableStateOf(initialAllCommands) }
     val onFire: (CommandUi) -> Unit =
         remember(actions) { { actions.onCommand(it.command) } }
     var sheet by rememberSaveable { mutableStateOf<PanelKind?>(null) }
@@ -275,7 +337,7 @@ internal fun CheckStateContent(
         val layout = checkStateLayout(cmpWindowSize)
         CmpScaffold(
             topBar = { CheckStateTopBar(state, actions, fastMount, subtitle, layout, voice) },
-            snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
+            snackbarHost = { if (!allCommands) CmpSnackbarHost(hostState = snackbar) },
         ) { padding ->
             BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
                 val parts = Parts(
@@ -296,18 +358,29 @@ internal fun CheckStateContent(
                 if (state.alarm) AlarmBorder()
             }
         }
+        if (allCommands) {
+            // Три колонки с чек-листом: пульта на экране нет — лист показывает все команды.
+            val pult = layout != CheckStateLayout.Desk
+            AllCommandsSheet(
+                commands = if (pult) state.otherCommands else state.pultCommands + state.otherCommands,
+                title = if (pult) {
+                    Strings.string.devicestate_commands_title_other
+                } else {
+                    Strings.string.devicestate_commands_title_sheet
+                },
+                status = { state.status(it.command) },
+                blocker = { state.blocker(it.command) },
+                enabled = state.commandsIdle,
+                holdDuration = state.holdDuration,
+                columns = 2,
+                onFire = onFire,
+                onDismiss = { allCommands = false },
+                onSetup = actions.onSetupOpen,
+                snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
+            )
+        }
     }
     sheet?.let { kind -> PanelSheets(kind, state, fastMount, onDismiss = { sheet = null }) }
-    if (allCommands) {
-        AllCommandsSheet(
-            commands = state.commands,
-            status = { state.status(it.command) },
-            enabled = state.commandsIdle,
-            columns = 2,
-            onFire = onFire,
-            onDismiss = { allCommands = false },
-        )
-    }
     CheckStateDialogs(state, actions)
     SimDialogs(
         dialog = state.dialog,
@@ -594,15 +667,17 @@ private fun LowLayout(parts: Parts, width: Dp, height: Dp) {
             } else {
                 ScrollColumn(Modifier.weight(1f)) {
                     CommandsGrid(
-                        commands = state.commands.filter { it.primary },
+                        commands = state.pultCommands,
                         status = { state.status(it.command) },
+                        blocker = { state.blocker(it.command) },
                         enabled = state.commandsIdle,
+                        holdDuration = state.holdDuration,
                         columns = LOW_COMMAND_COLUMNS,
                         onFire = parts.onFire,
                         compact = true,
                     )
                     CmpButton(
-                        text = stringResource(Strings.string.devicestate_pult_btn_all_commands),
+                        text = stringResource(Strings.string.devicestate_pult_btn_other_commands),
                         onClick = parts.onAllCommands,
                         type = CmpButtonType.Tertiary,
                         size = CmpButtonSize.S,
@@ -693,23 +768,26 @@ private fun CommandsSection(parts: Parts, columns: Int) {
     }
 }
 
-/** Подсказка «удерживайте» и все команды сеткой — каждая команда показывается один раз. */
+/** Подсказка «удерживайте» и все команды сеткой: сначала выбранные для пульта, каждая — один раз. */
 @Composable
 private fun CommandsBlock(parts: Parts, columns: Int) {
     val state = parts.state
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
         CmpBanner(
-            text = stringResource(Strings.string.devicestate_cmd_msg_hold_hint),
+            text = stringResource(Strings.string.devicestate_cmd_format_hold_hint, holdText(state.holdDuration)),
             tone = CmpBannerTone.Info,
             icon = CmpIcons.TouchApp,
         )
         CommandsGrid(
-            commands = state.commands,
+            commands = state.pultCommands + state.otherCommands,
             status = { state.status(it.command) },
             enabled = state.commandsIdle,
+            holdDuration = state.holdDuration,
             columns = columns,
+            blocker = { state.blocker(it.command) },
             onFire = parts.onFire,
         )
+        SetupButton(onClick = parts.actions.onSetupOpen)
     }
 }
 
@@ -750,6 +828,7 @@ private fun StatusArea(state: CheckStateState, actions: CheckStateActions, pultH
             actionEnabled = state.commandsIdle,
             actionCommand = StateCommand.PROGRAM_MODE_OFF,
             sharedHold = pultHold,
+            holdDuration = state.holdDuration,
             onAction = { actions.onCommand(StateCommand.PROGRAM_MODE_OFF) },
         )
     }
@@ -776,6 +855,7 @@ private fun ColumnScope.Banners(state: CheckStateState, actions: CheckStateActio
             actionEnabled = state.commandsIdle,
             actionCommand = StateCommand.SERVICE_MODE_OFF,
             sharedHold = pultHold,
+            holdDuration = state.holdDuration,
             onAction = { actions.onCommand(StateCommand.SERVICE_MODE_OFF) },
         )
     }
@@ -868,9 +948,12 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
         is CheckStateDialog.Confirm -> DangerSheet(
             command = dialog.command,
             vehicle = state.vehicle,
+            holdDuration = state.holdDuration,
             onConfirm = actions.onConfirm,
             onDismiss = actions.onDialogDismiss,
         )
+
+        is CheckStateDialog.IdleSpeed -> IdleSpeedDialog(dialog, state, actions)
 
         is CheckStateDialog.Pin -> ServicePinDialog(
             message = stringResource(Strings.string.devicestate_pin_msg_program),
@@ -887,29 +970,7 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
             testTagPrefix = "devicestate_block",
         )
 
-        is CheckStateDialog.Exit -> ChoiceDialog(
-            icon = CmpIcons.Warning,
-            title = stringResource(Strings.string.devicestate_exit_title_dialog),
-            text = stringResource(
-                when {
-                    dialog.service && dialog.program -> Strings.string.devicestate_exit_msg_both
-                    dialog.service -> Strings.string.devicestate_exit_msg_service
-                    else -> Strings.string.devicestate_exit_msg_program
-                },
-            ),
-            primary = stringResource(Strings.string.devicestate_exit_btn_turn_off) to actions.onExitTurnOff,
-            secondary = stringResource(
-                if (dialog.service &&
-                    dialog.program
-                ) {
-                    Strings.string.devicestate_exit_btn_keep_both
-                } else {
-                    Strings.string.devicestate_exit_btn_keep
-                },
-            ) to actions.onExitKeep,
-            cancel = stringResource(Strings.string.devicestate_exit_btn_cancel),
-            onDismiss = actions.onDialogDismiss,
-        )
+        is CheckStateDialog.Exit -> ExitDialog(dialog, actions)
 
         CheckStateDialog.FastBack -> ChoiceDialog(
             icon = CmpIcons.ArrowBack,
@@ -931,6 +992,46 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
             onDismiss = actions.onDialogDismiss,
         )
     }
+}
+
+@Composable
+private fun IdleSpeedDialog(dialog: CheckStateDialog.IdleSpeed, state: CheckStateState, actions: CheckStateActions) {
+    IdleSpeedSheet(
+        rpm = state.vehicle?.engine?.rpm ?: 0,
+        savedRpm = state.savedIdleSpeed,
+        blocker = state.blocker(StateCommand.SAVE_IDLE_SPEED),
+        saving = dialog.saving,
+        result = dialog.result,
+        onSave = actions.onIdleSpeedSave,
+        onDismiss = actions.onDialogDismiss,
+    )
+}
+
+@Composable
+private fun ExitDialog(dialog: CheckStateDialog.Exit, actions: CheckStateActions) {
+    ChoiceDialog(
+        icon = CmpIcons.Warning,
+        title = stringResource(Strings.string.devicestate_exit_title_dialog),
+        text = stringResource(
+            when {
+                dialog.service && dialog.program -> Strings.string.devicestate_exit_msg_both
+                dialog.service -> Strings.string.devicestate_exit_msg_service
+                else -> Strings.string.devicestate_exit_msg_program
+            },
+        ),
+        primary = stringResource(Strings.string.devicestate_exit_btn_turn_off) to actions.onExitTurnOff,
+        secondary = stringResource(
+            if (dialog.service &&
+                dialog.program
+            ) {
+                Strings.string.devicestate_exit_btn_keep_both
+            } else {
+                Strings.string.devicestate_exit_btn_keep
+            },
+        ) to actions.onExitKeep,
+        cancel = stringResource(Strings.string.devicestate_exit_btn_cancel),
+        onDismiss = actions.onDialogDismiss,
+    )
 }
 
 @Composable
