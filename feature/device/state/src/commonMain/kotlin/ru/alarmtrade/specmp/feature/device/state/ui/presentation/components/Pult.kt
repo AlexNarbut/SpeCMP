@@ -21,11 +21,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -68,6 +70,7 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
+import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -111,14 +114,13 @@ import specmp.feature.device.state.generated.resources.devicestate_ic_voltage
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_on
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_angle_sensor
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_autostart_rotate_1
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_autostart_rotate_2
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_body
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_left_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_left_open
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_right_close
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_right_open
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_brake
+import specmp.feature.device.state.generated.resources.devicestate_vehicle_engine_running
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone_off
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_alarm
@@ -147,7 +149,10 @@ import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_r
 import specmp.feature.device.state.generated.resources.devicestate_vehicle_trunk
 
 private const val VEHICLE_RATIO = 522f / 1000f
-private const val AUTOSTART_FRAME_MILLIS = 500
+private const val PROPELLER_TURN_MILLIS = 1200
+
+// Ось пропеллера в поле силуэта 522×1000.
+private val PropellerHub = TransformOrigin(261f / 522f, 172.8f / 1000f)
 private const val LOADING_ALPHA = 0.3f
 private const val SKELETON_METRICS = 4
 private const val CHIPS_SKELETON_FRACTION = 0.7f
@@ -516,17 +521,17 @@ internal fun ActiveZones(vehicle: VehicleState, changed: Set<Zone>, tick: Int, e
 internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modifier, labelRotation: Float = 0f) {
     val layers = vehicleLayers(vehicle)
     val running = vehicle?.overlays()?.contains(VehicleOverlay.ENGINE_RUNNING) == true
-    val frame = if (running) autostartFrame() else 0
+    val angle = if (running) propellerAngle() else null
     CmpBox(modifier = modifier.aspectRatio(VEHICLE_RATIO)) {
         layers.forEach { layer ->
-            if (layer.frame == null || layer.frame == frame) {
-                CmpIcon(
-                    painter = painterResource(layer.drawable),
-                    contentDescription = null,
-                    tint = layer.color,
-                    modifier = Modifier.matchParentSize(),
-                )
-            }
+            CmpIcon(
+                painter = painterResource(layer.drawable),
+                contentDescription = null,
+                tint = layer.color,
+                modifier = Modifier.matchParentSize().then(
+                    if (layer.spins && angle != null) Modifier.propellerSpin(angle) else Modifier,
+                ),
+            )
         }
         vehicle?.wheelPressure?.let { WheelPressure(it, labelRotation) }
     }
@@ -565,22 +570,28 @@ private const val WHEEL_RIGHT = 0.90f
 private const val WHEEL_FRONT = 0.25f
 private const val WHEEL_REAR = 0.75f
 
+/** Угол поворота; `null` — «Уменьшить движение», пропеллер стоит. */
 @Composable
-private fun autostartFrame(): Int {
-    val transition = rememberInfiniteTransition(label = "autostart")
-    val value by transition.animateFloat(
+private fun propellerAngle(): State<Float>? {
+    if (cmpReduceMotion()) return null
+    return rememberInfiniteTransition(label = "propeller").animateFloat(
         initialValue = 0f,
-        targetValue = 2f,
+        targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            tween(AUTOSTART_FRAME_MILLIS * 2, easing = LinearEasing),
+            tween(PROPELLER_TURN_MILLIS, easing = LinearEasing),
             RepeatMode.Restart,
         ),
-        label = "autostartFrame",
+        label = "propellerAngle",
     )
-    return value.toInt().coerceIn(0, 1)
 }
 
-private data class Layer(val drawable: DrawableResource, val color: Color, val frame: Int? = null)
+// Угол читается только при отрисовке слоя: силуэт не пересобирается на каждом кадре.
+private fun Modifier.propellerSpin(angle: State<Float>): Modifier = graphicsLayer {
+    transformOrigin = PropellerHub
+    rotationZ = angle.value
+}
+
+private data class Layer(val drawable: DrawableResource, val color: Color, val spins: Boolean = false)
 
 @Composable
 private fun layerColor(tone: ZoneTone): Color {
@@ -641,8 +652,7 @@ private fun extraModeLayers(vehicle: VehicleState): List<Layer> {
             VehicleOverlay.HEATER -> listOf(Layer(Res.drawable.devicestate_vehicle_heater, active))
 
             VehicleOverlay.ENGINE_RUNNING -> listOf(
-                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_1, active, frame = 0),
-                Layer(Res.drawable.devicestate_vehicle_autostart_rotate_2, active, frame = 1),
+                Layer(Res.drawable.devicestate_vehicle_engine_running, active, spins = true),
             )
 
             VehicleOverlay.SIREN_SIGNALS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_1, active))

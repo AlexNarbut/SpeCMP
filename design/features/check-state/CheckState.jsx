@@ -23,7 +23,7 @@ const CsTextBtn = ({ fullWidth, style, ...p }) => (DS.CmpTextButton ? <DS.CmpTex
     "@keyframes csShimmer{from{background-position:200% 0}to{background-position:-200% 0}}" +
     "@keyframes csIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}" +
     ".cs-veh svg{width:100%;height:100%;display:block}.cs-veh .vb{fill:var(--surface-container-low)}" +
-    "@keyframes csAlt{0%,49.9%{opacity:1}50%,100%{opacity:0}}" +
+    "@keyframes csRotor{to{transform:rotate(360deg)}}" +
     "@keyframes csSheetIn{from{transform:translateY(100%)}to{transform:none}}@keyframes csSheetOut{from{transform:none}to{transform:translateY(100%)}}" +
     "@keyframes csUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}" +
     "@media (prefers-reduced-motion: reduce){.cs-anim{animation:none!important}}";
@@ -377,10 +377,10 @@ function DoorChip({ k, v, side, changed, tick, onClick }) {
 }
 const VEH = {};
 function vehSvg(n) { if (!VEH[n]) VEH[n] = fetch((window.CS_BASE || "") + "vehicle/" + n + ".svg").then((r) => r.text()).catch(() => ""); return VEH[n]; }
-function VLayer({ n, color, anim, delay }) {
+function VLayer({ n, color, anim }) {
   const [h, setH] = React.useState("");
   React.useEffect(() => { let on = true; vehSvg(n).then((x) => on && setH(x)); return () => { on = false; }; }, [n]);
-  return <span className="cs-veh cs-anim" aria-hidden="true" style={{ position: "absolute", inset: 0, color, transition: "color .3s", animation: anim, animationDelay: delay }} dangerouslySetInnerHTML={{ __html: h }} />;
+  return <span className="cs-veh cs-anim" aria-hidden="true" style={{ position: "absolute", inset: 0, color, transition: "color .3s", animation: anim, transformOrigin: "50% 17.28%" }} dangerouslySetInnerHTML={{ __html: h }} />;
 }
 const VC = { rest: "var(--on-surface-variant)", active: "var(--primary)", alarm: "var(--error)", muted: "var(--outline)" };
 function vehicleLayers(d) {
@@ -403,8 +403,8 @@ function vehicleLayers(d) {
   if (d.heater && d.heater.on) L.push(["heater", VC.active]);
   if (d.siren) L.push([{ signals: "siren_1", warnings: "siren_2" }[d.siren.k], VC.active]);
   if (d.hf) L.push([{ arming: "hf_open", disarming: "hf_close", both: "hf_open_close" }[d.hf.k], VC.active]);
-  // Пропеллер — при любом работающем двигателе (ключом, дистанционно, автозапуском), как в старом Android.
-  if (d.engine.state === "on") { L.push(["autostart_rotate_1", VC.active, "csAlt 1s linear infinite"]); L.push(["autostart_rotate_2", VC.active, "csAlt 1s linear infinite", "-.5s"]); }
+  // Пропеллер — при любом работающем двигателе (ключом, дистанционно, автозапуском). Оборот 1,2 с вокруг оси 261,172.8 в поле 522×1000.
+  if (d.engine.state === "on") { L.push(["engine_running", VC.active, "csRotor 1.2s linear infinite"]); }
   return L;
 }
 // Давление в шинах у колёс, бар: центры подписей — 10 % / 90 % ширины, 25 % / 75 % высоты (как в старом Android).
@@ -413,7 +413,7 @@ function Vehicle({ d, width = 150, labelRot = 0 }) {
   const tires = d.can && d.can.tires;
   return (
     <div style={{ position: "relative", width, height: Math.round((width * 1000) / 522), margin: "0 auto" }}>
-      {vehicleLayers(d).map(([n, c, a, dl]) => <VLayer key={n} n={n} color={c} anim={a} delay={dl} />)}
+      {vehicleLayers(d).map(([n, c, a]) => <VLayer key={n} n={n} color={c} anim={a} />)}
       {tires && WHEELS.map(([k, x, y]) => (
         <span key={k} style={{ position: "absolute", left: x + "%", top: y + "%", transform: `translate(-50%,-50%) rotate(${labelRot}deg)`, fontSize: "var(--t-paragraph2-size)", lineHeight: "var(--t-paragraph2-line)", fontWeight: 500, color: "var(--on-surface)", whiteSpace: "nowrap" }}>{tires[k].toFixed(1)}</span>
       ))}
