@@ -130,9 +130,10 @@ val copyVoiceResources by tasks.registering(Sync::class) {
     inputs.property("identity", identity)
     doLast {
         val root = output.get().asFile
-        check(root.resolve("models/tts/model/standalone.yaml").isFile) { "Run tools/gigaedge/setup.sh" }
+        val prepare = "Run tools/gigaedge/voice.sh desktop (Windows: tools\\gigaedge\\voice.cmd desktop)"
+        check(root.resolve("models/tts/model/compact.version").isFile) { prepare }
         for (file in listOf(root.resolve(runtime), root.resolve(worker))) {
-            check(file.isFile) { "Run tools/gigaedge/setup.sh to prepare ${file.name}" }
+            check(file.isFile) { "$prepare to prepare ${file.name}" }
             if (os.startsWith("Mac") && identity.isNotEmpty()) {
                 execProviders.exec {
                     commandLine(
@@ -146,7 +147,7 @@ val copyVoiceResources by tasks.registering(Sync::class) {
             commandLine(root.resolve(worker), "--ort-version")
             isIgnoreExitValue = true
         }.standardOutput.asText.get().trim()
-        check(actual == expected) { "Run tools/gigaedge/build-desktop.sh to prepare ONNX Runtime $expected" }
+        check(actual == expected) { "$prepare to prepare ONNX Runtime $expected" }
     }
 }
 

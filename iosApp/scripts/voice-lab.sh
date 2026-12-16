@@ -4,10 +4,14 @@ set -eu
 dest="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GigaEdge"
 voice="$SRCROOT/../tools/gigaedge"
 if ! cmp -s "$voice/ort.version" "$voice/.cache/$GIGA_EDGE_LIBRARY.version"; then
-    echo "error: Run tools/gigaedge/setup-ios.sh to rebuild $GIGA_EDGE_LIBRARY for ONNX Runtime $(cat "$voice/ort.version")" >&2
+    echo "error: Run tools/gigaedge/voice.sh ios to rebuild $GIGA_EDGE_LIBRARY for ONNX Runtime $(cat "$voice/ort.version")" >&2
     exit 1
 fi
 models="$voice/.cache/models"
+if [ ! -f "$models/tts/model/compact.version" ]; then
+    echo "error: The voice is not packed. Run tools/gigaedge/voice.sh ios" >&2
+    exit 1
+fi
 parts=tts
 if [ "$CONFIGURATION" = Debug ] && [ "${GIGA_EDGE_LAB:-}" = YES ]; then
     parts="tts asr eou"

@@ -430,34 +430,49 @@ Windows и Linux. Для проверки состояния, Clone и обуч�
 При первом включении синтез загружает модель с устройства. Модель и нативные библиотеки
 готовятся локально перед сборкой. Во flasher этот голос не подключён.
 
-Из корня проекта выполните команды для целевой платформы. На Mac для подготовки нужны Xcode,
-CMake 3.26+, Ninja, Git, Python 3.12 и при первом запуске сеть. Скрипт использует подходящее
-окружение Python из `tools/voice-test-backend/.venv` или создаёт своё в `tools/gigaedge/.cache/env`.
+**Одна команда** из корня проекта скачивает модель, сжимает её, собирает нативную библиотеку и на desktop проверяет
+оба голоса:
 
-| Платформа | Подготовка только озвучки | Проверка сборки |
+| Для чего | macOS, Linux | Windows (cmd, PowerShell) |
 |---|---|---|
-| Android ARM64 | `GIGA_EDGE_MODELS=tts tools/gigaedge/setup-android.sh` | `./gradlew :androidApp:assembleDebug` |
-| iPhone | `GIGA_EDGE_MODELS=tts tools/gigaedge/setup-ios.sh` | `open iosApp/iosApp.xcodeproj`, выбрать физический iPhone |
-| Desktop | `GIGA_EDGE_MODELS=tts tools/gigaedge/setup.sh` | `./gradlew :desktopApp:run` или `./gradlew :desktopApp:createDistributable` |
+| Desktop текущей ОС | `tools/gigaedge/voice.sh` | `tools\gigaedge\voice.cmd` |
+| Android ARM64 | `tools/gigaedge/voice.sh android` | `tools\gigaedge\voice.cmd android` |
+| iPhone | `tools/gigaedge/voice.sh ios` (только macOS) | — |
+| Всё, что соберёт эта машина | `tools/gigaedge/voice.sh all` | `tools\gigaedge\voice.cmd all` |
+| Только скачать и сжать модель | `tools/gigaedge/voice.sh models` | `tools\gigaedge\voice.cmd models` |
+| Только проверить голос | `tools/gigaedge/voice.sh check` | `tools\gigaedge\voice.cmd check` |
 
-Для тестирования распознавания повторите подготовку без переменной `GIGA_EDGE_MODELS`.
+Повторный запуск ничего не качает, пока ревизия модели и скрипт сжатия прежние. `--force` сжимает заново, `--lab` готовит
+ещё и распознавание для тестового окна. Сборка сама ничего не скачивает: без сжатой модели она остановится и назовёт
+нужную команду.
+
+| ОС | Что установить один раз |
+|---|---|
+| macOS | Xcode, `brew install cmake ninja python@3.12` |
+| Windows x64 | Git for Windows, Python 3.12+, Visual Studio или Build Tools с «Desktop development with C++» (в нём же CMake и Ninja) |
+| Linux | `build-essential cmake ninja-build git curl unzip python3-venv`, Python 3.12+, CMake 3.26+ |
+| Android на любой ОС | Android SDK и NDK 27+ |
+
+`voice.cmd` сам находит Git Bash, Visual Studio, Python и Android SDK, особая командная строка не нужна. Положите проект
+по короткому пути. `PYTHON` задаёт другой интерпретатор, `ANDROID_HOME` и `ANDROID_NDK_HOME` — другие SDK и NDK.
+
+Для тестирования распознавания добавьте `--lab`.
 На Android добавьте `-PgigaEdgeLab=true` в команду сборки Debug. На iPhone пересоберите Debug.
 Модель синтеза после сжатия занимает около 143 МиБ без библиотек (исходная — 267 МиБ). Полный набор с
 GigaAM и детектором конца фразы EOU занимает около 382 МиБ. На мобильных устройствах выбор `asr` включает также базовый TTS.
 
-**Откуда берутся файлы.** [Скрипт подготовки](../tools/gigaedge/setup.sh) скачивает
+**Откуда берутся файлы.** [`models.sh`](../tools/gigaedge/models.sh) скачивает
 [модели ai-sage/GigaEdge-Models](https://huggingface.co/ai-sage/GigaEdge-Models/tree/d73a095e41605a0c943b3058d37b63e62c77fb5f)
-и [исходники GigaEdge SDK](https://github.com/salute-developers/giga-edge-sdk/tree/2b6ffad3c4f07be7a1447f267c1e12009698c6eb).
-Ревизии закреплены в переменных `models` и `sdk`. Для каждого комплекта нужны все файлы из
+а [`setup.sh`](../tools/gigaedge/setup.sh) — [исходники GigaEdge SDK](https://github.com/salute-developers/giga-edge-sdk/tree/2b6ffad3c4f07be7a1447f267c1e12009698c6eb).
+Ревизии закреплены в переменных `revision` и `sdk`. Для каждого комплекта нужны все файлы из
 `tools/gigaedge/.cache/models/<tts|asr|eou>/model/`, включая словари, внешние веса и лицензии.
 Скрипт создаёт рядом с `config.yaml` файл `standalone.yaml`. Каталог `.cache/` игнорируется Git.
 
-**Сжатие голоса.** `setup.sh` скачивает исходную модель TTS в `.cache/original/` и запускает
+**Сжатие голоса.** `models.sh` скачивает исходную модель TTS в `.cache/original/` и запускает
 [`compact-tts.py`](../tools/gigaedge/compact-tts.py), который кладёт в `.cache/models/tts/` копию примерно вдвое меньше:
 таблица слов `bert` — int8, остальные веса — fp16. Сборки берут только её, признак — файл `compact.version`. Движок и
-`config.yaml` не меняются. Вручную, из `tools/gigaedge/.cache`:
-`compact-env/bin/python ../compact-tts.py original/tts/model models/tts/model`. Если структура модели в новой ревизии
-другая, скрипт остановится с ошибкой. После правки скрипта или ревизии проверьте `check.sh` и послушайте оба голоса.
+`config.yaml` не меняются. Python-пакеты ставятся в `.cache/env`. Если структура модели в новой ревизии другая, скрипт
+остановится с ошибкой. После правки скрипта или ревизии запустите `voice.sh` и послушайте оба голоса.
 
 При смене ревизии обновите ссылки и контрольные суммы в скриптах, подготовьте новый кэш и повторите проверку.
 
@@ -487,34 +502,30 @@ Debug-комплекта также `libVoiceLab.a` и `VoiceLab.xcconfig`. Ша
 `GIGA_EDGE_MODELS=tts`. Если Xcode не нашёл архив, повторите подготовку до запуска сборки.
 
 **Android.** Подготовьте Android SDK и NDK 27, CMake 3.26+, Ninja, Python с venv, Git, curl и unzip.
-`ANDROID_HOME` задаёт путь SDK, `ANDROID_NDK_HOME` — путь NDK (по умолчанию `ndk/27.0.12077973`).
+`ANDROID_HOME` задаёт путь SDK, `ANDROID_NDK_HOME` — путь NDK (по умолчанию `ndk/27.0.12077973`, иначе самый новый 27+).
 Для ответа ИИ до подготовки укажите публичный сертификат рабочего шлюза в `VOICE_LLM_CA_FILE`.
-Подготовка на Mac или Linux и сборка для ARM64 из корня проекта
+Подготовка и сборка для ARM64 из корня проекта
 
 ```bash
-tools/gigaedge/setup-android.sh
+tools/gigaedge/voice.sh android --lab
 ./gradlew -PgigaEdgeLab=true :androidApp:assembleGoogleDebug
 ```
 
 Для Huawei замените последнюю задачу на `:androidApp:assembleHuaweiDebug`. Для x86_64 запустите
-`GIGA_EDGE_ABI=x86_64 tools/gigaedge/setup-android.sh`. Подготовленные ABI можно совмещать.
+`GIGA_EDGE_ABI=x86_64 tools/gigaedge/voice.sh android`. Подготовленные ABI можно совмещать.
 `voiceAssets` копирует только `models/tts/model` и лицензию, библиотеки берутся из
 `tools/gigaedge/.cache/android/<версия ONNX Runtime>/jniLibs`. При первом использовании модель распаковывается в приватное
 хранилище приложения. Подготовьте запас места для модели. Ресурсы тестового окна из
 `.cache/android/assets` попадают только в Debug с флагом лаборатории. Ключ в APK не включается.
 
-**Windows x64 и Linux x64/ARM64.** Нужны CMake 3.26+, Ninja, Git, curl, unzip, Python 3 с venv,
-компилятор C++17. На Windows используйте Git Bash из x64 Native Tools Command Prompt Visual Studio
-с MSVC, Windows SDK и доступными `cl.exe` и `lib.exe`. На Linux установите также средства сборки
-из `build-essential`. Используйте короткий путь к проекту. Переменная `PYTHON` выбирает интерпретатор.
+**Windows x64 и Linux x64/ARM64.** Подготовьте голос и запустите приложение (в Windows — `voice.cmd` и `gradlew.bat`):
 
 ```bash
-tools/gigaedge/setup.sh
-tools/gigaedge/check.sh
+tools/gigaedge/voice.sh
 ./gradlew :desktopApp:run
 ```
 
-`setup.sh` готовит SDK и модели. `build-desktop.sh` позволяет повторить только нативную сборку.
+`voice.sh` вызывает `setup.sh` (SDK), `build-desktop.sh` (нативная сборка) и `check.sh`, их можно запускать и отдельно.
 На Windows процесс работает с двоичными каналами, DLL должна оставаться рядом с EXE.
 Настройте разрешение на микрофон для desktop-приложений и доступ Java Sound к устройству вывода.
 
@@ -577,7 +588,7 @@ SPECMP_GIGAEDGE_TEST=1 ./gradlew :core:voice-local:jvmTest :composeApp:jvmTest -
 
 Для обращения к Pandora на iPhone `setup-ios.sh` также собирает libcurl и OpenSSL из исходников
 через `tools/gigaedge/setup-ios-tls.sh`. Версии и контрольные суммы находятся в этом скрипте.
-После изменений в нативном клиенте или обновления зависимостей повторите `tools/gigaedge/setup-ios.sh`
+После изменений в нативном клиенте или обновления зависимостей повторите `tools/gigaedge/voice.sh ios --lab`
 до сборки в Xcode. Клиент проверяет имя и цепочку сервера по `GigaEdge/pandora.pem`, требует
 TLS 1.2 или новее и не следует перенаправлениям. Эти библиотеки не подключаются в Release.
 При смене корпоративного корня пересоберите приложение с актуальным публичным сертификатом.
@@ -588,10 +599,10 @@ TLS 1.2 или новее и не следует перенаправления�
 публичный ключ телефона, передаёт зашифрованные данные и дожидается подтверждения из Keychain.
 Для смены ключа повторите команду. В релизе импорта нет.
 
-- **Desktop** — `tools/gigaedge/setup.sh`, затем `./gradlew :desktopApp:run`. В собранном пакете окна нет.
+- **Desktop** — `tools/gigaedge/voice.sh --lab`, затем `./gradlew :desktopApp:run`. В собранном пакете окна нет.
   RSS и CPU снимаются по двум дочерним процессам. 100% CPU соответствует одному ядру. Перед повторной сборкой закройте запущенную через Gradle версию, чтобы JVM не читала изменённые JAR.
 - **Android** — в Debug с моделями окно открывается через настройки. RSS и CPU относятся ко всему процессу приложения.
-- **iPhone** — `tools/gigaedge/setup-ios.sh`, затем Debug под физическое устройство в Xcode. Скрипт
+- **iPhone** — `tools/gigaedge/voice.sh ios --lab`, затем Debug под физическое устройство в Xcode. Скрипт
   готовит и общие ресурсы, и локальный файл `tools/gigaedge/.cache/VoiceLab.xcconfig`.
   Ресурсы попадают в приложение, RSS и CPU относятся ко всему процессу SpeCMP. Чтобы отключить
   тестовую сборку, уберите локальный `VoiceLab.xcconfig` и выполните Clean Build Folder.

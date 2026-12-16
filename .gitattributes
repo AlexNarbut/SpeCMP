@@ -1,2 +1,4 @@
 *.onnx binary
 tools/gigaedge/*.sh text eol=lf
+tools/gigaedge/*.py text eol=lf
+tools/gigaedge/*.cmd text eol=crlf
