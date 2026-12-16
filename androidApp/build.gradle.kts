@@ -35,7 +35,10 @@ val voiceAssets by tasks.registering(Sync::class) {
             abis.isNotEmpty() && abis.all { abi ->
                 abi.resolve("libspecmp_voice.so").isFile && abi.resolve("libonnxruntime.so").isFile
             },
-        ) { "Run tools/gigaedge/setup-android.sh to prepare speech libraries" }
+        ) { "Run tools/gigaedge/voice.sh android (Windows: tools\\gigaedge\\voice.cmd android)" }
+        check(models.file("tts/model/compact.version").asFile.isFile) {
+            "The voice is not packed. Run tools/gigaedge/voice.sh models (Windows: tools\\gigaedge\\voice.cmd models)"
+        }
     }
     from(models.file("LICENSE.txt")) { into("GigaEdge") }
     from(models.dir("tts/model")) { into("GigaEdge/tts") }

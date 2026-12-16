@@ -3,7 +3,7 @@
 
     python compact-tts.py <исходная модель> <куда положить>
 
-Нужны пакеты onnx и numpy (версии — в setup.sh, он же запускает скрипт). Исходник не меняется, результат детерминирован.
+Нужны пакеты onnx и numpy (версии — в models.sh, он же запускает скрипт). Исходник не меняется, результат детерминирован.
 
 - Таблица слов bert (97 МБ) — int8, масштаб свой у каждой строки. Строки читаются до перевода в float: если развернуть
   всю таблицу при загрузке, память процесса вырастает с 250 до 550 МБ.
@@ -106,13 +106,13 @@ def main(source, target):
         onnx.save(model, path, save_as_external_data=True, location=data, size_threshold=MIN_SIZE)
         onnx.checker.check_model(path)
         (path.parent / data).chmod(0o644)
-    with (stage / "NOTICE").open("a", encoding="utf-8") as notice:
+    with (stage / "NOTICE").open("a", encoding="utf-8", newline="\n") as notice:
         notice.write(NOTICE)
     (stage / MARKER).write_text(VERSION + "\n")
     shutil.rmtree(target, ignore_errors=True)
     stage.rename(target)
     before, after = (sum(f.stat().st_size for f in d.rglob("*") if f.is_file()) / 1e6 for d in (source, target))
-    print(f"Voice model: {before:.0f} → {after:.0f} MB")
+    print(f"Voice model: {before:.0f} -> {after:.0f} MB")
 
 
 if __name__ == "__main__":

@@ -21,13 +21,13 @@ models = cache / "models"
 parts = {"tts": ("tts",), "asr": ("asr", "eou"), "all": ("tts", "asr", "eou")}
 for path in [worker, *(models / name / "model/standalone.yaml" for name in parts[selection])]:
     if not path.is_file():
-        sys.exit(f"Missing {path}. Run GIGA_EDGE_MODELS={selection} tools/gigaedge/setup.sh")
+        sys.exit(f"Missing {path}. Run tools/gigaedge/voice.sh desktop")
 
 
 expected = pathlib.Path("ort.version").read_text().strip()
 version = subprocess.check_output([worker, "--ort-version"], text=True, timeout=15).strip()
 if version != expected:
-    sys.exit(f"Expected ONNX Runtime {expected}, found {version}. Run tools/gigaedge/build-desktop.sh")
+    sys.exit(f"Expected ONNX Runtime {expected}, found {version}. Run tools/gigaedge/voice.sh desktop")
 print(f"ONNX Runtime {version} OK")
 
 

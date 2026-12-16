@@ -7,13 +7,8 @@ case "$selection" in
     tts) parts=(tts) ;;
     *) echo "GIGA_EDGE_MODELS must be all, tts or asr" >&2; exit 1 ;;
 esac
-for part in "${parts[@]}"; do
-    if [[ ! -f ".cache/models/$part/model/standalone.yaml" || ! -d .cache/sources/eigen
-        || ! -f .cache/models/tts/model/compact.version ]]; then
-        GIGA_EDGE_MODELS="$selection" ./setup.sh --prepare-only
-        break
-    fi
-done
+export GIGA_EDGE_MODELS="$selection"
+if [[ -d .cache/sources/eigen && -f .cache/sdk/.prepared ]]; then ./models.sh; else ./setup.sh --prepare-only; fi
 lab=OFF
 if [[ "$selection" != tts ]]; then
     ./setup-ios-tls.sh
