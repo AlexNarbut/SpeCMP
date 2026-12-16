@@ -1,4 +1,6 @@
-Pandora Specialist 10.0.16
+Pandora Specialist 10.0.17
+
+• Smaller app: the voice takes half the space.
 
 State check:
 • Your own command buttons on the screen: choose and reorder.
@@ -6,5 +8,5 @@ State check:
 • Engine and cabin temperatures on the car outline.
 • Button hold time — in Settings.
 
-• Hands-free: new voice that works offline.
+• Hands-free: spoken steps that work offline.
 • Tech support requests — with a hint in the chat.
