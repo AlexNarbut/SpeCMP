@@ -17,6 +17,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_lig
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_panic
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_program_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_program_on
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_save_idle_speed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_service_on
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_item_sim_balance
@@ -55,6 +56,8 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_event_value_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_active_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_armed
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_hero_status_disarmed
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_idlespeed_msg_engine_off
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_idlespeed_msg_stale
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_balance_sent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_sim_msg_select_sent
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_zone_label_brake
@@ -99,6 +102,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneGroup
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneKind
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandOutcome
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.IdleSpeedBlocker
 
 internal val Zone.label: StringResource
     get() = when (this) {
@@ -188,6 +192,7 @@ internal val StateCommand.label: StringResource
         StateCommand.START_ENGINE -> Strings.string.devicestate_cmd_item_start
         StateCommand.EXTEND_AUTOSTART -> Strings.string.devicestate_cmd_item_extend
         StateCommand.STOP_ENGINE -> Strings.string.devicestate_cmd_item_stop
+        StateCommand.SAVE_IDLE_SPEED -> Strings.string.devicestate_cmd_item_save_idle_speed
         StateCommand.OPEN_TRUNK -> Strings.string.devicestate_cmd_item_trunk
         StateCommand.HEATER_ON -> Strings.string.devicestate_cmd_item_heater_on
         StateCommand.HEATER_OFF -> Strings.string.devicestate_cmd_item_heater_off
@@ -219,6 +224,12 @@ internal val CommandOutcome.status: StringResource
         CommandOutcome.REJECTED -> Strings.string.devicestate_cmd_status_rejected
         CommandOutcome.NO_REPLY -> Strings.string.devicestate_cmd_status_no_reply
         CommandOutcome.NO_LINK -> Strings.string.devicestate_cmd_status_no_link
+    }
+
+internal val IdleSpeedBlocker.text: StringResource
+    get() = when (this) {
+        IdleSpeedBlocker.ENGINE_OFF -> Strings.string.devicestate_idlespeed_msg_engine_off
+        IdleSpeedBlocker.STALE -> Strings.string.devicestate_idlespeed_msg_stale
     }
 
 /** Своё сообщение вместо «Отправлено: …» — у команд SIM, ответ на которые приходит не сразу. */

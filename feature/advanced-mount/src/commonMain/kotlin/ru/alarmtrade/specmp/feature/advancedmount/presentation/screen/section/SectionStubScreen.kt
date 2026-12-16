@@ -32,7 +32,6 @@ import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_s
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_firmware_update
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_fuel_calibration
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_heater
-import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_idle_speed
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_mount_passport
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_outputs_diagnostics
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_settings
@@ -54,7 +53,6 @@ import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_t
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_firmware_update
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_fuel_calibration
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_heater
-import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_idle_speed
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_mount_passport
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_outputs_diagnostics
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_settings
@@ -92,7 +90,6 @@ import specmp.feature.advanced_mount.generated.resources.mount_section_dynamic_d
 import specmp.feature.advanced_mount.generated.resources.mount_section_firmware_update
 import specmp.feature.advanced_mount.generated.resources.mount_section_fuel_calibration
 import specmp.feature.advanced_mount.generated.resources.mount_section_heater
-import specmp.feature.advanced_mount.generated.resources.mount_section_idle_speed
 import specmp.feature.advanced_mount.generated.resources.mount_section_mount_passport
 import specmp.feature.advanced_mount.generated.resources.mount_section_outputs_diagnostics
 import specmp.feature.advanced_mount.generated.resources.mount_section_settings
@@ -189,12 +186,6 @@ private val MountSection.res: SectionRes
             Strings.string.advancedmount_sections_title_heater,
             Strings.string.advancedmount_sections_subtitle_heater,
             Res.drawable.mount_section_heater,
-        )
-
-        MountSection.IDLE_SPEED -> SectionRes(
-            Strings.string.advancedmount_sections_title_idle_speed,
-            Strings.string.advancedmount_sections_subtitle_idle_speed,
-            Res.drawable.mount_section_idle_speed,
         )
 
         MountSection.FUEL_CALIBRATION -> SectionRes(

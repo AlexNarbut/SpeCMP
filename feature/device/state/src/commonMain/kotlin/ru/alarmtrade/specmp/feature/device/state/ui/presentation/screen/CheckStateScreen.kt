@@ -36,7 +36,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -132,6 +137,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Engi
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ExtraGroups
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.HoldState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.HorizontalVehicle
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.IdleSpeedSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LinkCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LiveCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.MetricStrip
@@ -146,6 +152,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Zone
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.label
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.sentMessage
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.snackbarFormat
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.text
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 
 internal const val CHECK_STATE_NEXT_TAG = "devicestate_next"
@@ -175,6 +182,7 @@ internal data class CheckStateActions(
     val onFastBackConfirm: () -> Unit = {},
     val onNext: () -> Unit = {},
     val onFinishConfirm: () -> Unit = {},
+    val onIdleSpeedSave: () -> Unit = {},
     val onSimSelected: (Int) -> Unit = {},
     val onSimBalanceDismiss: () -> Unit = {},
 )
@@ -186,11 +194,13 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberCmpSnackbarHostState()
     val scope = rememberCoroutineScope()
+    val blockedToast = remember(scope, snackbar) { ReplacingToast(scope, snackbar) }
     val leave = fastMount?.onBack ?: onBack
     val checklist = fastMount?.checklist
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
             is CheckStateEffect.CommandFinished -> scope.launch { showResult(snackbar, effect, viewModel::onRetry) }
+            is CheckStateEffect.IdleSpeedBlocked -> blockedToast.show(effect.reason.text)
             CheckStateEffect.Close -> leave()
             CheckStateEffect.Next -> fastMount?.onNext?.invoke()
         }
@@ -217,6 +227,7 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
                 viewModel.onNext(notDone = tasks.size - (checklist?.closed ?: 0), total = tasks.size)
             },
             onFinishConfirm = viewModel::onFinishConfirm,
+            onIdleSpeedSave = viewModel::onIdleSpeedSave,
             onSimSelected = viewModel::onSimSelected,
             onSimBalanceDismiss = viewModel::onSimBalanceDismiss,
         )
@@ -249,6 +260,16 @@ private suspend fun showResult(
     if (failed && result == CmpSnackbarResult.ActionPerformed) onRetry(effect.command)
 }
 
+/** Повторное нажатие заменяет прежний тост, а не встаёт за ним в очередь. */
+internal class ReplacingToast(private val scope: CoroutineScope, private val snackbar: CmpSnackbarHostState) {
+    private val job = MutableStateFlow<Job?>(null)
+
+    fun show(message: StringResource) {
+        val toast = scope.launch { snackbar.showSnackbar(getString(message)) }
+        job.getAndUpdate { toast }?.cancel()
+    }
+}
+
 private enum class Tab { CHECKS, PULT, DETAILS }
 
 /** Листы низкого окна: «Подробно» и весь чек-лист. */
@@ -265,9 +286,10 @@ internal fun CheckStateContent(
     snackbar: CmpSnackbarHostState = rememberCmpSnackbarHostState(),
     initialTab: Int? = null,
     voice: HandsFreeVoice? = null,
+    initialAllCommands: Boolean = false,
 ) {
     val subtitle = state.deviceId?.let { id -> deviceTitle(state.deviceName.orEmpty(), id) }
-    var allCommands by rememberSaveable { mutableStateOf(false) }
+    var allCommands by rememberSaveable { mutableStateOf(initialAllCommands) }
     val onFire: (CommandUi) -> Unit =
         remember(actions) { { actions.onCommand(it.command) } }
     var sheet by rememberSaveable { mutableStateOf<PanelKind?>(null) }
@@ -275,7 +297,7 @@ internal fun CheckStateContent(
         val layout = checkStateLayout(cmpWindowSize)
         CmpScaffold(
             topBar = { CheckStateTopBar(state, actions, fastMount, subtitle, layout, voice) },
-            snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
+            snackbarHost = { if (!allCommands) CmpSnackbarHost(hostState = snackbar) },
         ) { padding ->
             BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
                 val parts = Parts(
@@ -302,10 +324,12 @@ internal fun CheckStateContent(
         AllCommandsSheet(
             commands = state.commands,
             status = { state.status(it.command) },
+            blocker = { state.blocker(it.command) },
             enabled = state.commandsIdle,
             columns = 2,
             onFire = onFire,
             onDismiss = { allCommands = false },
+            snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
         )
     }
     CheckStateDialogs(state, actions)
@@ -708,6 +732,7 @@ private fun CommandsBlock(parts: Parts, columns: Int) {
             status = { state.status(it.command) },
             enabled = state.commandsIdle,
             columns = columns,
+            blocker = { state.blocker(it.command) },
             onFire = parts.onFire,
         )
     }
@@ -872,6 +897,8 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
             onDismiss = actions.onDialogDismiss,
         )
 
+        is CheckStateDialog.IdleSpeed -> IdleSpeedDialog(dialog, state, actions)
+
         is CheckStateDialog.Pin -> ServicePinDialog(
             message = stringResource(Strings.string.devicestate_pin_msg_program),
             state = dialog.pin,
@@ -887,29 +914,7 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
             testTagPrefix = "devicestate_block",
         )
 
-        is CheckStateDialog.Exit -> ChoiceDialog(
-            icon = CmpIcons.Warning,
-            title = stringResource(Strings.string.devicestate_exit_title_dialog),
-            text = stringResource(
-                when {
-                    dialog.service && dialog.program -> Strings.string.devicestate_exit_msg_both
-                    dialog.service -> Strings.string.devicestate_exit_msg_service
-                    else -> Strings.string.devicestate_exit_msg_program
-                },
-            ),
-            primary = stringResource(Strings.string.devicestate_exit_btn_turn_off) to actions.onExitTurnOff,
-            secondary = stringResource(
-                if (dialog.service &&
-                    dialog.program
-                ) {
-                    Strings.string.devicestate_exit_btn_keep_both
-                } else {
-                    Strings.string.devicestate_exit_btn_keep
-                },
-            ) to actions.onExitKeep,
-            cancel = stringResource(Strings.string.devicestate_exit_btn_cancel),
-            onDismiss = actions.onDialogDismiss,
-        )
+        is CheckStateDialog.Exit -> ExitDialog(dialog, actions)
 
         CheckStateDialog.FastBack -> ChoiceDialog(
             icon = CmpIcons.ArrowBack,
@@ -931,6 +936,46 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
             onDismiss = actions.onDialogDismiss,
         )
     }
+}
+
+@Composable
+private fun IdleSpeedDialog(dialog: CheckStateDialog.IdleSpeed, state: CheckStateState, actions: CheckStateActions) {
+    IdleSpeedSheet(
+        rpm = state.vehicle?.engine?.rpm ?: 0,
+        savedRpm = state.savedIdleSpeed,
+        blocker = state.blocker(StateCommand.SAVE_IDLE_SPEED),
+        saving = dialog.saving,
+        result = dialog.result,
+        onSave = actions.onIdleSpeedSave,
+        onDismiss = actions.onDialogDismiss,
+    )
+}
+
+@Composable
+private fun ExitDialog(dialog: CheckStateDialog.Exit, actions: CheckStateActions) {
+    ChoiceDialog(
+        icon = CmpIcons.Warning,
+        title = stringResource(Strings.string.devicestate_exit_title_dialog),
+        text = stringResource(
+            when {
+                dialog.service && dialog.program -> Strings.string.devicestate_exit_msg_both
+                dialog.service -> Strings.string.devicestate_exit_msg_service
+                else -> Strings.string.devicestate_exit_msg_program
+            },
+        ),
+        primary = stringResource(Strings.string.devicestate_exit_btn_turn_off) to actions.onExitTurnOff,
+        secondary = stringResource(
+            if (dialog.service &&
+                dialog.program
+            ) {
+                Strings.string.devicestate_exit_btn_keep_both
+            } else {
+                Strings.string.devicestate_exit_btn_keep
+            },
+        ) to actions.onExitKeep,
+        cancel = stringResource(Strings.string.devicestate_exit_btn_cancel),
+        onDismiss = actions.onDialogDismiss,
+    )
 }
 
 @Composable

@@ -54,10 +54,10 @@ export function CmpTachometer({ value = null, max = 6000, majorStep = 1000, midS
       })}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", justifyContent: "center" }}>
         {loading
-          ? <span aria-label="Ждём обороты" style={{ height: 52, width: 150, borderRadius: 12, background: "var(--background-surface-highlight)" }} />
+          ? <span aria-label="Ждём обороты" style={{ height: 36, width: 112, borderRadius: 12, background: "var(--background-surface-highlight)" }} />
           : <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <span style={{ font: "700 52px/56px var(--font-sans)", letterSpacing: -1, color: v > 0 ? "var(--on-surface)" : "var(--on-surface-variant)", fontVariantNumeric: "tabular-nums" }}>{v}</span>
-              <span style={{ font: "700 var(--t-headline2-size) var(--font-sans)", color: "var(--on-surface-variant)" }}>{unit}</span>
+              <span style={{ font: "700 40px/44px var(--font-sans)", letterSpacing: -1, color: v > 0 ? "var(--on-surface)" : "var(--on-surface-variant)", fontVariantNumeric: "tabular-nums" }}>{v}</span>
+              <span style={{ font: "700 var(--t-headline3-size) var(--font-sans)", color: "var(--on-surface-variant)" }}>{unit}</span>
             </span>}
       </div>
     </div>

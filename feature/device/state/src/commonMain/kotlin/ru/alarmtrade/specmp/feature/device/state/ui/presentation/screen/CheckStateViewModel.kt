@@ -132,7 +132,9 @@ class CheckStateViewModel(
                 statuses = if (lost != null) statuses + lost else statuses,
                 resultSeq = lost?.second?.seq ?: resultSeq,
                 staleSeconds = null,
-                dialog = dialog.takeUnless { it is CheckStateDialog.Pin || it is CheckStateDialog.Blocked },
+                dialog = dialog.takeUnless {
+                    it is CheckStateDialog.Pin || it is CheckStateDialog.Blocked || it is CheckStateDialog.IdleSpeed
+                },
             )
         }
     }
@@ -167,10 +169,14 @@ class CheckStateViewModel(
         intent {
             val state = currentState
             if (state.pending != null || state.loading) return@intent
-            if (state.commands.any { it.command == command && it.danger }) {
-                reduce { copy(dialog = CheckStateDialog.Confirm(command)) }
-            } else {
-                send(command)
+            when {
+                command == StateCommand.SAVE_IDLE_SPEED ->
+                    unlessIdleSpeedBlocked { reduce { copy(dialog = CheckStateDialog.IdleSpeed()) } }
+
+                state.commands.any { it.command == command && it.danger } ->
+                    reduce { copy(dialog = CheckStateDialog.Confirm(command)) }
+
+                else -> send(command)
             }
         }
     }
@@ -180,6 +186,14 @@ class CheckStateViewModel(
             val dialog = currentState.dialog as? CheckStateDialog.Confirm ?: return@intent
             reduce { copy(dialog = null) }
             send(dialog.command)
+        }
+    }
+
+    fun onIdleSpeedSave() {
+        intent {
+            if (currentState.dialog !is CheckStateDialog.IdleSpeed || currentState.pending != null) return@intent
+            // Причину уже показывает сам лист.
+            if (currentState.blocker(StateCommand.SAVE_IDLE_SPEED) == null) saveIdleSpeed()
         }
     }
 
@@ -198,7 +212,11 @@ class CheckStateViewModel(
     /** «Повторить» в снэкбаре — без повторного подтверждения: его уже дали. */
     fun onRetry(command: StateCommand) {
         if (currentState.pending != null) return
-        send(command)
+        if (command == StateCommand.SAVE_IDLE_SPEED) {
+            intent { unlessIdleSpeedBlocked { saveIdleSpeed() } }
+        } else {
+            send(command)
+        }
     }
 
     fun onPinSubmit(pin: String) {
@@ -308,6 +326,21 @@ class CheckStateViewModel(
         }
     }
 
+    private suspend fun unlessIdleSpeedBlocked(action: suspend () -> Unit) = subIntent {
+        val reason = currentState.blocker(StateCommand.SAVE_IDLE_SPEED)
+        if (reason == null) action() else postSideEffect(CheckStateEffect.IdleSpeedBlocked(reason))
+    }
+
+    // Блок запоминает свои текущие обороты, числа в команде нет: записанным считаем последний показанный снимок.
+    private suspend fun saveIdleSpeed() = subIntent {
+        val rpm = currentState.vehicle?.engine?.rpm
+        val command = StateCommand.SAVE_IDLE_SPEED
+        reduce {
+            copy(dialog = (dialog as? CheckStateDialog.IdleSpeed)?.copy(saving = true, result = null) ?: dialog)
+        }
+        execute(command, idleSpeed = rpm) { repository.send(command) }
+    }
+
     private fun openSimSheet() {
         intent {
             val link = currentState.vehicle?.link ?: return@intent
@@ -316,11 +349,11 @@ class CheckStateViewModel(
     }
 
     // Команда с итогом на кнопке и в снэкбаре. Обрыв связи во время отправки — onConnectionLost.
-    private fun execute(command: StateCommand, block: suspend () -> Response<CommandReply>) {
+    private fun execute(command: StateCommand, idleSpeed: Int? = null, block: suspend () -> Response<CommandReply>) {
         val job = launchOnDevice {
             reduce { copy(pending = command, statuses = statuses + (command to CommandStatus.Sending)) }
             val reply = withTimeoutOrNull(COMMAND_TIMEOUT) { withContext(dispatchers.io) { block() } }
-            finish(command, reply.toOutcome())
+            finish(command, reply.toOutcome(), idleSpeed)
         }
         if (job == null) finish(command, CommandOutcome.NO_LINK)
     }
@@ -378,18 +411,22 @@ class CheckStateViewModel(
         }
     }
 
-    private fun finish(command: StateCommand, outcome: CommandOutcome) {
+    private fun finish(command: StateCommand, outcome: CommandOutcome, idleSpeed: Int? = null) {
         intent {
+            val sheet = (currentState.dialog as? CheckStateDialog.IdleSpeed)
+                .takeIf { command == StateCommand.SAVE_IDLE_SPEED }
             val status = CommandStatus.Finished(outcome, currentState.resultSeq + 1)
             reduce {
                 copy(
                     pending = null,
                     statuses = statuses + (command to status),
                     resultSeq = status.seq,
-                    dialog = dialog.takeUnless { it is CheckStateDialog.Pin },
+                    dialog = sheet?.copy(saving = false, result = outcome)
+                        ?: dialog.takeUnless { it is CheckStateDialog.Pin },
+                    savedIdleSpeed = idleSpeed.takeIf { outcome == CommandOutcome.DONE } ?: savedIdleSpeed,
                 )
             }
-            postSideEffect(CheckStateEffect.CommandFinished(command, outcome))
+            if (sheet == null) postSideEffect(CheckStateEffect.CommandFinished(command, outcome))
             // Итог на кнопке — несколько секунд, потом кнопка возвращается в покой (если итог не сменился новым).
             delay(RESULT_VISIBLE)
             reduce { if (statuses[command] == status) copy(statuses = statuses - command) else this }

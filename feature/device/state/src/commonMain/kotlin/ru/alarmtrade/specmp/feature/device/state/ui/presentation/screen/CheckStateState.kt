@@ -14,6 +14,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 
 /**
  * @property staleSeconds новых снимков нет столько секунд (≥ порога) при живой связи; `null` — данные свежие.
+ * @property savedIdleSpeed обороты холостого хода, записанные в блок с этого экрана (метка на тахометре).
  * @property programExiting быстрый монтаж: приложение само выводит блок из режима программирования.
  */
 @Immutable
@@ -34,6 +35,7 @@ data class CheckStateState(
     val lastSnapshot: TimeMark? = null,
     val resultSeq: Int = 0,
     val simBalance: SimBalance? = null,
+    val savedIdleSpeed: Int? = null,
 ) {
     val loading: Boolean get() = vehicle == null
 
@@ -42,6 +44,10 @@ data class CheckStateState(
 
     fun status(command: StateCommand): CommandStatus = statuses[command] ?: CommandStatus.Idle
 
+    /** Почему команду сейчас не выполнить; кнопка приглушена, но нажимается — причину показывает тост. */
+    fun blocker(command: StateCommand): IdleSpeedBlocker? =
+        if (command == StateCommand.SAVE_IDLE_SPEED && !loading) idleSpeedBlocker(vehicle, staleSeconds) else null
+
     /** Блокировка ввода PIN — в открытый диалог PIN; без него не меняется. */
     fun withPinLock(lock: Duration?): CheckStateState {
         val pinDialog = dialog as? CheckStateDialog.Pin ?: return this
@@ -49,14 +55,17 @@ data class CheckStateState(
     }
 }
 
-/** [tap] — отправка обычным нажатием, без удержания. */
+/** [tap] — отправка обычным нажатием, без удержания; [sheet] — нажатие открывает лист команды. */
 @Immutable
 data class CommandUi(
     val command: StateCommand,
     val primary: Boolean = false,
     val danger: Boolean = false,
     val tap: Boolean = false,
-)
+    val sheet: Boolean = false,
+) {
+    val opensSheet: Boolean get() = danger || sheet
+}
 
 @Immutable
 sealed interface CommandStatus {
@@ -69,6 +78,8 @@ sealed interface CommandStatus {
 }
 
 enum class CommandOutcome { DONE, REJECTED, NO_REPLY, NO_LINK }
+
+enum class IdleSpeedBlocker { ENGINE_OFF, STALE }
 
 @Immutable
 sealed interface CheckStateDialog {
@@ -83,9 +94,22 @@ sealed interface CheckStateDialog {
     /** [active] — текущая SIM, с 0. */
     data class SelectSim(val count: Int, val active: Int) : CheckStateDialog
 
+    /** [result] — итог последней записи, живёт до закрытия листа или новой записи. */
+    data class IdleSpeed(val saving: Boolean = false, val result: CommandOutcome? = null) : CheckStateDialog
+
     data object FastBack : CheckStateDialog
 
     data class FastFinish(val notDone: Int, val total: Int) : CheckStateDialog
+}
+
+internal fun idleSpeedBlocker(vehicle: VehicleState?, staleSeconds: Int?): IdleSpeedBlocker? {
+    val engine = vehicle?.engine
+    val rpm = engine?.rpm ?: 0
+    return when {
+        engine?.status != EngineStatus.RUNNING || rpm <= 0 -> IdleSpeedBlocker.ENGINE_OFF
+        staleSeconds != null -> IdleSpeedBlocker.STALE
+        else -> null
+    }
 }
 
 internal fun commandsFor(vehicle: VehicleState?, fastMount: Boolean): List<CommandUi> {
@@ -102,13 +126,14 @@ internal fun commandsFor(vehicle: VehicleState?, fastMount: Boolean): List<Comma
         if (!engineRunning) add(CommandUi(StateCommand.START_ENGINE, primary = true, danger = true))
         if (autostartRunning) add(CommandUi(StateCommand.EXTEND_AUTOSTART))
         if (engineRunning) add(CommandUi(StateCommand.STOP_ENGINE, primary = true))
+        add(CommandUi(StateCommand.SAVE_IDLE_SPEED, sheet = true))
         add(CommandUi(StateCommand.OPEN_TRUNK, primary = true))
         if (heater != null) add(CommandUi(if (heater.on) StateCommand.HEATER_OFF else StateCommand.HEATER_ON))
         add(CommandUi(service))
         if (!fastMount) add(CommandUi(program))
         add(CommandUi(StateCommand.PANIC, primary = true, danger = true))
         add(CommandUi(StateCommand.LIGHT_WAY))
-        if (gsmSims >= 2) add(CommandUi(StateCommand.SELECT_SIM, tap = true))
+        if (gsmSims >= 2) add(CommandUi(StateCommand.SELECT_SIM, sheet = true))
         if (gsmSims >= 1) add(CommandUi(StateCommand.REQUEST_SIM_BALANCE, tap = true))
     }
 }

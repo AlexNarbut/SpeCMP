@@ -23,7 +23,7 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 
 /**
- * Состояния тахометра (загрузка, 0, работает, выше max, метка записи, без зон, планшетная ширина) — PNG в
+ * Состояния тахометра (загрузка, 0, работает, выше max, метка записи, без зон, планшетная ширина, низкое окно) — PNG в
  * `core/ui/build/kit-gallery/` светлой и тёмной темы: `./gradlew :core:ui:jvmTest --tests '*CmpTachometerGallery*'`.
  */
 class CmpTachometerGalleryTest {
@@ -109,13 +109,23 @@ class CmpTachometerGalleryTest {
                 Cell(value = 7200)
                 Cell(value = 2400, zone = null, redFrom = null)
             }
-            CmpTachometer(
-                value = 3100,
-                unit = UNIT,
-                contentDescription = LABEL,
-                marker = 900,
-                maxWidth = CmpTachometerDefaults.TabletMaxWidth,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                CmpTachometer(
+                    value = 3100,
+                    unit = UNIT,
+                    contentDescription = LABEL,
+                    marker = 900,
+                    maxWidth = CmpTachometerDefaults.TabletMaxWidth,
+                )
+                listOf(1340, null).forEach { value ->
+                    CmpTachometer(
+                        value = value,
+                        unit = UNIT,
+                        contentDescription = LABEL,
+                        maxWidth = CmpTachometerDefaults.LowHeightMaxWidth,
+                    )
+                }
+            }
         }
     }
 

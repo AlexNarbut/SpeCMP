@@ -58,6 +58,7 @@
     'check-state-parts':    'features/check-state/CheckStateParts.html',
     'check-state-layouts':  'features/check-state/CheckStateLayouts.html',
     'check-state-foldable': 'features/check-state/CheckStateFoldable.html',
+    'check-state-idle-rpm': 'features/check-state/CheckStateIdleRpm.html',
     'peripheral-devices':         'features/peripheral-devices/PeripheralDevices.html',
     'peripheral-devices-tablet':  'features/peripheral-devices/PeripheralDevicesTablet.html',
     'peripheral-devices-foldable': 'features/peripheral-devices/PeripheralDevicesFoldable.html',

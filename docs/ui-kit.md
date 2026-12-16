@@ -176,7 +176,7 @@ commonMain.dependencies {
 | Кнопка-иконка в стиле `CmpButton` (`CmpButton(icon, contentDescription, onClick, type, …)`): квадрат со стороной высоты `size` (S48 / M52 / L52 / XL56, не меньше `touchMin`), тот же `type` (обязателен), форма, заливка темы и состояния `enabled`/`loading`; `contentDescription` обязателен — он же подсказка `CmpTooltip`. Панель действий: главная кнопка с подписью тянется (`Modifier.weight(1f)`, `fullWidth`), вторичные — кнопки-иконки (`Secondary`); на широком экране (от `CmpBreakpoints.Medium`) подписи у всех, главная — первой в ряду контента или последней справа в нижней панели | `button/CmpButton.kt` |
 | Подсказка-название над элементом: на телефоне — долгое нажатие (короткое доходит до элемента), на desktop — наведение; заливка чернилами и радиус как у снекбара, текст `Paragraph3`. Material `TooltipBox` фичи напрямую не используют | `tooltip/CmpTooltip.kt` (`CmpTooltip`) |
 | Опасное действие удержанием (сброс, стирание, прошивка) | `button/CmpHoldToConfirmButton.kt` |
-| Кнопка команды на блок: значок, подпись, строка состояния (`CmpCommandStatus` Idle / Sending — повтор заблокирован / Done / Failed), тон значка `CmpCommandTone`, раскладка `CmpCommandLayout` Row 56dp (диагностика) / Tile 104 / Square 72 («Проверка состояния»), прогресс удержания; жест — `onClick` или свой через `modifier` (`onClick = null`); смена цвета 250 мс | `button/CmpCommandButton.kt` |
+| Кнопка команды на блок: значок, подпись, строка состояния (`CmpCommandStatus` Idle / Sending — повтор заблокирован / Done / Failed), тон значка `CmpCommandTone` (`Muted` — сейчас недоступно, но нажимается: значок и подпись вторичным цветом), раскладка `CmpCommandLayout` Row 56dp (диагностика) / Tile 104 / Square 72 («Проверка состояния»), прогресс удержания; жест — `onClick` или свой через `modifier` (`onClick = null`); смена цвета 250 мс | `button/CmpCommandButton.kt` |
 | Кнопка с иконкой (`CmpIcons` / `ImageVector` / `Painter`): `variant` Standard 48 / Glass 56 (стекло, топбар), `selected` | `button/CmpIconButton.kt` |
 | Кнопка шага −/+ с автоповтором при удержании | `button/CmpStepButton.kt` |
 | FAB | `button/CmpFloatingActionButton.kt` |
@@ -197,7 +197,7 @@ commonMain.dependencies {
 | Круговой прогресс | `progress/CmpCircularProgressIndicator.kt` |
 | Линейный прогресс | `progress/CmpLinearProgressIndicator.kt` |
 | Скелетон загрузки (пульсирующий блок) | `progress/CmpSkeleton.kt` |
-| Стрелочный тахометр (обороты): шкала 240° 0–6000, зона холостого хода и красная зона, стрелка с перелётом 450 мс (новое значение прерывает поворот, «Уменьшить движение» — без анимации), `null` — загрузка со скелетоном числа, выше max — упор, `marker` — штрих записанного значения; ширина до 340 / 400 dp (`CmpTachometerDefaults`), пропорции 320:262; геометрия — `CmpTachometerGeometry` (тест `CmpTachometerGeometryTest`), галерея — `CmpTachometerGalleryTest` | `progress/CmpTachometer.kt` |
+| Стрелочный тахометр (обороты): шкала 240° 0–6000, зона холостого хода и красная зона, стрелка с перелётом 450 мс (новое значение прерывает поворот, «Уменьшить движение» — без анимации), `null` — загрузка со скелетоном числа, выше max — упор, `marker` — штрих записанного значения; число — `Accent3`; ширина до 340 / 400 dp, в низком окне 260 (`CmpTachometerDefaults`), пропорции 320:262; геометрия — `CmpTachometerGeometry` (тест `CmpTachometerGeometryTest`), галерея — `CmpTachometerGalleryTest` | `progress/CmpTachometer.kt` |
 | Плашка-предупреждение (тон Info/Success/Warning/Error, иконка, заголовок, текст, действие, крестик закрытия `onDismiss`) | `banner/CmpBanner.kt` (`CmpBanner`) |
 | Закреплённая нижняя панель действий (ступень 5%, линия сверху, отступ системной навигации) | `banner/CmpBanner.kt` (`CmpActionBar`) |
 | Блок состояния вместо содержимого (ошибка, пусто, ничего не найдено + действия) | `state/CmpStateBox.kt` |
@@ -209,7 +209,7 @@ commonMain.dependencies {
 | Тег статуса (`CmpSize.tag` 32, тона Neutral/Outline/Brand/Success/Warning/Error/Info, `maxLines` для узких мест) | `surface/CmpListItem.kt` (`CmpTag`) |
 | Выбираемая карточка | `surface/CmpSelectableCard.kt` |
 | Surface | `surface/CmpSurface.kt` |
-| Bottom sheet | `sheet/CmpBottomSheet.kt` |
+| Bottom sheet; закрыть с анимацией из кода (например, чтобы открыть следующий лист) — `visible = false`, после скрытия придёт `onHide` | `sheet/CmpBottomSheet.kt` |
 | Лист, адаптивный к окну: на телефоне — bottom sheet, от Medium (по ширине всего окна, не панели) — по центру, до 560 dp, радиус `sheet` | `sheet/CmpAdaptiveSheet.kt` |
 | Top bar (прозрачный; `CmpTopAppBar(title: String, subtitle, large)` — заголовок Headline2/Headline1) | `navigation/CmpTopAppBar.kt` |
 | Нижняя навигация | `navigation/CmpNavigationBar.kt` |

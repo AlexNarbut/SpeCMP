@@ -71,7 +71,6 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.ca
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.fuel.FuelEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterEntry
-import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.idlespeed.IdleSpeedEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.navigation.FirmwareBootGraph
@@ -397,7 +396,6 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                 OutputsEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
             },
             heater = { onBack -> HeaterEntry(onBack = onBack) },
-            idleSpeed = { onBack -> IdleSpeedEntry(onBack = onBack) },
             fuelCalibration = { onBack -> FuelEntry(onBack = onBack) },
             systemDevices = { onBack, onOpenPairing ->
                 SystemDevicesEntry(

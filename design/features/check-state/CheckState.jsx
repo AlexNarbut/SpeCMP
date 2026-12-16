@@ -24,6 +24,7 @@ const CsTextBtn = ({ fullWidth, style, ...p }) => (DS.CmpTextButton ? <DS.CmpTex
     "@keyframes csIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}" +
     ".cs-veh svg{width:100%;height:100%;display:block}.cs-veh .vb{fill:var(--surface-container-low)}" +
     "@keyframes csAlt{0%,49.9%{opacity:1}50%,100%{opacity:0}}" +
+    "@keyframes csSheetIn{from{transform:translateY(100%)}to{transform:none}}@keyframes csSheetOut{from{transform:none}to{transform:translateY(100%)}}" +
     "@keyframes csUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}" +
     "@media (prefers-reduced-motion: reduce){.cs-anim{animation:none!important}}";
   document.head.appendChild(s);
@@ -130,6 +131,7 @@ function makeInit(preset, mode) {
     case "S6p": d.prog = true; d.event = "Режим программирования включён"; break;
     case "S7": Object.assign(d.engine, { state: "on", auto: "running", left: 582, total: 600, rpm: 820 }); d.z.ign = "on"; Object.assign(d.power, { volt: 14.2, tEngine: 64 }); d.event = "Автозапуск двигателя"; break;
     case "S7k": Object.assign(d.engine, { state: "on", auto: "enabled", left: 0, total: 600, rpm: 820 }); d.z.ign = "on"; Object.assign(d.power, { volt: 14.2, tEngine: 64 }); d.hf = { mode: "Снятие", k: "disarming" }; d.event = "Запуск двигателя"; break;
+    case "S7c": case "S7s": Object.assign(d.engine, { state: "on", rpm: preset === "S7c" ? 1340 : 820, cold: preset === "S7c" }); d.z.ign = "on"; Object.assign(d.power, { volt: 14.2, tEngine: preset === "S7c" ? 9 : 64 }); d.event = "Запуск двигателя"; if (preset === "S7s") o.staleMs = 14000; break;
     case "S8": d.power = { volt: 12.4, tEngine: null, tCabin: 20, tOut: null, fuel: null }; d.link = { gsm: -1, gps: { fix: false }, sms: null }; d.can = null; d.siren = null; d.engine.auto = "off"; break;
     case "S9": maxData(d); d.speed = 42; o.changed = { speed: 1 }; break;
     case "S10": o.staleMs = 14000; break;
@@ -164,7 +166,22 @@ const EFFECT = {
   prog: (d) => { d.prog = !d.prog; d.event = d.prog ? "Режим программирования включён" : "Режим программирования выключен"; },
   panic: (d) => { d.event = "Паника"; },
   light: (d) => { d.z.lights = "on"; d.event = "Световой путь"; },
+  idle: (d, it) => { d.idleRpm = it.v; d.event = "Запись холостого хода"; },
 };
+
+// Запись холостого хода (предложение, проп idleV): "a" — команда в «Все команды», "b" — кнопка у оборотов в полосе показателей,
+// "c" — команда, по нажатию открывает лист из "b".
+const IDLE_ZONE = [600, 1000];
+const idleOff = (d, stale) => (d.engine.state === "off" || !d.engine.rpm ? "Сначала запустите двигатель" : stale ? "Нет свежих оборотов" : null);
+const idleHint = (rpm) => (rpm > IDLE_ZONE[1] ? "выше обычных" : rpm < IDLE_ZONE[0] ? "ниже обычных" : null);
+function idleCommand(d, stale, sheet) {
+  const off = idleOff(d, stale), h = !off && idleHint(d.engine.rpm);
+  // Вариант C: кнопка не меняет высоту, причина недоступности — тостом по нажатию.
+  if (sheet) return { k: "idle", label: "Записать холостой ход", icon: "li:speed", sheet, blocked: off };
+  const cap = off || `Сейчас ${fmt(d.engine.rpm)}\u00a0об/\u2060мин${h ? ` — ${h}` : ""}${d.idleRpm ? `, записано ${fmt(d.idleRpm)}` : ""}`;
+  return { k: "idle", label: "Записать холостой ход", icon: "li:speed", cap, off: !!off };
+}
+const IdleCtx = React.createContext(null);
 
 function commandsFor(d, mode) {
   const L = [
@@ -183,7 +200,7 @@ function commandsFor(d, mode) {
   L.push({ k: "light", label: "Световой путь", icon: "li:light_way" });
   return L;
 }
-const CMD_LABEL = { arm: "Поставить на охрану", disarm: "Снять с охраны", start: "Запустить двигатель", extend: "Продлить автозапуск", stop: "Остановить двигатель", trunk: "Открыть багажник", heater: "Подогреватель", heaterReset: "Сбросить ошибки подогревателя", service: "Режим ТО", prog: "Режим программирования", panic: "Паника", light: "Световой путь" };
+const CMD_LABEL = { arm: "Поставить на охрану", disarm: "Снять с охраны", start: "Запустить двигатель", extend: "Продлить автозапуск", stop: "Остановить двигатель", trunk: "Открыть багажник", heater: "Подогреватель", heaterReset: "Сбросить ошибки подогревателя", service: "Режим ТО", prog: "Режим программирования", panic: "Паника", light: "Световой путь", idle: "Запись холостого хода" };
 
 // ── Примитивы ────────────────────────────────────────────────────────────────
 function useWidth() {
@@ -710,13 +727,13 @@ function RingIcon({ icon, color, p = 0, sending, size = 48, iconSize = 26 }) {
 // Чистое представление кнопки (используется и в каталоге компонентов).
 function CmdView({ c, st, p = 0, hint, disabled, handlers = {}, onClick }) {
   const s = st && st.st;
-  const look = s === "success" ? { bg: "color-mix(in srgb, var(--success) 24%, var(--surface-container-high))", fg: "var(--on-surface)", ic: "check_circle", icc: "var(--on-surface)", cap: "Выполнено" }
+  const look = s === "success" ? { bg: "color-mix(in srgb, var(--success) 24%, var(--surface-container-high))", fg: "var(--on-surface)", ic: "check_circle", icc: "var(--on-surface)", cap: st.msg || "Выполнено" }
     : s === "error" ? { bg: "var(--error-container)", fg: "var(--on-error-container)", ic: "error", icc: "var(--on-error-container)", cap: st.msg || "Блок не ответил" }
     : s === "sending" ? { bg: "var(--background-surface-highlight)", fg: "var(--on-surface)", cap: "Ждём ответа блока" }
-    : { bg: "var(--background-surface-highlight)", fg: "var(--on-surface)", ic: c.icon, icc: c.danger ? "var(--error)" : "var(--primary)", cap: p > 0 ? "Держите…" : hint ? "Держите 1 с" : c.danger ? "С вопросом" : null };
-  const off = disabled || s === "sending";
+    : { bg: "var(--background-surface-highlight)", fg: c.blocked ? "var(--on-surface-variant)" : "var(--on-surface)", ic: c.icon, icc: c.off || c.blocked ? "var(--on-surface-variant)" : c.danger ? "var(--error)" : "var(--primary)", cap: p > 0 ? "Держите…" : hint ? "Держите 1 с" : c.danger ? "С вопросом" : c.cap || null };
+  const off = disabled || c.off || s === "sending";
   return (
-    <div role="button" tabIndex={off ? -1 : 0} aria-disabled={off} aria-label={c.label} onClick={off ? undefined : onClick} {...(off ? {} : handlers)}
+    <div role="button" tabIndex={off ? -1 : 0} aria-disabled={off || !!c.blocked} aria-label={c.label} onClick={off ? undefined : onClick} {...(off ? {} : handlers)}
       style={{ position: "relative", overflow: "hidden", userSelect: "none", WebkitUserSelect: "none", touchAction: "manipulation", minHeight: 80, boxSizing: "border-box", padding: "12px 10px", borderRadius: "var(--r-card-medium-radius)", background: look.bg, color: look.fg, display: "flex", alignItems: "center", gap: 12, cursor: off ? "default" : "pointer", opacity: disabled ? 0.45 : 1, transition: "background .25s", border: hint && !p ? "2px solid var(--primary)" : "2px solid transparent" }}>
       <RingIcon icon={s === "sending" ? c.icon : look.ic} color={s === "sending" ? "var(--primary)" : look.icc} p={p} sending={s === "sending"} size={40} iconSize={30} />
       <span style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
@@ -727,8 +744,11 @@ function CmdView({ c, st, p = 0, hint, disabled, handlers = {}, onClick }) {
   );
 }
 function CmdButton({ c, st, disabled, onFire, onDanger }) {
-  const h = useHold(1000, () => onFire(c), !c.danger && !disabled);
-  if (c.danger) return <CmdView c={c} st={st} disabled={disabled} onClick={() => onDanger(c)} />;
+  const h = useHold(1000, () => onFire(c), !c.danger && !c.sheet && !disabled && !c.off);
+  if (c.danger || c.sheet) {
+    const open = () => (c.blocked ? c.onBlocked() : c.onOpen ? c.onOpen() : onDanger(c));
+    return <CmdView c={c} st={st} disabled={disabled} onClick={open} handlers={{ onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } } }} />;
+  }
   return <CmdView c={c} st={st} p={h.p} hint={h.hint} disabled={disabled} handlers={h.handlers} />;
 }
 function CommandsPanel({ cmds, cmdSt, disabled, onFire, onDanger, cols = 2, bare }) {
@@ -736,7 +756,7 @@ function CommandsPanel({ cmds, cmdSt, disabled, onFire, onDanger, cols = 2, bare
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: "var(--r-card-small-radius)", background: "var(--secondary-container)", color: "var(--on-secondary-container)" }}>
         <CmpIcon icon="touch_app" size={24} />
-        <CmpText variant="bodyMedium" color="var(--on-secondary-container)">Удерживайте кнопку 1 секунду. Запуск двигателя и паника — с подтверждением.</CmpText>
+        <CmpText variant="bodyMedium" color="var(--on-secondary-container)">{`Удерживайте кнопку 1 секунду. ${cmds.some((c) => c.sheet) ? "Запуск двигателя, паника и холостой ход" : "Запуск двигателя и паника"} — с подтверждением.`}</CmpText>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 8 }}>
         {cmds.map((c) => <CmdButton key={c.k} c={c} st={cmdSt[c.k]} disabled={disabled} onFire={onFire} onDanger={onDanger} />)}
@@ -770,7 +790,7 @@ function DangerSheet({ k, d, onCancel, onConfirm }) {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 8, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onCancel} style={{ position: "absolute", inset: 0, background: "color-mix(in srgb, var(--scrim) 42%, transparent)" }} />
-      <div className="cs-anim" style={{ position: "relative", background: "var(--background-surface-card)", borderRadius: "28px 28px 0 0", padding: "10px 20px 20px", display: "flex", flexDirection: "column", gap: 16, animation: "csUp .25s ease both", maxWidth: 640, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+      <div className="cs-anim" style={{ position: "relative", background: "linear-gradient(var(--background-surface-card), var(--background-surface-card)), var(--background)", borderRadius: "28px 28px 0 0", padding: "10px 20px 20px", display: "flex", flexDirection: "column", gap: 16, animation: "csSheetIn var(--motion-standard) both", maxWidth: 640, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
         <div style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, background: "var(--outline)" }} />
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div style={{ width: 56, height: 56, borderRadius: 999, background: "var(--error-container)", color: "var(--on-error-container)", display: "grid", placeItems: "center", flex: "0 0 auto" }}><Ico icon={start ? "li:engine_start" : "li:alarm"} size={34} /></div>
@@ -790,6 +810,42 @@ function DangerSheet({ k, d, onCancel, onConfirm }) {
         )}
         <HoldBar text={start ? "Удерживайте 2 с — запустить" : "Удерживайте 2 с — включить"} onDone={onConfirm} />
         <CmpOutlinedButton text="Отмена" fullWidth onClick={onCancel} style={{ height: 56, fontSize: "var(--t-paragraph2-size)" }} />
+      </div>
+    </div>
+  );
+}
+
+// ── Лист записи холостого хода (вариант B) ──────────────────────────────────
+function IdleSheet({ d, st, stale, compactH, onWrite, onClose }) {
+  const Tach = DS.CmpTachometer || window.CmpTachometer;
+  // Результат остаётся в листе до закрытия или новой записи, хотя на кнопках команд он гаснет.
+  const [last, setLast] = React.useState(st);
+  React.useEffect(() => { if (st) setLast(st); }, [st]);
+  const s = last && last.st, off = idleOff(d, stale), rpm = d.engine.rpm || 0, h = !off && idleHint(rpm);
+  const ok = s === "success";
+  const msg = s === "error" ? { icon: "error", c: "var(--error)", t: `${last.msg || "Блок не ответил"}. Обороты не записаны` }
+    : ok ? { icon: "check_circle", c: "var(--success)", t: `Холостой ход записан: ${fmt(d.idleRpm)} об/мин` }
+    : off ? { icon: "info", c: "var(--on-surface-variant)", t: off }
+    : h ? { icon: "warning", c: "var(--on-surface)", t: `Обороты ${h}. Обычный холостой ход — 600–1000 об/мин` + (rpm > IDLE_ZONE[1] ? ", дождитесь прогрева" : "") }
+    : { icon: "info", c: "var(--primary)", t: "Дождитесь ровных оборотов. Блок будет опираться на них при автозапуске" };
+  return (
+    <div style={{ position: "absolute", inset: 0, zIndex: 8, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "color-mix(in srgb, var(--scrim) 42%, transparent)" }} />
+      <div role="dialog" aria-label="Обороты холостого хода" className="cs-anim" style={{ position: "relative", maxHeight: "94%", overflow: "auto", background: "linear-gradient(var(--background-surface-card), var(--background-surface-card)), var(--background)", borderRadius: "28px 28px 0 0", padding: "10px 20px 20px", display: "flex", flexDirection: "column", gap: 16, animation: "csSheetIn var(--motion-standard) both", maxWidth: 640, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+        <div style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, background: "var(--outline)", flex: "0 0 auto" }} />
+        <CmpText variant="headlineSmall">Обороты холостого хода</CmpText>
+        <div style={{ display: compactH ? "grid" : "flex", flexDirection: "column", gridTemplateColumns: "260px minmax(0, 1fr)", alignItems: compactH ? "center" : "stretch", gap: compactH ? 24 : 16, flex: "0 0 auto" }}>
+          {Tach && <Tach value={rpm} marker={d.idleRpm || null} size={compactH ? 260 : 300} style={{ margin: "0 auto" }} />}
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div role="status" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: compactH ? 48 : 72 }}><CmpIcon icon={msg.icon} size={26} color={msg.c} /><CmpText variant="bodyLarge" style={{ flex: 1 }}>{msg.t}</CmpText></div>
+            {ok ? <CmpButton type="Accent" text="Готово" fullWidth style={BIG} onClick={onClose} /> : (
+              <React.Fragment>
+                <CmpButton type="Accent" text={off ? "Записать" : `Записать ${fmt(rpm)} об/мин`} disabled={!!off} loading={s === "sending"} fullWidth style={BIG} onClick={onWrite} />
+                <CmpOutlinedButton text="Отмена" fullWidth onClick={onClose} style={BIG} />
+              </React.Fragment>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -950,10 +1006,24 @@ function stripItems(d) {
 }
 // Ряд до краёв экрана: выходит за отступ контента [edge] и начинается с него же; затухание у края 8 dp.
 const edgeRow = (edge) => (edge ? { margin: `0 -${edge}px`, padding: `0 ${edge}px`, WebkitMaskImage: "linear-gradient(to right,#000 calc(100% - 8px),transparent)", maskImage: "linear-gradient(to right,#000 calc(100% - 8px),transparent)" } : null);
+// Вариант B: показатель оборотов — кнопка, открывает лист записи холостого хода.
+function RpmButton({ m, idle }) {
+  return (
+    <button type="button" disabled={idle.off} onClick={idle.open} aria-label={`Обороты ${m.v} об/мин. Записать холостой ход`}
+      style={{ flex: "0 0 auto", boxSizing: "border-box", minHeight: 56, padding: "6px 14px 6px 12px", borderRadius: "var(--r-card-small-radius)", border: `2px solid ${idle.off ? "var(--outline-variant)" : "var(--primary)"}`, background: "var(--background-surface-highlight)", color: "var(--on-surface)", display: "flex", alignItems: "center", gap: 12, textAlign: "left", cursor: idle.off ? "default" : "pointer", fontFamily: "var(--font-sans)" }}>
+      <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico icon={m.icon} size={24} color="var(--primary)" /><span style={{ fontVariantNumeric: "tabular-nums", fontSize: "var(--t-headline2-size)", fontWeight: 700 }}>{m.v}</span></span>
+        <span style={{ fontSize: "var(--t-additional0-size)", fontWeight: 500, color: "var(--on-surface-variant)", whiteSpace: "nowrap" }}>{idle.written ? `записано ${fmt(idle.written)}` : m.l}</span>
+      </span>
+      <span style={{ fontSize: "var(--t-paragraph2-size)", fontWeight: 700, lineHeight: 1.2, color: idle.off ? "var(--on-surface-variant)" : "var(--primary)", whiteSpace: "nowrap" }}>Записать<br />холостой ход</span>
+    </button>
+  );
+}
 function MetricStrip({ d, changed, tick, wrap, edge }) {
+  const idle = React.useContext(IdleCtx);
   return (
     <div style={{ display: "flex", flexWrap: wrap ? "wrap" : "nowrap", gap: 8, overflowX: wrap ? "visible" : "auto", paddingBottom: 2, scrollbarWidth: "none", ...edgeRow(edge) }}>
-      {stripItems(d).map((m) => (
+      {stripItems(d).map((m) => idle && m.ck === "rpm" ? <RpmButton key={m.l} m={m} idle={idle} /> : (
         <div key={m.l} style={{ position: "relative", flex: "0 0 auto", minWidth: 88, boxSizing: "border-box", padding: "8px 12px", borderRadius: "var(--r-card-small-radius)", background: m.on ? "var(--primary-container)" : "var(--background-surface-highlight)", color: m.on ? "var(--on-primary-container)" : "var(--on-surface)", display: "flex", flexDirection: "column", gap: 2 }}>
           <Flash on={m.ck && !!changed[m.ck]} k={tick} />
           <span style={{ position: "relative", display: "flex", alignItems: "center", gap: 6 }}>
@@ -984,11 +1054,11 @@ function ActiveChips({ d, changed, tick, edge }) {
     </div>
   );
 }
-function AllCommandsSheet({ children, onClose, title = "Все команды" }) {
+function AllCommandsSheet({ children, onClose, closing, title = "Все команды" }) {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 8, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "color-mix(in srgb, var(--scrim) 42%, transparent)" }} />
-      <div className="cs-anim" style={{ position: "relative", maxHeight: "86%", display: "flex", flexDirection: "column", background: "var(--background-surface-card)", borderRadius: "28px 28px 0 0", animation: "csUp .25s ease both", maxWidth: 720, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+      <div className="cs-anim" style={{ position: "relative", maxHeight: "86%", display: "flex", flexDirection: "column", background: "linear-gradient(var(--background-surface-card), var(--background-surface-card)), var(--background)", borderRadius: "28px 28px 0 0", animation: closing ? "csSheetOut var(--motion-fast) both" : "csUp .25s ease both", pointerEvents: closing ? "none" : undefined, maxWidth: 720, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
         <div style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, background: "var(--outline)", marginTop: 10 }} />
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 8px 4px 20px" }}>
           <CmpText variant="headlineSmall" style={{ flex: 1 }}>{title}</CmpText>
@@ -1092,13 +1162,19 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
 }
 
 // ── Экран ────────────────────────────────────────────────────────────────────
-function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt }) {
+function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, idleV, idleInit = {} }) {
   const { useState, useEffect, useRef } = React;
-  const init = React.useMemo(() => makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode), []);
+  const init = React.useMemo(() => {
+    const o = makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode);
+    if (idleInit.st) o.cmd.idle = idleInit.st;
+    if (idleInit.written) o.data.idleRpm = idleInit.written;
+    return o;
+  }, []);
+  const [idleOpen, setIdleOpen] = React.useState(!!idleInit.sheet);
   const [rootRef, width, height] = useWidth();
   const L2 = layoutV === "v2" ? layoutV2(width, height) : null;
   const wide = L2 ? L2 !== "compact" : width >= 760;
-  const [pane, setPane] = React.useState(null);
+  const [pane, setPane] = React.useState(idleInit.pane || null);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [checksOpen, setChecksOpen] = React.useState(false);
   const [d, setD] = useState(init.data);
@@ -1114,26 +1190,40 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const [cmdSt, setCmdSt] = useState(init.cmd);
   const [note, setNote] = useState(init.cmd.arm ? { type: "sending", text: CMD_LABEL.arm } : null);
   const [sheet, setSheet] = useState(init.sheet);
+  const idleShown = useRef(false); idleShown.current = idleOpen;
   const [dialog, setDialog] = useState(init.dialog);
-  const [snack, setSnack] = useState(null);
+  const [snack, setSnack] = useState(idleInit.toast ? { text: idleInit.toast } : null);
+  const blockedT = useRef(null);
+  const showBlocked = (text) => { if (!text) return; clearTimeout(blockedT.current); setSnack({ text }); blockedT.current = later(() => setSnack((x) => (x && x.text === text ? null : x)), 3000); };
   const [toast, setToast] = useState(init.toast);
   const [quickProg, setQuickProg] = useState(init.quickProg);
   const tasks = init.tasks;
   const [ts, setTs] = useState(init.ts);
   const tsRef = useRef(init.ts); tsRef.current = ts;
   const hasChecks = mode === "quick" && tasks.length > 0;
-  const [tab, setTab] = useState(init.tab || (hasChecks ? "checks" : "pult"));
+  const [tab, setTab] = useState(idleInit.tab || init.tab || (hasChecks ? "checks" : "pult"));
   const timers = useRef([]);
   const cmdRef = useRef(null);
-  const [allOpen, setAllOpen] = useState(false);
+  const [allOpen, setAllOpen] = useState(!!idleInit.all);
+  const [allClosing, setAllClosing] = useState(false);
+  // Сначала уезжает «Все команды», затем выезжает следующий лист — листы не лежат друг на друге.
+  const afterAll = (open) => {
+    if (!allOpen) { open(); return; }
+    if (allClosing) return;
+    setAllClosing(true);
+    later(() => { setAllOpen(false); setAllClosing(false); open(); }, 150);
+  };
+  const openIdle = () => afterAll(() => setIdleOpen(true));
+  const openDanger = (c) => afterAll(() => setSheet(c.k));
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.current.push(t); return t; };
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const resolve = (k, ok, msg) => {
     const label = CMD_LABEL[k];
+    if (k === "idle" && ok && idleV !== "c") msg = `Записано ${fmt(dRef.current.idleRpm)}\u00a0об/\u2060мин`;
     setCmdSt((c) => ({ ...c, [k]: { st: ok ? "success" : "error", msg } }));
     setNote(ok ? { type: "ok", text: label } : { type: "err", text: label, msg });
-    setSnack(ok ? { text: `Блок выполнил: ${label}` } : { text: `${msg}. Команда «${label}» не выполнена`, k });
+    if (k !== "idle" || !idleShown.current) setSnack(ok ? { text: k === "idle" ? `Холостой ход записан: ${fmt(dRef.current.idleRpm)} об/мин` : `Блок выполнил: ${label}` } : { text: `${msg}. Команда «${label}» не выполнена`, k });
     later(() => { setCmdSt((c) => { const n = { ...c }; delete n[k]; return n; }); setNote(null); }, ok ? 2600 : 4500);
     later(() => setSnack(null), 4500);
   };
@@ -1145,10 +1235,10 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
     const fired = [];
     q.forEach((it) => {
       if (it.cmd && Date.now() - (it.at || 0) < 700) { queue.current.push(it); return; }
-      if (it.cmd) { EFFECT[it.cmd](next); fired.push(it.cmd); }
+      if (it.cmd) { EFFECT[it.cmd](next, it); fired.push(it.cmd); }
       if (it.fn) it.fn(next);
     });
-    if (next.engine.state !== "off" && next.engine.rpm) next.engine.rpm = 790 + Math.round(Math.random() * 50);
+    if (next.engine.state !== "off" && next.engine.rpm) next.engine.rpm = (next.engine.cold ? 1310 : 790) + Math.round(Math.random() * 50);
     const ch = {};
     ZONES.forEach((z) => { if (next.z[z.k] !== prev.z[z.k]) ch[z.k] = 1; });
     if (next.guard !== prev.guard) ch.guard = 1;
@@ -1194,7 +1284,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
     if (cmdSt[c.k] && cmdSt[c.k].st === "sending") return;
     setCmdSt((s) => ({ ...s, [c.k]: { st: "sending" } }));
     setNote({ type: "sending", text: CMD_LABEL[c.k] });
-    if (response === "ok") queue.current.push({ cmd: c.k, at: Date.now() });
+    if (response === "ok") queue.current.push({ cmd: c.k, at: Date.now(), v: dRef.current.engine.rpm });
     else if (response === "timeout") later(() => resolve(c.k, false, "Блок не ответил"), 5000);
     else later(() => resolve(c.k, false, "Нет связи с блоком"), 1500);
   };
@@ -1226,6 +1316,8 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
 
   const secs = Math.max(0, Math.round((now - lastAt) / 1000));
   const cmds = commandsFor(d, mode);
+  if (idleV === "a" || idleV === "c") cmds.splice(cmds.findIndex((c) => c.k === "trunk"), 0, { ...idleCommand(d, stale, idleV === "c"), onOpen: openIdle, onBlocked: () => showBlocked(idleOff(dRef.current, stale)) });
+  const idleCtx = idleV === "b" ? { off: !!idleOff(d, stale), written: d.idleRpm, open: () => setIdleOpen(true) } : null;
   const alarm = !loading && isAlarm(d);
   const closed = tasks.filter((t) => ts[t.id] !== "pending").length;
 
@@ -1257,10 +1349,10 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
       {!loading && <ExtraGroups d={d} initialOpen={preset === "S9" ? { can: true, ev: true, heater: true } : undefined} />}
     </div>
   );
-  const commands = <div ref={cmdRef}><CommandsPanel cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} /></div>;
+  const commands = <div ref={cmdRef}><CommandsPanel cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={openDanger} /></div>;
   const scrollRef = useRef(null);
   const goAll = () => setAllOpen(true);
-  const pult = <Pult d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} onAll={goAll} carW={wide ? 220 : 196} edge={wide ? undefined : 14} />;
+  const pult = <Pult d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={openDanger} onAll={goAll} carW={wide ? 220 : 196} edge={wide ? undefined : 14} />;
   const checklist = hasChecks && <Checklist tasks={tasks} ts={ts} d={d} changed={changed} tick={tick} onSkip={skip} onAnswer={answer} bare={!wide || L2 === "split" || L2 === "low"} seq={mode === "quick"} />;
   const dock = mode === "quick" && (
     <div style={{ padding: "12px 14px 14px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)" }}>
@@ -1281,7 +1373,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   );
 
   let body;
-  const onDanger = (c) => setSheet(c.k);
+  const onDanger = openDanger;
   const pultKeys = ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"].map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
   const squares = (cols) => (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 8 }}>
@@ -1397,7 +1489,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   } else if (wide) {
     // Широкое окно: слева — статус, горизонтальный пульт и «Подробно» вкладками; справа — чек-лист (быстрый монтаж) или все команды.
     const rightW = width >= 1200 ? 440 : width >= 960 ? 380 : 340;
-    const pultW = <PultWide d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} onAll={goAll} carH={width >= 1100 ? 180 : 150} />;
+    const pultW = <PultWide d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={openDanger} onAll={goAll} carH={width >= 1100 ? 180 : 150} />;
     body = (
       <React.Fragment>
         <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `minmax(0, 1fr) ${rightW}px`, gap: 16, padding: "12px 16px 0", maxWidth: 1400, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
@@ -1405,7 +1497,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           <div style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column" }}>
             {toastEl}
             <div style={{ flex: 1, minHeight: 0, overflow: "auto", display: "grid", alignContent: "start", gridAutoRows: "max-content", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, paddingBottom: 16 }}>
-              {checklist || <div ref={cmdRef}><CommandsPanel cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} cols={rightW >= 400 ? 2 : 1} /></div>}
+              {checklist || <div ref={cmdRef}><CommandsPanel cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={openDanger} cols={rightW >= 400 ? 2 : 1} /></div>}
             </div>
           </div>
         </div>
@@ -1452,16 +1544,17 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
           {window.HfVoiceIcon && <window.HfVoiceIcon />}
         </div>
       ) : <CmpTopAppBar title="Проверка состояния" subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={back} />} actions={window.HfVoiceIcon ? <window.HfVoiceIcon /> : undefined} />}
-      {body}
+      <IdleCtx.Provider value={idleCtx}>{body}</IdleCtx.Provider>
       {detailsOpen && <AllCommandsSheet title="Подробно" onClose={() => setDetailsOpen(false)}>{details(140)}</AllCommandsSheet>}
       {checksOpen && <AllCommandsSheet title="Проверки" onClose={() => setChecksOpen(false)}>{checklist}</AllCommandsSheet>}
       {alarm && <span className="cs-anim" style={{ position: "absolute", inset: 0, zIndex: 7, border: "6px solid var(--error)", pointerEvents: "none", animation: "csBorder 1s ease-in-out infinite" }} />}
       {snack && (
-        <div style={{ position: "absolute", left: 12, right: 12, bottom: mode === "quick" && L2 !== "low" ? 96 : 16, zIndex: 7, display: "flex", justifyContent: "center" }}>
-          <CmpSnackbar message={snack.text} actionLabel={snack.k ? "Повторить" : undefined} onActionClick={() => { const k = snack.k; setSnack(null); send({ k }); }} style={{ width: "100%", borderRadius: "var(--r-card-small-radius)", minHeight: 56 }} />
+        <div style={{ position: "absolute", left: 12, right: 12, bottom: mode === "quick" && L2 !== "low" && !allOpen ? 96 : 16, zIndex: idleV === "c" ? 10 : 7, display: "flex", justifyContent: "center" }}>
+          <CmpSnackbar role="status" message={snack.text} actionLabel={snack.k ? "Повторить" : undefined} onActionClick={() => { const k = snack.k; setSnack(null); send({ k }); }} style={{ width: "100%", borderRadius: "var(--r-card-small-radius)", minHeight: 56 }} />
         </div>
       )}
-      {allOpen && <AllCommandsSheet onClose={() => setAllOpen(false)}><CommandsPanel bare cols={wide ? 3 : 2} cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={(c) => setSheet(c.k)} /></AllCommandsSheet>}
+      {allOpen && <AllCommandsSheet closing={allClosing} onClose={() => setAllOpen(false)}><CommandsPanel bare cols={wide ? 3 : 2} cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={openDanger} /></AllCommandsSheet>}
+      {idleOpen && <IdleSheet d={d} st={cmdSt.idle} stale={stale} compactH={height < 640} onWrite={() => send({ k: "idle" })} onClose={() => setIdleOpen(false)} />}
       {sheet && <DangerSheet k={sheet} d={d} onCancel={() => setSheet(null)} onConfirm={() => { const k = sheet; setSheet(null); send({ k }); }} />}
       {dialog && dialog.type === "exit" && (
         <Modal icon="warning" tone="warn" title="Выйти из проверки?" text={`Блок в ${modeName} — он не будет охранять. Выключить?`} onDismiss={() => setDialog(null)}

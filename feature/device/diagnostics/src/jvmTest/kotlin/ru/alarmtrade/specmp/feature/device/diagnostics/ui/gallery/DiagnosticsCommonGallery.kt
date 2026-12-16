@@ -125,12 +125,12 @@ class DiagnosticsCommonGallery {
     @Test
     fun c03ResultPanelWithoutNotice() = render("c03_result_panel_empty") {
         DiagnosticsScaffold(
-            title = "Обучение холостому ходу",
+            title = "Калибровка топлива",
             onBack = {},
             bottomBar = {
                 DiagnosticsResultPanel(notices = persistentListOf()) {
                     CmpButton(
-                        text = "Записать холостой ход",
+                        text = "Начать калибровку",
                         onClick = {},
                         type = CmpButtonType.Accent,
                         modifier = Modifier.fillMaxWidth(),
@@ -143,22 +143,22 @@ class DiagnosticsCommonGallery {
     @Test
     fun c04ResultPanelStack() = render("c04_result_panel_stack") {
         DiagnosticsScaffold(
-            title = "Обучение холостому ходу",
+            title = "Калибровка топлива",
             onBack = {},
             bottomBar = {
                 DiagnosticsResultPanel(
                     notices = persistentListOf(
                         DiagnosticsNotice(
                             DiagnosticsNoticeTone.WARNING,
-                            title = "Некорректное значение оборотов",
-                            subtitle = "Допустимо 500–1500 об/мин",
-                            key = "rpm",
+                            title = "Нужно минимум две точки",
+                            subtitle = "От 0 до 100 %",
+                            key = "points",
                         ),
-                        DiagnosticsNotice(DiagnosticsNoticeTone.SUCCESS, title = "Холостой ход записан"),
+                        DiagnosticsNotice(DiagnosticsNoticeTone.SUCCESS, title = "Точка 50 % записана"),
                     ),
                 ) {
                     CmpButton(
-                        text = "Записать холостой ход",
+                        text = "Начать калибровку",
                         onClick = {},
                         type = CmpButtonType.Accent,
                         modifier = Modifier.fillMaxWidth(),
@@ -201,7 +201,7 @@ class DiagnosticsCommonGallery {
                 val isDark = LocalThemeIsDark.current
                 SideEffect { isDark.value = false }
                 DiagnosticsScaffold(
-                    title = "Обучение холостому ходу",
+                    title = "Калибровка топлива",
                     onBack = {},
                     bottomBar = {
                         DiagnosticsResultPanel(
@@ -209,7 +209,7 @@ class DiagnosticsCommonGallery {
                                 notice.value?.let { persistentListOf(it) } ?: persistentListOf(),
                         ) {
                             CmpButton(
-                                text = "Записать холостой ход",
+                                text = "Начать калибровку",
                                 onClick = {},
                                 type = CmpButtonType.Accent,
                                 modifier = Modifier.fillMaxWidth(),
@@ -225,7 +225,7 @@ class DiagnosticsCommonGallery {
                 scene.render(time)
                 time += FRAME_NS
             }
-            notice.value = DiagnosticsNotice(DiagnosticsNoticeTone.SUCCESS, title = "Холостой ход записан")
+            notice.value = DiagnosticsNotice(DiagnosticsNoticeTone.SUCCESS, title = "Точка 50 % записана")
             val start = time + FRAME_NS
             REVEAL_OFFSETS_MS.map { ms -> scene.render(start + ms * 1_000_000L) }
         } finally {
