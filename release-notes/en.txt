@@ -1,5 +1,6 @@
-Pandora Specialist 10.0.17
+Pandora Specialist 10.0.18
 
+• Event history: the alarm log — alarms with their cause, arming, engine starts, location and car state.
 • Smaller app: the voice takes half the space.
 
 State check:
