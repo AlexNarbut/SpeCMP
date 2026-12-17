@@ -106,8 +106,9 @@ Icon(Icons.Filled.ArrowBack, ...)
 2. Фрагмент `internal val XIcon` — в тематический файл `icon/CmpCustomIcons*.kt`: `Navigation` (стрелки, шевроны,
    меню, поиск, обновление), `Actions` (команды, правка, сохранение, ссылки, фильтр), `Status` (информация,
    предупреждения, замки, видимость, время), `Devices` (связь, облако, железо, транспорт), `Media` (фото, видео,
-   документы, карта, тема, общение); иконки состояния авто и устройства — `CmpCustomIcons.kt`. Векторы — viewport 24,
-   контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
+   документы, карта, тема, общение), `Events` (типы событий «Истории событий» и экранов управления); иконки состояния
+   авто и устройства — `CmpCustomIcons.kt`. Векторы — viewport 24, контур линией 1.5, скругления, чёрный штрих (цвет
+   даёт `tint`).
 3. Элемент в `CmpIcons` и ветка `CmpIcons.X -> XIcon` в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
 4. Направленная иконка (стрелка/шеврон «вперёд-назад», отправка, выход, список, чат, «открыть», громкость и т. п.)
    — `outlineIcon(..., autoMirror = true)`: в RTL зеркалится.
@@ -129,6 +130,13 @@ Icon(Icons.Filled.ArrowBack, ...)
 модуль/система блока на проверке прошивки по `FirmwareModuleKind`, заявка, «ID устройства», плитка блока не по BLE) и
 у периферии «Иммобилайзер»; `Memory` остаётся для прошивки, CAN-кода и модели. Иконки с похожим смыслом в других местах
 (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
+
+Иконки «Истории событий» и экранов управления (`CmpCustomIconsEvents.kt`, блок от `ArmLock` до `EngineTemp` в `CmpIcons`):
+постановка/снятие `ArmLock`/`DisarmLock` (они же — двери в «Диагностике CAN»), `Siren`, семья двигателя `Autostart` +
+`EngineStop`/`EngineProlong`/`EngineBlocked`/`EngineStartFailed`, щиты `ShieldOn`/`ShieldOff`/`ShieldAlert`,
+`HeaterFlame`/`HeaterOff`, `PowerOff`, `HeaterVoltage`, предупредительные зоны `ShockWarning`/`ExtraSensorWarning`,
+показатели `FuelLevel`/`CabinTemp`/`EngineTemp` и прочие типы событий. Итоговая таблица —
+`.ai-design/icons/event-history/final.md`, галерея — `kit-event-icons` (`KitGalleryTest`).
 
 **Архитектура:**
 - `CmpIcons` — enum без данных, только имена.
@@ -206,6 +214,7 @@ commonMain.dependencies {
 | Строка списка: иконка в круге со статусом, заголовок/подзаголовок, шеврон; `flat` — пункт меню без фона; `leading` — фото/логотип вместо иконки, `below` — кнопка под текстом; `status` — точка 12 в правом нижнем углу иконки/`leading`, `badge` (+ `badgeContentDescription`) — нейтральный значок `CmpSize.iconXs` в кружке `iconS` с кольцом цвета страницы в правом верхнем углу (выступ 6dp; транспорт на плитке устройства) | `surface/CmpListItem.kt` (`CmpListItem`) |
 | Заголовок группы в списке строк (Additional0 капсом, 60%, сверху 4 к промежутку списка; счётчик — в тексте фичи) | `surface/CmpListSectionHeader.kt` (`CmpListSectionHeader`) |
 | «Подпись над значением» (ID, серийник, версия; `mono`, `accent`, действие справа) | `surface/CmpListItem.kt` (`CmpInfoRow`) |
+| Плитка показателя: подпись (с иконкой `CmpIcons` 16 dp — `icon`) над крупным значением и единицей (`unit`); напряжение, температуры, топливо | `surface/CmpMetricTile.kt` (`CmpMetricTile`) |
 | Тег статуса (`CmpSize.tag` 32, тона Neutral/Outline/Brand/Success/Warning/Error/Info, `maxLines` для узких мест) | `surface/CmpListItem.kt` (`CmpTag`) |
 | Выбираемая карточка | `surface/CmpSelectableCard.kt` |
 | Surface | `surface/CmpSurface.kt` |
@@ -230,7 +239,7 @@ commonMain.dependencies {
 | Диалог | `dialog/CmpDialog.kt` |
 | Полноэкранный диалог | `dialog/CmpFullScreenDialog.kt` |
 | Snackbar (внизу; `showSnackbar(tone = Success/Error/Info)`) | `dialog/CmpSnackbar.kt` |
-| Badge (синий по умолчанию); угловой счётчик с кольцом `CmpCountBadge`; плитка-подложка под иконку `CmpIconTile` (тон Neutral/Brand/Warning/Error) | `badge/CmpBadge.kt` |
+| Badge (синий по умолчанию); угловой счётчик с кольцом `CmpCountBadge`; плитка-подложка под иконку `CmpIconTile` (тон Neutral/Brand/Warning/Error/Success/Info, галерея — `kit-icon-tile`) | `badge/CmpBadge.kt` |
 | Счётчик-«таблетка» и точка-маркер «есть изменения» | `badge/CmpCountPill.kt` (`CmpCountPill`, `CmpDot`) |
 | Разделитель | `divider/CmpDivider.kt` |
 | Текст | `text/CmpText.kt` |

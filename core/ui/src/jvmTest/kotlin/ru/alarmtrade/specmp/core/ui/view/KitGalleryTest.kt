@@ -28,6 +28,8 @@ import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.core.ui.theme.cmpDomainColors
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpCountPill
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
+import ru.alarmtrade.specmp.core.ui.view.badge.CmpIconTile
+import ru.alarmtrade.specmp.core.ui.view.badge.CmpIconTileTone
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
@@ -39,6 +41,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpStepButton
 import ru.alarmtrade.specmp.core.ui.view.chip.CmpChip
 import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
+import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
 import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
@@ -60,6 +63,7 @@ import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItemStatus
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListSectionHeader
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpMetricTile
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 
 /**
@@ -149,6 +153,86 @@ class KitGalleryTest {
                     icon = CmpIcons.Inventory2,
                     size = CmpButtonSize.M,
                 )
+            }
+        }
+    }
+
+    @Test
+    fun `render icon tile tones`() = render("kit-icon-tile", ICON_TILE_HEIGHT) { IconTileGallery() }
+
+    @Composable
+    private fun IconTileGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            listOf(CmpIcons.Armed, CmpIcons.Engine, CmpIcons.Tune).forEach { icon ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CmpIconTileTone.entries.forEach { tone ->
+                        CmpIconTile(icon = rememberVectorPainter(icon.imageVector()), tone = tone)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `render metric tile`() = render("kit-metric-tile", ICON_TILE_HEIGHT) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CmpMetricTile(label = "Напряжение", value = "12.4", unit = "В", icon = CmpIcons.Battery)
+                CmpMetricTile(label = "Снаружи", value = "\u22123", unit = "°C", icon = CmpIcons.Thermometer)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CmpMetricTile(label = "Скорость", value = "0")
+                CmpMetricTile(label = "Обороты", value = "780", unit = "об/мин")
+            }
+        }
+    }
+
+    @Test
+    fun `render event history icons`() = render("kit-event-icons", EVENT_ICONS_HEIGHT) { EventIconsGallery() }
+
+    @Composable
+    private fun EventIconsGallery() {
+        val events = CmpIcons.entries.subList(CmpIcons.ArmLock.ordinal, CmpIcons.EngineTemp.ordinal + 1)
+        val zones = listOf(
+            CmpIcons.Motion,
+            CmpIcons.Tilt,
+            CmpIcons.Shock,
+            CmpIcons.ExtraSensor,
+            CmpIcons.Ignition,
+            CmpIcons.Handbrake,
+            CmpIcons.Battery,
+            CmpIcons.Trunk,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            (events + zones).chunked(EVENT_ICONS_PER_ROW).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { icon ->
+                        CmpIcon(
+                            imageVector = icon.imageVector(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(40.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -496,6 +580,9 @@ class KitGalleryTest {
         const val TABS_HEIGHT = 360
         const val LIST_HEIGHT = 480
         const val RATING_HEIGHT = 720
+        const val ICON_TILE_HEIGHT = 240
+        const val EVENT_ICONS_HEIGHT = 400
+        const val EVENT_ICONS_PER_ROW = 9
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }

@@ -17,6 +17,9 @@ enum class MountSection(val needsCan: Boolean = false, val firmwareDependent: Bo
 
     /** Живое состояние блока и команды — только по Bluetooth (SDK не отдаёт телеметрию по USB). */
     CHECK_STATE,
+
+    /** Журнал событий блока — только по Bluetooth (команды есть только в BLE-протоколе) и не у Микробота. */
+    EVENT_HISTORY,
     SETTINGS(needsCan = true),
     CONFIGURATOR,
     BYPASS_LEARNING(needsCan = true),
@@ -48,9 +51,9 @@ internal val UnsupportedSections =
     listOf(MountSection.ASSISTANT, MountSection.FIRMWARE_UPDATE, MountSection.VEHICLES, MountSection.SUPPORT_CHAT)
 
 /**
- * `null` — возможности не прочитаны: только [UnsupportedSections]; «Проверка состояния», «Устройства системы»,
- * разделы диагностики и «Лог состояния» — только по Bluetooth; у Микробота ([microbot]) нет «Проверки состояния»,
- * «Устройств системы» и диагностики.
+ * `null` — возможности не прочитаны: только [UnsupportedSections]; «Проверка состояния», «История событий», «Устройства
+ * системы», разделы диагностики и «Лог состояния» — только по Bluetooth; у Микробота ([microbot]) нет «Проверки
+ * состояния», «Истории событий», «Устройств системы» и диагностики.
  */
 internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean, microbot: Boolean = false): List<MountSection> {
     if (this == null) return UnsupportedSections
@@ -73,6 +76,7 @@ internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean, microbot: Boolea
             MountSection.VOICE_FIRMWARE -> DeviceFeature.VOICE_FIRMWARE in this
 
             MountSection.CHECK_STATE,
+            MountSection.EVENT_HISTORY,
             MountSection.SYSTEM_DEVICES,
             MountSection.CLIMATE,
             MountSection.CAN_DIAGNOSTICS,

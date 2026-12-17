@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./offline.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — История событий: варианты концепции</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A}a{color:#2F6BFF}</style>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:48px;width:max-content">
+  <header style="display:flex;flex-direction:column;gap:12px;max-width:1360px">
+    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">История событий — 3 варианта строки и ленты</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">Один и тот же фрагмент журнала (ночная тревога: удар → дверь → снятие) в трёх подачах. Рекомендован <b>A</b> — он доведён до полного набора в <a href="EventHistory.dc.html">EventHistory.dc.html</a> и <a href="EventHistoryStates.dc.html">EventHistoryStates.dc.html</a>.</p>
+  </header>
+  <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+    <div style="display:flex;gap:40px;align-items:flex-start">
+      <sc-for list="{{ variants }}" as="v" hint-placeholder-count="3">
+        <div style="width:412px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:4px;min-height:{{ th.headH }}">
+            <span style="font:700 22px var(--font-sans)">{{ v.code }} · {{ v.name }} {{ v.badge }}</span>
+            <sc-if value="{{ th.first }}" hint-placeholder-val="{{ true }}">
+              <span style="font-size:15px;line-height:21px;font-weight:500"><b>Чем хорош:</b> {{ v.pro }}</span>
+              <span style="font-size:15px;line-height:21px;font-weight:500;color:#0A1A3AA6"><b>Чем рискует:</b> {{ v.con }}</span>
+            </sc-if>
+          </div>
+          <div data-theme="{{ th.key }}" style="height:620px;border-radius:28px;overflow:hidden;box-shadow:0 12px 40px #0a1a3a33;background:var(--background);color:var(--on-surface);display:flex;flex-direction:column">
+            <div style="flex:none;height:64px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--border-highlight)"><span class="material-icons" style="font-size:24px">arrow_back</span><div style="flex:1;display:flex;flex-direction:column"><span style="font-size:var(--t-headline2-size);font-weight:700">История событий</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">Pandora DX-4GS · ID 107131</span></div><span class="material-icons" style="font-size:24px">refresh</span></div>
+            <div style="height:44px;display:flex;align-items:flex-end;padding:0 16px 8px;box-sizing:border-box;font-size:var(--t-additional0-size);font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--on-surface-variant)">Сегодня</div>
+
+            <sc-if value="{{ v.isA }}" hint-placeholder-val="{{ true }}">
+              <sc-for list="{{ evs }}" as="e" hint-placeholder-count="7">
+                <div style="display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:16px;align-items:center;padding:8px 16px;min-height:64px;box-sizing:border-box">
+                  <span style="width:48px;height:48px;border-radius:var(--r-card-small-radius);background:{{ e.bg }};color:{{ e.fg }};display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:24px">{{ e.icon }}</span></span>
+                  <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500">{{ e.title }}</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ e.sub }}</span></span>
+                  <span style="font-family:var(--font-mono);font-size:var(--t-mono2-size);font-weight:500;color:var(--on-surface-variant)">{{ e.time }}</span>
+                </div>
+              </sc-for>
+            </sc-if>
+
+            <sc-if value="{{ v.isB }}" hint-placeholder-val="{{ false }}">
+              <sc-for list="{{ evs }}" as="e" hint-placeholder-count="7">
+                <div style="display:grid;grid-template-columns:72px 32px minmax(0,1fr);column-gap:8px;padding:0 16px 0 12px;min-height:64px">
+                  <span style="padding-top:12px;text-align:right;font-family:var(--font-mono);font-size:var(--t-mono2-size);font-weight:500;color:var(--on-surface-variant)">{{ e.time }}</span>
+                  <span style="position:relative;display:flex;justify-content:center"><span style="position:absolute;top:0;bottom:0;width:2px;background:var(--border-highlight)"></span><span style="position:relative;margin-top:8px;width:32px;height:32px;border-radius:50%;background:{{ e.bgSolid }};color:{{ e.fg }};box-shadow:0 0 0 4px var(--background);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:18px">{{ e.icon }}</span></span></span>
+                  <span style="padding:10px 0;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500">{{ e.title }}</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ e.sub }}</span></span>
+                </div>
+              </sc-for>
+            </sc-if>
+
+            <sc-if value="{{ v.isC }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:8px;padding:0 12px">
+                <sc-for list="{{ evs }}" as="e" hint-placeholder-count="7">
+                  <div style="display:flex;gap:12px;align-items:center;padding:10px 12px 10px 0;border-radius:var(--r-list-item-radius);background:{{ e.cardBg }};border:1px solid var(--border-highlight);border-left:6px solid {{ e.accent }}">
+                    <span class="material-icons" style="margin-left:10px;font-size:24px;color:{{ e.fg }}">{{ e.icon }}</span>
+                    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">{{ e.title }}</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ e.sub }}</span></span>
+                    <span style="font-family:var(--font-mono);font-size:var(--t-mono2-size);font-weight:500;color:var(--on-surface-variant)">{{ e.time }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+  <div style="max-width:1320px;display:flex;flex-direction:column;gap:8px;font-size:17px;line-height:24px;font-weight:500">
+    <span style="font:700 22px var(--font-sans)">Почему A</span>
+    <span>Ближе всего к старому приложению (иконка слева, название + подсобытие, время справа) — монтажник узнаёт экран сразу. Собрана целиком из кита: CmpListItem(flat) + CmpIconTile, новый только тон Success у CmpIconTile. Цвет живёт в одной плитке 48 dp, поэтому десять тревог подряд — колонка красных плиток при спокойном фоне, а не «красная стена» (C). Ширины под текст больше, чем в B: время справа занимает ~64 dp, а не колонку слева + линию.</span>
+    <span>Из B взято: время с секундами, моноширинное, всегда в одном месте. Из C отброшено: заливка и полоса по краю строки — при серии тревог они кричат, а для одиночной тревоги хватает плитки.</span>
+    <span style="color:#0A1A3AA6">Антишаблонность: «выразительный элемент» экрана — плитка-иконка в тоне категории; всё остальное — нейтральный текст без карточек, капса только в заголовке дня (компонент кита), без бейджей и разделителей.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const t = {
+      error: ['var(--error-highlight)', 'var(--error-default)', 'color-mix(in srgb,var(--error-default) 18%,var(--background))'],
+      warning: ['var(--warning-highlight)', 'var(--warning-default)', 'color-mix(in srgb,var(--warning-default) 18%,var(--background))'],
+      brand: ['var(--brand-primary-highlight)', 'var(--brand-primary-default)', 'color-mix(in srgb,var(--brand-primary-default) 18%,var(--background))'],
+      success: ['var(--success-highlight)', 'var(--success-default)', 'color-mix(in srgb,var(--success-default) 18%,var(--background))'],
+      neutral: ['var(--background-surface-highlight)', 'var(--on-surface)', 'var(--surface-container-high)']
+    };
+    const ev = (time, title, sub, icon, tone) => ({ time, title, sub, icon, bg: t[tone][0], fg: t[tone][1], bgSolid: t[tone][2], accent: tone === 'neutral' ? 'var(--border-tertiary)' : t[tone][1], cardBg: tone === 'error' ? 'var(--error-highlight)' : 'var(--background-surface-card)' });
+    return {
+      themes: [{ key: 'light', first: true, headH: '120px' }, { key: 'dark', first: false, headH: '32px' }],
+      variants: [
+        { code: 'A', name: 'Лента с плитками', badge: '— рекомендован', isA: true, pro: 'как в старом, целиком на ките (CmpListItem + CmpIconTile), спокойная при серии тревог, максимум ширины под текст.', con: 'тревога выделена только плиткой — при беглом взгляде слабее, чем в C; нет шеврона — раскрытие надо угадать (как и в старом).' },
+        { code: 'B', name: 'Таймлайн', badge: '', isB: true, pro: 'время — первым, видно паузы и пачки событий; ось подчёркивает хронологию.', con: 'колонка времени и ось съедают ~110 dp — названия переносятся в 2–3 строки; ось и узлы — нового компонента в ките нет.' },
+        { code: 'C', name: 'Карточки с акцентом', badge: '', isC: true, pro: 'тревогу видно мгновенно: заливка, полоса, жирный заголовок.', con: '«красная стена» при серии тревог; карточка на каждое событие — тяжело и шаблонно; полоса по краю — не кит.' }
+      ],
+      evs: [
+        ev('07:30:04', 'Неудачная попытка запуска двигателя', 'нет нейтрали', 'do_not_disturb_on', 'warning'),
+        ev('03:48:40', 'Постановка под охрану', 'с брелока', 'lock', 'brand'),
+        ev('03:48:05', 'Снятие с охраны', 'с брелока', 'lock_open', 'brand'),
+        ev('03:47:31', 'Тревога', 'открыта левая передняя дверь', 'sensor_door', 'error'),
+        ev('03:47:09', 'Тревога', 'датчик удара, основная зона', 'vibration', 'error'),
+        ev('03:47:02', 'Тревога', 'датчик удара, предупредительная зона', 'vibration', 'error'),
+        ev('02:13:40', 'Постановка под охрану', 'с брелока', 'lock', 'brand')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -29,6 +29,7 @@ import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_s
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_community_maps
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_configurator
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_dynamic_devices
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_event_history
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_firmware_update
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_fuel_calibration
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_subtitle_heater
@@ -50,6 +51,7 @@ import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_t
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_community_maps
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_configurator
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_dynamic_devices
+import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_event_history
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_firmware_update
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_fuel_calibration
 import ru.alarmtrade.specmp.core.localization.resources.advancedmount_sections_title_heater
@@ -87,6 +89,7 @@ import specmp.feature.advanced_mount.generated.resources.mount_section_clone
 import specmp.feature.advanced_mount.generated.resources.mount_section_community_maps
 import specmp.feature.advanced_mount.generated.resources.mount_section_configurator
 import specmp.feature.advanced_mount.generated.resources.mount_section_dynamic_devices
+import specmp.feature.advanced_mount.generated.resources.mount_section_event_history
 import specmp.feature.advanced_mount.generated.resources.mount_section_firmware_update
 import specmp.feature.advanced_mount.generated.resources.mount_section_fuel_calibration
 import specmp.feature.advanced_mount.generated.resources.mount_section_heater
@@ -198,6 +201,12 @@ private val MountSection.res: SectionRes
             Strings.string.advancedmount_sections_title_check_state,
             Strings.string.advancedmount_sections_subtitle_check_state,
             Res.drawable.mount_section_check_state,
+        )
+
+        MountSection.EVENT_HISTORY -> SectionRes(
+            Strings.string.advancedmount_sections_title_event_history,
+            Strings.string.advancedmount_sections_subtitle_event_history,
+            Res.drawable.mount_section_event_history,
         )
 
         MountSection.TECH_REQUESTS -> SectionRes(

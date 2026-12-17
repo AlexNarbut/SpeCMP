@@ -134,6 +134,7 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpLinearProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpMetricTile
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
@@ -264,7 +265,7 @@ internal fun EngineCard(vehicle: VehicleState, modifier: Modifier = Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
                 ) {
                     row.forEach { (label, value, unit) ->
-                        MetricTile(
+                        CmpMetricTile(
                             label = stringResource(label),
                             value = value,
                             unit = stringResource(unit),
@@ -684,10 +685,9 @@ private fun TiresBlock(tires: TirePressure) {
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
         ) {
             row.forEach { (label, value) ->
-                MetricTile(
+                CmpMetricTile(
                     label = stringResource(label),
                     value = formatOneDecimal(value),
-                    unit = null,
                     modifier = Modifier.weight(1f),
                 )
             }

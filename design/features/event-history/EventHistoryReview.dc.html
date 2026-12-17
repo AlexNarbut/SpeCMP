@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./offline.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — История событий: сводный макет</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A}a{color:#2F6BFF}a:hover{color:#1F57E6}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:80px;width:max-content">
+  <header style="display:flex;flex-direction:column;gap:12px;max-width:1200px">
+    <h1 style="margin:0;font-size:44px;line-height:48px;font-weight:700">История событий — сводный макет</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">Сверху вниз: 1 — все иконки набора в тонах категорий (рядом мелко — старая иконка), 2 — выбранная строка A2 (отклонённые — мелко), 3 — липкий заголовок в прокрутке, 4–6 — подробности события (по окнам; состояния на телефоне; планшет 1280), 7 — все состояния списка на телефоне, 8 — планшет и широкое окно, 9 — плитка T1. Интерактив — <a href="EventHistory.dc.html">EventHistory.dc.html</a>.</p>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:24px">
+    <h2 style="margin:0;font-size:32px;line-height:36px;font-weight:700">1 · Иконки набора</h2>
+    <p style="margin:0;max-width:1200px;font-size:17px;line-height:24px;font-weight:500;color:#0A1A3AA6">Плитка 48 dp = CmpIconTile в тоне категории (Двигатель — Success, Сервис — Info: новые тона CmpIconTileTone). Серая иконка справа сверху — как было в старом приложении; «—» — в старом своей не было. Подпись: код · событие · имя в CmpIcons.</p>
+    <div style="display:flex;gap:40px;align-items:flex-start">
+      <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+        <div data-theme="{{ th.key }}" style="width:1240px;box-sizing:border-box;display:flex;flex-direction:column;gap:32px;padding:40px;border-radius:28px;background:var(--background);color:var(--on-surface)">
+          <span style="font-size:var(--t-headline2-size);font-weight:700;color:var(--on-surface-variant)">{{ th.label }}</span>
+          <sc-for list="{{ iconGroups }}" as="ig" hint-placeholder-count="6">
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:baseline;gap:12px"><span style="font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ ig.title }}</span><span style="font-size:var(--t-paragraph3-size);font-weight:500;color:var(--on-surface-variant)">{{ ig.note }}</span></div>
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+                <sc-for list="{{ ig.items }}" as="c" hint-placeholder-count="8">
+                  <div style="position:relative;min-height:72px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px 36px 8px 8px;border-radius:var(--r-card-small-radius);border:1px solid var(--border-highlight)">
+                    <span style="width:48px;height:48px;flex:none;border-radius:var(--r-card-small-radius);background:{{ c.bg }};color:{{ c.fg }};display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;background:currentColor;-webkit-mask:{{ c.mask }};mask:{{ c.mask }}"></span></span>
+                    <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
+                      <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500">{{ c.title }}</span>
+                      <span style="font-family:var(--font-mono);font-size:12px;line-height:16px;font-weight:500;color:var(--on-surface-variant)">{{ c.code }} · {{ c.cmp }}</span>
+                    </span>
+                    <span title="{{ c.legTitle }}" style="position:absolute;top:8px;right:8px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);opacity:.55;font-size:12px;font-weight:700">
+                      <sc-if value="{{ c.leg }}" hint-placeholder-val="{{ true }}"><span style="width:20px;height:20px;background:currentColor;-webkit-mask:{{ c.leg }};mask:{{ c.leg }}"></span></sc-if>
+                      <sc-if value="{{ !c.leg }}" hint-placeholder-val="{{ false }}">—</sc-if>
+                    </span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+    <section style="display:flex;flex-direction:column;gap:24px">
+      <h2 style="margin:0;font-size:32px;line-height:36px;font-weight:700">{{ g.title }}</h2>
+      <p style="margin:0;max-width:1400px;font-size:17px;line-height:24px;font-weight:500;color:#0A1A3AA6">{{ g.note }}</p>
+      <sc-for list="{{ g.rows }}" as="row" hint-placeholder-count="2">
+        <div style="display:flex;gap:40px;align-items:flex-start">
+          <sc-for list="{{ row.items }}" as="c" hint-placeholder-count="6">
+            <div style="display:flex;flex-direction:column;gap:12px;width:{{ c.w }}">
+              <div style="display:flex;flex-direction:column;gap:2px;min-height:48px">
+                <span style="font:700 17px var(--font-sans)">{{ c.code }} · {{ c.title }}</span>
+                <span style="font-size:14px;line-height:19px;font-weight:500;color:#0A1A3AA6">{{ c.note }}</span>
+              </div>
+              <div style="width:{{ c.w }};height:{{ c.h }};border-radius:{{ c.r }};overflow:hidden;box-shadow:0 12px 40px #0a1a3a33;outline:{{ c.mark }};outline-offset:6px">
+                <div style="width:{{ c.fw }};height:{{ c.fh }};transform:scale({{ c.k }});transform-origin:0 0">
+                  <dc-import name="EventHistory" bare="true" scenario="{{ c.sc }}" theme="{{ c.theme }}" frame="{{ c.frame }}" font="{{ c.font }}" dayhead="{{ c.dayhead }}" divider="{{ c.divider }}" detail="{{ c.detail }}" style="width:100%;height:100%" hint-size="412px,915px"></dc-import>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <section style="display:flex;flex-direction:column;gap:24px">
+    <h2 style="margin:0;font-size:32px;line-height:36px;font-weight:700">9 · Плитка T1 в расширенном монтаже</h2>
+    <div style="display:flex;gap:40px;align-items:flex-start">
+      <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+        <div data-theme="{{ th.key }}" style="width:560px;display:flex;flex-direction:column;gap:16px;padding:32px;border-radius:28px;background:var(--background);color:var(--on-surface)">
+          <span style="font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ th.label }}</span>
+          <div style="display:flex;align-items:center;gap:16px;padding:14px 14px 14px 16px;min-height:96px;box-sizing:border-box;border-radius:18px;border:1px solid var(--border-highlight);background:var(--background-surface-card)">
+            <span style="width:52px;height:52px;flex:none;border-radius:14px;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center"><span style="width:32px;height:32px;background:currentColor;-webkit-mask:url(icons/EventHistoryTile.svg) center/contain no-repeat;mask:url(icons/EventHistoryTile.svg) center/contain no-repeat"></span></span>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">История событий</span>
+              <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Что происходило с машиной — по журналу блока</span>
+            </div>
+            <span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">chevron_right</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">
+            <span style="width:24px;height:24px;flex:none;background:currentColor;opacity:.6;-webkit-mask:url(icons/legacy/EventHistoryTile.svg) center/contain no-repeat;mask:url(icons/legacy/EventHistoryTile.svg) center/contain no-repeat"></span>
+            Было: ic_menu_history (мелко слева). Стало: двухтон mount_section_event_history_v1 — лента событий на таймлайне. Плитка видна только по Bluetooth и не у Microbot.
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const TONES = {
+  error: ['var(--error-highlight)', 'var(--error-default)'], warning: ['var(--warning-highlight)', 'var(--warning-default)'],
+  brand: ['var(--brand-primary-highlight)', 'var(--brand-primary-default)'], success: ['var(--success-highlight)', 'var(--success-default)'],
+  info: ['var(--info-highlight)', 'var(--info-default)'], neutral: ['var(--background-surface-highlight)', 'var(--on-surface)']
+};
+const NO_LEGACY = ['Navigation', 'Eco', 'EcoOff', 'TyreAlert', 'EvStation', 'EvStop', 'BrakePedal', 'MetricOutside'];
+// svg ещё не нарисованы — показываем запасной; появились в icons/ — убрать ключ (и в EventHistory.dc.html).
+const ICON_PENDING = {};
+// у предупредительных зон в старом своей иконки не было — сравниваем с иконкой зоны
+const LEG_ALIAS = { ShockWarning: 'Shock', ExtraSensorWarning: 'ExtraSensor' };
+const M = k => 'url(icons/' + (ICON_PENDING[k] || k) + '.svg) center/contain no-repeat';
+const I = (code, title, key, cmp, tone) => ({ code, title, cmp: 'CmpIcons.' + cmp + (ICON_PENDING[key] ? ' · рисуется, пока ' + ICON_PENDING[key] : ''), mask: M(key), leg: NO_LEGACY.includes(key) ? null : 'url(icons/legacy/' + (LEG_ALIAS[key] || key) + '.svg) center/contain no-repeat', legTitle: 'было: ' + key, pending: !!ICON_PENDING[key], bg: TONES[tone][0], fg: TONES[tone][1] });
+const ICON_GROUPS = [
+  { title: 'Тревога', note: 'Error', items: [I('0x03', 'Тревога (причина неизвестна)', 'AlarmBell', 'Siren', 'error'), I('0x0A', 'Авария', 'Crash', 'Crash', 'error'), I('0x0C', 'Экстренный вызов', 'Sos', 'EmergencyCall', 'error'), I('0x22', 'Тревога в режиме активной охраны', 'ShieldAlert', 'ShieldAlert', 'error')] },
+  { title: 'Тревога по причине', note: 'Error · подсобытие 0x03 · зоны из старого приложения', items: [
+    I('0x03', 'Дверь', 'Door', 'Door', 'error'), I('0x03', 'Капот', 'Hood', 'Hood', 'error'), I('0x03', 'Багажник', 'Trunk', 'Trunk', 'error'), I('0x03', 'Датчик удара, основная зона', 'Shock', 'Shock', 'error'), I('0x03', 'Датчик удара, предупредительная зона', 'ShockWarning', 'ShockWarning', 'error'),
+    I('0x03', 'Датчик наклона', 'Tilt', 'Tilt', 'error'), I('0x03', 'Датчик движения', 'Motion', 'Motion', 'error'), I('0x03', 'Доп. датчик, основная зона', 'ExtraSensor', 'ExtraSensor', 'error'), I('0x03', 'Доп. датчик, предупредительная зона', 'ExtraSensorWarning', 'ExtraSensorWarning', 'error'), I('0x03', 'Зажигание', 'Ignition', 'Ignition', 'error'),
+    I('0x03', 'Педаль тормоза', 'BrakePedal', 'BrakePedal', 'error'), I('0x03', 'Ручник', 'Handbrake', 'Handbrake', 'error'), I('0x03', 'Напряжение', 'Battery', 'Battery', 'error')] },
+  { title: 'Предупреждение', note: 'Warning', items: [I('0x06', 'Двигатель заблокирован', 'Immobilizer', 'EngineBlocked', 'warning'), I('0x0B·1', 'Потеря GSM-связи', 'AntennaLost', 'GsmLost', 'warning'), I('0x0D', 'Неудачная попытка запуска', 'EngineFail', 'EngineStartFailed', 'warning'), I('0x10', 'Отключение питания системы', 'PowerSettingsNew', 'PowerOff', 'warning'), I('0x13', 'Падение бортового напряжения', 'BatteryLow', 'LowVoltage', 'warning'), I('0xA7', 'Ошибка чтения кодов DTC', 'ObdError', 'DtcReadError', 'warning'), I('0xB3', 'Спущено колесо', 'TyreAlert', 'TyreDeflated', 'warning')] },
+  { title: 'Охрана', note: 'Brand', items: [I('0x01', 'Постановка под охрану', 'Armed', 'ArmLock', 'brand'), I('0x02', 'Снятие с охраны', 'LockOpen', 'DisarmLock', 'brand'), I('0x20', 'Включение активной охраны', 'ShieldOn', 'ShieldOn', 'brand'), I('0x21', 'Выключение активной охраны', 'ShieldOff', 'ShieldOff', 'brand'), I('0xE6', 'Запрет снятия без метки — вкл.', 'TagLock', 'TagDisarmLockOn', 'brand'), I('0xE7', 'Запрет снятия без метки — выкл.', 'TagLockOff', 'TagDisarmLockOff', 'brand'), I('0xE8', 'Включение опроса меток', 'TagScan', 'TagPollingOn', 'brand'), I('0xE9', 'Выключение опроса меток', 'TagScanOff', 'TagPollingOff', 'brand')] },
+  { title: 'Двигатель', note: 'Success — новый тон', items: [I('0x04', 'Запуск двигателя', 'EngineStart', 'Autostart', 'success'), I('0x05', 'Остановка двигателя', 'EngineStop', 'EngineStop', 'success'), I('0x28', 'Продление работы двигателя', 'Timer', 'EngineProlong', 'success'), I('0x23', 'Включение подогревателя', 'LocalFireDepartment', 'HeaterFlame', 'success'), I('0x24', 'Выключение подогревателя', 'HeaterOff', 'HeaterOff', 'success'), I('0xB1', 'Включение эко-режима', 'Eco', 'EcoOn', 'success'), I('0xB2', 'Выключение эко-режима', 'EcoOff', 'EcoOff', 'success')] },
+  { title: 'Сервис', note: 'Info — новый тон', items: [I('0x07', 'Включение режима ТО', 'Build', 'ServiceModeOn', 'info'), I('0x29', 'Выключение режима ТО', 'BuildOff', 'ServiceModeOff', 'info'), I('0x08', 'Изменение настроек', 'Tune', 'Tune', 'info'), I('0x12', 'Производственный тест', 'Factory', 'Factory', 'info'), I('0x1D', 'Режим программирования', 'DeveloperBoard', 'ProgrammingMode', 'info'), I('0x27', 'Датчик ускорения откалиброван', 'Calibrate', 'AccelCalibrated', 'info'), I('0xA6', 'Запрос на чтение кодов DTC', 'ObdRead', 'DtcReadRequest', 'info'), I('0xA8', 'Коды DTC прочитаны', 'ObdOk', 'DtcReadSuccess', 'info'), I('0xA9', 'Запрос на стирание кодов DTC', 'ObdErase', 'DtcDeleteRequest', 'info'), I('0xAA', 'Результат стирания кодов DTC', 'ObdErased', 'DtcDeleteRequest', 'info')] },
+  { title: 'Связь и трекинг', note: 'Neutral', items: [I('0x0B', 'GSM-связь восстановлена', 'Antenna', 'GsmSignal', 'neutral'), I('0x0B·3', 'Входящий звонок', 'PhoneInTalk', 'Call', 'neutral'), I('0x2A', 'Включение GSM-канала', 'AntennaOn', 'GsmSignal', 'neutral'), I('0x2B', 'Выключение GSM-канала', 'SignalWifiBad', 'GsmChannelOff', 'neutral'), I('0x0E', 'Включение трекинга', 'TrackOn', 'TrackingOn', 'neutral'), I('0x0F', 'Выключение трекинга', 'TrackOff', 'TrackingOff', 'neutral'), I('0x30', 'Статус NAV-11', 'Navigation', 'Nav11Status', 'neutral'), I('0xDC', 'Статус Bluetooth', 'Bluetooth', 'Bluetooth', 'neutral'), I('0xFA', 'Позиционирование', 'LocationOn', 'LocationOn', 'neutral')] },
+  { title: 'Поездка и кузов', note: 'Neutral', items: [I('0x11', 'Открытие багажника', 'Trunk', 'Trunk', 'neutral'), I('0x09', 'Заправка', 'Fueling', 'Fueling', 'neutral'), I('0x25', 'Неровность дороги', 'Pothole', 'Pothole', 'neutral'), I('0x26', 'Стиль вождения', 'Speed', 'DrivingStyle', 'neutral'), I('0xBA', 'Начало зарядки', 'EvStation', 'EvStation', 'neutral'), I('0xBB', 'Окончание зарядки', 'EvStop', 'ChargingStop', 'neutral')] },
+  { title: 'Прочее', note: 'Neutral', items: [I('0x14', 'Состояние автомобиля — в списке не показывается', 'DirectionsCar', 'DirectionsCar', 'neutral'), I('0xB0', 'Сообщение от системы', 'Chat', 'SystemMessage', 'neutral'), I('—', 'Событие 0xNN', 'HelpOutline', 'HelpOutline', 'neutral')] },
+  { title: 'Показатели в подробностях', note: 'иконки 20 dp на плитках «Показатели»', items: [I('В', 'Напряжение', 'MetricVoltage', 'Battery', 'neutral'), I('°C', 'Двигатель', 'MetricEngine', 'EngineTemp', 'neutral'), I('°C', 'Салон', 'MetricCabin', 'CabinTemp', 'neutral'), I('°C', 'Снаружи', 'MetricOutside', 'Thermometer', 'neutral'), I('%', 'Топливо', 'MetricFuel', 'FuelLevel', 'neutral'), I('—', 'Время', 'Time', 'Schedule', 'neutral'), I('—', 'Дата', 'Date', 'DateRange', 'neutral')] }
+];
+
+class Component extends DCLogic {
+  renderVals() {
+    const S = { compact: ['412px', '915px'], medium: ['800px', '1280px'], expanded: ['1280px', '800px'], landscape: ['915px', '412px'] };
+    const c = (code, title, sc, theme, note, o = {}) => {
+      const frame = o.frame || 'compact';
+      const fw = parseInt(S[frame][0], 10), fh = o.h || parseInt(S[frame][1], 10), k = o.k || 1;
+      return { code, title, sc, theme, note, frame, font: o.font || 'normal', dayhead: o.dayhead || 'plate', divider: o.divider || 'full', detail: o.detail || 'auto',
+        mark: o.mark ? '3px solid #2F6BFF' : 'none', fw: fw + 'px', fh: fh + 'px', k, w: Math.round(fw * k) + 'px', h: Math.round(fh * k) + 'px', r: Math.round(28 * k) + 'px' };
+    };
+    const states = theme => [
+      { items: [
+        c('S1', 'Первичная загрузка', 'loading', theme, 'Скелетон'),
+        c('S1→', 'Первые события пришли', 'first', theme, 'По одному, «Загружаем события…»'),
+        c('S2', 'Журнал пуст', 'empty', theme, 'Что сделать + «Обновить»'),
+        c('S3', 'Список', 'list', theme, 'A2: плашка + разделитель во всю ширину; догрузка сама'),
+        c('S4', 'Догрузка внизу', 'more-loading', theme, '«Загружаем события… 4 из 10», без кнопки'),
+        c('S5', 'Догрузка оборвалась', 'more-error', theme, 'Прочитанное сохранено, «Повторить»')
+      ] },
+      { items: [
+        c('S6', 'Конец журнала', 'end', theme, '«Это самое раннее событие…»'),
+        c('S7', 'Ошибка чтения', 'error', theme, 'CmpStateBox Error'),
+        c('S8', 'Экран события', 'open', theme, 'Тап по строке → экран события'),
+        c('S8', 'Экран события, без координат', 'open-noloc', theme, 'Нет топлива и места'),
+        c('S9', 'Шрифт 150 %', 'long', theme, 'Название целиком', { font: 'large' }),
+        c('S10', 'Неизвестное событие', 'unknown', theme, '«Событие 0x5C», «код 3»')
+      ] },
+      { items: [
+        c('S11', 'Серия тревог', 'alarms', theme, 'Иконка по причине, фон спокойный'),
+        c('S12a', 'Потеря связи, список на экране', 'offline', theme, 'Плашка, действия недоступны'),
+        c('S12b', 'Связь пропала до первой порции', 'offline-empty', theme, '«Журнал прочитаем после подключения»'),
+        c('S13', 'Обновление поверх списка', 'refresh', theme, 'Pull-to-refresh, спиннер в шапке'),
+        c('S14', 'Координаты скопированы', 'copied', theme, 'Снекбар')
+      ] }
+    ];
+    return {
+      themes: [{ key: 'light', label: 'Светлая' }, { key: 'dark', label: 'Тёмная' }],
+      iconGroups: ICON_GROUPS,
+      groups: [
+        { title: '2 · Строка и заголовок дня — выбрано A2', note: 'Решение владельца: заголовок дня плашкой CmpListSectionHeader (капс), разделитель CmpDivider 1 dp во всю ширину. Кнопки «Загрузить ещё» нет — следующая порция читается сама при прокрутке.', rows: [
+          { items: [
+            c('A2', 'Выбрано, светлая', 'list', 'light', 'Плашка + во всю ширину', { mark: true }),
+            c('A2', 'Выбрано, тёмная', 'list', 'dark', 'Плашка + во всю ширину', { mark: true })
+          ] },
+          { items: [
+            c('A1', 'Отклонено', 'list', 'light', 'Плашка + с отступом 80 dp', { divider: 'inset', k: .5 }),
+            c('A3', 'Отклонено', 'list', 'light', 'Крупная дата + с отступом', { dayhead: 'big', divider: 'inset', k: .5 }),
+            c('A4', 'Отклонено', 'list', 'light', 'Крупная дата + во всю ширину', { dayhead: 'big', k: .5 })
+          ] }
+        ] },
+        { title: '3 · Липкий заголовок дня в прокрутке', note: 'Заголовок закреплён под шапкой на непрозрачной подложке, список уезжает под него; следующий день выталкивает предыдущий. На широком окне — так же, в колонке списка.', rows: [
+          { items: [
+            c('P1', 'Закреплён: «Сегодня»', 'scrolled', 'light', 'Список прокручен, под датой уезжают события'),
+            c('P2', 'Смена дня', 'pushing', 'dark', '«Вчера» выталкивает «Сегодня»'),
+            c('P3', 'Широкое окно, закреплён', 'scrolled', 'light', 'В колонке списка', { frame: 'expanded' })
+          ] }
+        ] },
+        { title: '4 · Подробности события по окнам (решение владельца)', note: 'Телефон — отдельный экран события. Планшет-портрет 800 и другие высокие окна — раскрытие строки на месте: в колонке до 720 dp машина со списком состояний и показатели стоят двумя колонками внутри карточки. Планшет 1280 и телефон в ландшафте — панель справа.', rows: [
+          { items: [
+            c('E', 'Телефон — экран события', 'ev-alarm', 'light', 'Тап по строке → экран, «Назад» — к списку', { h: 1150 }),
+            c('E', 'Телефон в ландшафте — панель', 'ev-alarm', 'light', 'Ширина позволяет: список 400 + панель', { frame: 'landscape' })
+          ] },
+          { items: [
+            c('M', 'Планшет-портрет — раскрытие на месте', 'ev-alarm', 'light', 'Машина и показатели в две колонки внутри карточки', { frame: 'medium' }),
+            c('M', 'Планшет-портрет — раскрытие на месте', 'ev-start', 'dark', 'Запуск двигателя, тёмная', { frame: 'medium' })
+          ] },
+          { items: [
+            c('M', 'Планшет-портрет — без координат', 'ev-noloc', 'dark', '«Координат в этом событии нет»', { frame: 'medium' }),
+            c('M', 'Планшет-портрет — без показателей', 'ev-nometrics', 'light', '«Блок не записал показатели в это событие»', { frame: 'medium' })
+          ] }
+        ] },
+        { title: '5 · Экран события — состояния, телефон', note: 'На машине — только то, что есть в пакете события: охрана и тревога, двери, капот, багажник, зажигание, двигатель, педаль тормоза, нейтраль, габариты, подогреватель, режимы ТО и программирования; зона-причина тревоги — красным. Рядом то же словами (не только цветом).', rows: [
+          { items: [
+            c('E1', 'Тревога с причиной', 'ev-alarm', 'light', 'Дверь — красным, «Тревога: открыта левая передняя дверь»', { h: 1150 }),
+            c('E2', 'Постановка', 'ev-arm', 'light', 'На охране, всё закрыто', { h: 1150 }),
+            c('E3', 'Запуск двигателя', 'ev-start', 'light', 'Двигатель и зажигание', { h: 1150 }),
+            c('E4', 'Без координат', 'ev-noloc', 'light', '«Координат в этом событии нет»', { h: 1150 }),
+            c('E5', 'Без показателей', 'ev-nometrics', 'light', '«Блок не записал показатели в это событие»', { h: 1150 }),
+            c('E6', 'Неизвестное событие', 'ev-unknown', 'light', '«Событие 0x5C», «код 3»', { h: 1150 })
+          ] },
+          { items: [
+            c('E1', 'Тревога с причиной', 'ev-alarm', 'dark', 'Тёмная', { h: 1150 }),
+            c('E2', 'Постановка', 'ev-arm', 'dark', 'Тёмная', { h: 1150 }),
+            c('E3', 'Запуск двигателя', 'ev-start', 'dark', 'Тёмная', { h: 1150 }),
+            c('E4', 'Без координат', 'ev-noloc', 'dark', 'Тёмная', { h: 1150 }),
+            c('E5', 'Без показателей', 'ev-nometrics', 'dark', 'Тёмная', { h: 1150 }),
+            c('E6', 'Неизвестное событие', 'ev-unknown', 'dark', 'Тёмная', { h: 1150 })
+          ] }
+        ] },
+        { title: '6 · Экран события — планшет 1280 (панель справа)', note: 'Выбранная строка подсвечена, крестик в панели снимает выбор — возвращается «Выберите событие» с нейтральной серой машиной.', rows: [
+          { items: [c('E1', 'Тревога с причиной', 'ev-alarm', 'light', 'Светлая', { frame: 'expanded' }), c('E1', 'Тревога с причиной', 'ev-alarm', 'dark', 'Тёмная', { frame: 'expanded' })] },
+          { items: [c('E2', 'Постановка', 'ev-arm', 'dark', 'Тёмная', { frame: 'expanded' }), c('E3', 'Запуск двигателя', 'ev-start', 'light', 'Светлая', { frame: 'expanded' })] },
+          { items: [c('E4', 'Без координат', 'ev-noloc', 'light', 'Светлая', { frame: 'expanded' }), c('E5', 'Без показателей', 'ev-nometrics', 'dark', 'Тёмная', { frame: 'expanded' })] },
+          { items: [c('E6', 'Неизвестное событие', 'ev-unknown', 'light', 'Светлая', { frame: 'expanded' })] }
+        ] },
+        { title: '7 · Все состояния списка — телефон, светлая', note: 'Вариант A2. Иконки — финальные.', rows: states('light') },
+        { title: '7 · Все состояния списка — телефон, тёмная', note: 'Вариант A2.', rows: states('dark') },
+        { title: '8 · Планшет и широкое окно', note: 'Планшет-портрет 800 — одна колонка до 720 dp, событие раскрывается на месте. Планшет 1280 и телефон в ландшафте — список слева, подробности справа; без выбора — «Выберите событие» и нейтральная серая машина; пусто и ошибка — на всю ширину.', rows: [
+          { items: [c('W1', 'Без выбора', 'list', 'light', '«Выберите событие» + серая машина без состояния', { frame: 'expanded' }), c('W1', 'Без выбора', 'list', 'dark', 'Тёмная', { frame: 'expanded' })] },
+          { items: [c('W2', 'Выбрана тревога', 'open', 'dark', 'Панель подробностей', { frame: 'expanded' })] },
+          { items: [c('W3', 'Выбрана тревога', 'open', 'light', 'Светлая', { frame: 'expanded' }), c('W4', 'Потеря связи', 'offline', 'dark', 'Плашка в колонке списка', { frame: 'expanded' })] },
+          { items: [c('W5', 'Планшет-портрет, раскрыто на месте', 'open', 'light', 'Колонка до 720 dp, машина и показатели в две колонки', { frame: 'medium' }), c('W6', 'Планшет-портрет, потеря связи', 'offline', 'dark', 'Плашка по ширине колонки', { frame: 'medium' })] },
+          { items: [c('W7', 'Телефон в ландшафте', 'open-noloc', 'light', 'Две панели', { frame: 'landscape' }), c('W8', 'Журнал пуст', 'empty', 'dark', 'На всю ширину', { frame: 'landscape' })] }
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

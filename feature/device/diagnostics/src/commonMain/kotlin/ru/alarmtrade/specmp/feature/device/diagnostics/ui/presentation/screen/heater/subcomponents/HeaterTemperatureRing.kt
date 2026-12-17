@@ -33,7 +33,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_heater_label_celsius
@@ -47,6 +46,8 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
+import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -55,8 +56,6 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.heater.HeaterPhase
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterView
-import specmp.feature.device.diagnostics.generated.resources.Res
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_heater_flame
 
 /** Сегментная шкала 0–100 °C с крупным числом; при пламени — тёплое свечение и «дышащая» иконка нагрева. */
 @Composable
@@ -102,7 +101,7 @@ private fun RingCenter(heater: HeaterView?, accent: Color, modifier: Modifier = 
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         CmpIcon(
-            painter = painterResource(Res.drawable.diagnostics_heater_flame),
+            imageVector = CmpIcons.HeaterFlame.imageVector(),
             contentDescription = null,
             modifier = Modifier.size(CmpSize.iconXl).wave(wave, WaveLift).blink(blink),
             tint = accent,

@@ -33,6 +33,14 @@ fun rememberCmpDateLabeler(): (LocalDate) -> String {
     }
 }
 
+/** Дата всегда числом и месяцем, без «Сегодня»/«Вчера»; год — только у прошлых лет. Лямбда запомнена. */
+@Composable
+fun rememberCmpDateFormatter(): (LocalDate) -> String {
+    val monthLabels = stringArrayResource(Strings.array.common_date_label_months)
+    val year = currentToday().year
+    return remember(monthLabels, year) { { date -> formatLocalizedDate(date, monthLabels, year) } }
+}
+
 private fun formatLocalizedDate(date: LocalDate, monthLabels: List<String>, currentYear: Int): String {
     val month = monthLabels.getOrNull(date.monthNumber - 1).orEmpty()
     return buildString {

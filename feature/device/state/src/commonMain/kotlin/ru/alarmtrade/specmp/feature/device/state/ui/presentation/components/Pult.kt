@@ -1,11 +1,5 @@
 package ru.alarmtrade.specmp.feature.device.state.ui.presentation.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +15,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -73,7 +65,6 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
-import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
@@ -86,16 +77,14 @@ import ru.alarmtrade.specmp.core.ui.view.progress.CmpSkeleton
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.presentation.core.vehicle.VEHICLE_ASPECT_RATIO
+import ru.alarmtrade.specmp.feature.device.presentation.core.vehicle.VehicleSilhouette
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
 import ru.alarmtrade.specmp.feature.device.state.domain.model.TirePressure
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneTone
-import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
-import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.VehicleMainState
-import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.VehicleOverlay
-import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.mainState
-import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.overlays
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.scheme
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.wheelPressure
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandUi
@@ -112,48 +101,7 @@ import specmp.feature.device.state.generated.resources.devicestate_ic_out_temp
 import specmp.feature.device.state.generated.resources.devicestate_ic_speed
 import specmp.feature.device.state.generated.resources.devicestate_ic_vehicle_speed
 import specmp.feature.device.state.generated.resources.devicestate_ic_voltage
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_off
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_alarm_on
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_angle_sensor
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_body
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_left_close
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_left_open
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_right_close
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_bottom_right_open
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_brake
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_engine_running
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_alert_zone_off
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_alarm
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_ext_sensor_main_zone_off
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_heater
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_close
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_open
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_hf_open_close
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_hood
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_ignition
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_light
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_moving_sens
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_parking
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_progm_mode
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_alert_zone
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_alert_zone_off
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_main_zone
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_sensor_main_zone_off
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_service_mode
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_siren_1
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_siren_2
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_left_close
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_left_open
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_right_close
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_top_right_open
-import specmp.feature.device.state.generated.resources.devicestate_vehicle_trunk
 
-private const val VEHICLE_RATIO = 522f / 1000f
-private const val PROPELLER_TURN_MILLIS = 1200
-
-// Ось пропеллера в поле силуэта 522×1000.
-private val PropellerHub = TransformOrigin(261f / 522f, 172.8f / 1000f)
 private const val LOADING_ALPHA = 0.3f
 private const val SKELETON_METRICS = 4
 private const val CHIPS_SKELETON_FRACTION = 0.7f
@@ -508,7 +456,7 @@ internal fun ActiveZones(vehicle: VehicleState, changed: Set<Zone>, tick: Int, e
 
 @Composable
 internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modifier, labelRotation: Float = 0f) {
-    CmpBox(modifier = modifier.aspectRatio(VEHICLE_RATIO)) {
+    CmpBox(modifier = modifier.aspectRatio(VEHICLE_ASPECT_RATIO)) {
         VehicleLayers(vehicle, Modifier.matchParentSize(), labelRotation)
         vehicle?.let { VehicleTemps(it, labelRotation, Modifier.matchParentSize()) }
     }
@@ -517,20 +465,9 @@ internal fun VehicleSchematic(vehicle: VehicleState?, modifier: Modifier = Modif
 /** Силуэт без температур. */
 @Composable
 internal fun VehicleLayers(vehicle: VehicleState?, modifier: Modifier = Modifier, labelRotation: Float = 0f) {
-    val layers = vehicleLayers(vehicle)
-    val running = vehicle?.overlays()?.contains(VehicleOverlay.ENGINE_RUNNING) == true
-    val angle = if (running) propellerAngle() else null
+    val scheme = remember(vehicle) { vehicle.scheme() }
     CmpBox(modifier = modifier) {
-        layers.forEach { layer ->
-            CmpIcon(
-                painter = painterResource(layer.drawable),
-                contentDescription = null,
-                tint = layer.color,
-                modifier = Modifier.matchParentSize().then(
-                    if (layer.spins && angle != null) Modifier.propellerSpin(angle) else Modifier,
-                ),
-            )
-        }
+        VehicleSilhouette(scheme = scheme, modifier = Modifier.matchParentSize())
         vehicle?.wheelPressure?.let { WheelPressure(it, labelRotation) }
     }
 }
@@ -634,160 +571,6 @@ private const val WHEEL_RIGHT = 0.90f
 private const val WHEEL_FRONT = 0.25f
 private const val WHEEL_REAR = 0.75f
 
-/** Угол поворота; `null` — «Уменьшить движение», пропеллер стоит. */
-@Composable
-private fun propellerAngle(): State<Float>? {
-    if (cmpReduceMotion()) return null
-    return rememberInfiniteTransition(label = "propeller").animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            tween(PROPELLER_TURN_MILLIS, easing = LinearEasing),
-            RepeatMode.Restart,
-        ),
-        label = "propellerAngle",
-    )
-}
-
-// Угол читается только при отрисовке слоя: силуэт не пересобирается на каждом кадре.
-private fun Modifier.propellerSpin(angle: State<Float>): Modifier = graphicsLayer {
-    transformOrigin = PropellerHub
-    rotationZ = angle.value
-}
-
-private data class Layer(val drawable: DrawableResource, val color: Color, val spins: Boolean = false)
-
-@Composable
-private fun layerColor(tone: ZoneTone): Color {
-    val theme = CmpTheme.colors
-    return when (tone) {
-        ZoneTone.REST -> theme.foregroundOnDarkSecondaryDefault
-        ZoneTone.ACTIVE -> theme.brandPrimaryDefault
-        ZoneTone.ALARM -> theme.errorDefault
-        ZoneTone.MUTED -> theme.foregroundOnDarkTertiary
-    }
-}
-
-@Composable
-private fun vehicleLayers(vehicle: VehicleState?): List<Layer> {
-    val rest = layerColor(ZoneTone.REST)
-    val doors = listOf(
-        Zone.DOOR_FRONT_LEFT to DoorLayers.frontLeft,
-        Zone.DOOR_FRONT_RIGHT to DoorLayers.frontRight,
-        Zone.DOOR_REAR_LEFT to DoorLayers.rearLeft,
-        Zone.DOOR_REAR_RIGHT to DoorLayers.rearRight,
-    ).map { (zone, pair) ->
-        val tone = vehicle?.zone(zone)?.tone ?: ZoneTone.REST
-        Layer(if (tone == ZoneTone.REST) pair.first else pair.second, layerColor(tone))
-    }
-    val body = Layer(Res.drawable.devicestate_vehicle_body, rest)
-    val main = mainStateLayer(vehicle.mainState())
-    if (vehicle == null) return listOf(body) + doors + main
-    return listOf(body) + doors + zoneLayers(vehicle) + main + extraModeLayers(vehicle)
-}
-
-@Composable
-private fun zoneLayers(vehicle: VehicleState): List<Layer> {
-    val zones = ZoneLayers.mapNotNull { (zone, drawable) ->
-        val tone = vehicle.zone(zone).tone
-        if (tone == ZoneTone.REST) null else Layer(drawable, layerColor(tone))
-    }
-    val sensors = listOfNotNull(
-        sensorLayer(vehicle.zone(Zone.SHOCK), extra = false),
-        sensorLayer(vehicle.zone(Zone.EXTRA_SENSOR), extra = true),
-    ).map { (drawable, tone) -> Layer(drawable, layerColor(tone)) }
-    return zones + sensors
-}
-
-@Composable
-private fun mainStateLayer(state: VehicleMainState): Layer = when (state) {
-    VehicleMainState.PROGRAM -> Layer(Res.drawable.devicestate_vehicle_progm_mode, CmpTheme.colors.warningDefault)
-    VehicleMainState.SERVICE -> Layer(Res.drawable.devicestate_vehicle_service_mode, CmpTheme.colors.warningDefault)
-    VehicleMainState.ALARM -> Layer(Res.drawable.devicestate_vehicle_alarm_on, layerColor(ZoneTone.ALARM))
-    VehicleMainState.ARMED -> Layer(Res.drawable.devicestate_vehicle_alarm_on, layerColor(ZoneTone.ACTIVE))
-    VehicleMainState.DISARMED -> Layer(Res.drawable.devicestate_vehicle_alarm_off, layerColor(ZoneTone.REST))
-}
-
-@Composable
-private fun extraModeLayers(vehicle: VehicleState): List<Layer> {
-    val active = layerColor(ZoneTone.ACTIVE)
-    return vehicle.overlays().flatMap { overlay ->
-        when (overlay) {
-            VehicleOverlay.HEATER -> listOf(Layer(Res.drawable.devicestate_vehicle_heater, active))
-
-            VehicleOverlay.ENGINE_RUNNING -> listOf(
-                Layer(
-                    drawable = Res.drawable.devicestate_vehicle_engine_running,
-                    color = if (vehicle.hoodFilled) CmpTheme.colors.onBrand else active,
-                    spins = true,
-                ),
-            )
-
-            VehicleOverlay.SIREN_SIGNALS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_1, active))
-
-            VehicleOverlay.SIREN_WARNINGS -> listOf(Layer(Res.drawable.devicestate_vehicle_siren_2, active))
-
-            VehicleOverlay.HANDS_FREE_ARMING -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_open, active))
-
-            VehicleOverlay.HANDS_FREE_DISARMING -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_close, active))
-
-            VehicleOverlay.HANDS_FREE_BOTH -> listOf(Layer(Res.drawable.devicestate_vehicle_hf_open_close, active))
-        }
-    }
-}
-
-private val ZoneLayers = listOf(
-    Zone.HOOD to Res.drawable.devicestate_vehicle_hood,
-    Zone.TRUNK to Res.drawable.devicestate_vehicle_trunk,
-    Zone.IGNITION to Res.drawable.devicestate_vehicle_ignition,
-    Zone.BRAKE to Res.drawable.devicestate_vehicle_brake,
-    Zone.NEUTRAL to Res.drawable.devicestate_vehicle_parking,
-    Zone.LIGHTS to Res.drawable.devicestate_vehicle_light,
-    Zone.MOTION to Res.drawable.devicestate_vehicle_moving_sens,
-    Zone.TILT to Res.drawable.devicestate_vehicle_angle_sensor,
-)
-
-private fun sensorLayer(value: ZoneValue, extra: Boolean): Pair<DrawableResource, ZoneTone>? {
-    val layers = if (extra) ExtraSensorLayers else ShockSensorLayers
-    return when (value) {
-        ZoneValue.WARNING -> layers.warning to ZoneTone.ACTIVE
-        ZoneValue.MAIN -> layers.main to ZoneTone.ALARM
-        ZoneValue.WARNING_OFF -> layers.warningOff to ZoneTone.MUTED
-        ZoneValue.MAIN_OFF -> layers.mainOff to ZoneTone.MUTED
-        else -> null
-    }
-}
-
-private class SensorLayers(
-    val warning: DrawableResource,
-    val main: DrawableResource,
-    val warningOff: DrawableResource,
-    val mainOff: DrawableResource,
-)
-
-private val ShockSensorLayers = SensorLayers(
-    warning = Res.drawable.devicestate_vehicle_sensor_alert_zone,
-    main = Res.drawable.devicestate_vehicle_sensor_main_zone,
-    warningOff = Res.drawable.devicestate_vehicle_sensor_alert_zone_off,
-    mainOff = Res.drawable.devicestate_vehicle_sensor_main_zone_off,
-)
-
-private val ExtraSensorLayers = SensorLayers(
-    warning = Res.drawable.devicestate_vehicle_ext_sensor_alert_zone,
-    main = Res.drawable.devicestate_vehicle_ext_sensor_main_zone_alarm,
-    warningOff = Res.drawable.devicestate_vehicle_ext_sensor_alert_zone_off,
-    mainOff = Res.drawable.devicestate_vehicle_ext_sensor_main_zone_off,
-)
-
-private object DoorLayers {
-    val frontLeft = Res.drawable.devicestate_vehicle_top_left_close to Res.drawable.devicestate_vehicle_top_left_open
-    val frontRight = Res.drawable.devicestate_vehicle_top_right_close to Res.drawable.devicestate_vehicle_top_right_open
-    val rearLeft =
-        Res.drawable.devicestate_vehicle_bottom_left_close to Res.drawable.devicestate_vehicle_bottom_left_open
-    val rearRight =
-        Res.drawable.devicestate_vehicle_bottom_right_close to Res.drawable.devicestate_vehicle_bottom_right_open
-}
-
 /**
  * «Живое» состояние без команд: машина сверху, активные зоны, показатели. Левая панель раскладок «две панели» и
  * «три колонки»; [chips] = false — активные зоны показывает соседняя колонка.
@@ -818,7 +601,7 @@ internal fun LiveCard(state: CheckStateState, carWidth: Dp, modifier: Modifier =
 
 @Composable
 internal fun HorizontalVehicle(vehicle: VehicleState?, height: Dp, modifier: Modifier = Modifier) {
-    val width = height / VEHICLE_RATIO
+    val width = height / VEHICLE_ASPECT_RATIO
     CmpBox(
         modifier = modifier
             .size(width = width, height = height)
