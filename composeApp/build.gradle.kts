@@ -48,6 +48,7 @@ kotlin {
             implementation(project(":feature:device:autostart"))
             implementation(project(":feature:device:state"))
             implementation(project(":feature:device:signal-log"))
+            implementation(project(":feature:device:event-history"))
             implementation(project(":feature:device:diagnostics"))
             implementation(project(":feature:device:peripherals"))
             implementation(project(":feature:device:settings"))
