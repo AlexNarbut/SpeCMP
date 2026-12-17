@@ -32,5 +32,8 @@ kotlin {
             implementation(project(":core:testing"))
             implementation(project(":feature:device:interaction:testing"))
         }
+        jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
+        }
     }
 }

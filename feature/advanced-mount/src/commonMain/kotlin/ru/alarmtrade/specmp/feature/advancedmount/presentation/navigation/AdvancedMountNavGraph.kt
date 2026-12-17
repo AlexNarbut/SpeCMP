@@ -82,6 +82,7 @@ fun AdvancedMountNavGraph(
     bypassLearning: @Composable (onBack: () -> Unit, onOpenClone: () -> Unit) -> Unit,
     clone: @Composable (fromBypass: Boolean, onBack: () -> Unit) -> Unit,
     checkState: @Composable (onBack: () -> Unit) -> Unit,
+    eventHistory: @Composable (onBack: () -> Unit) -> Unit,
     signalLog: @Composable (onBack: () -> Unit) -> Unit,
     climate: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
     canDiagnostics: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
@@ -179,6 +180,8 @@ fun AdvancedMountNavGraph(
                     MountSection.CLONE -> clone(key.fromBypass) { backStack.popSafe() }
 
                     MountSection.CHECK_STATE -> checkState { backStack.popSafe() }
+
+                    MountSection.EVENT_HISTORY -> eventHistory { backStack.popSafe() }
 
                     MountSection.SIGNAL_LOG -> signalLog { backStack.popSafe() }
 

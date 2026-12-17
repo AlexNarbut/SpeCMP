@@ -46,6 +46,7 @@ core/localization/src/commonMain/composeResources/
 | `autostart` | `feature/device/autostart` (бесключевой обход, процедура Clone) |
 | `devicestate` | `feature/device/state` (проверка состояния) |
 | `signallog` | `feature/device/signal-log` (лог состояния блока) |
+| `eventhistory` | `feature/device/event-history` (история событий: журнал событий блока) |
 | `diagnostics` | `feature/device/diagnostics` (диагностика расширенного монтажа: климат, CAN, выходы, подогреватель, топливо) |
 | `peripherals` | `feature/device/peripherals` (устройства системы, приживление устройств) |
 | `fastmount` | `feature/fast-mount` (мастер быстрого монтажа) |
@@ -169,7 +170,8 @@ name      — что именно; можно опустить, когда ти�
    - Десятичный разделитель зависит от языка (`1.5` / `1,5`) — не собирать дробь через `"."`
      вручную.
    - **Даты не собираются из ключей месяцев и `buildString`** — используй общий
-     `rememberCmpDateLabeler()` из `core/ui` («Сегодня»/«Вчера»/«14 марта»). Нужен новый формат —
+     `rememberCmpDateLabeler()` из `core/ui` («Сегодня»/«Вчера»/«14 марта»; дата без «Сегодня/Вчера» —
+     `rememberCmpDateFormatter()`, год — только у прошлых лет). Нужен новый формат —
      расширяй хелпер в `core/ui`, а не заводи свои 12 ключей месяцев в фиче.
 
 7. **Технические строки — не в ресурсах, но и не inline.** В файлы строк попадает только то,

@@ -72,6 +72,7 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.cl
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.fuel.FuelEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsEntry
+import ru.alarmtrade.specmp.feature.device.eventhistory.ui.presentation.screen.EventHistoryEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.navigation.FirmwareBootGraph
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveEntry
@@ -386,6 +387,7 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
             },
             checkState = { onBack -> CheckStateEntry(onBack = onBack) },
             signalLog = { onBack -> SignalLogHome(onBack) },
+            eventHistory = { onBack -> EventHistoryHome(onBack) },
             climate = { onBack, onOpenFirmwareUpdate ->
                 ClimateEntry(onBack = onBack, onOpenFirmwareUpdate = onOpenFirmwareUpdate)
             },
@@ -702,6 +704,13 @@ private fun SignalLogHome(onBack: () -> Unit) {
     KeepContentOnLinkLoss()
     val dispatchers = koinInject<AppDispatchers>()
     SignalLogEntry(onBack = onBack, fileSaver = rememberTextFileSaver(dispatchers))
+}
+
+/** Без связи список остаётся на экране с плашкой и перечитывается после возврата связи — оверлей не нужен. */
+@Composable
+private fun EventHistoryHome(onBack: () -> Unit) {
+    KeepContentOnLinkLoss()
+    EventHistoryEntry(onBack = onBack)
 }
 
 @Composable

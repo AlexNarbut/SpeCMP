@@ -62,7 +62,8 @@ class MountSectionTest {
     fun `microbot hides state check and system devices even over bluetooth`() {
         val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = true)
         assertEquals(
-            MountSection.entries - MountSection.CHECK_STATE - MountSection.SYSTEM_DEVICES - diagnostics,
+            MountSection.entries - MountSection.CHECK_STATE - MountSection.EVENT_HISTORY - MountSection.SYSTEM_DEVICES -
+                diagnostics,
             sections,
         )
         assertEquals(
@@ -113,6 +114,28 @@ class MountSectionTest {
     }
 
     @Test
+    fun `event history is shown only over bluetooth and not for microbot`() {
+        val all = DeviceFeature.entries.toSet()
+        assertEquals(true, MountSection.EVENT_HISTORY in emptySet<DeviceFeature>().toSections(bluetooth = true))
+        assertEquals(true, MountSection.EVENT_HISTORY in all.toSections(bluetooth = true))
+        assertEquals(false, MountSection.EVENT_HISTORY in all.toSections(bluetooth = false))
+        assertEquals(false, MountSection.EVENT_HISTORY in all.toSections(bluetooth = true, microbot = true))
+        assertEquals(false, MountSection.EVENT_HISTORY in (null as Set<DeviceFeature>?).toSections(bluetooth = true))
+    }
+
+    @Test
+    fun `event history tile follows the state check`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true)
+        assertEquals(sections.indexOf(MountSection.CHECK_STATE) + 1, sections.indexOf(MountSection.EVENT_HISTORY))
+    }
+
+    @Test
+    fun `event history needs neither CAN firmware nor the firmware note`() {
+        assertEquals(false, MountSection.EVENT_HISTORY.needsCan)
+        assertEquals(false, MountSection.EVENT_HISTORY.firmwareDependent)
+    }
+
+    @Test
     fun `signal log tile follows pairing`() {
         val sections = MountSection.entries
         assertEquals(sections.indexOf(MountSection.DYNAMIC_DEVICES) + 1, sections.indexOf(MountSection.SIGNAL_LOG))
@@ -145,6 +168,7 @@ class MountSectionTest {
                 MountSection.ASSISTANT,
                 MountSection.FIRMWARE_UPDATE,
                 MountSection.CHECK_STATE,
+                MountSection.EVENT_HISTORY,
                 MountSection.SETTINGS,
                 MountSection.CONFIGURATOR,
                 MountSection.BYPASS_LEARNING,
