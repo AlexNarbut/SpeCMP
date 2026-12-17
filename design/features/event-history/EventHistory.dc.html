@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./offline.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — История событий</title>
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0;height:100%}body{font-family:var(--font-sans);background:#c9ccce}a{color:var(--primary)}a:hover{color:var(--brand-primary-hover)}
+@keyframes ehSpin{to{transform:rotate(360deg)}}
+@keyframes ehShimmer{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes ehIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes ehUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes ehSlide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes ehOpen{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.eh-hit{cursor:pointer;font:inherit;color:inherit;text-align:left;background:transparent;border:0;width:100%;box-sizing:border-box}
+.eh-hit:hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--on-surface) 6%,transparent)}
+.eh-hit:focus-visible,.eh-btn:focus-visible{outline:2px solid var(--border-focus);outline-offset:-2px}
+.eh-btn{cursor:pointer}
+.eh-btn:hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--on-surface) 6%,transparent)}
+.eh-btn:disabled{cursor:default;box-shadow:none}
+.eh-clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:16px;padding:{{ outerPad }};height:{{ outerH }};min-height:{{ outerMinH }}">
+  <sc-if value="{{ showControls }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:1320px;font-family:var(--font-sans)">
+      <sc-for list="{{ ctrlGroups }}" as="g" hint-placeholder-count="5">
+        <div style="display:flex;align-items:center;gap:4px;padding:4px;background:#ffffffaa;border-radius:14px">
+          <span style="padding:0 6px 0 8px;font:700 13px var(--font-sans);color:#0a1a3a99">{{ g.label }}</span>
+          <sc-for list="{{ g.items }}" as="f" hint-placeholder-count="3">
+            <button onClick="{{ f.pick }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;font:700 15px var(--font-sans);cursor:pointer;background:{{ f.bg }};color:{{ f.fg }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+      </sc-for>
+      <a href="EventHistoryStates.dc.html" style="font:700 15px var(--font-sans);padding:0 8px">Все состояния →</a>
+      <a href="EventHistoryConcepts.dc.html" style="font:700 15px var(--font-sans);padding:0 8px">Варианты →</a>
+    </div>
+  </sc-if>
+
+  <div data-theme="{{ theme }}" data-screen-label="История событий" style="position:relative;flex:none;width:{{ frameW }};max-width:100%;height:{{ frameH }};border-radius:{{ frameR }};overflow:hidden;box-shadow:{{ frameShadow }};background:var(--background);color:var(--on-surface);font-family:var(--font-sans);display:grid;grid-template-columns:{{ cols }};grid-template-rows:minmax(0,1fr);{{ fontVars }}">
+
+    <div style="position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;border-right:{{ listBorder }}">
+      <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+        <button class="eh-btn" onClick="{{ goBack }}" aria-label="Назад" title="Назад" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-left:4px">
+          <h1 style="margin:0;font-size:{{ titleSize }};line-height:{{ titleLine }};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">История событий</h1>
+          <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pandora DX-4GS · ID 107131</span>
+        </div>
+        <button class="eh-btn" onClick="{{ refresh }}" disabled="{{ refreshOff }}" aria-label="Обновить" title="Перечитать журнал блока" style="height:48px;min-width:48px;flex:none;padding:{{ refreshPad }};border:0;border-radius:24px;background:transparent;color:var(--on-surface);display:flex;align-items:center;justify-content:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans);opacity:{{ refreshOp }}">
+          <sc-if value="{{ refreshing }}" hint-placeholder-val="{{ false }}"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--primary);border-top-color:transparent;animation:ehSpin .9s linear infinite"></span></sc-if>
+          <sc-if value="{{ !refreshing }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px">refresh</span></sc-if>
+          {{ refreshLabel }}
+        </button>
+      </header>
+
+      <sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="flex:none;margin:12px 16px 4px;box-sizing:border-box;width:calc(100% - 32px);max-width:{{ bannerMax }};align-self:center;display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card-small-radius);background:var(--warning-highlight);border:1px solid color-mix(in srgb,var(--warning-default) 40%,transparent)">
+          <span style="width:24px;height:24px;flex:none;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--warning-default);border-top-color:transparent;animation:ehSpin .9s linear infinite"></span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">Нет связи с блоком</span>
+            <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ offlineText }}</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="position:relative;flex:1;min-height:0">
+        <div ref="{{ feedRef }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px;box-sizing:border-box">
+         <div style="max-width:{{ colMax }};margin:0 auto">
+
+          <sc-if value="{{ skeleton }}" hint-placeholder-val="{{ false }}">
+            <div aria-label="Загружаем события" style="display:flex;flex-direction:column">
+              <div style="height:48px;display:flex;align-items:center;padding:0 16px"><span style="width:96px;height:14px;border-radius:var(--r-tags-radius);background:var(--background-surface-highlight);animation:ehShimmer 1.4s ease-in-out infinite"></span></div>
+              <sc-for list="{{ skel }}" as="k" hint-placeholder-count="6">
+                <div style="display:grid;grid-template-columns:48px minmax(0,1fr) 64px;gap:16px;align-items:center;padding:8px 16px;min-height:64px;box-sizing:border-box">
+                  <span style="width:48px;height:48px;border-radius:var(--r-card-small-radius);background:var(--background-surface-highlight);animation:ehShimmer 1.4s ease-in-out infinite"></span>
+                  <div style="display:flex;flex-direction:column;gap:8px"><span style="width:{{ k.w }};height:16px;border-radius:var(--r-tags-radius);background:var(--background-surface-highlight);animation:ehShimmer 1.4s ease-in-out infinite"></span><span style="width:{{ k.w2 }};height:12px;border-radius:var(--r-tags-radius);background:var(--background-surface-highlight);animation:ehShimmer 1.4s ease-in-out infinite"></span></div>
+                  <span style="justify-self:end;width:60px;height:12px;border-radius:var(--r-tags-radius);background:var(--background-surface-highlight);animation:ehShimmer 1.4s ease-in-out infinite"></span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ stateBox }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;justify-content:center;padding:{{ boxPad }}">
+              <div role="{{ box.role }}" style="max-width:420px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
+                <span style="width:80px;height:80px;border-radius:50%;background:{{ box.circleBg }};color:{{ box.circleFg }};display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:40px">{{ box.icon }}</span></span>
+                <span style="font-size:var(--t-title2-size);line-height:var(--t-title2-line);font-weight:700">{{ box.title }}</span>
+                <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ box.text }}</span>
+                <sc-if value="{{ box.btn }}" hint-placeholder-val="{{ true }}">
+                  <button class="eh-btn" onClick="{{ box.act }}" disabled="{{ box.off }}" style="margin-top:8px;height:48px;padding:0 24px 0 18px;border-radius:var(--r-buttons-radius);border:{{ box.border }};background:{{ box.bg }};color:{{ box.fg }};display:flex;align-items:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans);opacity:{{ box.op }}"><span class="material-icons" style="font-size:22px">{{ box.btnIcon }}</span>{{ box.btnLabel }}</button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-for list="{{ groups }}" as="gr" hint-placeholder-count="3">
+            <section data-gid="{{ gr.key }}">
+              <sc-if value="{{ plateHead }}" hint-placeholder-val="{{ true }}">
+                <div role="heading" aria-level="2" style="position:sticky;top:0;z-index:2;height:44px;display:flex;align-items:flex-end;padding:0 16px 8px;box-sizing:border-box;background:var(--background);font-size:var(--t-additional0-size);line-height:var(--t-additional0-line);font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--on-surface-variant);box-shadow:{{ gr.shadow }}">{{ gr.label }}</div>
+              </sc-if>
+              <sc-if value="{{ bigHead }}" hint-placeholder-val="{{ false }}">
+                <div role="heading" aria-level="2" style="position:sticky;top:0;z-index:2;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;box-sizing:border-box;background:var(--background);box-shadow:{{ gr.shadow }}"><span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">{{ gr.big }}</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);white-space:nowrap">{{ gr.count }}</span></div>
+              </sc-if>
+              <sc-for list="{{ gr.rows }}" as="r" hint-placeholder-count="5">
+                <div data-eid="{{ r.id }}" style="margin:{{ r.wrapMargin }};border-radius:var(--r-list-item-radius);background:{{ r.wrapBg }};border:{{ r.wrapBorder }};overflow:hidden;animation:{{ r.anim }}">
+                  <button class="eh-hit" onClick="{{ r.toggle }}" aria-expanded="{{ r.expanded }}" aria-label="{{ r.a11y }}" style="display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:16px;align-items:center;padding:{{ r.rowPad }};min-height:64px;border-radius:var(--r-list-item-radius)">
+                    <span style="width:48px;height:48px;flex:none;border-radius:var(--r-card-small-radius);background:{{ r.tileBg }};color:{{ r.tileFg }};display:flex;align-items:center;justify-content:center">
+                      <sc-if value="{{ r.ico.lig }}" hint-placeholder-val="{{ true }}"><span class="material-icons" style="font-size:24px">{{ r.ico.lig }}</span></sc-if>
+                      <sc-if value="{{ r.ico.mask }}" hint-placeholder-val="{{ false }}"><span style="width:24px;height:24px;background:currentColor;-webkit-mask:{{ r.ico.mask }};mask:{{ r.ico.mask }}"></span></sc-if>
+                    </span>
+                    <span style="min-width:0;display:flex;flex-direction:column;gap:2px">
+                      <span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500">{{ r.title }}</span>
+                      <sc-if value="{{ r.hasSub }}" hint-placeholder-val="{{ true }}"><span class="eh-clamp2" style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ r.sub }}</span></sc-if>
+                    </span>
+                    <span style="align-self:stretch;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px">
+                      <span style="font-family:var(--font-mono);font-size:var(--t-mono2-size);line-height:var(--t-mono2-line);font-weight:500;color:var(--on-surface-variant);white-space:nowrap">{{ r.time }}</span>
+                      <sc-if value="{{ r.hasLoc }}" hint-placeholder-val="{{ false }}"><span class="material-icons" title="Есть координаты" style="font-size:20px;color:var(--on-surface-variant)">location_on</span></sc-if>
+                    </span>
+                  </button>
+  
+                  <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:4px 16px 16px;display:flex;flex-direction:column;gap:16px;animation:{{ openAnim }}">
+                      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px">
+                        <span style="padding:4px 8px;border-radius:var(--r-tags-radius);background:{{ r.det.tagBg }};color:{{ r.det.tagFg }};font-size:var(--t-additional1-size);line-height:var(--t-additional1-line);font-weight:700;letter-spacing:.03em;text-transform:uppercase">{{ r.det.cat }}</span>
+                        <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ r.det.date }}</span>
+                      </div>
+                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px 24px;align-items:start">
+                      <div style="display:flex;align-items:center;gap:16px">
+                        <div aria-hidden="true" style="position:relative;flex:none;width:{{ r.det.carS.w }};aspect-ratio:522/1000"><sc-for list="{{ r.det.carS.layers }}" as="l" hint-placeholder-count="6"><span style="position:absolute;inset:0;background:{{ l.color }};-webkit-mask:{{ l.mask }};mask:{{ l.mask }}"></span></sc-for></div>
+                        <ul aria-label="Состояние на момент события" style="flex:1;min-width:150px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px"><sc-for list="{{ r.det.chips }}" as="ch" hint-placeholder-count="3"><li style="display:flex;align-items:flex-start;gap:10px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500"><span style="width:10px;height:10px;flex:none;margin-top:8px;border-radius:50%;background:{{ ch.color }}"></span><span>{{ ch.text }}</span></li></sc-for></ul>
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:8px">
+                        <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">Показатели</span>
+                        <div style="display:{{ r.det.metricsDisplay }};grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+                          <sc-for list="{{ r.det.metrics }}" as="m" hint-placeholder-count="4">
+                            <div style="min-height:72px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 12px;border-radius:var(--r-card-small-radius);background:var(--background-surface-highlight)">
+                              <span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)"><span style="width:20px;height:20px;flex:none;background:currentColor;-webkit-mask:{{ m.mask }};mask:{{ m.mask }}"></span>{{ m.label }}</span>
+                              <span style="display:flex;align-items:baseline;gap:4px"><span style="font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ m.value }}</span><span style="font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)">{{ m.unit }}</span></span>
+                            </div>
+                          </sc-for>
+                        </div>
+                        <sc-if value="{{ !r.det.hasMetrics }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Блок не записал показатели в это событие</span></sc-if>
+                      </div>
+                      </div>
+                      <sc-if value="{{ r.det.hasLoc }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex;flex-direction:column;gap:8px">
+                          <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">Местоположение</span>
+                          <span style="font-family:var(--font-mono);font-size:var(--t-mono1-size);line-height:var(--t-mono1-line);font-weight:500;overflow-wrap:anywhere">{{ r.det.coords }}</span>
+                          <div style="display:flex;flex-wrap:wrap;gap:8px">
+                            <button class="eh-btn" onClick="{{ r.det.openMap }}" style="height:48px;padding:0 20px 0 16px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);display:flex;align-items:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans)"><span class="material-icons" style="font-size:22px">open_in_new</span>Открыть на карте</button>
+                            <button class="eh-btn" onClick="{{ r.det.copy }}" style="height:48px;padding:0 16px 0 12px;border-radius:var(--r-buttons-radius);border:0;background:transparent;color:var(--primary);display:flex;align-items:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans)"><span class="material-icons" style="font-size:22px">content_copy</span>Скопировать</button>
+                          </div>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ r.det.noLoc }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ r.det.noLocText }}</span></sc-if>
+                    </div>
+                  </sc-if>
+                </div>
+                <sc-if value="{{ r.div }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="height:1px;margin-left:{{ divInset }};background:var(--border-highlight)"></div></sc-if>
+              </sc-for>
+            </section>
+          </sc-for>
+
+          <sc-if value="{{ footLoading }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="height:72px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)">
+              <span style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:3px solid var(--primary);border-top-color:transparent;animation:ehSpin .9s linear infinite"></span>Загружаем события… {{ footCount }}
+            </div>
+          </sc-if>
+          <sc-if value="{{ footError }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display:flex;justify-content:center;padding:24px 16px">
+              <div style="max-width:420px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
+                <span style="width:64px;height:64px;border-radius:50%;background:var(--error-highlight);color:var(--error-default);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:32px">error_outline</span></span>
+                <span style="font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">Не удалось загрузить следующие события</span>
+                <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Блок не ответил. Загруженное выше сохранено.</span>
+                <button class="eh-btn" onClick="{{ loadMore }}" disabled="{{ moreOff }}" style="height:48px;padding:0 24px 0 18px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);display:flex;align-items:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans);opacity:{{ moreOp }}"><span class="material-icons" style="font-size:22px">replay</span>Повторить</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ footEnd }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:8px 16px 0;padding:20px 8px 8px;border-top:1px solid var(--border-highlight);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center">
+              <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Это самое раннее событие в журнале блока</span>
+            </div>
+          </sc-if>
+         </div>
+        </div>
+
+        <sc-if value="{{ ptr }}" hint-placeholder-val="{{ false }}">
+          <div aria-label="Обновляем" style="position:absolute;top:12px;left:0;right:0;z-index:4;display:flex;justify-content:center;pointer-events:none">
+            <span style="width:40px;height:40px;border-radius:50%;background:var(--surface-container-high);box-shadow:var(--elevation-2);display:flex;align-items:center;justify-content:center;animation:ehIn .2s ease-out"><span style="width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:3px solid var(--primary);border-top-color:transparent;animation:ehSpin .9s linear infinite"></span></span>
+          </div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ hasSnack }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="position:absolute;left:16px;right:16px;bottom:16px;z-index:20;display:flex;justify-content:center;pointer-events:none">
+          <div style="pointer-events:auto;max-width:560px;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:56px;border-radius:var(--r-snackbar-radius);background:var(--inverse-surface);color:var(--inverse-on-surface);box-shadow:var(--elevation-3);animation:ehUp .2s ease-out">
+            <span class="material-icons" style="font-size:24px;color:var(--inverse-primary)">content_copy</span>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:700">Координаты скопированы</span>
+              <span style="font-family:var(--font-mono);font-size:var(--t-mono2-size);line-height:var(--t-mono2-line);opacity:.8">{{ snackSub }}</span>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ detShow }}" hint-placeholder-val="{{ false }}">
+      <aside aria-label="Подробности события" style="position:{{ det.pos }};inset:{{ det.inset }};z-index:{{ det.z }};min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--background);animation:{{ det.anim }}">
+        <sc-if value="{{ det.screen }}" hint-placeholder-val="{{ false }}">
+          <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
+            <button class="eh-btn" onClick="{{ closeDetail }}" aria-label="Назад к списку" title="Назад к списку" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-left:4px">
+              <h1 style="margin:0;font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Событие</h1>
+              <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pandora DX-4GS · ID 107131</span>
+            </div>
+          </header>
+        </sc-if>
+        <div style="flex:1;min-height:0;overflow-y:auto">
+          <sc-if value="{{ paneHint }}" hint-placeholder-val="{{ true }}">
+            <div style="min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
+              <div style="max-width:420px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
+                <sc-if value="{{ hint.hasCar }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position:relative;flex:none;width:{{ hint.car.w }};aspect-ratio:522/1000;margin-bottom:8px"><sc-for list="{{ hint.car.layers }}" as="l" hint-placeholder-count="6"><span style="position:absolute;inset:0;background:{{ l.color }};-webkit-mask:{{ l.mask }};mask:{{ l.mask }}"></span></sc-for></div></sc-if>
+                <sc-if value="{{ !hint.hasCar }}" hint-placeholder-val="{{ false }}"><span style="width:80px;height:80px;border-radius:50%;background:var(--background-surface-highlight);color:var(--on-surface-variant);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:40px">touch_app</span></span></sc-if>
+                <span style="font-size:var(--t-title2-size);line-height:var(--t-title2-line);font-weight:700">{{ paneHintTitle }}</span>
+                <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ paneHintText }}</span>
+                <sc-if value="{{ hint.caption }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ hint.caption }}</span></sc-if>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ pane }}" hint-placeholder-val="{{ false }}">
+            <div style="max-width:{{ det.max }};margin:0 auto;padding:{{ panePad }};display:flex;flex-direction:column;gap:24px;animation:{{ openAnim }}">
+              <div style="display:flex;gap:16px;align-items:flex-start">
+                <span style="width:56px;height:56px;flex:none;border-radius:var(--r-card-small-radius);background:{{ pd.tileBg }};color:{{ pd.tileFg }};display:flex;align-items:center;justify-content:center"><span style="width:28px;height:28px;background:currentColor;-webkit-mask:{{ pd.ico.mask }};mask:{{ pd.ico.mask }}"></span></span>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                  <h2 style="margin:0;font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ pd.title }}</h2>
+                  <sc-if value="{{ pd.hasSub }}" hint-placeholder-val="{{ true }}"><span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500;color:var(--on-surface-variant)">{{ pd.sub }}</span></sc-if>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:4px">
+                    <span style="padding:4px 8px;border-radius:var(--r-tags-radius);background:{{ pd.det.tagBg }};color:{{ pd.det.tagFg }};font-size:var(--t-additional1-size);line-height:var(--t-additional1-line);font-weight:700;letter-spacing:.03em;text-transform:uppercase">{{ pd.det.cat }}</span>
+                    <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ pd.det.date }}</span>
+                  </div>
+                </div>
+                <sc-if value="{{ det.closable }}" hint-placeholder-val="{{ false }}"><button class="eh-btn" onClick="{{ closeDetail }}" aria-label="Закрыть подробности" title="Закрыть" style="width:48px;height:48px;flex:none;margin:-4px -8px 0 0;border:0;border-radius:24px;background:transparent;color:var(--on-surface);display:flex;align-items:center;justify-content:center"><span class="material-icons" style="font-size:24px">close</span></button></sc-if>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px 32px;align-items:start">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Машина на момент события</span>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:16px;border-radius:var(--r-card-small-radius);border:1px solid var(--border-highlight)">
+                  <div aria-hidden="true" style="position:relative;flex:none;width:{{ pd.det.car.w }};aspect-ratio:522/1000"><sc-for list="{{ pd.det.car.layers }}" as="l" hint-placeholder-count="6"><span style="position:absolute;inset:0;background:{{ l.color }};-webkit-mask:{{ l.mask }};mask:{{ l.mask }}"></span></sc-for></div>
+                  <ul aria-label="Состояние на момент события" style="flex:1;min-width:150px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px"><sc-for list="{{ pd.det.chips }}" as="ch" hint-placeholder-count="3"><li style="display:flex;align-items:flex-start;gap:10px;font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500"><span style="width:10px;height:10px;flex:none;margin-top:8px;border-radius:50%;background:{{ ch.color }}"></span><span>{{ ch.text }}</span></li></sc-for></ul>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:24px">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Показатели</span>
+                <sc-if value="{{ pd.det.hasMetrics }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+                    <sc-for list="{{ pd.det.metrics }}" as="m" hint-placeholder-count="4">
+                      <div style="min-height:80px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 16px;border-radius:var(--r-card-small-radius);background:var(--background-surface-highlight)">
+                        <span style="display:flex;align-items:center;gap:6px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)"><span style="width:20px;height:20px;flex:none;background:currentColor;-webkit-mask:{{ m.mask }};mask:{{ m.mask }}"></span>{{ m.label }}</span>
+                        <span style="display:flex;align-items:baseline;gap:4px"><span style="font-size:var(--t-headline1-size);line-height:var(--t-headline1-line);font-weight:700">{{ m.value }}</span><span style="font-size:var(--t-paragraph2-size);font-weight:500;color:var(--on-surface-variant)">{{ m.unit }}</span></span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ !pd.det.hasMetrics }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Блок не записал показатели в это событие</span></sc-if>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Местоположение</span>
+                <sc-if value="{{ pd.det.hasLoc }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-family:var(--font-mono);font-size:var(--t-mono1-size);line-height:var(--t-mono1-line);font-weight:500;overflow-wrap:anywhere">{{ pd.det.coords }}</span>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <button class="eh-btn" onClick="{{ pd.det.openMap }}" style="height:48px;padding:0 20px 0 16px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);background:transparent;color:var(--on-surface);display:flex;align-items:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans)"><span class="material-icons" style="font-size:22px">open_in_new</span>Открыть на карте</button>
+                    <button class="eh-btn" onClick="{{ pd.det.copy }}" style="height:48px;padding:0 16px 0 12px;border-radius:var(--r-buttons-radius);border:0;background:transparent;color:var(--primary);display:flex;align-items:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans)"><span class="material-icons" style="font-size:22px">content_copy</span>Скопировать</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ pd.det.noLoc }}" hint-placeholder-val="{{ false }}"><span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">{{ pd.det.noLocText }}</span></sc-if>
+              </div>
+              </div>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </aside>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;list&quot;,&quot;options&quot;:[&quot;list&quot;,&quot;loading&quot;,&quot;first&quot;,&quot;empty&quot;,&quot;more-loading&quot;,&quot;more-error&quot;,&quot;end&quot;,&quot;error&quot;,&quot;open&quot;,&quot;open-noloc&quot;,&quot;long&quot;,&quot;unknown&quot;,&quot;alarms&quot;,&quot;offline&quot;,&quot;offline-empty&quot;,&quot;refresh&quot;,&quot;copied&quot;,&quot;catalog&quot;,&quot;scrolled&quot;,&quot;pushing&quot;,&quot;ev-alarm&quot;,&quot;ev-arm&quot;,&quot;ev-start&quot;,&quot;ev-noloc&quot;,&quot;ev-nometrics&quot;,&quot;ev-unknown&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;compact&quot;,&quot;options&quot;:[&quot;compact&quot;,&quot;landscape&quot;,&quot;medium&quot;,&quot;expanded&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;font&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;normal&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;large&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;dayhead&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;plate&quot;,&quot;options&quot;:[&quot;plate&quot;,&quot;big&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;divider&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;full&quot;,&quot;options&quot;:[&quot;inset&quot;,&quot;full&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;detail&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;screen&quot;,&quot;inline&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;bare&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const pad = n => String(n).padStart(2, '0');
+const T = (dayOff, h, m, s) => new Date(2026, 11, 17 - dayOff, h, m, s).getTime();
+const NOW = T(0, 12, 0, 0);
+const dk = t => { const d = new Date(t); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+const hms = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
+const dateLong = t => { const d = new Date(t); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
+const dayLabel = t => dk(t) === dk(NOW) ? 'Сегодня' : dk(t) === dk(NOW - 864e5) ? 'Вчера' : dateLong(t);
+const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return x === 1 && y !== 11 ? a : x >= 2 && x <= 4 && (y < 10 || y >= 20) ? b : c; };
+const dayBig = t => { const d = new Date(t), dm = d.getDate() + ' ' + MONTHS[d.getMonth()]; return dk(t) === dk(NOW) ? 'Сегодня, ' + dm : dk(t) === dk(NOW - 864e5) ? 'Вчера, ' + dm : dateLong(t); };
+const truthy = v => v === true || v === 'true' || v === '1' || v === 1;
+const hex = c => '0x' + c.toString(16).toUpperCase().padStart(2, '0');
+
+const TONES = {
+  error: { bg: 'var(--error-highlight)', fg: 'var(--error-default)' },
+  warning: { bg: 'var(--warning-highlight)', fg: 'var(--warning-default)' },
+  brand: { bg: 'var(--brand-primary-highlight)', fg: 'var(--brand-primary-default)' },
+  success: { bg: 'var(--success-highlight)', fg: 'var(--success-default)' },
+  info: { bg: 'var(--info-highlight)', fg: 'var(--info-default)' },
+  neutral: { bg: 'var(--background-surface-highlight)', fg: 'var(--on-surface)' }
+};
+const CATS = {
+  alarm: { tone: 'error', label: 'Тревога' }, warn: { tone: 'warning', label: 'Предупреждение' },
+  guard: { tone: 'brand', label: 'Охрана' }, engine: { tone: 'success', label: 'Двигатель' },
+  service: { tone: 'info', label: 'Сервис' }, link: { tone: 'neutral', label: 'Связь и трекинг' },
+  trip: { tone: 'neutral', label: 'Поездка и кузов' }, other: { tone: 'neutral', label: 'Прочее' }
+};
+
+// Плейсхолдеры иконок: ключ → лигатура Material (только для макета). Финальные контурные иконки рисуются скиллом
+// icon-design; чтобы подменить — положить icons/<ключ>.svg и добавить ключ в ICON_FILES.
+const ICONS = {
+  Armed: 'lock', LockOpen: 'lock_open', AlarmBell: 'notifications_active', EngineStart: 'play_circle', EngineStop: 'stop_circle',
+  Immobilizer: 'gpp_bad', Build: 'build', Tune: 'tune', Fueling: 'local_gas_station', Crash: 'car_crash', Antenna: 'cell_tower',
+  AntennaLost: 'signal_cellular_connected_no_internet_0_bar', PhoneInTalk: 'phone_in_talk', Sos: 'sos', EngineFail: 'do_not_disturb_on',
+  TrackOn: 'route', TrackOff: 'location_disabled', PowerSettingsNew: 'power_settings_new', Trunk: 'luggage', Factory: 'factory',
+  BatteryLow: 'battery_alert', DirectionsCar: 'directions_car', DeveloperBoard: 'developer_board', ShieldOn: 'shield',
+  ShieldOff: 'remove_moderator', ShieldAlert: 'gpp_maybe', LocalFireDepartment: 'local_fire_department', HeaterOff: 'ac_unit',
+  Pothole: 'add_road', Speed: 'speed', Calibrate: 'straighten', Timer: 'more_time', BuildOff: 'build_circle', AntennaOn: 'cell_tower',
+  SignalWifiBad: 'signal_cellular_off', Navigation: 'satellite_alt', ObdRead: 'troubleshoot', ObdError: 'report', ObdOk: 'fact_check',
+  ObdErase: 'delete_sweep', ObdErased: 'playlist_remove', Chat: 'chat', Eco: 'eco', EcoOff: 'energy_savings_leaf', TyreAlert: 'tire_repair',
+  EvStation: 'ev_station', EvStop: 'power_off', Bluetooth: 'bluetooth', TagLock: 'nfc', TagLockOff: 'contactless', TagScan: 'wifi_tethering',
+  TagScanOff: 'wifi_tethering_off', LocationOn: 'location_on', HelpOutline: 'help_outline', Door: 'sensor_door', Hood: 'directions_car_filled',
+  Shock: 'vibration', Tilt: 'screen_rotation_alt', Motion: 'sensors', ExtraSensor: 'settings_input_antenna', Ignition: 'key',
+  BrakePedal: 'do_not_step', Handbrake: 'local_parking', Battery: 'battery_alert'
+};
+const ICON_FILES = Object.keys(ICONS).concat(['MetricVoltage', 'MetricEngine', 'MetricCabin', 'MetricOutside', 'MetricFuel', 'Time', 'Date', 'EventHistoryTile']);
+// Ключи, чьих svg ещё нет в icons/: пока рисуем запасной. Появился файл — убрать ключ отсюда и из ICON_PENDING в EventHistoryReview.
+const ICON_PENDING = {};
+const ico = k => { const key = ICON_PENDING[k] || k; return ICON_FILES.concat(['ShockWarning', 'ExtraSensorWarning']).includes(key) ? { lig: null, mask: 'url(icons/' + key + '.svg) center/contain no-repeat' } : { lig: ICONS[key] || 'help_outline', mask: null }; };
+
+const TYPES = {
+  0x01: ['Постановка под охрану', 'guard', 'Armed'], 0x02: ['Снятие с охраны', 'guard', 'LockOpen'], 0x03: ['Тревога', 'alarm', 'AlarmBell'],
+  0x04: ['Запуск двигателя', 'engine', 'EngineStart'], 0x05: ['Остановка двигателя', 'engine', 'EngineStop'],
+  0x06: ['Двигатель заблокирован', 'warn', 'Immobilizer'], 0x07: ['Включение режима ТО', 'service', 'Build'],
+  0x08: ['Изменение настроек', 'service', 'Tune'], 0x09: ['Заправка', 'trip', 'Fueling'], 0x0A: ['Авария', 'alarm', 'Crash'],
+  0x0B: ['GSM-связь', 'link', 'Antenna'], 0x0C: ['Экстренный вызов', 'alarm', 'Sos'],
+  0x0D: ['Неудачная попытка запуска двигателя', 'warn', 'EngineFail'], 0x0E: ['Включение трекинга', 'link', 'TrackOn'],
+  0x0F: ['Выключение трекинга', 'link', 'TrackOff'], 0x10: ['Отключение питания системы', 'warn', 'PowerSettingsNew'],
+  0x11: ['Открытие багажника', 'trip', 'Trunk'], 0x12: ['Производственный тест', 'service', 'Factory'],
+  0x13: ['Падение бортового напряжения', 'warn', 'BatteryLow'], 0x14: ['Состояние автомобиля', 'other', 'DirectionsCar'],
+  0x1D: ['Режим программирования', 'service', 'DeveloperBoard'], 0x20: ['Включение активной охраны', 'guard', 'ShieldOn'],
+  0x21: ['Выключение активной охраны', 'guard', 'ShieldOff'], 0x22: ['Тревога в режиме активной охраны', 'alarm', 'ShieldAlert'],
+  0x23: ['Включение предпускового подогревателя', 'engine', 'LocalFireDepartment'], 0x24: ['Выключение предпускового подогревателя', 'engine', 'HeaterOff'],
+  0x25: ['Неровность дороги', 'trip', 'Pothole'], 0x26: ['Стиль вождения', 'trip', 'Speed'], 0x27: ['Датчик ускорения откалиброван', 'service', 'Calibrate'],
+  0x28: ['Продление работы двигателя', 'engine', 'Timer'], 0x29: ['Выключение режима ТО', 'service', 'BuildOff'],
+  0x2A: ['Включение GSM-канала', 'link', 'AntennaOn'], 0x2B: ['Выключение GSM-канала', 'link', 'SignalWifiBad'],
+  0x30: ['Статус NAV-11', 'link', 'Navigation'], 0xA6: ['Запрос на чтение кодов DTC', 'service', 'ObdRead'],
+  0xA7: ['Ошибка чтения кодов DTC', 'warn', 'ObdError'], 0xA8: ['Коды DTC прочитаны', 'service', 'ObdOk'],
+  0xA9: ['Запрос на стирание кодов DTC', 'service', 'ObdErase'], 0xAA: ['Результат стирания кодов DTC', 'service', 'ObdErased'],
+  0xB0: ['Сообщение от системы', 'other', 'Chat'], 0xB1: ['Включение эко-режима', 'engine', 'Eco'], 0xB2: ['Выключение эко-режима', 'engine', 'EcoOff'],
+  0xB3: ['Спущено колесо', 'warn', 'TyreAlert'], 0xBA: ['Начало зарядки', 'trip', 'EvStation'], 0xBB: ['Окончание зарядки', 'trip', 'EvStop'],
+  0xDC: ['Статус Bluetooth', 'link', 'Bluetooth'], 0xE6: ['Включение запрета снятия с охраны без метки', 'guard', 'TagLock'],
+  0xE7: ['Выключение запрета снятия с охраны без метки', 'guard', 'TagLockOff'], 0xE8: ['Включение опроса меток', 'guard', 'TagScan'],
+  0xE9: ['Выключение опроса меток', 'guard', 'TagScanOff'], 0xFA: ['Позиционирование', 'link', 'LocationOn']
+};
+const ALARM = {
+  voltage: ['критическое снижение напряжения', 'Battery'], extraWarn: ['доп. датчик, предупредительная зона', 'ExtraSensorWarning'],
+  extraMain: ['доп. датчик, основная зона', 'ExtraSensor'], shockWarn: ['датчик удара, предупредительная зона', 'ShockWarning'],
+  shockMain: ['датчик удара, основная зона', 'Shock'], brake: ['нажата педаль тормоза', 'BrakePedal'], handbrake: ['ручник снят', 'Handbrake'],
+  tilt: ['датчик наклона', 'Tilt'], motion: ['датчик движения', 'Motion'], ignition: ['включено зажигание', 'Ignition'],
+  trunk: ['открыт багажник', 'Trunk'], doorFL: ['открыта левая передняя дверь', 'Door'], doorFR: ['открыта правая передняя дверь', 'Door'],
+  doorRL: ['открыта левая задняя дверь', 'Door'], doorRR: ['открыта правая задняя дверь', 'Door'], hood: ['открыт капот', 'Hood'],
+  original: ['штатная сигнализация', 'AlarmBell']
+};
+
+const LOC = [[55.751244, 37.618423], [55.751301, 37.618519], [55.796127, 37.537996], [55.733842, 37.588144]];
+const M = (v, eng, cab, out, fuel) => ({ v, eng, cab, out, fuel });
+const W = M(12.4, -4, -2, -7, 42), WR = M(14.1, 71, 18, -7, 41), WL = M(11.6, -6, -4, -8, null);
+const E = (t, code, sub, m, loc, x) => ({ t, code, sub, m: m || W, loc: loc == null ? null : LOC[loc], x });
+const NOM = M(null, null, null, null, null);
+
+// Состояние машины на момент события — только поля пакета журнала (байты 6–12 телеметрии, см. README «Машина в событии»).
+// Здесь — правдоподобные снимки для макета: базовые флаги по коду + причина тревоги из подсобытия + свои флаги события (x).
+const SNAP = {
+  0x01: 'armed', 0x03: 'armed alarm', 0x04: 'armed eng ign', 0x05: 'armed', 0x06: 'armed', 0x07: 'service', 0x09: 'fl',
+  0x0A: 'eng ign', 0x0B: 'armed', 0x0C: 'eng ign', 0x0D: 'armed', 0x11: 'trunk', 0x12: 'service', 0x13: 'armed', 0x14: 'armed',
+  0x1D: 'prog', 0x20: 'armed active', 0x21: 'armed', 0x22: 'armed active alarm', 0x23: 'armed heater', 0x24: 'armed',
+  0x25: 'eng ign', 0x26: 'eng ign', 0x28: 'armed eng ign', 0x2A: 'armed', 0x2B: 'armed', 0xA6: 'eng ign', 0xA7: 'eng ign',
+  0xA8: 'eng ign', 0xA9: 'eng ign', 0xAA: 'eng ign', 0xB1: 'eng ign', 0xB2: 'eng ign', 0xB3: 'eng ign', 0xE6: '', 0xE8: 'armed',
+  0xFA: 'eng ign lights'
+};
+const REASON_ZONE = { doorFL: 'fl', doorFR: 'fr', doorRL: 'rl', doorRR: 'rr', hood: 'hood', trunk: 'trunk', ignition: 'ign', brake: 'brake',
+  shockMain: 'shockMain', shockWarn: 'shockWarn', extraMain: 'extraMain', extraWarn: 'extraWarn', motion: 'motion', tilt: 'tilt' };
+const VC = { rest: 'var(--on-surface-variant)', on: 'var(--primary)', alarm: 'var(--error)', mode: 'var(--tertiary)' };
+const VM = n => 'url(vehicle/' + n + '.svg) center/contain no-repeat';
+const snapOf = e => {
+  const f = new Set(((TYPES[e.code] ? SNAP[e.code] || '' : 'service') + ' ' + (e.x || '')).split(' ').filter(Boolean));
+  return { f, reason: e.code === 0x03 ? REASON_ZONE[e.sub] || null : null };
+};
+const carOf = (e, w) => {
+  const { f, reason } = snapOf(e), L = [['body', VC.rest]];
+  const tone = k => reason === k ? VC.alarm : f.has(k) ? VC.on : null;
+  [['top_left', 'fl'], ['top_right', 'fr'], ['bottom_left', 'rl'], ['bottom_right', 'rr']].forEach(([n, k]) => L.push([n + (tone(k) ? '_open' : '_close'), tone(k) || VC.rest]));
+  [['hood', 'hood'], ['trunk', 'trunk'], ['ignition', 'ign'], ['brake', 'brake'], ['parking', 'neutral'], ['light', 'lights']].forEach(([n, k]) => { if (tone(k)) L.push([n, tone(k)]); });
+  const zone = { shockMain: 'sensor_main_zone', shockWarn: 'sensor_alert_zone', extraMain: 'ext_sensor_main_zone_alarm', extraWarn: 'ext_sensor_alert_zone', motion: 'moving_sens', tilt: 'angle_sensor' }[reason];
+  if (zone) L.push([zone, VC.alarm]);
+  L.push(f.has('armed') ? ['alarm_on', f.has('alarm') ? VC.alarm : VC.on] : ['alarm_off', VC.rest]);
+  if (f.has('service')) L.push(['service_mode', VC.mode]);
+  if (f.has('prog')) L.push(['progm_mode', VC.mode]);
+  if (f.has('heater')) L.push(['heater', VC.on]);
+  if (f.has('eng')) L.push(['engine_running', tone('hood') ? 'var(--on-primary)' : VC.on]);
+  return { w, layers: L.map(([n, color]) => ({ mask: VM(n), color })) };
+};
+const neutralCar = w => ({ w, layers: ['body', 'top_left_close', 'top_right_close', 'bottom_left_close', 'bottom_right_close', 'alarm_off'].map(n => ({ mask: VM(n), color: VC.rest })) });
+const chipsOf = e => {
+  const { f, reason } = snapOf(e), C = [];
+  const add = (on, text, color) => on && C.push({ text, color });
+  if (e.code === 0x03) add(true, 'Тревога: ' + (ALARM[e.sub] ? ALARM[e.sub][0] : 'причина не указана'), VC.alarm);
+  add(f.has('alarm') && e.code !== 0x03, 'Тревога', VC.alarm);
+  add(true, f.has('active') ? 'Активная охрана' : f.has('armed') ? 'На охране' : 'Снято с охраны', f.has('armed') ? VC.on : VC.rest);
+  const open = [['fl', 'левая передняя дверь'], ['fr', 'правая передняя дверь'], ['rl', 'левая задняя дверь'], ['rr', 'правая задняя дверь'], ['hood', 'капот'], ['trunk', 'багажник']].filter(([k]) => f.has(k) && reason !== k).map(x => x[1]);
+  add(open.length, 'Открыто: ' + open.join(', '), VC.on);
+  add(!open.length && !['fl', 'fr', 'rl', 'rr', 'hood', 'trunk'].includes(reason), 'Двери, капот и багажник закрыты', VC.rest);
+  add(f.has('eng'), 'Двигатель работает', VC.on);
+  add(f.has('ign') && reason !== 'ign', 'Зажигание включено', VC.on);
+  add(f.has('heater'), 'Подогреватель работает', VC.on);
+  add(f.has('lights'), 'Габариты включены', VC.on);
+  add(f.has('service'), 'Режим ТО', VC.mode);
+  add(f.has('prog'), 'Режим программирования', VC.mode);
+  return C;
+};
+
+const MAIN = [
+  E(T(0, 8, 25, 0), 0x29, 'кнопкой Valet', M(12.6, 12, 14, -6, 40)),
+  E(T(0, 8, 24, 40), 0x5C, 3, M(12.6, 12, 14, -6, 40)),
+  E(T(0, 8, 21, 2), 0x08, 'через интернет-сервис', M(12.6, 13, 15, -6, 40)),
+  E(T(0, 8, 20, 14), 0x07, 'кнопкой Valet', M(12.5, 14, 15, -6, 40)),
+  E(T(0, 8, 5, 58), 0x11, 'с брелока', M(12.3, 6, 4, -7, 41), 1),
+  E(T(0, 8, 5, 31), 0x02, 'с телефона', M(12.3, 6, 3, -7, 41), 1),
+  E(T(0, 7, 45, 12), 0x13, 'ниже заданного уровня', WL),
+  E(T(0, 7, 30, 4), 0x0D, 'нет нейтрали', M(11.9, -6, -4, -8, 41)),
+  E(T(0, 7, 30, 0), 0x04, 'по таймеру', M(12.2, -6, -4, -8, 41)),
+  E(T(0, 3, 48, 40), 0x01, 'с брелока', W, 0),
+  E(T(0, 3, 48, 5), 0x02, 'с брелока', W, 0),
+  E(T(0, 3, 47, 31), 0x03, 'doorFL', W, 0),
+  E(T(0, 3, 47, 9), 0x03, 'shockMain', W, 0),
+  E(T(0, 3, 47, 2), 0x03, 'shockWarn', W, 0),
+  E(T(0, 2, 13, 40), 0x01, 'с брелока', M(12.5, 8, 6, -6, 42), 0),
+  E(T(1, 22, 10, 0), 0x05, 'по таймеру', WR),
+  E(T(1, 22, 0, 0), 0x04, 'по температуре', M(12.3, -9, -6, -11, 43)),
+  E(T(1, 21, 19, 2), 0x0B, 'связь восстановлена', M(12.5, 2, 1, -9, 43)),
+  E(T(1, 21, 15, 33), 0x0B, 'потеря связи', M(12.5, 2, 1, -9, 43)),
+  E(T(1, 20, 10, 0), 0x24, 'по таймеру', M(12.1, 28, 9, -8, 43)),
+  E(T(1, 19, 40, 0), 0x23, 'по таймеру', M(12.4, 1, 0, -8, 43)),
+  E(T(1, 18, 2, 15), 0xE8, null, M(12.6, 64, 21, -5, 44)),
+  E(T(1, 18, 2, 11), 0x01, 'меткой', M(12.6, 64, 21, -5, 44), 2),
+  E(T(2, 17, 0, 3), 0x0A, null, M(13.9, 82, 22, -3, 47), 3),
+  E(T(2, 16, 44, 20), 0xFA, null, M(14.0, 84, 22, -3, 48), 3),
+  E(T(2, 14, 2, 11), 0xE7, 'с телефона', M(12.7, 30, 19, -2, 51)),
+  E(T(2, 12, 30, 5), 0x09, null, M(12.5, 45, 20, -2, 52), 2),
+  E(T(2, 9, 12, 47), 0xA8, null, M(14.1, 80, 21, -4, 20)),
+  E(T(2, 9, 12, 44), 0xA6, 'с телефона', M(14.1, 80, 21, -4, 20)),
+  E(T(2, 9, 0, 0), 0x20, 'с телефона', M(12.6, 4, 3, -4, 20)),
+  E(T(2, 8, 40, 0), 0xB0, null, NOM)
+];
+const ALARMS = [
+  E(T(0, 3, 53, 10), 0x02, 'с брелока', W, 0), E(T(0, 3, 52, 40), 0x03, 'ignition', W, 0), E(T(0, 3, 51, 55), 0x03, 'shockMain', W, 0),
+  E(T(0, 3, 51, 3), 0x03, 'hood', W, 0), E(T(0, 3, 50, 12), 0x03, 'motion', W, 0), E(T(0, 3, 49, 30), 0x03, 'tilt', W, 0),
+  E(T(0, 3, 48, 41), 0x03, 'doorFL', W, 0), E(T(0, 3, 47, 31), 0x03, 'doorFL', W, 0), E(T(0, 3, 47, 9), 0x03, 'shockMain', W, 0),
+  E(T(0, 3, 47, 2), 0x03, 'shockWarn', W, 0), E(T(0, 2, 13, 40), 0x01, 'с брелока', W, 0), E(T(1, 22, 10, 0), 0x05, 'по таймеру', WR)
+];
+const LONG = [
+  E(T(0, 9, 14, 2), 0xE7, 'через интернет-сервис', M(12.6, 20, 18, -5, null)),
+  E(T(0, 9, 13, 40), 0xE6, 'с телефона', M(12.6, 20, 18, -5, null)),
+  E(T(0, 9, 2, 11), 0x03, 'extraWarn', M(12.5, 5, 4, -6, null), 0),
+  E(T(0, 8, 41, 8), 0x23, 'по температуре двигателя', M(12.3, -9, -6, -11, null)),
+  E(T(0, 8, 40, 0), 0x0D, 'техническая причина — нет оборотов после стартера', M(11.9, -9, -6, -11, null)),
+  E(T(0, 8, 31, 9), 0x22, 'изменение координат', M(12.4, -3, -2, -7, null), 1),
+  E(T(0, 8, 0, 0), 0xA9, 'с телефона', M(14.0, 75, 21, -6, null)),
+  E(T(0, 7, 59, 0), 0x2B, 'автоматически', M(14.0, 75, 21, -6, null))
+];
+const CATALOG = Object.keys(TYPES).map(Number).filter(c => c !== 0x03 && c !== 0x14).map((c, i) => E(T(0, 11, 59 - i, 0), c, null, W))
+  .concat(Object.keys(ALARM).map((k, i) => E(T(1, 23, 59 - i, 0), 0x03, k, W)))
+  .concat([E(T(2, 23, 0, 0), 0x0B, 'потеря связи', W), E(T(2, 22, 0, 0), 0x0B, 'входящий звонок', W), E(T(2, 21, 0, 0), 0x5C, 3, W)]);
+
+const SKEL = [62, 48, 80, 56, 70, 44].map((w, i) => ({ w: w + '%', w2: (30 + (i * 13) % 30) + '%' }));
+const FRAMES = { compact: { w: 412, h: 915, label: 'Телефон 412' }, landscape: { w: 915, h: 412, label: 'Телефон ↔' }, medium: { w: 800, h: 1280, label: 'Планшет 800' }, expanded: { w: 1280, h: 800, label: 'Планшет 1280' } };
+const LARGE = '--t-paragraph1-size:28px;--t-paragraph1-line:36px;--t-paragraph2-size:24px;--t-paragraph2-line:31px;--t-paragraph3-size:21px;--t-paragraph3-line:27px;--t-mono2-size:21px;--t-mono2-line:27px;--t-mono1-size:24px;--t-mono1-line:32px;--t-headline1-size:36px;--t-headline1-line:40px;--t-headline2-size:28px;--t-headline2-line:32px;--t-headline3-size:24px;--t-headline3-line:28px;--t-additional0-size:21px;--t-additional0-line:25px;--t-additional1-size:18px;--t-additional1-line:22px;--t-title2-size:36px;--t-title2-line:40px;';
+const PAGE = 10;
+
+class Component extends DCLogic {
+  feedRef = React.createRef();
+  timers = [];
+  state = this.init(this.props || {});
+
+  init(p) {
+    const sc = p.scenario || 'list';
+    const pick = sc === 'alarms' ? ALARMS : sc === 'long' ? LONG : sc === 'catalog' ? CATALOG : MAIN;
+    const data = pick.map((e, i) => ({ ...e, id: i }));
+    const s = {
+      frame: p.frame || 'compact', theme: p.theme || 'light', font: p.font || 'normal', dayhead: p.dayhead || 'plate', divider: p.divider || 'full', detail: p.detail || 'auto',
+      data, loaded: Math.min(PAGE, data.length), initial: 'done', tail: data.length > PAGE ? 'idle' : 'end',
+      conn: 'on', refreshing: false, open: null, snack: null, failNext: false, fresh: {}
+    };
+    switch (sc) {
+      case 'loading': s.initial = 'loading'; s.loaded = 0; s.tail = 'idle'; break;
+      case 'first': s.loaded = 3; s.tail = 'loading'; break;
+      case 'empty': s.data = []; s.loaded = 0; s.initial = 'empty'; s.tail = 'end'; break;
+      case 'more-loading': s.loaded = 14; s.tail = 'loading'; break;
+      case 'more-error': s.loaded = 13; s.tail = 'error'; break;
+      case 'end': s.loaded = data.length; s.tail = 'end'; break;
+      case 'error': s.initial = 'error'; s.loaded = 0; break;
+      case 'open': s.open = 11; s.loaded = 13; break;
+      case 'open-noloc': s.open = 6; break;
+      case 'long': s.font = 'large'; s.open = null; s.loaded = data.length; s.tail = 'end'; break;
+      case 'unknown': s.open = 1; break;
+      case 'alarms': s.loaded = data.length; s.tail = 'idle'; break;
+      case 'offline': s.conn = 'off'; s.loaded = 13; s.tail = 'idle'; break;
+      case 'offline-empty': s.conn = 'off'; s.loaded = 0; s.initial = 'offline'; break;
+      case 'refresh': s.refreshing = true; break;
+      case 'copied': s.open = 11; s.loaded = 13; s.snack = LOC[0]; break;
+      case 'catalog': s.loaded = data.length; s.tail = 'end'; break;
+      case 'scrolled': s.loaded = 20; break;
+      case 'pushing': s.loaded = data.length; s.tail = 'end'; break;
+      case 'ev-alarm': s.open = 11; s.loaded = 13; break;
+      case 'ev-arm': s.open = 9; s.loaded = 13; break;
+      case 'ev-start': s.open = 8; s.loaded = 13; break;
+      case 'ev-noloc': s.open = 6; break;
+      case 'ev-nometrics': s.open = 30; s.loaded = data.length; s.tail = 'end'; break;
+      case 'ev-unknown': s.open = 1; break;
+    }
+    if (p.font) s.font = p.font === 'large' || sc === 'long' ? 'large' : 'normal';
+    return s;
+  }
+
+  get isStatic() { return truthy(this.props.bare); }
+  later(fn, ms) { const id = setTimeout(fn, ms); this.timers.push(id); return id; }
+  componentDidMount() {
+    if (this.isStatic) {
+      const sc = this.props.scenario;
+      if (sc === 'scrolled' || sc === 'pushing') [300, 900, 1800].forEach(ms => this.later(() => this.placeSticky(sc), ms));
+      if (sc === 'more-loading' || sc === 'more-error' || sc === 'end' || sc === 'offline') this.later(() => { const el = this.feedRef.current; if (el) el.scrollTop = el.scrollHeight; }, 400);
+      if (sc === 'open' || sc === 'copied' || sc === 'open-noloc' || /^ev-/.test(sc || '')) [300, 900, 1800].forEach(ms => this.later(() => this.scrollToId(this.state.open), ms));
+      return;
+    }
+    if (this.state.initial === 'loading') this.startInitial();
+    if (this.state.tail === 'loading') this.stream(Math.ceil((this.state.loaded + 1) / PAGE) * PAGE);
+    if (this.state.refreshing) this.later(() => this.finishRefresh(), 1600);
+    if (this.state.open != null) this.later(() => this.scrollToId(this.state.open), 300);
+    this.later(this.fillUp, 600);
+  }
+  componentDidUpdate() {
+    if (this.isStatic) return;
+    const s = this.state, k = [s.frame, s.loaded, s.tail, s.open, s.initial, s.font].join();
+    if (k === this._fk) return;
+    this._fk = k;
+    if (s.tail === 'idle' && s.initial === 'done' && s.conn === 'on') this.later(this.fillUp, 250);
+  }
+  placeSticky(sc) {
+    const el = this.feedRef.current; if (!el) return;
+    const g = el.querySelectorAll('section[data-gid]'); if (g.length < 2) return;
+    const top = n => g[n].getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    el.scrollTop = sc === 'pushing' ? top(1) - 24 : top(0) + 300;
+  }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  scrollToId(id) {
+    const el = this.feedRef.current; if (!el || id == null) return;
+    const row = el.querySelector('[data-eid="' + id + '"]'); if (!row) return;
+    el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top - 120;
+  }
+
+  startInitial() {
+    this.later(() => {
+      const s = this.state;
+      if (s.conn !== 'on') return;
+      if (!s.data.length) return this.setState({ initial: 'empty', tail: 'end' });
+      this.setState({ initial: 'done', loaded: 0, tail: 'loading' }, () => this.stream(PAGE));
+    }, 1300);
+  }
+  stream(target) {
+    let got = 0;
+    const fail = this.state.failNext;
+    const step = () => {
+      const s = this.state;
+      if (s.tail !== 'loading' || s.conn !== 'on') return;
+      if (fail && got === 3) return this.setState({ tail: 'error', failNext: false });
+      if (s.loaded >= s.data.length) return this.setState({ tail: 'end' });
+      const id = s.data[s.loaded].id;
+      got++;
+      this.setState(x => ({ loaded: x.loaded + 1, fresh: { ...x.fresh, [id]: 1 } }));
+      if (s.loaded + 1 >= Math.min(target, s.data.length)) {
+        return this.later(() => this.setState(x => ({ tail: x.loaded >= x.data.length ? 'end' : 'idle' }), () => this.later(this.fillUp, 200)), 250);
+      }
+      this.later(step, 180 + Math.random() * 420);
+    };
+    this.later(step, 300);
+  }
+  fillUp = () => {
+    const el = this.feedRef.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 320) this.loadMore();
+  };
+  carW() { const f = this.isStatic ? (this.props.frame || 'compact') : this.state.frame; return f === 'expanded' ? '172px' : f === 'landscape' ? '120px' : '140px'; }
+  carSW() { const f = this.isStatic ? (this.props.frame || 'compact') : this.state.frame; return f === 'medium' ? '132px' : '96px'; }
+  closeDetail = () => this.setState({ open: null });
+  loadMore = () => {
+    const s = this.state;
+    if (s.conn !== 'on' || s.tail === 'loading' || s.tail === 'end' || s.initial !== 'done') return;
+    this.setState({ tail: 'loading' }, () => this.stream(s.loaded + PAGE));
+  };
+  refresh = () => {
+    const s = this.state;
+    if (s.conn !== 'on' || s.refreshing) return;
+    if (s.initial !== 'done') { this.setState({ initial: 'loading', loaded: 0, open: null }); return this.startInitial(); }
+    this.setState({ refreshing: true, tail: s.tail === 'loading' ? 'idle' : s.tail });
+    this.later(() => this.finishRefresh(), 1600);
+  };
+  finishRefresh() {
+    this.setState(x => ({ refreshing: false, loaded: Math.min(PAGE, x.data.length), tail: x.data.length > PAGE ? 'idle' : 'end', open: null, fresh: {} }), () => { const el = this.feedRef.current; if (el) el.scrollTop = 0; });
+  }
+  setConn(k) {
+    if (k === 'off') return this.setState(x => ({ conn: 'off', tail: x.tail === 'loading' ? 'idle' : x.tail, refreshing: false, initial: x.initial === 'loading' ? 'offline' : x.initial }));
+    this.setState(x => ({ conn: 'on', refreshing: x.initial === 'done', initial: x.initial === 'offline' ? 'loading' : x.initial }), () => {
+      if (this.state.initial === 'loading') this.startInitial(); else this.later(() => this.finishRefresh(), 1600);
+    });
+  }
+  onScroll = e => {
+    if (this.isStatic) return;
+    const el = e.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 320 && this.state.tail === 'idle') this.loadMore();
+  };
+  copy(loc) {
+    try { navigator.clipboard && navigator.clipboard.writeText(loc[0].toFixed(6) + ', ' + loc[1].toFixed(6)).catch(() => {}); } catch (_) {}
+    clearTimeout(this._sn); this.setState({ snack: loc });
+    if (!this.isStatic) this._sn = this.later(() => this.setState({ snack: null }), 4000);
+  }
+
+  view(e) {
+    let title, sub = null, cat, key;
+    const ty = TYPES[e.code];
+    if (!ty) { title = 'Событие ' + hex(e.code); sub = 'код ' + e.sub; cat = 'other'; key = 'HelpOutline'; }
+    else {
+      title = ty[0]; cat = ty[1]; key = ty[2];
+      if (e.code === 0x03 && ALARM[e.sub]) { sub = ALARM[e.sub][0]; key = ALARM[e.sub][1]; }
+      else sub = e.sub;
+      if (e.code === 0x0B && e.sub === 'потеря связи') { cat = 'warn'; key = 'AntennaLost'; }
+      if (e.code === 0x0B && e.sub === 'входящий звонок') key = 'PhoneInTalk';
+    }
+    const c = CATS[cat], tone = TONES[c.tone];
+    const m = e.m, metrics = [];
+    const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+    if (m.v != null) metrics.push({ mask: ico('MetricVoltage').mask, label: 'Напряжение', value: m.v.toFixed(1).replace('.', ','), unit: 'В' });
+    if (m.eng != null) metrics.push({ mask: ico('MetricEngine').mask, label: 'Двигатель', value: sign(m.eng), unit: '°C' });
+    if (m.cab != null) metrics.push({ mask: ico('MetricCabin').mask, label: 'Салон', value: sign(m.cab), unit: '°C' });
+    if (m.out != null) metrics.push({ mask: ico('MetricOutside').mask, label: 'Снаружи', value: sign(m.out), unit: '°C' });
+    if (m.fuel) metrics.push({ mask: ico('MetricFuel').mask, label: 'Топливо', value: String(m.fuel), unit: '%' });
+    const coords = e.loc ? e.loc[0].toFixed(6) + ', ' + e.loc[1].toFixed(6) : '';
+    return {
+      title, sub: sub || '', hasSub: !!sub, time: hms(e.t), ico: ico(key), tileBg: tone.bg, tileFg: tone.fg, hasLoc: !!e.loc,
+      a11y: c.label + '. ' + title + (sub ? ', ' + sub : '') + '. ' + hms(e.t) + (e.loc ? '. Есть координаты' : ''),
+      det: {
+        car: carOf(e, this.carW()), carS: carOf(e, this.carSW()), chips: chipsOf(e), hasMetrics: metrics.length > 0, metricsDisplay: metrics.length ? 'grid' : 'none',
+        cat: c.label, tagBg: tone.bg, tagFg: c.tone === 'neutral' ? 'var(--on-surface)' : tone.fg, date: dateLong(e.t) + ', ' + hms(e.t), metrics,
+        hasLoc: !!e.loc, noLoc: !e.loc, noLocText: 'Координат в этом событии нет', coords,
+        openMap: () => { if (!this.isStatic && e.loc) window.open('https://yandex.ru/maps/?pt=' + e.loc[1] + ',' + e.loc[0] + '&z=17&l=map', '_blank', 'noopener'); },
+        copy: () => e.loc && this.copy(e.loc)
+      }
+    };
+  }
+
+  renderVals() {
+    const s = this.state, p = this.props, bare = this.isStatic;
+    const frame = bare ? (p.frame || 'compact') : s.frame;
+    const theme = bare ? (p.theme || 'light') : s.theme;
+    const dayhead = bare ? (p.dayhead || 'plate') : s.dayhead, divider = bare ? (p.divider || 'full') : s.divider;
+    const detailPick = bare ? (p.detail || 'auto') : s.detail;
+    const detail = detailPick === 'auto' ? (frame === 'medium' ? 'inline' : 'screen') : detailPick;
+    const compact = frame === 'compact' || frame === 'medium', wideFrame = !compact;
+    const offline = s.conn !== 'on';
+    const wide = wideFrame && (s.initial === 'done' || s.initial === 'loading');
+    const evs = s.initial === 'done' ? s.data.slice(0, s.loaded) : [];
+    const groups = []; let cur = null;
+    evs.forEach(e => {
+      if (!cur || cur.dk !== dk(e.t)) { cur = { dk: dk(e.t), key: 'g' + dk(e.t), label: dayLabel(e.t), big: dayBig(e.t), shadow: 'none', rows: [] }; groups.push(cur); }
+      const v = this.view(e), on = s.open === e.id, fr = !!s.fresh[e.id];
+      cur.rows.push({
+        div: true, id: e.id, ...v, open: !wide && detail === 'inline' && on, expanded: on ? 'true' : 'false',
+        wrapMargin: on && (wide || detail === 'inline') ? (!wide ? '4px 8px' : '2px 8px') : '0',
+        wrapBg: on && (wide || detail === 'inline') ? (!wide ? 'var(--background-surface-card)' : 'var(--brand-primary-highlight)') : 'transparent',
+        wrapBorder: on && (wide || detail === 'inline') ? (!wide ? '1px solid var(--border-highlight)' : '1px solid var(--brand-primary-default)') : '1px solid transparent',
+        rowPad: on && (wide || detail === 'inline') ? '8px 8px' : '8px 16px',
+        anim: fr && !bare ? 'ehIn .2s ease-out' : 'none',
+        toggle: () => this.setState(x => ({ open: x.open === e.id && (wide || detail === 'inline') ? null : e.id }))
+      });
+    });
+    groups.forEach(g => { g.rows[g.rows.length - 1].div = false; const n = g.rows.length; g.count = n + ' ' + plural(n, 'событие', 'события', 'событий'); });
+    const screenOpen = !wide && detail === 'screen' && s.open != null && s.initial === 'done';
+    const selEv = (wide || screenOpen) && s.open != null ? s.data.find(e => e.id === s.open && s.initial === 'done') : null;
+    const pd = selEv ? { ...this.view(selEv) } : { ico: {}, det: { metrics: [], chips: [], car: { layers: [] } } };
+    const newest = s.initial === 'done' && evs.length ? evs[0] : null;
+    const hint = newest ? { hasCar: true, car: neutralCar(frame === 'landscape' ? '96px' : '150px'), caption: '' } : { hasCar: false, car: { layers: [] } };
+
+    let box = null;
+    if (s.initial === 'empty') box = { icon: 'history', title: 'В журнале блока пока нет событий', text: 'Поставьте машину на охрану и снимите с охраны — событие появится здесь. Затем обновите список.', btn: true, btnIcon: 'refresh', btnLabel: 'Обновить', act: this.refresh, border: '1.5px solid var(--border-tertiary)', bg: 'transparent', fg: 'var(--on-surface)', circleBg: 'var(--background-surface-highlight)', circleFg: 'var(--on-surface-variant)', role: 'status' };
+    else if (s.initial === 'error') box = { icon: 'sync_problem', title: 'Не удалось прочитать журнал', text: 'Блок не ответил. Поднесите телефон ближе к машине и повторите.', btn: true, btnIcon: 'replay', btnLabel: 'Повторить', act: this.refresh, border: '0', bg: 'var(--primary)', fg: 'var(--on-primary)', circleBg: 'var(--error-highlight)', circleFg: 'var(--error-default)', role: 'alert' };
+    else if (s.initial === 'offline') box = { icon: 'bluetooth_disabled', title: 'Журнал прочитаем после подключения', text: 'Как только блок снова будет на связи, события загрузятся сами.', btn: false, circleBg: 'var(--background-surface-highlight)', circleFg: 'var(--on-surface-variant)', role: 'status' };
+    if (box) { box.off = offline; box.op = offline ? .4 : 1; }
+
+    const done = s.initial === 'done' && evs.length > 0;
+    const on = a => ({ bg: a ? '#2F6BFF' : 'transparent', fg: a ? '#FFFFFF' : '#0A1A3A' });
+    const act = (label, fn) => ({ label, bg: '#FFFFFF', fg: '#0A1A3A', pick: fn });
+    const set = k => v => () => this.setState({ [k]: v });
+    const reset = data => ({ data: data.map((e, i) => ({ ...e, id: i })), loaded: 0, initial: 'loading', tail: 'idle', open: null, refreshing: false, fresh: {} });
+    const ctrlGroups = bare ? [] : [
+      { label: 'Окно', items: Object.keys(FRAMES).map(k => ({ label: FRAMES[k].label, ...on(s.frame === k), pick: set('frame')(k) })) },
+      { label: 'Тема', items: [['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, l]) => ({ label: l, ...on(s.theme === k), pick: set('theme')(k) })) },
+      { label: 'Шрифт', items: [['normal', '100%'], ['large', '150%']].map(([k, l]) => ({ label: l, ...on(s.font === k), pick: set('font')(k) })) },
+      { label: 'Блок', items: [['on', 'На связи'], ['off', 'Нет связи']].map(([k, l]) => ({ label: l, ...on(s.conn === k), pick: () => this.setConn(k) })) },
+      { label: 'Догрузка', items: [[false, 'Успех'], [true, 'Обрыв один раз']].map(([k, l]) => ({ label: l, ...on(s.failNext === k), pick: set('failNext')(k) })) },
+      { label: 'Журнал', items: [
+        act('С начала', () => this.setState(reset(MAIN), () => this.startInitial())),
+        act('Серия тревог', () => this.setState(reset(ALARMS), () => this.startInitial())),
+        act('Пустой', () => this.setState({ ...reset([]) }, () => this.startInitial())),
+        act('Ошибка', () => this.setState({ initial: 'error', loaded: 0, open: null, refreshing: false }))
+      ] }
+    ];
+
+    const F = FRAMES[frame];
+    const listW = frame === 'landscape' ? '400px' : '420px';
+    return {
+      showControls: !bare, ctrlGroups, theme,
+      outerPad: bare ? '0' : '24px 16px', outerH: bare ? '100%' : 'auto', outerMinH: bare ? '0' : '100vh',
+      frameW: bare ? '100%' : F.w + 'px', frameH: bare ? '100%' : F.h + 'px', frameR: bare ? '0' : '28px', frameShadow: bare ? 'none' : '0 20px 60px #0a1a3a40',
+      fontVars: s.font === 'large' || (bare && p.font === 'large') ? LARGE : '',
+      cols: wide ? listW + ' minmax(0,1fr)' : 'minmax(0,1fr)', listBorder: wide ? '1px solid var(--border-highlight)' : '0',
+      colMax: frame === 'medium' ? '720px' : 'none', bannerMax: frame === 'medium' ? '688px' : 'none',
+      titleSize: frame === 'expanded' ? 'var(--t-headline1-size)' : 'var(--t-headline2-size)', titleLine: frame === 'expanded' ? 'var(--t-headline1-line)' : 'var(--t-headline2-line)',
+      goBack: () => window.psGo && window.psGo('advanced-mount'),
+      refresh: this.refresh, refreshing: s.refreshing, refreshOff: offline || s.refreshing || s.initial === 'loading',
+      refreshOp: offline || s.initial === 'loading' ? .4 : 1, refreshLabel: frame === 'compact' ? '' : 'Обновить', refreshPad: frame === 'compact' ? '0' : '0 16px 0 12px',
+      offline, offlineText: evs.length ? 'Переподключаемся. Загруженные события остаются на экране и обновятся после подключения.' : 'Переподключаемся…',
+      feedRef: this.feedRef, onScroll: this.onScroll,
+      skeleton: s.initial === 'loading', skel: SKEL,
+      stateBox: !!box, box: box || {}, boxPad: frame === 'compact' ? '48px 24px' : frame === 'landscape' ? '24px 32px' : '64px 32px',
+      groups, plateHead: dayhead === 'plate', bigHead: dayhead === 'big', divInset: divider === 'full' ? '0' : (wide ? '80px' : '80px'),
+      footCount: (s.loaded % PAGE) + ' из ' + PAGE, footLoading: s.initial === 'done' && s.tail === 'loading', footError: done && s.tail === 'error', footEnd: done && s.tail === 'end',
+      loadMore: this.loadMore, moreOff: offline, moreOp: offline ? .4 : 1,
+      ptr: s.refreshing && s.initial === 'done' && evs.length > 0,
+      hasSnack: !!s.snack, snackSub: s.snack ? s.snack[0].toFixed(6) + ', ' + s.snack[1].toFixed(6) : '',
+      openAnim: bare ? 'none' : 'ehOpen .15s ease-out',
+      detShow: wide || screenOpen, closeDetail: this.closeDetail, hint,
+      det: wide ? { pos: 'relative', inset: 'auto', z: 'auto', anim: 'none', screen: false, closable: !!selEv, max: '760px' }
+        : { pos: 'absolute', inset: '0', z: '10', anim: bare ? 'none' : 'ehSlide .2s ease-out', screen: true, closable: false, max: frame === 'medium' ? '720px' : 'none' },
+      wide, pane: !!selEv, pd, panePad: frame === 'landscape' ? '20px 24px' : frame === 'expanded' ? '32px 40px' : '20px 16px 32px',
+      paneHint: wide && !selEv, paneHintTitle: done ? 'Выберите событие' : 'Подробности события',
+      paneHintText: done ? 'Покажем машину, показатели и место на момент события.' : 'Появятся, когда журнал загрузится.'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./offline.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Pandora Spec — История событий: все состояния</title>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../styles.css">
+<style>html,body{margin:0}body{font-family:var(--font-sans);background:#c9ccce;color:#0A1A3A}a{color:#2F6BFF}a:hover{color:#1F57E6}</style>
+<script src="../../res/nav.js"></script>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:72px;width:max-content">
+  <header style="display:flex;flex-direction:column;gap:12px;max-width:1080px">
+    <h1 style="margin:0;font-size:40px;line-height:44px;font-weight:700">История событий — состояния и компоненты</h1>
+    <p style="margin:0;font-size:19px;line-height:26px;font-weight:500;color:#0A1A3AA6">ТЗ: .claude/tasks/event-history-design-brief.md. Только Bluetooth: Android, iOS, планшеты; на Desktop экрана нет. Интерактивный прототип — <a href="EventHistory.dc.html">EventHistory.dc.html</a>, варианты концепции — <a href="EventHistoryConcepts.dc.html">EventHistoryConcepts.dc.html</a>. Иконки — финальные (icons/*.svg), сводка — EventHistoryReview.</p>
+  </header>
+
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+    <section style="display:flex;flex-direction:column;gap:24px">
+      <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">{{ g.title }}</h2>
+      <sc-for list="{{ g.rows }}" as="row" hint-placeholder-count="2">
+        <div style="display:flex;gap:40px;align-items:flex-start">
+          <sc-for list="{{ row.items }}" as="c" hint-placeholder-count="6">
+            <div style="display:flex;flex-direction:column;gap:12px;width:{{ c.w }}">
+              <div style="display:flex;flex-direction:column;gap:2px;min-height:48px">
+                <span style="font:700 17px var(--font-sans)">{{ c.code }} · {{ c.title }}</span>
+                <span style="font-size:14px;line-height:19px;font-weight:500;color:#0A1A3AA6">{{ c.note }}</span>
+              </div>
+              <div style="width:{{ c.w }};height:{{ c.h }};border-radius:{{ c.r }};overflow:hidden;box-shadow:0 12px 40px #0a1a3a33">
+                <dc-import name="EventHistory" bare="true" scenario="{{ c.sc }}" theme="{{ c.theme }}" frame="{{ c.frame }}" font="{{ c.font }}" style="width:100%;height:100%" hint-size="412px,915px"></dc-import>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <section style="display:flex;flex-direction:column;gap:24px">
+    <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">6 · Компоненты, тона, плитка T1</h2>
+    <div style="display:flex;gap:40px;align-items:flex-start">
+      <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+        <div data-theme="{{ th.key }}" style="width:640px;display:flex;flex-direction:column;gap:28px;padding:32px;border-radius:28px;background:var(--background);color:var(--on-surface)">
+          <span style="font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ th.label }}</span>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">Строка события · тона категорий</span>
+            <div style="display:flex;flex-direction:column;border:1px solid var(--border-highlight);border-radius:16px;overflow:hidden">
+              <sc-for list="{{ tones }}" as="t" hint-placeholder-count="5">
+                <div style="display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:16px;align-items:center;padding:8px 16px;min-height:64px;border-bottom:1px solid var(--border-highlight)">
+                  <span style="width:48px;height:48px;border-radius:var(--r-card-small-radius);background:{{ t.bg }};color:{{ t.fg }};display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;background:currentColor;-webkit-mask:url(icons/{{ t.icon }}.svg) center/contain no-repeat;mask:url(icons/{{ t.icon }}.svg) center/contain no-repeat"></span></span>
+                  <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:var(--t-paragraph1-size);line-height:var(--t-paragraph1-line);font-weight:500">{{ t.title }}</span><span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">{{ t.cat }} · {{ t.tone }}</span></span>
+                  <span style="font-family:var(--font-mono);font-size:var(--t-mono2-size);font-weight:500;color:var(--on-surface-variant)">{{ t.time }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">T1 · Плитка в расширенном монтаже</span>
+            <div style="display:flex;align-items:center;gap:16px;padding:14px 14px 14px 16px;min-height:96px;box-sizing:border-box;border-radius:18px;border:1px solid var(--border-highlight);background:var(--background-surface-card)">
+              <span style="width:52px;height:52px;flex:none;border-radius:14px;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center">
+                <span aria-hidden="true" style="width:32px;height:32px;background:currentColor;-webkit-mask:url(icons/EventHistoryTile.svg) center/contain no-repeat;mask:url(icons/EventHistoryTile.svg) center/contain no-repeat"></span>
+              </span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:var(--t-headline2-size);line-height:var(--t-headline2-line);font-weight:700">История событий</span>
+                <span style="font-size:var(--t-paragraph2-size);line-height:var(--t-paragraph2-line);font-weight:500;color:var(--on-surface-variant)">Что происходило с машиной — по журналу блока</span>
+              </div>
+              <span class="material-icons" style="font-size:24px;color:var(--on-surface-variant)">chevron_right</span>
+            </div>
+            <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Иконка — финальный двухтон EventHistoryTile (drawable mount_section_event_history_v1), см. EventHistoryReview.dc.html.</span>
+          </div>
+        </div>
+      </sc-for>
+
+      <div style="width:560px;display:flex;flex-direction:column;gap:28px;padding:32px;border-radius:28px;background:#F3F6FB">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:19px;font-weight:700">Анатомия строки</span>
+          <sc-for list="{{ anatomy }}" as="a" hint-placeholder-count="6">
+            <div style="display:flex;gap:12px;font-size:15px;line-height:21px"><span style="flex:none;width:120px;font-weight:700">{{ a.t }}</span><span style="font-weight:500;color:#0A1A3AA6">{{ a.d }}</span></div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:19px;font-weight:700">Анимации (P3)</span>
+          <sc-for list="{{ motion }}" as="a" hint-placeholder-count="4">
+            <div style="display:flex;gap:12px;font-size:15px;line-height:21px"><span style="flex:none;width:120px;font-weight:700">{{ a.t }}</span><span style="font-weight:500;color:#0A1A3AA6">{{ a.d }}</span></div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:19px;font-weight:700">Решения в макете</span>
+          <sc-for list="{{ decisions }}" as="d" hint-placeholder-count="6">
+            <div style="font-size:15px;line-height:21px;font-weight:500;color:#0A1A3AA6">— {{ d }}</div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:24px">
+    <h2 style="margin:0;font-size:28px;line-height:32px;font-weight:700">7 · Развилки решений «0» (альтернативы, не основной вариант)</h2>
+    <div style="display:flex;gap:40px;align-items:flex-start">
+      <sc-for list="{{ themes }}" as="th" hint-placeholder-count="2">
+        <div data-theme="{{ th.key }}" style="width:412px;display:flex;flex-direction:column;gap:20px;padding:24px 0;border-radius:28px;background:var(--background);color:var(--on-surface)">
+          <span style="padding:0 16px;font-size:var(--t-headline3-size);font-weight:700;color:var(--on-surface-variant)">{{ th.label }} · 0.7 вариант Б — статичное превью карты</span>
+          <div style="padding:0 16px;display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:var(--t-headline3-size);line-height:var(--t-headline3-line);font-weight:700">Местоположение</span>
+            <div style="aspect-ratio:2/1;border-radius:var(--r-card-small-radius);background:var(--background-surface-highlight);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:var(--on-surface-variant);font-size:var(--t-paragraph3-size);font-weight:500"><span class="material-icons" style="font-size:40px;color:var(--error-default)">location_on</span>превью карты 2:1, тап — «Открыть на карте»</div>
+            <span style="font-family:var(--font-mono);font-size:var(--t-mono1-size);line-height:var(--t-mono1-line);font-weight:500">55.751244, 37.618423</span>
+            <div style="display:flex;gap:8px"><span style="height:48px;padding:0 20px 0 16px;border-radius:var(--r-buttons-radius);border:1.5px solid var(--border-tertiary);display:flex;align-items:center;gap:8px;font:700 var(--t-headline3-size) var(--font-sans)"><span class="material-icons" style="font-size:22px">open_in_new</span>Открыть на карте</span><span style="height:48px;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px;color:var(--primary);font:700 var(--t-headline3-size) var(--font-sans)"><span class="material-icons" style="font-size:22px">content_copy</span>Скопировать</span></div>
+          </div>
+          <span style="padding:0 16px;font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant)">Нужен ключ/условия API карт. Основной вариант (А) — без превью: координаты + две кнопки. Схематичный плейсхолдер «точка на карте» не рисуем — он не несёт информации.</span>
+        </div>
+      </sc-for>
+      <div style="width:520px;display:flex;flex-direction:column;gap:12px;padding:32px;border-radius:28px;background:#F3F6FB;font-size:15px;line-height:21px">
+        <span style="font-size:19px;font-weight:700">0.8 Связь — альтернатива</span>
+        <span style="font-weight:500;color:#0A1A3AA6">Основной вариант — плашка «Нет связи с блоком» над списком (S12), список сохранён, «Обновить» и догрузка недоступны; после переподключения — автоматическое «Обновить» (выглядит как S13).</span>
+        <span style="font-weight:500;color:#0A1A3AA6">Альтернатива — общий экран «Потеря связи» поверх раздела, как у остальных разделов расширенного монтажа (design/features/advanced-mount, состояние «потеря связи»). Новых макетов не требует; прочитанное при этом пропадает с экрана, после возврата — чтение с начала (S1).</span>
+        <span style="font-size:19px;font-weight:700;margin-top:12px">0.5 Догрузка</span>
+        <span style="font-weight:500;color:#0A1A3AA6">Решение владельца: только автоподгрузка (за ~5 строк до конца и сама, если список короче экрана), кнопки «Загрузить ещё» нет. Во время чтения — футер «Загружаем события… N из 10»; обрыв — «Повторить».</span>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const PH = { w: '412px', h: '915px', r: '28px' };
+    const TAB = { w: '800px', h: '1280px', r: '28px' };
+    const EXP = { w: '1280px', h: '800px', r: '28px' };
+    const LAND = { w: '915px', h: '412px', r: '28px' };
+    const ph = (code, title, sc, theme, note, font) => ({ code, title, sc, theme, frame: 'compact', note, font: font || 'normal', ...PH });
+    const fr = (code, title, sc, theme, frame, note) => ({ code, title, sc, theme, frame, note, font: 'normal', ...(frame === 'medium' ? TAB : frame === 'landscape' ? LAND : EXP) });
+    const p1 = theme => [
+      { items: [
+        ph('S1', 'Первичная загрузка', 'loading', theme, 'Скелетон: заголовок дня + 6 строк'),
+        ph('S1→', 'Первые события пришли', 'first', theme, 'Читаются по одному, внизу «Загружаем события…»'),
+        ph('S2', 'Журнал пуст', 'empty', theme, 'Что сделать + «Обновить»'),
+        ph('S3', 'Список, есть что догружать', 'list', theme, 'Группы дней, разделители во всю ширину; догрузка сама при прокрутке'),
+        ph('S4', 'Догрузка внизу', 'more-loading', theme, 'Футер «Загружаем события… 4 из 10»'),
+        ph('S5', 'Догрузка оборвалась', 'more-error', theme, 'Прочитанное сохранено, «Повторить»')
+      ] },
+      { items: [
+        ph('S6', 'Конец журнала', 'end', theme, '«Это самое раннее событие в журнале блока»'),
+        ph('S7', 'Ошибка первичной загрузки', 'error', theme, 'CmpStateBox Error + «Повторить»'),
+        ph('S8', 'Экран события (телефон): тревога', 'open', theme, 'Машина на момент события, показатели, место'),
+        ph('S8', 'Экран события: без координат', 'open-noloc', theme, 'Нет топлива — плитки нет; «Координат в этом событии нет»'),
+        ph('S12a', 'Потеря связи, список на экране', 'offline', theme, 'Плашка, «Обновить» и догрузка недоступны'),
+        ph('S12b', 'Потеря связи до первой порции', 'offline-empty', theme, 'Плашка + «Журнал прочитаем после подключения»')
+      ] }
+    ];
+    const p2 = theme => [{ items: [
+      ph('S9', 'Длинные тексты, шрифт 150%', 'long', theme, 'Название целиком, подсобытие до 2 строк, время не сжимается', 'large'),
+      ph('S10', 'Неизвестное событие (экран)', 'unknown', theme, '«Событие 0x5C», «код 3», категория «Прочее»'),
+      ph('S11', 'Серия тревог подряд', 'alarms', theme, 'Цвет только в плитке-иконке, фон строк спокойный'),
+      ph('S13', 'Обновление поверх списка', 'refresh', theme, 'Индикатор pull-to-refresh, спиннер в шапке; так же — после переподключения'),
+      ph('S14', 'Координаты скопированы', 'copied', theme, 'Снекбар с координатами')
+    ] }];
+    return {
+      groups: [
+        { title: '1 · Приоритет 1 — телефон, светлая', rows: p1('light') },
+        { title: '2 · Приоритет 1 — телефон, тёмная', rows: p1('dark') },
+        { title: '3 · Приоритет 2 — телефон', rows: p2('light').concat(p2('dark')) },
+        { title: '4 · Планшет и широкое окно', rows: [
+          { items: [fr('W1', 'Без выбора', 'list', 'light', 'expanded', '«Выберите событие» + нейтральная серая машина'), fr('W2', 'Выбрана тревога', 'open', 'dark', 'expanded', 'Строка выделена; панель: машина с зоной-причиной, показатели, место')] },
+          { items: [fr('W3', 'Выбрана тревога', 'open', 'light', 'expanded', 'Светлая тема'), fr('W4', 'Потеря связи', 'offline', 'dark', 'expanded', 'Плашка над списком')] },
+          { items: [fr('W5', 'Планшет-портрет, раскрыто на месте', 'open', 'light', 'medium', 'Колонка до 720 dp, машина и показатели в две колонки'), fr('W6', 'Планшет-портрет, потеря связи', 'offline', 'dark', 'medium', 'Плашка по ширине колонки')] },
+          { items: [fr('W7', 'Телефон в ландшафте', 'open-noloc', 'light', 'landscape', 'Expanded-класс: те же две панели'), fr('W8', 'Журнал пуст', 'empty', 'dark', 'landscape', 'Пусто / ошибка — на всю ширину, без панели')] }
+        ] },
+        { title: '5 · Каталог: все видимые типы (без 0x14 — скрыт) + 17 причин тревоги + неизвестное', rows: [
+          { items: [
+            { code: 'K', title: 'Каталог, светлая', sc: 'catalog', theme: 'light', frame: 'compact', font: 'normal', note: 'Для сверки иконок и тонов; порядок — по коду', w: '412px', h: '5000px', r: '28px' },
+            { code: 'K', title: 'Каталог, тёмная', sc: 'catalog', theme: 'dark', frame: 'compact', font: 'normal', note: 'Тот же набор в тёмной теме', w: '412px', h: '5000px', r: '28px' }
+          ] }
+        ] }
+      ],
+      themes: [{ key: 'light', label: 'Светлая' }, { key: 'dark', label: 'Тёмная' }],
+      tones: [
+        { icon: 'Shock', title: 'Тревога', cat: 'Тревога', tone: 'Error', time: '03:47:09', bg: 'var(--error-highlight)', fg: 'var(--error-default)' },
+        { icon: 'BatteryLow', title: 'Падение бортового напряжения', cat: 'Предупреждение', tone: 'Warning', time: '07:45:12', bg: 'var(--warning-highlight)', fg: 'var(--warning-default)' },
+        { icon: 'Armed', title: 'Постановка под охрану', cat: 'Охрана', tone: 'Brand', time: '03:48:40', bg: 'var(--brand-primary-highlight)', fg: 'var(--brand-primary-default)' },
+        { icon: 'EngineStart', title: 'Запуск двигателя', cat: 'Двигатель', tone: 'Success (новый тон CmpIconTile)', time: '07:30:00', bg: 'var(--success-highlight)', fg: 'var(--success-default)' },
+        { icon: 'Build', title: 'Включение режима ТО', cat: 'Сервис', tone: 'Info (новый тон CmpIconTile)', time: '08:20:14', bg: 'var(--info-highlight)', fg: 'var(--info-default)' },
+        { icon: 'Antenna', title: 'GSM-связь', cat: 'Связь, поездка, прочее', tone: 'Neutral', time: '21:19:02', bg: 'var(--background-surface-highlight)', fg: 'var(--on-surface)' }
+      ],
+      anatomy: [
+        { t: 'Компонент', d: 'CmpListItem(flat) — leading: CmpIconTile 48 (тон категории), title, subtitle, trailing: время + значок координат. Без шеврона: тап по всей строке.' },
+        { t: 'Заголовок', d: 'Paragraph1 19/25, без ограничения строк (самое длинное — 3 строки). Подсобытие — Paragraph3 14/18, вторичный, до 2 строк; нет подсобытия — строки нет.' },
+        { t: 'Время', d: 'Mono2 14/18, HH:mm:ss, вторичный, не переносится. Под ним LocationOn 20 dp, если есть координаты.' },
+        { t: 'Заголовок дня', d: 'CmpListSectionHeader (Additional0, капс) на непрозрачной подложке цвета фона; липкий: закреплён под шапкой, следующий день выталкивает предыдущий (на широком окне — в колонке списка). Вариация — крупная дата Headline2 + счётчик событий.' },
+        { t: 'Разделитель', d: 'CmpDivider 1 dp между строками во всю ширину (A2, решение владельца). После последней строки дня — нет.' },
+        { t: 'Подробности', d: 'Телефон — экран события (назад — к списку на том же месте); планшет-портрет — раскрытие на месте, машина и показатели в две колонки; планшет 1280 и телефон в ландшафте — панель справа. Состав: заголовок, категория-тег и время, «Машина на момент события» (иллюстрация + список состояний словами), «Показатели», «Местоположение». Широкое окно — CmpListItem selected + та же панель справа, крестик снимает выбор.' },
+        { t: 'Касание', d: 'Строка ≥ 64 dp, кнопки 48 dp. TalkBack: «Тревога. Тревога, датчик удара, основная зона. 03:47:09. Есть координаты», состояние «развёрнуто/свёрнуто».' }
+      ],
+      motion: [
+        { t: 'Раскрытие', d: 'Подробности — прозрачность + масштаб от 0.98, --motion-fast 150 мс; сворачивание — мгновенно.' },
+        { t: 'Новое событие', d: 'При чтении порции каждое пришедшее событие — сдвиг сверху 6 dp + прозрачность, 200 мс. Без мигания фоном.' },
+        { t: 'Обновление', d: 'Стандартный индикатор PullToRefreshBox; в шапке иконка «Обновить» меняется на спиннер.' },
+        { t: 'Уменьшить движение', d: 'Все анимации выключены, смена мгновенная.' }
+      ],
+      decisions: [
+        'Концепция A «Лента с плитками» (см. EventHistoryConcepts): цвет категории только в плитке-иконке — серия тревог не превращается в красную стену.',
+        'Тона: Тревога Error, Предупреждение Warning, Охрана Brand, Двигатель Success, Сервис Info (оба — новые тона CmpIconTileTone), остальное Neutral.',
+        'Категория дублируется словом (тег в подробностях, TalkBack) — состояние не только цветом.',
+        'Обновление: pull-to-refresh + видимая кнопка в шапке и на телефоне (жест без видимой альтернативы запрещён чек-листом).',
+        'Догрузка только автоматическая (решение владельца): за ~5 строк до конца; футер «Загружаем события… N из 10»; обрыв — «Повторить». Кнопки «Загрузить ещё» нет.',
+        'Строка — вариация A2 (решение владельца): заголовок дня плашкой CmpListSectionHeader, разделитель CmpDivider во всю ширину.',
+        'Подробности (решение владельца): телефон — отдельный экран события; планшет-портрет — раскрытие на месте; планшет 1280 и телефон в ландшафте — панель справа, без выбора — «Выберите событие» с нейтральной серой машиной.',
+        'Планшет-портрет 800 — одна колонка до 720 dp с раскрытием на месте (список 360 + панель 440 давали переносы в 3 строки). Expanded (планшет 1280, телефон-ландшафт 915): список 400–420 dp слева, подробности справа; без выбора — подсказка; пусто/ошибка — на всю ширину.',
+        'Топливо — плитка только при ненулевом значении; нет координат — блока «Местоположение» нет (в панели — строка «Координат в этом событии нет»).',
+        'Дата в строке не повторяется — только в заголовке дня и в подробностях.'
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
