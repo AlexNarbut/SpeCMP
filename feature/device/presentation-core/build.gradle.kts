@@ -36,3 +36,8 @@ kotlin {
         }
     }
 }
+
+compose.resources {
+    publicResClass = false
+    generateResClass = always
+}
