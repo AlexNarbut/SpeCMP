@@ -63,6 +63,7 @@ import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItemStatus
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListSectionHeader
+import ru.alarmtrade.specmp.core.ui.view.surface.CmpMetricTile
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 
 /**
@@ -174,6 +175,26 @@ class KitGalleryTest {
                         CmpIconTile(icon = rememberVectorPainter(icon.imageVector()), tone = tone)
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `render metric tile`() = render("kit-metric-tile", ICON_TILE_HEIGHT) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CmpMetricTile(label = "Напряжение", value = "12.4", unit = "В", icon = CmpIcons.Battery)
+                CmpMetricTile(label = "Снаружи", value = "\u22123", unit = "°C", icon = CmpIcons.Thermometer)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CmpMetricTile(label = "Скорость", value = "0")
+                CmpMetricTile(label = "Обороты", value = "780", unit = "об/мин")
             }
         }
     }

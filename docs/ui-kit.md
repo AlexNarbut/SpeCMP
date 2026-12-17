@@ -214,6 +214,7 @@ commonMain.dependencies {
 | Строка списка: иконка в круге со статусом, заголовок/подзаголовок, шеврон; `flat` — пункт меню без фона; `leading` — фото/логотип вместо иконки, `below` — кнопка под текстом; `status` — точка 12 в правом нижнем углу иконки/`leading`, `badge` (+ `badgeContentDescription`) — нейтральный значок `CmpSize.iconXs` в кружке `iconS` с кольцом цвета страницы в правом верхнем углу (выступ 6dp; транспорт на плитке устройства) | `surface/CmpListItem.kt` (`CmpListItem`) |
 | Заголовок группы в списке строк (Additional0 капсом, 60%, сверху 4 к промежутку списка; счётчик — в тексте фичи) | `surface/CmpListSectionHeader.kt` (`CmpListSectionHeader`) |
 | «Подпись над значением» (ID, серийник, версия; `mono`, `accent`, действие справа) | `surface/CmpListItem.kt` (`CmpInfoRow`) |
+| Плитка показателя: подпись (с иконкой `CmpIcons` 16 dp — `icon`) над крупным значением и единицей (`unit`); напряжение, температуры, топливо | `surface/CmpMetricTile.kt` (`CmpMetricTile`) |
 | Тег статуса (`CmpSize.tag` 32, тона Neutral/Outline/Brand/Success/Warning/Error/Info, `maxLines` для узких мест) | `surface/CmpListItem.kt` (`CmpTag`) |
 | Выбираемая карточка | `surface/CmpSelectableCard.kt` |
 | Surface | `surface/CmpSurface.kt` |

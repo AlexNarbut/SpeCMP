@@ -2,7 +2,6 @@ package ru.alarmtrade.specmp.feature.device.state.ui.presentation.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -197,32 +195,6 @@ internal fun KeyValueRow(
         ) {
             trailing?.invoke()
             CmpText(text = value, style = CmpTextStyle.Headline3, color = colors.accent(tone))
-        }
-    }
-}
-
-@Composable
-internal fun MetricTile(label: String, value: String, unit: String?, modifier: Modifier = Modifier) {
-    val colors = CmpTheme.colors
-    CmpColumn(
-        modifier = modifier
-            .heightIn(min = TileMinHeight)
-            .background(colors.backgroundSurfaceHighlight, RoundedCornerShape(CmpRadius.cardSmall))
-            .padding(horizontal = CmpSpacing.space12, vertical = CmpSpacing.space8),
-        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4, Alignment.CenterVertically),
-    ) {
-        CmpText(
-            text = label,
-            style = CmpTextStyle.Paragraph3,
-            color = colors.foregroundOnDarkSecondaryDefault,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        CmpRow(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
-            CmpText(text = value, style = CmpTextStyle.Headline1, color = colors.foregroundOnDarkPrimaryDefault)
-            if (unit != null) {
-                CmpText(text = unit, style = CmpTextStyle.Paragraph2, color = colors.foregroundOnDarkSecondaryDefault)
-            }
         }
     }
 }
