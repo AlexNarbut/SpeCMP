@@ -12,8 +12,8 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.seria
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.serial.SerialFirmwareState
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.serial.SerialPhase
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.serial.SerialSourceError
-import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.serial.SystemNameMismatch
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareSources
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SystemNameMismatch
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
 

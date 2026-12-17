@@ -13,6 +13,7 @@
     <string name="firmware_common_value_channel_beta">Beta version</string>
     <string name="firmware_common_value_channel_alpha">Alpha version</string>
     <string name="firmware_common_msg_test_channel">Warning! This is a test version. Some features may work unstably</string>
+    <string name="firmware_common_msg_other_device">The name in the file does not match the unit: the firmware is for %1$s, but %2$s is connected. Make sure this is the right file.</string>
     <string name="firmware_common_label_device_id">ID %1$s</string>
     <string name="firmware_common_value_kind_alarm_main">Base alarm unit</string>
     <string name="firmware_common_value_kind_bluetooth_module">Bluetooth module</string>
@@ -67,6 +68,7 @@
     <string name="firmware_update_btn_file">Choose a file…</string>
     <string name="firmware_update_error_file">Could not open the selected file. Choose another one.</string>
     <string name="firmware_update_error_file_too_large">The file is too large for firmware (up to 16 MB). Choose another one.</string>
+    <string name="firmware_update_error_file_invalid">The file does not look like firmware or is damaged. Choose another one.</string>
     <string name="firmware_update_error_source">Could not get the firmware from the server. Check your internet and try again.</string>
     <string name="firmware_update_msg_not_found">No firmware for this unit in the “%1$s” channel</string>
     <string name="firmware_update_msg_not_found_can">No firmware for this unit (CAN %1$s) in the “%2$s” channel</string>
@@ -81,7 +83,7 @@
     <string name="firmware_update_label_confirm_found">Found software version</string>
     <string name="firmware_update_label_confirm_whats_new">What's new</string>
     <string name="firmware_update_msg_confirm_no_description">No description</string>
-    <string name="firmware_update_msg_confirm_local_file">The file is not checked against the server: the version and compatibility are verified by the device only. Make sure it is firmware for this device and subsystem.</string>
+    <string name="firmware_update_msg_confirm_local_file">The file is not checked against the server: compatibility is verified by the device only. Make sure it is firmware for this device and subsystem.</string>
     <string name="firmware_update_msg_confirm_older">The selected version is older than the installed one</string>
     <string name="firmware_update_btn_update">Update</string>
     <string name="firmware_update_item_step_prepare">Preparing</string>
@@ -231,7 +233,6 @@
     <string name="firmware_serial_label_device_version">The unit runs version %1$s</string>
     <string name="firmware_serial_label_written_version">Written version %1$s</string>
     <string name="firmware_serial_msg_still_in_boot">The unit stayed in the bootloader. Power-cycle it to start the firmware and connect again — the version will be shown in the header.</string>
-    <string name="firmware_serial_msg_other_device">The name in the file does not match the unit: the firmware is for %1$s, but %2$s is connected. Make sure this is the right file.</string>
     <string name="firmware_serial_error_file">The file is not a valid .frm firmware.</string>
     <string name="firmware_serial_error_boot_timeout">The unit did not enter the bootloader. Reboot it by power right after starting the update and check the port.</string>
     <string name="firmware_serial_error_not_in_boot">The unit answered but is not in the .frm bootloader.</string>

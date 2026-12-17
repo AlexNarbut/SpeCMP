@@ -9,10 +9,12 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.updat
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.ConfirmCanUi
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.ConfirmUi
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FailureKind
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FileError
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateActions
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateContent
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareUpdateState
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SourceNotFoundUi
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SystemNameMismatch
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdatePhase
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.UpdateProfile
 
@@ -190,4 +192,49 @@ class FirmwareUpdateGallery {
             confirm = base.confirm?.copy(can = ConfirmCanUi("2154", "3312", "1.01")),
         ),
     )
+
+    @Test
+    fun confirmLocalFile() = render(
+        "09b_confirm_local_file",
+        base.copy(
+            phase = UpdatePhase.Confirm,
+            confirm = ConfirmUi(
+                currentVersion = "3.57",
+                newVersion = "3.83",
+                description = "",
+                older = false,
+                localFile = true,
+                fileName = "A_0000-2099_Pandora_DXL47XXv2_DXL47xxBTS_v364_20260126.pld",
+            ),
+        ),
+    )
+
+    @Test
+    fun confirmLocalFileOtherDevice() = render(
+        "09c_confirm_local_file_other_device",
+        base.copy(
+            phase = UpdatePhase.Confirm,
+            confirm = ConfirmUi(
+                currentVersion = "3.57",
+                newVersion = "3.83",
+                description = "",
+                older = false,
+                localFile = true,
+                fileName = "X-4GADS_EG0_rls_v383.pld",
+                nameMismatch = SystemNameMismatch("X-4GADS", "DX4G"),
+            ),
+        ),
+    )
+
+    @Test
+    fun confirmLocalFileWithoutVersion() = render(
+        "09d_confirm_local_file_no_version",
+        base.copy(
+            phase = UpdatePhase.Confirm,
+            confirm = ConfirmUi("3.57", "X-4GADS_EG0_rls_v383_very_long_name.pld", "", older = false, localFile = true),
+        ),
+    )
+
+    @Test
+    fun sourceInvalidFile() = render("03c_source_invalid_file", base.copy(fileError = FileError.Invalid))
 }

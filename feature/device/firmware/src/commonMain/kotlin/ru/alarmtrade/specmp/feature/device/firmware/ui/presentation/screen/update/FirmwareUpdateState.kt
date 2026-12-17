@@ -110,13 +110,17 @@ data class ConfirmCanUi(val blockCode: String?, val newCode: String, val newProf
     val same: Boolean get() = blockCode == newCode
 }
 
-enum class FileError { TooLarge, Failed }
+/** [Invalid] — SDK не разобрал файл: это не прошивка или файл повреждён. */
+enum class FileError { TooLarge, Failed, Invalid }
 
 /** «Скачать»: на сервере нет прошивки в [channel]; [canCode] — искали под CAN-код блока. */
 @Immutable
 data class SourceNotFoundUi(val canCode: String?, val channel: FirmwareChannel)
 
-/** [localFile] — [newVersion] тогда имя файла, описания нет; версию и совместимость проверит только блок. */
+/**
+ * [newVersion] — версия из заголовка файла, а если её там нет — имя файла; [fileName] показывается под версией.
+ * [localFile] — файл с телефона: описания нет, совместимость с модулем проверит только блок.
+ */
 @Immutable
 data class ConfirmUi(
     val currentVersion: String?,
@@ -125,7 +129,13 @@ data class ConfirmUi(
     val older: Boolean,
     val localFile: Boolean = false,
     val can: ConfirmCanUi? = null,
+    val fileName: String? = null,
+    val nameMismatch: SystemNameMismatch? = null,
 )
+
+/** Имя прошивки в файле не совпало с блоком — предупреждение, не запрет. */
+@Immutable
+data class SystemNameMismatch(val fileSystemName: String, val deviceSystemName: String)
 
 class FirmwareUpdateActions(
     val onBack: () -> Unit = {},

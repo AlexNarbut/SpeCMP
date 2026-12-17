@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,6 +29,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareDeviceUnknownException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFileHeader
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareNotFoundException
@@ -273,6 +275,7 @@ class FirmwareUpdateViewModelTest {
         assertEquals(emptyList(), repository.latestCalls)
 
         confirmFile(vm)
+        assertEquals(listOf(BootModeTarget.BluetoothModule to "/cache/tag.bin"), updateRepository.headerCalls)
         assertEquals(listOf(BootModeTarget.BluetoothModule to "/cache/tag.bin"), updateRepository.fileCalls)
         assertEquals(UpdatePhase.Prepare, vm.state.value.phase)
     }
@@ -1088,17 +1091,106 @@ class FirmwareUpdateViewModelTest {
         prepareMain()
         val (vm, _) = viewModel()
 
-        vm.onFilePicked(FirmwareFilePickResult.Picked("fw_3_70.bin", "/tmp/fw_3_70.bin"))
+        vm.onFilePicked(FirmwareFilePickResult.Picked("X-4GADS_EG0_rls_v370.pld", "/tmp/fw.pld"))
         runCurrent()
 
         val state = vm.state.value
         assertEquals(UpdatePhase.Confirm, state.phase)
-        assertEquals(ConfirmUi("3.57", "fw_3_70.bin", "", older = false, localFile = true), state.confirm)
+        assertEquals(listOf(BootModeTarget.MainProgram to "/tmp/fw.pld"), updateRepository.headerCalls)
+        assertEquals(
+            ConfirmUi("3.57", "3.70", "", older = false, localFile = true, fileName = "X-4GADS_EG0_rls_v370.pld"),
+            state.confirm,
+        )
 
         vm.onConfirmUpdate()
         runCurrent()
-        assertEquals(listOf(BootModeTarget.MainProgram to "/tmp/fw_3_70.bin"), updateRepository.fileCalls)
+        assertEquals(listOf(BootModeTarget.MainProgram to "/tmp/fw.pld"), updateRepository.fileCalls)
         assertEquals(emptyList(), updateRepository.calls)
+    }
+
+    @Test
+    fun `older file version for another unit is flagged and warned about on the confirmation`() = test {
+        prepareMain()
+        updateRepository.headers["/tmp/old.pld"] = Response.Success(FirmwareFileHeader("DX-90 r10", "3.55"))
+        val (vm, _) = viewModel()
+
+        vm.onFilePicked(FirmwareFilePickResult.Picked("old.pld", "/tmp/old.pld"))
+        runCurrent()
+
+        val confirm = vm.state.value.confirm
+        assertEquals("3.55", confirm?.newVersion)
+        assertEquals(true, confirm?.older)
+        assertEquals(SystemNameMismatch("DX-90 r10", "DX4G"), confirm?.nameMismatch)
+    }
+
+    @Test
+    fun `file without a version in the header shows its name instead`() = test {
+        prepareMain()
+        updateRepository.defaultHeader = Response.Success(FirmwareFileHeader(null, null))
+        val (vm, _) = viewModel()
+
+        vm.onFilePicked(FirmwareFilePickResult.Picked("fw.mld", "/tmp/fw.mld"))
+        runCurrent()
+
+        assertEquals(ConfirmUi("3.57", "fw.mld", "", older = false, localFile = true), vm.state.value.confirm)
+    }
+
+    @Test
+    fun `file the sdk cannot parse is rejected and the confirmation is not opened`() = test {
+        prepareMain()
+        updateRepository.defaultHeader = Response.Error(IllegalStateException("not firmware"))
+        val (vm, _) = viewModel()
+
+        vm.onFilePicked(FirmwareFilePickResult.Picked("photo.jpg", "/tmp/photo.jpg"))
+        runCurrent()
+        vm.onConfirmUpdate()
+        runCurrent()
+
+        val state = vm.state.value
+        assertEquals(UpdatePhase.Source, state.phase)
+        assertEquals(FileError.Invalid, state.fileError)
+        assertNull(state.confirm)
+        assertEquals(emptyList(), updateRepository.fileCalls)
+    }
+
+    @Test
+    fun `a new pick replaces the file still being parsed`() = test {
+        prepareMain()
+        updateRepository.headers["/tmp/a.pld"] = Response.Success(FirmwareFileHeader("DX4G", "3.60"))
+        updateRepository.headers["/tmp/b.pld"] = Response.Success(FirmwareFileHeader("DX4G", "3.61"))
+        val gate = CompletableDeferred<Unit>()
+        updateRepository.headerGate = gate
+        val (vm, _) = viewModel()
+
+        vm.onFilePicked(FirmwareFilePickResult.Picked("a.pld", "/tmp/a.pld"))
+        runCurrent()
+        vm.onFilePicked(FirmwareFilePickResult.Picked("b.pld", "/tmp/b.pld"))
+        runCurrent()
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("3.61", vm.state.value.confirm?.newVersion)
+        vm.onConfirmUpdate()
+        runCurrent()
+        assertEquals(listOf(BootModeTarget.MainProgram to "/tmp/b.pld"), updateRepository.fileCalls)
+    }
+
+    @Test
+    fun `a rejected pick cancels the file still being parsed`() = test {
+        prepareMain()
+        updateRepository.headerGate = CompletableDeferred()
+        val (vm, _) = viewModel()
+
+        vm.onFilePicked(FirmwareFilePickResult.Picked("a.pld", "/tmp/a.pld"))
+        runCurrent()
+        vm.onFilePicked(FirmwareFilePickResult.TooLarge)
+        runCurrent()
+        updateRepository.headerGate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        assertEquals(FileError.TooLarge, vm.state.value.fileError)
     }
 
     @Test

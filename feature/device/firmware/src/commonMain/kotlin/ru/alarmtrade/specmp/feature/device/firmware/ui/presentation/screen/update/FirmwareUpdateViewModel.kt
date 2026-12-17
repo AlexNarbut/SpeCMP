@@ -240,28 +240,43 @@ class FirmwareUpdateViewModel(
         }
     }
 
+    /** Выбранный файл сначала разбирается; новый выбор отменяет разбор прошлого. */
     fun onFilePicked(result: FirmwareFilePickResult) {
         intent {
-            reduceCore {
-                if (stage != UpdatePhase.Source) return@reduceCore this
-                when (result) {
-                    FirmwareFilePickResult.Cancelled -> this
-
-                    is FirmwareFilePickResult.Picked -> copy(
-                        stage = UpdatePhase.Confirm,
-                        candidate = null,
-                        localFile = result,
-                        sourceError = null,
-                        sourceNotFound = null,
-                        fileError = null,
-                    )
-
-                    FirmwareFilePickResult.TooLarge -> copy(fileError = FileError.TooLarge)
-
-                    FirmwareFilePickResult.Failed -> copy(fileError = FileError.Failed)
-                }
+            if (core.stage != UpdatePhase.Source) return@intent
+            when (result) {
+                FirmwareFilePickResult.Cancelled -> Unit
+                is FirmwareFilePickResult.Picked -> launchReplacing(FILE_INSPECTION) { inspectFile(result) }
+                FirmwareFilePickResult.TooLarge -> rejectFile(FileError.TooLarge)
+                FirmwareFilePickResult.Failed -> rejectFile(FileError.Failed)
             }
         }
+    }
+
+    private suspend fun inspectFile(file: FirmwareFilePickResult.Picked) = subIntent {
+        val target = core.profile?.target ?: return@subIntent
+        val header = withContext(dispatchers.io) { updateRepository.fileHeader(target, file.path) }
+        if (header is Response.Error) logger.w(header.exception) { "Picked firmware file is not parsed" }
+        reduceCore {
+            if (stage != UpdatePhase.Source) return@reduceCore this
+            when (header) {
+                is Response.Success -> copy(
+                    stage = UpdatePhase.Confirm,
+                    candidate = null,
+                    localFile = LocalFirmwareFile(file.name, file.path, header.value),
+                    sourceError = null,
+                    sourceNotFound = null,
+                    fileError = null,
+                )
+
+                is Response.Error -> copy(fileError = FileError.Invalid)
+            }
+        }
+    }
+
+    private suspend fun rejectFile(error: FileError) = subIntent {
+        cancelLaunched(FILE_INSPECTION)
+        reduceCore { if (stage == UpdatePhase.Source) copy(fileError = error) else this }
     }
 
     // Версия выбрана в архиве: сразу на подтверждение (версия, описание и ссылка уже известны — запрашивать нечего).
@@ -530,6 +545,7 @@ class FirmwareUpdateViewModel(
 
     private companion object {
         const val UPDATE_PROCESS = "update"
+        const val FILE_INSPECTION = "file"
         val LINK_GRACE = 3.seconds
     }
 }
