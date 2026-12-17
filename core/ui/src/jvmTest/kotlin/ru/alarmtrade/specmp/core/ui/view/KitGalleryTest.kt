@@ -41,6 +41,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpCommandTone
 import ru.alarmtrade.specmp.core.ui.view.button.CmpStepButton
 import ru.alarmtrade.specmp.core.ui.view.chip.CmpChip
 import ru.alarmtrade.specmp.core.ui.view.effect.CmpAnimatedVisibility
+import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
 import ru.alarmtrade.specmp.core.ui.view.image.CmpCarPhoto
@@ -171,6 +172,44 @@ class KitGalleryTest {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CmpIconTileTone.entries.forEach { tone ->
                         CmpIconTile(icon = rememberVectorPainter(icon.imageVector()), tone = tone)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `render event history icons`() = render("kit-event-icons", EVENT_ICONS_HEIGHT) { EventIconsGallery() }
+
+    @Composable
+    private fun EventIconsGallery() {
+        val events = CmpIcons.entries.subList(CmpIcons.ArmLock.ordinal, CmpIcons.EngineTemp.ordinal + 1)
+        val zones = listOf(
+            CmpIcons.Motion,
+            CmpIcons.Tilt,
+            CmpIcons.Shock,
+            CmpIcons.ExtraSensor,
+            CmpIcons.Ignition,
+            CmpIcons.Handbrake,
+            CmpIcons.Battery,
+            CmpIcons.Trunk,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            (events + zones).chunked(EVENT_ICONS_PER_ROW).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { icon ->
+                        CmpIcon(
+                            imageVector = icon.imageVector(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(40.dp),
+                        )
                     }
                 }
             }
@@ -521,6 +560,8 @@ class KitGalleryTest {
         const val LIST_HEIGHT = 480
         const val RATING_HEIGHT = 720
         const val ICON_TILE_HEIGHT = 240
+        const val EVENT_ICONS_HEIGHT = 400
+        const val EVENT_ICONS_PER_ROW = 9
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }

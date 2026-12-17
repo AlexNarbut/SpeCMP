@@ -137,6 +137,55 @@ fun CmpIcons.imageVector(): ImageVector = when (this) {
     CmpIcons.TaskAlt -> TaskAltIcon
     CmpIcons.Autorenew -> AutorenewIcon
     CmpIcons.Redo -> RedoIcon
+    CmpIcons.ArmLock -> ArmLockIcon
+    CmpIcons.DisarmLock -> DisarmLockIcon
+    CmpIcons.Siren -> SirenIcon
+    CmpIcons.Autostart -> AutostartIcon
+    CmpIcons.EngineStop -> EngineStopIcon
+    CmpIcons.EngineBlocked -> EngineBlockedIcon
+    CmpIcons.ServiceModeOn -> ServiceModeOnIcon
+    CmpIcons.Fueling -> FuelingIcon
+    CmpIcons.Crash -> CrashIcon
+    CmpIcons.GsmSignal -> GsmSignalIcon
+    CmpIcons.GsmLost -> GsmLostIcon
+    CmpIcons.EmergencyCall -> EmergencyCallIcon
+    CmpIcons.EngineStartFailed -> EngineStartFailedIcon
+    CmpIcons.TrackingOn -> TrackingOnIcon
+    CmpIcons.TrackingOff -> TrackingOffIcon
+    CmpIcons.PowerOff -> PowerOffIcon
+    CmpIcons.LowVoltage -> LowVoltageIcon
+    CmpIcons.ProgrammingMode -> ProgrammingModeIcon
+    CmpIcons.ShieldOn -> ShieldOnIcon
+    CmpIcons.ShieldOff -> ShieldOffIcon
+    CmpIcons.ShieldAlert -> ShieldAlertIcon
+    CmpIcons.HeaterFlame -> HeaterFlameIcon
+    CmpIcons.HeaterOff -> HeaterOffIcon
+    CmpIcons.HeaterVoltage -> HeaterVoltageIcon
+    CmpIcons.Pothole -> PotholeIcon
+    CmpIcons.DrivingStyle -> DrivingStyleIcon
+    CmpIcons.AccelCalibrated -> AccelCalibratedIcon
+    CmpIcons.EngineProlong -> EngineProlongIcon
+    CmpIcons.ServiceModeOff -> ServiceModeOffIcon
+    CmpIcons.GsmChannelOff -> GsmChannelOffIcon
+    CmpIcons.Nav11Status -> Nav11StatusIcon
+    CmpIcons.DtcReadRequest -> DtcReadRequestIcon
+    CmpIcons.DtcReadError -> DtcReadErrorIcon
+    CmpIcons.DtcReadSuccess -> DtcReadSuccessIcon
+    CmpIcons.DtcDeleteRequest -> DtcDeleteRequestIcon
+    CmpIcons.SystemMessage -> SystemMessageIcon
+    CmpIcons.EcoOn -> EcoOnIcon
+    CmpIcons.EcoOff -> EcoOffIcon
+    CmpIcons.TyreDeflated -> TyreDeflatedIcon
+    CmpIcons.ChargingStop -> ChargingStopIcon
+    CmpIcons.TagDisarmLockOn -> TagDisarmLockOnIcon
+    CmpIcons.TagDisarmLockOff -> TagDisarmLockOffIcon
+    CmpIcons.TagPollingOn -> TagPollingOnIcon
+    CmpIcons.TagPollingOff -> TagPollingOffIcon
+    CmpIcons.ShockWarning -> ShockWarningIcon
+    CmpIcons.ExtraSensorWarning -> ExtraSensorWarningIcon
+    CmpIcons.FuelLevel -> FuelLevelIcon
+    CmpIcons.CabinTemp -> CabinTempIcon
+    CmpIcons.EngineTemp -> EngineTempIcon
     CmpIcons.Settings -> SettingsIcon
     CmpIcons.DateRange -> DateRangeIcon
     CmpIcons.Schedule -> ScheduleIcon

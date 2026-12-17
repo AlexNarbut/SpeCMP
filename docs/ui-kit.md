@@ -130,6 +130,13 @@ Icon(Icons.Filled.ArrowBack, ...)
 у периферии «Иммобилайзер»; `Memory` остаётся для прошивки, CAN-кода и модели. Иконки с похожим смыслом в других местах
 (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
 
+Иконки «Истории событий» и экранов управления (`CmpCustomIcons.kt`, блок от `ArmLock` до `EngineTemp` в `CmpIcons`):
+постановка/снятие `ArmLock`/`DisarmLock` (они же — двери в «Диагностике CAN»), `Siren`, семья двигателя `Autostart` +
+`EngineStop`/`EngineProlong`/`EngineBlocked`/`EngineStartFailed`, щиты `ShieldOn`/`ShieldOff`/`ShieldAlert`,
+`HeaterFlame`/`HeaterOff`, `PowerOff`, `HeaterVoltage`, предупредительные зоны `ShockWarning`/`ExtraSensorWarning`,
+показатели `FuelLevel`/`CabinTemp`/`EngineTemp` и прочие типы событий. Итоговая таблица —
+`.ai-design/icons/event-history/final.md`, галерея — `kit-event-icons` (`KitGalleryTest`).
+
 **Архитектура:**
 - `CmpIcons` — enum без данных, только имена.
 - `CmpIcons.imageVector()` — `@Composable` расширение, резолвит enum → свой `ImageVector` из `icon/CmpCustomIcons*.kt`.
