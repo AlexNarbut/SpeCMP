@@ -99,6 +99,8 @@ fun CmpIconTile(
         CmpIconTileTone.Brand -> colors.brandPrimaryHighlight to colors.brandPrimaryDefault
         CmpIconTileTone.Warning -> colors.warningHighlight to colors.warningDefault
         CmpIconTileTone.Error -> colors.errorHighlight to colors.errorDefault
+        CmpIconTileTone.Success -> colors.successHighlight to colors.successDefault
+        CmpIconTileTone.Info -> colors.infoHighlight to colors.infoDefault
     }
     Box(
         modifier = modifier.size(size).background(fill, RoundedCornerShape(CmpRadius.cardSmall)),
@@ -108,4 +110,4 @@ fun CmpIconTile(
     }
 }
 
-enum class CmpIconTileTone { Neutral, Brand, Warning, Error }
+enum class CmpIconTileTone { Neutral, Brand, Warning, Error, Success, Info }

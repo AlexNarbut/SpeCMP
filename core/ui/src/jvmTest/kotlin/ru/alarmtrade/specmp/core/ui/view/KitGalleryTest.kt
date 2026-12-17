@@ -28,6 +28,8 @@ import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.core.ui.theme.cmpDomainColors
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpCountPill
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
+import ru.alarmtrade.specmp.core.ui.view.badge.CmpIconTile
+import ru.alarmtrade.specmp.core.ui.view.badge.CmpIconTileTone
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
@@ -149,6 +151,28 @@ class KitGalleryTest {
                     icon = CmpIcons.Inventory2,
                     size = CmpButtonSize.M,
                 )
+            }
+        }
+    }
+
+    @Test
+    fun `render icon tile tones`() = render("kit-icon-tile", ICON_TILE_HEIGHT) { IconTileGallery() }
+
+    @Composable
+    private fun IconTileGallery() {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            listOf(CmpIcons.Armed, CmpIcons.Engine, CmpIcons.Tune).forEach { icon ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CmpIconTileTone.entries.forEach { tone ->
+                        CmpIconTile(icon = rememberVectorPainter(icon.imageVector()), tone = tone)
+                    }
+                }
             }
         }
     }
@@ -496,6 +520,7 @@ class KitGalleryTest {
         const val TABS_HEIGHT = 360
         const val LIST_HEIGHT = 480
         const val RATING_HEIGHT = 720
+        const val ICON_TILE_HEIGHT = 240
         const val FRAMES = 10
         const val FRAME_NANOS = 100_000_000L
     }
