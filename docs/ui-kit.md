@@ -106,8 +106,9 @@ Icon(Icons.Filled.ArrowBack, ...)
 2. Фрагмент `internal val XIcon` — в тематический файл `icon/CmpCustomIcons*.kt`: `Navigation` (стрелки, шевроны,
    меню, поиск, обновление), `Actions` (команды, правка, сохранение, ссылки, фильтр), `Status` (информация,
    предупреждения, замки, видимость, время), `Devices` (связь, облако, железо, транспорт), `Media` (фото, видео,
-   документы, карта, тема, общение); иконки состояния авто и устройства — `CmpCustomIcons.kt`. Векторы — viewport 24,
-   контур линией 1.5, скругления, чёрный штрих (цвет даёт `tint`).
+   документы, карта, тема, общение), `Events` (типы событий «Истории событий» и экранов управления); иконки состояния
+   авто и устройства — `CmpCustomIcons.kt`. Векторы — viewport 24, контур линией 1.5, скругления, чёрный штрих (цвет
+   даёт `tint`).
 3. Элемент в `CmpIcons` и ветка `CmpIcons.X -> XIcon` в `CmpIcons.imageVector()` (`icon/CmpIconsResolver.kt`).
 4. Направленная иконка (стрелка/шеврон «вперёд-назад», отправка, выход, список, чат, «открыть», громкость и т. п.)
    — `outlineIcon(..., autoMirror = true)`: в RTL зеркалится.
@@ -130,7 +131,7 @@ Icon(Icons.Filled.ArrowBack, ...)
 у периферии «Иммобилайзер»; `Memory` остаётся для прошивки, CAN-кода и модели. Иконки с похожим смыслом в других местах
 (`DirectionsCar`, `Memory`, `Speed`, `Key`…) не подменяются.
 
-Иконки «Истории событий» и экранов управления (`CmpCustomIcons.kt`, блок от `ArmLock` до `EngineTemp` в `CmpIcons`):
+Иконки «Истории событий» и экранов управления (`CmpCustomIconsEvents.kt`, блок от `ArmLock` до `EngineTemp` в `CmpIcons`):
 постановка/снятие `ArmLock`/`DisarmLock` (они же — двери в «Диагностике CAN»), `Siren`, семья двигателя `Autostart` +
 `EngineStop`/`EngineProlong`/`EngineBlocked`/`EngineStartFailed`, щиты `ShieldOn`/`ShieldOff`/`ShieldAlert`,
 `HeaterFlame`/`HeaterOff`, `PowerOff`, `HeaterVoltage`, предупредительные зоны `ShockWarning`/`ExtraSensorWarning`,
