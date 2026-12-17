@@ -2,8 +2,8 @@ package ru.alarmtrade.specmp.feature.device.eventhistory.data.mapper
 
 import ru.alarmtrade.devices.domain.alarmDevice.event.DeviceEventType
 import ru.alarmtrade.devices.domain.alarmDevice.event.DeviceMainEventType
-import ru.alarmtrade.devices.domain.alarmDevice.event.EventsHistoryPage
 import ru.alarmtrade.devices.domain.alarmDevice.event.EventsHistoryPageEnd
+import ru.alarmtrade.devices.domain.alarmDevice.event.EventsHistoryPageItem
 import ru.alarmtrade.devices.domain.alarmDevice.state.DeviceState
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.AlarmZoneStatus
 import ru.alarmtrade.devices.domain.alarmDevice.state.status.SecurityStatus
@@ -14,21 +14,23 @@ import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryCarS
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryEvent
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryEventKind
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryMetrics
-import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryPage
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryPageEnd
+import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryPageItem
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistorySecurity
 
 private const val GSM_SUB_LOST = 1
 private const val GSM_SUB_INCOMING_CALL = 3
 
-internal fun EventsHistoryPage.toHistoryPage(): HistoryPage = HistoryPage(
-    events = states.map { it.toHistoryEvent() },
-    end = when (end) {
-        EventsHistoryPageEnd.MORE -> HistoryPageEnd.MORE
-        EventsHistoryPageEnd.JOURNAL_END -> HistoryPageEnd.JOURNAL_END
-        EventsHistoryPageEnd.INTERRUPTED -> HistoryPageEnd.INTERRUPTED
-    },
-)
+internal fun EventsHistoryPageItem.toHistoryPageItem(): HistoryPageItem = when (this) {
+    is EventsHistoryPageItem.Event -> HistoryPageItem.Event(state.toHistoryEvent())
+    is EventsHistoryPageItem.End -> HistoryPageItem.End(end.toHistoryPageEnd())
+}
+
+private fun EventsHistoryPageEnd.toHistoryPageEnd(): HistoryPageEnd = when (this) {
+    EventsHistoryPageEnd.MORE -> HistoryPageEnd.MORE
+    EventsHistoryPageEnd.JOURNAL_END -> HistoryPageEnd.JOURNAL_END
+    EventsHistoryPageEnd.INTERRUPTED -> HistoryPageEnd.INTERRUPTED
+}
 
 // SDK заполняет title для всех кодов, кроме пустой записи и CAR_STATE, — их в порции нет.
 internal fun DeviceState.toHistoryEvent(): HistoryEvent {

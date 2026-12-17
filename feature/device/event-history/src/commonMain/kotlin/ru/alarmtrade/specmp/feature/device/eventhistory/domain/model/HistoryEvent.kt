@@ -21,14 +21,19 @@ data class HistoryEvent(
 
 data class GeoPoint(val latitude: Float, val longitude: Float)
 
-/** `null` — блок не записал показатель. */
+/** `null` — блок не записал показатель (напряжение и топливо 0); температуры — как есть, 0 °C — настоящее значение. */
 data class HistoryMetrics(
     val voltage: Float?,
     val engineTemp: Int?,
     val cabinTemp: Int?,
     val outsideTemp: Int?,
     val fuelPercent: Int?,
-)
+) {
+    /** `false` — «Блок не записал показатели»: нет напряжения и топлива и все температуры нулевые. */
+    val isRecorded: Boolean
+        get() = voltage != null || fuelPercent != null ||
+            listOf(engineTemp, cabinTemp, outsideTemp).any { (it ?: 0) != 0 }
+}
 
 /** Снимок машины из пакета события: только то, что блок пишет в журнал (`design/features/event-history`). */
 data class HistoryCarState(
@@ -72,6 +77,13 @@ enum class HistoryAlarmCause {
 }
 
 data class HistoryPage(val events: List<HistoryEvent>, val end: HistoryPageEnd)
+
+/** Шаг чтения порции: события по одному по мере ответа блока, последним — [End]. */
+sealed interface HistoryPageItem {
+    data class Event(val event: HistoryEvent) : HistoryPageItem
+
+    data class End(val end: HistoryPageEnd) : HistoryPageItem
+}
 
 /** [MORE] — порция полная; [JOURNAL_END] — журнал кончился; [INTERRUPTED] — блок не ответил посреди порции. */
 enum class HistoryPageEnd { MORE, JOURNAL_END, INTERRUPTED }

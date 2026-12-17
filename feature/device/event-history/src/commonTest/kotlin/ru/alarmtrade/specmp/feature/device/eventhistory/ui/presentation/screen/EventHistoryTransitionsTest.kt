@@ -11,6 +11,7 @@ import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryPage
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryPageEnd
 import ru.alarmtrade.specmp.feature.device.eventhistory.fixtures.JournalRecord
 import ru.alarmtrade.specmp.feature.device.eventhistory.fixtures.toDeviceState
+import ru.alarmtrade.specmp.feature.device.eventhistory.ui.presentation.model.EventHistoryError
 
 class EventHistoryTransitionsTest {
 
@@ -69,5 +70,58 @@ class EventHistoryTransitionsTest {
         assertFalse(ready.copy(tail = HistoryTail.Error).canLoadMore())
         assertFalse(ready.copy(connection = HistoryConnection.DISCONNECTED).canLoadMore())
         assertFalse(ready.copy(initial = LCEState.Content(Unit, isUpdating = true)).canLoadMore())
+    }
+
+    @Test
+    fun `portion event goes to the list at once, first one turns loading into content`() {
+        val loading = EventHistoryState(tail = HistoryTail.Loading(0, 10))
+
+        val one = loading.withPortionEvent(event("2026-12-17T10:00:00"), loaded = 1, total = 10)
+        val two = one.withPortionEvent(event("2026-12-16T10:00:00"), loaded = 2, total = 10)
+
+        assertEquals(LCEState.Content(Unit), one.initial)
+        assertEquals(HistoryTail.Loading(2, 10), two.tail)
+        assertEquals(
+            appendEvents(emptyList(), listOf(event("2026-12-17T10:00:00"), event("2026-12-16T10:00:00"))),
+            two.items,
+        )
+        assertEquals(HistoryTail.Idle, two.withPortionEnd(HistoryPageEnd.MORE, loaded = 2).tail)
+        assertEquals(HistoryTail.End, two.withPortionEnd(HistoryPageEnd.MORE, loaded = 0).tail)
+        assertEquals(HistoryTail.Error, two.withPortionEnd(HistoryPageEnd.INTERRUPTED, loaded = 2).tail)
+    }
+
+    @Test
+    fun `kept opened event gets its row back when it comes in a portion, others do not take it`() {
+        val opened = event("2026-12-15T10:00:00")
+        val kept = EventHistoryState(initial = LCEState.Content(Unit), selectedEvent = opened)
+
+        val other = kept.withPortionEvent(event("2026-12-16T10:00:00"), loaded = 1, total = 10)
+        val back = other.withPortionEvent(opened, loaded = 2, total = 10)
+
+        assertEquals(null, other.selectedId)
+        assertEquals(1, back.selectedId)
+        assertEquals(opened, back.selectedEvent)
+    }
+
+    @Test
+    fun `reread first page keeps the opened event when it is gone and moves it when found`() {
+        val opened = event("2026-12-15T10:00:00")
+        val state = EventHistoryState(initial = LCEState.Content(Unit), selectedId = 7, selectedEvent = opened)
+
+        val gone = state.withFirstPage(HistoryPage(listOf(event("2026-12-17T10:00:00")), HistoryPageEnd.MORE))
+        val moved = state.withFirstPage(HistoryPage(listOf(event("2026-12-17T10:00:00"), opened), HistoryPageEnd.MORE))
+
+        assertEquals(null, gone.selectedId)
+        assertEquals(opened, gone.selectedEvent)
+        assertEquals(1, moved.selectedId)
+        assertEquals(opened, moved.selectedEvent)
+    }
+
+    @Test
+    fun `failed first load without a list drops the counter`() {
+        val failed = EventHistoryState(tail = HistoryTail.Loading(0, 10)).withFirstPageFailed()
+
+        assertEquals(LCEState.Error(EventHistoryError.LOAD_FAILED), failed.initial)
+        assertEquals(HistoryTail.Idle, failed.tail)
     }
 }

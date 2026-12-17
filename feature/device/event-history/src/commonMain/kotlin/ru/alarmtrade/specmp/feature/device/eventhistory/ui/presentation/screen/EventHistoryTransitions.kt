@@ -12,33 +12,50 @@ import ru.alarmtrade.specmp.feature.device.eventhistory.ui.presentation.model.Ev
 internal fun EventHistoryState.canLoadMore(): Boolean = connection == HistoryConnection.CONNECTED &&
     initial is LCEState.Content && !initial.isUpdating && initial.updateError == null && tail == HistoryTail.Idle
 
-/** Первая порция после старта, «Обновить» или переподключения: заменяет список целиком. */
+/**
+ * Перечитанная первая порция («Обновить», переподключение) заменяет список целиком. Выбранное событие ищется по
+ * равенству (новые события сверху сдвигают id); не нашлось — остаётся открытым без строки в списке.
+ */
 internal fun EventHistoryState.withFirstPage(page: HistoryPage): EventHistoryState {
-    val previous = selectedEvent
     val items = appendEvents(emptyList(), page.events)
     return copy(
         initial = LCEState.Content(Unit),
         items = items,
-        tail = page.tailAfter(),
-        selectedId = previous?.let { items.idOf(it) },
+        tail = page.end.tailAfter(loaded = page.events.size),
+        selectedId = selectedEvent?.let { items.idOf(it) },
     )
 }
 
 /** Первая порция не прочитана: без списка — экран ошибки, со старым списком — он остаётся с ошибкой обновления. */
 internal fun EventHistoryState.withFirstPageFailed(): EventHistoryState = when (initial) {
     is LCEState.Content -> copy(initial = LCEState.Content(Unit, updateError = EventHistoryError.LOAD_FAILED))
-    else -> copy(initial = LCEState.Error(EventHistoryError.LOAD_FAILED))
+    else -> copy(initial = LCEState.Error(EventHistoryError.LOAD_FAILED), tail = HistoryTail.Idle)
 }
 
-internal fun EventHistoryState.withNextPage(page: HistoryPage): EventHistoryState =
-    copy(items = appendEvents(items, page.events), tail = page.tailAfter())
+/**
+ * Событие порции — сразу в конец списка (первая загрузка без списка с ним становится `Content`); [loaded] — сколько
+ * событий порции пришло, считая это.
+ */
+internal fun EventHistoryState.withPortionEvent(event: HistoryEvent, loaded: Int, total: Int): EventHistoryState {
+    val items = appendEvents(items, listOf(event))
+    val relinked = selectedId ?: selectedEvent?.takeIf { it == event }?.let { items.idOf(it) }
+    return copy(
+        initial = LCEState.Content(Unit),
+        items = items,
+        tail = HistoryTail.Loading(loaded, total),
+        selectedId = relinked,
+    )
+}
+
+internal fun EventHistoryState.withPortionEnd(end: HistoryPageEnd, loaded: Int): EventHistoryState =
+    copy(tail = end.tailAfter(loaded))
 
 /** Первая порция оборвалась, не дав ни одного события, — это ошибка чтения, а не пустой журнал. */
 internal fun HistoryPage.isEmptyInterrupted(): Boolean = end == HistoryPageEnd.INTERRUPTED && events.isEmpty()
 
 // Пустая порция с MORE — дочитывать нечего: иначе UI будет просить порции бесконечно.
-private fun HistoryPage.tailAfter(): HistoryTail = when (end) {
-    HistoryPageEnd.MORE -> if (events.isEmpty()) HistoryTail.End else HistoryTail.Idle
+private fun HistoryPageEnd.tailAfter(loaded: Int): HistoryTail = when (this) {
+    HistoryPageEnd.MORE -> if (loaded == 0) HistoryTail.End else HistoryTail.Idle
     HistoryPageEnd.JOURNAL_END -> HistoryTail.End
     HistoryPageEnd.INTERRUPTED -> HistoryTail.Error
 }

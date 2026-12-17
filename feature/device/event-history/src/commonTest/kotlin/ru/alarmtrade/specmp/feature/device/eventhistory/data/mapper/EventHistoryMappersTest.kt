@@ -2,16 +2,22 @@ package ru.alarmtrade.specmp.feature.device.eventhistory.data.mapper
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDateTime
 import ru.alarmtrade.devices.domain.alarmDevice.event.DeviceEventType
 import ru.alarmtrade.devices.domain.alarmDevice.event.DeviceMainEventType
+import ru.alarmtrade.devices.domain.alarmDevice.event.EventsHistoryPageEnd
+import ru.alarmtrade.devices.domain.alarmDevice.event.EventsHistoryPageItem
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.GeoPoint
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryAlarmCause
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryCarState
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryEventCategory
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryEventKind
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryMetrics
+import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryPageEnd
+import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistoryPageItem
 import ru.alarmtrade.specmp.feature.device.eventhistory.domain.model.HistorySecurity
 import ru.alarmtrade.specmp.feature.device.eventhistory.fixtures.JournalRecord
 import ru.alarmtrade.specmp.feature.device.eventhistory.fixtures.toDeviceState
@@ -161,6 +167,47 @@ class EventHistoryMappersTest {
             HistoryMetrics(voltage = null, engineTemp = 0, cabinTemp = 0, outsideTemp = 0, fuelPercent = null),
             event.metrics,
         )
+    }
+
+    @Test
+    fun `record without any metric is not recorded, any single metric makes it recorded`() {
+        val none = JournalRecord("2026-12-17T00:01:00", 0x02, 1, "Снятие с охраны").toDeviceState().toHistoryEvent()
+        assertFalse(none.metrics.isRecorded, "voltage 0, fuel 0 and all temperatures 0")
+
+        val record = { voltage: Float, engine: Int, cabin: Int, outside: Int, fuel: Int ->
+            JournalRecord(
+                "2026-12-17T00:01:00", 0x02, 1, "Снятие с охраны", voltage = voltage, engineTemp = engine,
+                cabinTemp = cabin, outsideTemp = outside, fuel = fuel,
+            ).toDeviceState().toHistoryEvent().metrics
+        }
+        assertTrue(record(12.4f, 0, 0, 0, 0).isRecorded)
+        assertTrue(record(0f, 0, 0, 0, 30).isRecorded)
+        assertTrue(record(0f, 85, 0, 0, 0).isRecorded)
+        assertTrue(record(0f, 0, -3, 0, 0).isRecorded)
+        assertTrue(record(0f, 0, 0, -12, 0).isRecorded)
+        assertEquals(HistoryMetrics(null, 0, 0, -12, null), record(0f, 0, 0, -12, 0), "0 °C stays a value")
+    }
+
+    @Test
+    fun `metrics with null temperatures and nothing else are not recorded`() {
+        assertFalse(HistoryMetrics(null, null, null, null, null).isRecorded)
+        assertTrue(HistoryMetrics(null, null, 1, null, null).isRecorded)
+    }
+
+    @Test
+    fun `page items map events and every end`() {
+        val state = JournalRecord("2026-12-17T03:40:00", 0x01, 1, "Постановка под охрану").toDeviceState()
+
+        assertEquals(
+            HistoryPageItem.Event(state.toHistoryEvent()),
+            EventsHistoryPageItem.Event(state).toHistoryPageItem(),
+        )
+        EventsHistoryPageEnd.entries.forEach { end ->
+            assertEquals(
+                HistoryPageItem.End(HistoryPageEnd.valueOf(end.name)),
+                EventsHistoryPageItem.End(end).toHistoryPageItem(),
+            )
+        }
     }
 
     @Test

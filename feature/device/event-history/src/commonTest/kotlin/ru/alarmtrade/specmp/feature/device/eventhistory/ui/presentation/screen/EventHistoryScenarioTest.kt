@@ -129,6 +129,111 @@ class EventHistoryScenarioTest {
     }
 
     @Test
+    fun `events of a later portion come into the list one by one with the counter`() = test {
+        val vm = viewModel()
+        dataSource.hold = CompletableDeferred()
+        dataSource.holdAfter = 4
+
+        loadMore(vm)
+
+        assertEquals(expectedRows(realJournal.take(14)), vm.screen.rows, "days are grouped as events come")
+        assertEquals(HistoryTail.Loading(loaded = 4, total = 10), vm.screen.tail)
+        loadMore(vm)
+        assertEquals(listOf(first, next), dataSource.requests, "no second read while a portion is coming")
+
+        dataSource.hold?.complete(Unit)
+        runCurrent()
+
+        assertEquals(expectedRows(realJournal.take(20)), vm.screen.rows)
+        assertEquals(HistoryTail.Idle, vm.screen.tail)
+    }
+
+    @Test
+    fun `first portion without a list shows events as they come with the counter`() = test {
+        dataSource.gate = CompletableDeferred()
+        dataSource.hold = CompletableDeferred()
+        dataSource.holdAfter = 3
+        val vm = viewModel()
+
+        assertEquals(ScreenText("loading", emptyList(), HistoryTail.Loading(0, 10), CONNECTED), vm.screen)
+
+        dataSource.gate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(
+            ScreenText("content", expectedRows(realJournal.take(3)), HistoryTail.Loading(3, 10), CONNECTED),
+            vm.screen,
+        )
+        loadMore(vm)
+        assertEquals(listOf(first), dataSource.requests)
+
+        dataSource.hold?.complete(Unit)
+        runCurrent()
+
+        assertEquals(ScreenText("content", expectedRows(realJournal.take(10)), HistoryTail.Idle, CONNECTED), vm.screen)
+    }
+
+    @Test
+    fun `sdk error in the middle of the first portion keeps what came with retry`() = test {
+        dataSource.faults[1] = Fault.Error(IllegalStateException("timeout"), delivered = 3)
+
+        val vm = viewModel()
+
+        assertEquals(ScreenText("content", expectedRows(realJournal.take(3)), HistoryTail.Error, CONNECTED), vm.screen)
+
+        vm.onRetry()
+        runCurrent()
+
+        assertEquals(listOf(first, next), dataSource.requests)
+        assertEquals(expectedRows(realJournal.take(13)), vm.screen.rows)
+    }
+
+    @Test
+    fun `lost link in the middle of the first portion keeps what came, return rereads from the start`() = test {
+        dataSource.hold = CompletableDeferred()
+        dataSource.holdAfter = 3
+        val vm = viewModel()
+
+        loseLink()
+
+        assertEquals(
+            ScreenText("content", expectedRows(realJournal.take(3)), HistoryTail.Idle, DISCONNECTED),
+            vm.screen,
+        )
+
+        dataSource.hold = null
+        restoreLink()
+
+        assertEquals(ScreenText("content", expectedRows(realJournal.take(10)), HistoryTail.Idle, CONNECTED), vm.screen)
+        assertEquals(listOf(first, first), dataSource.requests)
+    }
+
+    @Test
+    fun `reread over the old list replaces it only when the portion ends`() = test {
+        val vm = viewModel()
+        dataSource.journal = (listOf(newest) + realJournal).map { it.toDeviceState() }
+        dataSource.hold = CompletableDeferred()
+        dataSource.holdAfter = 5
+
+        vm.onRefresh()
+        runCurrent()
+
+        assertEquals(
+            ScreenText("content updating", expectedRows(realJournal.take(10)), HistoryTail.Idle, CONNECTED),
+            vm.screen,
+            "no counter over the old list",
+        )
+
+        dataSource.hold?.complete(Unit)
+        runCurrent()
+
+        assertEquals(
+            ScreenText("content", expectedRows(listOf(newest) + realJournal.take(9)), HistoryTail.Idle, CONNECTED),
+            vm.screen,
+        )
+    }
+
+    @Test
     fun `portion cut by the unit keeps what came, retry continues from the same place without gaps`() = test {
         dataSource.faults[2] = Fault.Interrupt(delivered = 4)
         val vm = viewModel()
@@ -347,16 +452,67 @@ class EventHistoryScenarioTest {
     }
 
     @Test
-    fun `selection is dropped when the event is no longer in the reread list`() = test {
+    fun `opened event stays open when it is not in the reread list, row selection is gone`() = test {
         val vm = viewModel()
         loadMore(vm)
         vm.onEventClick(15)
         runCurrent()
+        val opened = vm.state.value.selectedEvent
+
+        loseLink()
+        restoreLink()
+
+        assertEquals("null ${realJournal[15].title}", vm.screen.selected)
+        assertEquals(opened, vm.state.value.selectedEvent)
+        assertEquals(expectedRows(realJournal.take(10)), vm.screen.rows)
+
+        vm.onEventClick(2)
+        runCurrent()
+        assertEquals("2 ${realJournal[2].title}", vm.screen.selected, "another row opens normally")
+    }
+
+    @Test
+    fun `opened event that comes again in a later portion gets its row back`() = test {
+        val vm = viewModel()
+        loadMore(vm)
+        vm.onEventClick(12)
+        runCurrent()
 
         vm.onRefresh()
         runCurrent()
+        assertEquals("null ${realJournal[12].title}", vm.screen.selected)
 
-        assertEquals(null, vm.screen.selected)
+        loadMore(vm)
+
+        assertEquals("12 ${realJournal[12].title}", vm.screen.selected)
+    }
+
+    @Test
+    fun `opened event moved by new events gets its new id after reconnect`() = test {
+        val vm = viewModel()
+        vm.onEventClick(3)
+        runCurrent()
+        dataSource.journal = (listOf(newest) + realJournal).map { it.toDeviceState() }
+
+        loseLink()
+        restoreLink()
+
+        assertEquals("4 Постановка под охрану", vm.screen.selected)
+    }
+
+    @Test
+    fun `selection clear closes a kept event too`() = test {
+        val vm = viewModel()
+        loadMore(vm)
+        vm.onEventClick(15)
+        vm.onRefresh()
+        runCurrent()
+
+        vm.onSelectionClear()
+        runCurrent()
+
+        assertEquals(null, vm.state.value.selectedEvent)
+        assertEquals(null, vm.state.value.selectedId)
     }
 
     @Test
