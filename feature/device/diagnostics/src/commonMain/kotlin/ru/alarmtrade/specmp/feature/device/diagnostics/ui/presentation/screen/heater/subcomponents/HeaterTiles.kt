@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import kotlin.math.round
 import kotlinx.collections.immutable.ImmutableList
@@ -43,6 +44,8 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpReduceMotion
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
+import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
+import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
@@ -54,7 +57,6 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.he
 import specmp.feature.device.diagnostics.generated.resources.Res
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_heater_fan
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_heater_fan_off
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_heater_voltage
 
 /** Плитки напряжения и мощности: число, сегментная полоска и подпись; вентилятор крутится быстрее с мощностью. */
 @Composable
@@ -84,7 +86,7 @@ private fun VoltageTile(heater: HeaterView?, modifier: Modifier = Modifier) {
     }
     val volts = heater?.voltage ?: 0f
     HeaterTile(
-        icon = painterResource(Res.drawable.diagnostics_heater_voltage),
+        icon = rememberVectorPainter(CmpIcons.HeaterVoltage.imageVector()),
         label = stringResource(Strings.string.diagnostics_heater_label_voltage),
         loading = heater == null,
         value = if (on) voltageText(volts) else stringResource(Strings.string.diagnostics_heater_value_none),

@@ -8,37 +8,26 @@ import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.icon.imageVector
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.can.CanCommand
 import specmp.feature.device.diagnostics.generated.resources.Res
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_can_arm
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_can_autostart
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_can_disarm
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_can_headlights
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_can_horn
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_can_siren
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_can_trunk
 
 @Composable
 internal fun canCommandPainter(command: CanCommand): Painter = when (command) {
-    CanCommand.ARM_ORIGINAL_ALARM -> painterResource(Res.drawable.diagnostics_can_arm)
-
-    CanCommand.DISARM_ORIGINAL_ALARM -> painterResource(Res.drawable.diagnostics_can_disarm)
-
-    CanCommand.OPEN_TRUNK -> painterResource(Res.drawable.diagnostics_can_trunk)
-
     CanCommand.HEADLIGHTS_ON, CanCommand.HEADLIGHTS_OFF -> painterResource(Res.drawable.diagnostics_can_headlights)
-
     CanCommand.HORN_100_MS, CanCommand.HORN_500_MS -> painterResource(Res.drawable.diagnostics_can_horn)
-
-    CanCommand.SOUND_INDICATION_1, CanCommand.SOUND_INDICATION_2 -> painterResource(Res.drawable.diagnostics_can_siren)
-
-    CanCommand.BEFORE_REMOTE_START, CanCommand.AFTER_REMOTE_START ->
-        painterResource(Res.drawable.diagnostics_can_autostart)
-
-    else -> rememberVectorPainter(MaterialIcons.getValue(command).imageVector())
+    else -> rememberVectorPainter(KitIcons.getValue(command).imageVector())
 }
 
-private val MaterialIcons = mapOf(
-    CanCommand.LOCK_DOORS to CmpIcons.Lock,
-    CanCommand.UNLOCK_DOORS to CmpIcons.LockOpen,
+private val KitIcons = mapOf(
+    CanCommand.ARM_ORIGINAL_ALARM to CmpIcons.ShieldOn,
+    CanCommand.DISARM_ORIGINAL_ALARM to CmpIcons.ShieldOff,
+    CanCommand.OPEN_TRUNK to CmpIcons.Trunk,
+    CanCommand.SOUND_INDICATION_1 to CmpIcons.Siren,
+    CanCommand.SOUND_INDICATION_2 to CmpIcons.Siren,
+    CanCommand.BEFORE_REMOTE_START to CmpIcons.Autostart,
+    CanCommand.AFTER_REMOTE_START to CmpIcons.Autostart,
+    CanCommand.LOCK_DOORS to CmpIcons.ArmLock,
+    CanCommand.UNLOCK_DOORS to CmpIcons.DisarmLock,
     CanCommand.KEYLESS_ON to CmpIcons.Key,
     CanCommand.KEYLESS_OFF to CmpIcons.KeyOff,
     CanCommand.OPEN_WINDOWS to CmpIcons.KeyboardDoubleArrowDown,

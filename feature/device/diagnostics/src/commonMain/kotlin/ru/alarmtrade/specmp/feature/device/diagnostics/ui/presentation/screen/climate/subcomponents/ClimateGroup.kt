@@ -54,7 +54,6 @@ import specmp.feature.device.diagnostics.generated.resources.diagnostics_climate
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_climate_defroster
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_climate_glass_heating
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_climate_hv_battery
-import specmp.feature.device.diagnostics.generated.resources.diagnostics_climate_power_off
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_climate_seat_heating
 import specmp.feature.device.diagnostics.generated.resources.diagnostics_climate_steering_heating
 
@@ -132,7 +131,7 @@ private fun ClimateAction.verb(): StringResource = when (this) {
 @Composable
 internal fun ClimateAction.painter(): Painter = when (this) {
     ClimateAction.ON -> rememberVectorPainter(CmpIcons.PowerSettingsNew.imageVector())
-    ClimateAction.OFF -> painterResource(Res.drawable.diagnostics_climate_power_off)
+    ClimateAction.OFF -> rememberVectorPainter(CmpIcons.PowerOff.imageVector())
     ClimateAction.WINDOWS_UP -> painterResource(Res.drawable.diagnostics_climate_arrow_up)
     ClimateAction.WINDOWS_DOWN -> painterResource(Res.drawable.diagnostics_climate_arrow_down)
     ClimateAction.SET_TEMPERATURE -> rememberVectorPainter(CmpIcons.Tune.imageVector())
