@@ -7,6 +7,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.Firmwa
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.archive.FirmwareArchiveRequest
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.BlockCanUi
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FileError
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SystemNameMismatch
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.title
 
@@ -44,8 +45,6 @@ sealed interface SerialPhase {
 
     data class Error(val failure: SerialFirmwareFailure) : SerialPhase
 }
-
-data class SystemNameMismatch(val fileSystemName: String, val deviceSystemName: String)
 
 sealed interface SerialFileProblem {
     data object NotFrm : SerialFileProblem

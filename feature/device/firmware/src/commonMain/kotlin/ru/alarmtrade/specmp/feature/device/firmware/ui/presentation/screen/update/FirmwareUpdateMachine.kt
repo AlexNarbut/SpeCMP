@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFileHeader
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
@@ -16,7 +17,6 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwareBootRequest
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.FirmwarePreselect
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.model.FirmwareError
-import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.platform.FirmwareFilePickResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeTarget
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
@@ -52,7 +52,7 @@ data class UpdateCore(
     val selectedModuleId: Long? = null,
     val channel: FirmwareChannel = FirmwareChannel.RELEASE,
     val candidate: FirmwareVersion? = null,
-    val localFile: FirmwareFilePickResult.Picked? = null,
+    val localFile: LocalFirmwareFile? = null,
     val fileError: FileError? = null,
     val sourceError: FirmwareError? = null,
     val sourceNotFound: SourceNotFoundUi? = null,
@@ -78,6 +78,10 @@ data class UpdateCore(
     val finishing: Boolean
         get() = reboot == DeviceReboot.ToMain && acknowledged
 }
+
+/** Файл с телефона, заголовок которого разобрал SDK. */
+@Immutable
+data class LocalFirmwareFile(val name: String, val path: String, val header: FirmwareFileHeader)
 
 /** Процесс запущен, но в блок ещё ничего не записано. */
 internal fun UpdatePhase.notStarted(): Boolean =
@@ -228,21 +232,39 @@ private fun blockCanOf(profile: BootBlock?): BlockCanUi? {
 
 private fun confirmOf(core: UpdateCore, current: String?): ConfirmUi? {
     val blockCan = blockCanOf(core.profile)
-    core.localFile?.let { file ->
-        return ConfirmUi(current, file.name, description = "", older = false, localFile = true)
-    }
+    core.localFile?.let { file -> return localConfirmOf(file, current, core.profile?.deviceName) }
     return core.candidate?.let { version ->
         ConfirmUi(
             currentVersion = current,
             newVersion = version.version,
             description = version.description,
-            older = current != null && version.version.relationTo(current) == VersionRelation.Older,
+            older = version.version.isOlderThan(current),
             can = version.canCode?.takeIf { blockCan != null }?.let { code ->
                 ConfirmCanUi(blockCode = blockCan?.code, newCode = code, newProfile = version.canVersion)
             },
         )
     }
 }
+
+// Имя прошивки сверяется с именем блока, как его знает загрузчик: основной программы — имя системы, Bluetooth-модуля —
+// имя прошивки модуля.
+private fun localConfirmOf(file: LocalFirmwareFile, current: String?, deviceName: String?): ConfirmUi {
+    val version = file.header.version
+    return ConfirmUi(
+        currentVersion = current,
+        newVersion = version ?: file.name,
+        description = "",
+        older = version?.isOlderThan(current) == true,
+        localFile = true,
+        fileName = file.name.takeIf { version != null },
+        nameMismatch = deviceName?.takeUnless { file.header.isFor(it) }?.let { device ->
+            SystemNameMismatch(file.header.firmwareName.orEmpty(), device.trim())
+        },
+    )
+}
+
+private fun String.isOlderThan(current: String?): Boolean =
+    current != null && relationTo(current) == VersionRelation.Older
 
 internal fun phaseOf(core: UpdateCore): UpdatePhase {
     val session = core.session

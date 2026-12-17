@@ -6,12 +6,17 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import ru.alarmtrade.specialist.interactors.bluetoothAlarmDevice.requests.UpdateFirmwareRequest
+import ru.alarmtrade.specialist.interactors.firmwareFiles.requests.FirmwareFileParsingRequest
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.common.safeFlowRun
 import ru.alarmtrade.specmp.core.specialist.sdk.toResponse
+import ru.alarmtrade.specmp.core.specialist.sdk.toResponseOrUnavailable
 import ru.alarmtrade.specmp.feature.device.firmware.data.datasource.FirmwareUpdateDataSource
+import ru.alarmtrade.specmp.feature.device.firmware.data.mapper.toHeader
 import ru.alarmtrade.specmp.feature.device.firmware.data.mapper.toProgress
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFailure
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareFileHeader
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareUpdateException
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareUpdateProgress
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
@@ -27,6 +32,16 @@ internal class SpecialistFirmwareUpdateRepository(private val dataSource: Firmwa
 
     override fun updateFromFile(target: BootModeTarget, path: String): Flow<Response<FirmwareUpdateProgress>> =
         run(target, path)
+
+    override suspend fun fileHeader(target: BootModeTarget, path: String): Response<FirmwareFileHeader> {
+        val request = FirmwareFileParsingRequest(path)
+        return when (target) {
+            BootModeTarget.MainProgram -> dataSource.parseFile(request).toResponseOrUnavailable().map { it.toHeader() }
+
+            BootModeTarget.BluetoothModule ->
+                dataSource.parseBluetoothFile(request).toResponseOrUnavailable().map { it.toHeader() }
+        }
+    }
 
     private fun run(target: BootModeTarget, filePathOrUrl: String): Flow<Response<FirmwareUpdateProgress>> = flow {
         emit(Response.Success(FirmwareUpdateProgress.Preparing))

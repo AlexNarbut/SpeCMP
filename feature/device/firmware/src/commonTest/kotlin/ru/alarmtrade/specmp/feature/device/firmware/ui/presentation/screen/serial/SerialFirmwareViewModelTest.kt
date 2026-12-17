@@ -37,6 +37,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.SerialFirm
 import ru.alarmtrade.specmp.feature.device.firmware.ui.FakeFirmwareRepository
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.platform.FirmwareFilePickResult
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FileError
+import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.SystemNameMismatch
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode

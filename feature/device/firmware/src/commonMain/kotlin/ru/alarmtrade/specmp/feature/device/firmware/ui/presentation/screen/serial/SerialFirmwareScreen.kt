@@ -30,7 +30,6 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_label_bo
 import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_label_device_version
 import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_label_written_version
 import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_msg_boot
-import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_msg_other_device
 import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_msg_ready
 import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_msg_ready_boot
 import ru.alarmtrade.specmp.core.localization.resources.firmware_serial_msg_still_in_boot
@@ -261,16 +260,6 @@ private fun ReadyMessages(state: SerialFirmwareState) {
 
 @Composable
 private fun ConfirmPhaseBody(phase: SerialPhase.Confirm, state: SerialFirmwareState, actions: SerialFirmwareActions) {
-    phase.nameMismatch?.let { mismatch ->
-        CmpBanner(
-            text = stringResource(
-                Strings.string.firmware_serial_msg_other_device,
-                mismatch.fileSystemName,
-                mismatch.deviceSystemName,
-            ),
-            tone = CmpBannerTone.Warning,
-        )
-    }
     ConfirmBody(
         confirm = ConfirmUi(
             currentVersion = state.deviceVersion,
@@ -278,6 +267,8 @@ private fun ConfirmPhaseBody(phase: SerialPhase.Confirm, state: SerialFirmwareSt
             description = phase.description,
             older = phase.older,
             localFile = false,
+            fileName = phase.fileName.takeIf { phase.fileVersion != null && !phase.fromServer },
+            nameMismatch = phase.nameMismatch,
         ),
         testChannel = phase.fromServer && state.channel.isTest,
         onUpdate = actions.onConfirmUpdate,

@@ -13,6 +13,7 @@
     <string name="firmware_common_value_channel_beta">Beta-версия</string>
     <string name="firmware_common_value_channel_alpha">Alpha-версия</string>
     <string name="firmware_common_msg_test_channel">Внимание! Эта тестовая версия. Некоторые функции могут работать нестабильно</string>
+    <string name="firmware_common_msg_other_device">Имя в файле не совпадает с блоком: прошивка для %1$s, а подключён %2$s. Убедитесь, что это нужный файл.</string>
     <string name="firmware_common_label_device_id">ID %1$s</string>
     <string name="firmware_common_value_kind_alarm_main">Базовый блок сигнализации</string>
     <string name="firmware_common_value_kind_bluetooth_module">Bluetooth-модуль</string>
@@ -67,6 +68,7 @@
     <string name="firmware_update_btn_file">Выбрать файл…</string>
     <string name="firmware_update_error_file">Не удалось открыть выбранный файл. Выберите другой.</string>
     <string name="firmware_update_error_file_too_large">Файл слишком большой для прошивки (до 16 МБ). Выберите другой.</string>
+    <string name="firmware_update_error_file_invalid">Файл не похож на прошивку или повреждён. Выберите другой.</string>
     <string name="firmware_update_error_source">Не удалось получить прошивку с сервера. Проверьте интернет и повторите.</string>
     <string name="firmware_update_msg_not_found">Нет прошивки для этого блока в канале «%1$s»</string>
     <string name="firmware_update_msg_not_found_can">Нет прошивки для этого блока (CAN %1$s) в канале «%2$s»</string>
@@ -81,7 +83,7 @@
     <string name="firmware_update_label_confirm_found">Найденная версия ПО</string>
     <string name="firmware_update_label_confirm_whats_new">Что нового</string>
     <string name="firmware_update_msg_confirm_no_description">Описание отсутствует</string>
-    <string name="firmware_update_msg_confirm_local_file">Файл не сверяется с сервером: версию и совместимость проверит только блок. Убедитесь, что это прошивка для этого устройства и подсистемы.</string>
+    <string name="firmware_update_msg_confirm_local_file">Файл не сверяется с сервером: совместимость проверит только блок. Убедитесь, что это прошивка для этого устройства и подсистемы.</string>
     <string name="firmware_update_msg_confirm_older">Выбрана версия старее установленной</string>
     <string name="firmware_update_btn_update">Обновить</string>
     <string name="firmware_update_item_step_prepare">Подготовка</string>
@@ -231,7 +233,6 @@
     <string name="firmware_serial_label_device_version">Блок работает на версии %1$s</string>
     <string name="firmware_serial_label_written_version">Записана версия %1$s</string>
     <string name="firmware_serial_msg_still_in_boot">Блок остался в загрузчике. Перезагрузите его по питанию, чтобы запустить прошивку, и подключитесь снова — версия будет видна в заголовке.</string>
-    <string name="firmware_serial_msg_other_device">Имя в файле не совпадает с блоком: прошивка для %1$s, а подключён %2$s. Убедитесь, что это нужный файл.</string>
     <string name="firmware_serial_error_file">Файл не является прошивкой .frm.</string>
     <string name="firmware_serial_error_boot_timeout">Блок не перешёл в загрузчик. Перезагрузите его по питанию сразу после запуска обновления и проверьте порт.</string>
     <string name="firmware_serial_error_not_in_boot">Блок ответил, но он не в загрузчике .frm.</string>

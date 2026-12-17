@@ -40,7 +40,9 @@ val deviceFirmwareModule = module {
     single<FirmwareDataSource> {
         SpecialistFirmwareDataSource(deviceInformation = { get() }, firmwareFiles = { get() }, files = { get() })
     }
-    single<FirmwareUpdateDataSource> { SpecialistFirmwareUpdateDataSource(alarmDevice = { get() }) }
+    single<FirmwareUpdateDataSource> {
+        SpecialistFirmwareUpdateDataSource(alarmDevice = { get() }, firmwareFiles = { get() })
+    }
     singleOf(::SpecialistFirmwareRepository) bind FirmwareRepository::class
     factoryOf(::CheckFirmwareUseCase)
     singleOf(::SpecialistFirmwareUpdateRepository) bind FirmwareUpdateRepository::class

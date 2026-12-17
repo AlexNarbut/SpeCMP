@@ -17,9 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -28,6 +30,7 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_archive_label_c
 import ru.alarmtrade.specmp.core.localization.resources.firmware_archive_label_can_profile
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_btn_retry
+import ru.alarmtrade.specmp.core.localization.resources.firmware_common_msg_other_device
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_msg_test_channel
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_channel_alpha
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_channel_beta
@@ -52,6 +55,7 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_fa
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_failure_unknown
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_failure_wrong_packet_length
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_file
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_file_invalid
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_file_too_large
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_msg
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_error_source
@@ -370,6 +374,7 @@ internal fun FileErrorBanner(error: FileError) {
             when (error) {
                 FileError.TooLarge -> Strings.string.firmware_update_error_file_too_large
                 FileError.Failed -> Strings.string.firmware_update_error_file
+                FileError.Invalid -> Strings.string.firmware_update_error_file_invalid
             },
         ),
         tone = CmpBannerTone.Error,
@@ -421,8 +426,22 @@ internal fun ConfirmBody(confirm: ConfirmUi, testChannel: Boolean, onUpdate: () 
                 VersionRow(stringResource(Strings.string.firmware_update_label_confirm_current), current)
                 CmpDivider()
             }
-            VersionRow(stringResource(Strings.string.firmware_update_label_confirm_found), confirm.newVersion)
+            VersionRow(
+                stringResource(Strings.string.firmware_update_label_confirm_found),
+                confirm.newVersion,
+                fileName = confirm.fileName,
+            )
         }
+    }
+    confirm.nameMismatch?.let { mismatch ->
+        CmpBanner(
+            text = stringResource(
+                Strings.string.firmware_common_msg_other_device,
+                mismatch.fileSystemName,
+                mismatch.deviceSystemName,
+            ),
+            tone = CmpBannerTone.Warning,
+        )
     }
     confirm.can?.let { ConfirmCan(it) }
     CmpSurface(
@@ -472,20 +491,65 @@ internal fun ConfirmBody(confirm: ConfirmUi, testChannel: Boolean, onUpdate: () 
     }
 }
 
+/** Имя файла — отдельной строкой под версией. */
 @Composable
-private fun VersionRow(label: String, version: String) {
-    CmpRow(
-        modifier = Modifier.fillMaxWidth().heightIn(min = CmpSize.touchMin),
-        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-        verticalAlignment = Alignment.CenterVertically,
+private fun VersionRow(label: String, version: String, fileName: String? = null) {
+    CmpColumn(
+        modifier = Modifier.fillMaxWidth().heightIn(min = CmpSize.touchMin).padding(vertical = CmpSpacing.space4),
+        verticalArrangement = Arrangement.Center,
     ) {
-        CmpText(
-            text = label,
-            style = CmpTextStyle.Paragraph1,
-            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
-            modifier = Modifier.weight(1f),
+        LabelValue(
+            label = {
+                CmpText(
+                    text = label,
+                    style = CmpTextStyle.Paragraph1,
+                    color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+                )
+            },
+            value = { VersionText(version, style = CmpTextStyle.Headline2, textAlign = TextAlign.End, maxLines = 2) },
+            modifier = Modifier.fillMaxWidth(),
         )
-        VersionText(version, style = CmpTextStyle.Headline2)
+        fileName?.let { name ->
+            CmpText(
+                text = name,
+                style = CmpTextStyle.Additional1,
+                color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+// Подпись и значение в строку, пока оба помещаются целиком; иначе значение уходит под подпись (вправо) — подпись не
+// сжимается в столбик букв, длинное значение не вылезает за край.
+@Composable
+private fun LabelValue(label: @Composable () -> Unit, value: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    Layout(contents = listOf(label, value), modifier = modifier) { (labelPart, valuePart), constraints ->
+        val labelMeasurable = labelPart.single()
+        val valueMeasurable = valuePart.single()
+        val width = constraints.maxWidth
+        val gap = CmpSpacing.space12.roundToPx()
+        val valueWidth = valueMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+        val inline = labelMeasurable.maxIntrinsicWidth(Constraints.Infinity) + gap + valueWidth <= width
+        if (inline) {
+            val labelPlaceable = labelMeasurable.measure(Constraints(maxWidth = width - gap - valueWidth))
+            val valuePlaceable = valueMeasurable.measure(Constraints(maxWidth = valueWidth))
+            val height = maxOf(labelPlaceable.height, valuePlaceable.height)
+            layout(width, height) {
+                labelPlaceable.placeRelative(0, (height - labelPlaceable.height) / 2)
+                valuePlaceable.placeRelative(width - valuePlaceable.width, (height - valuePlaceable.height) / 2)
+            }
+        } else {
+            val labelPlaceable = labelMeasurable.measure(Constraints(maxWidth = width))
+            val valuePlaceable = valueMeasurable.measure(Constraints(maxWidth = width))
+            layout(width, labelPlaceable.height + valuePlaceable.height) {
+                labelPlaceable.placeRelative(0, 0)
+                valuePlaceable.placeRelative(width - valuePlaceable.width, labelPlaceable.height)
+            }
+        }
     }
 }
 
