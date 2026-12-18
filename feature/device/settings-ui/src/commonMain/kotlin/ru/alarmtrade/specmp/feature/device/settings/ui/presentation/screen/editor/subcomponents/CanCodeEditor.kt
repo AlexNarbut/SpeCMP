@@ -164,31 +164,36 @@ private fun CarSearchResult(
                     color = colors.foregroundOnDarkSecondaryDefault,
                 )
                 carSearch.content.forEach { car ->
-                    val selected = car.id == value.carId
-                    CmpRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = CmpSize.input)
-                            .background(
-                                if (selected) colors.backgroundSurfaceHighlight else Color.Transparent,
-                                RoundedCornerShape(CmpRadius.cardSmall),
-                            )
-                            .clickable(role = Role.RadioButton) { onPick(car.id) }
-                            .padding(horizontal = CmpSpacing.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-                    ) {
-                        CmpRadioButton(selected = selected, onClick = null)
-                        CmpText(
-                            text = carLabel(car),
-                            style = CmpTextStyle.Paragraph1,
-                            color = colors.foregroundOnDarkPrimaryDefault,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    CarOption(car, selected = car.id == value.carId, onPick = onPick)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CarOption(car: CarSummary, selected: Boolean, onPick: (carId: Int) -> Unit) {
+    val colors = CmpTheme.colors
+    CmpRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = CmpSize.input)
+            .background(
+                if (selected) colors.backgroundSurfaceHighlight else Color.Transparent,
+                RoundedCornerShape(CmpRadius.cardSmall),
+            )
+            .clickable(role = Role.RadioButton) { onPick(car.id) }
+            .padding(horizontal = CmpSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+    ) {
+        CmpRadioButton(selected = selected, onClick = null)
+        CmpText(
+            text = carLabel(car),
+            style = CmpTextStyle.Paragraph1,
+            color = colors.foregroundOnDarkPrimaryDefault,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

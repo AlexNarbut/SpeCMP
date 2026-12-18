@@ -265,6 +265,10 @@ class DeviceSettingsGallery {
             ),
         )
 
+    private val manyCars = (1..12).map {
+        CarSummary(100 + it, "Volkswagen", "Passat", "B$it", 2014..2023, "1136", null)
+    }
+
     private val root = section(
         0, "", "",
         // Настройка корневого уровня — в дереве над разделами (как «Код модели» в старом приложении).
@@ -390,6 +394,13 @@ class DeviceSettingsGallery {
     fun editCanMany() = render(
         "25_edit_can_many",
         base.copy(editing = editing(803).copy(carSearch = LCEState.Content(cars))),
+        listOf(800),
+    )
+
+    @Test
+    fun editCanManyLong() = render(
+        "25b_edit_can_many_long",
+        base.copy(editing = editing(803).copy(carSearch = LCEState.Content(manyCars))),
         listOf(800),
     )
 

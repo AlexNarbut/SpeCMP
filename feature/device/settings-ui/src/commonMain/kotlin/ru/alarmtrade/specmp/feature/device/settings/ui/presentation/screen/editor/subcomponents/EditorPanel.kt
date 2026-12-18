@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -94,7 +96,9 @@ internal fun EditorPanel(editing: EditingSetting, cars: Map<Int, CarSummary>, wi
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
             ) {
                 EditorHeader(editing, actions.onDraftChange, actions.onDismiss)
-                EditorBody(editing, cars, wide, actions)
+                CmpColumn(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    EditorBody(editing, cars, wide, actions)
+                }
                 EditorButtons(editing, actions)
             }
         }
