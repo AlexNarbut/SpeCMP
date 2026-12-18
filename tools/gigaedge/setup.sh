@@ -3,7 +3,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 base=$PWD
 cache="$base/.cache"
-sdk=2b6ffad3c4f07be7a1447f267c1e12009698c6eb
 source ort.sh
 windows=0
 case "$(uname -s)" in
@@ -18,7 +17,7 @@ if [[ ! -f sdk.tar.gz ]]; then
     curl -fsSL --retry 3 "https://codeload.github.com/salute-developers/giga-edge-sdk/tar.gz/$sdk" -o sdk.tmp
     mv sdk.tmp sdk.tar.gz
 fi
-echo '4ad033e32a38a1a6250e5273239330315a2cf9f044559a0d3b80641e59b82990  sdk.tar.gz' | verify_sha256
+echo "$sdk_sha256  sdk.tar.gz" | verify_sha256
 if [[ ! -f sdk/.prepared ]]; then
     mkdir -p sdk
     tar -xzf sdk.tar.gz --strip-components=1 -C sdk

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Сборка выбранных платформ с нуля в build/release/<версия>-<код>/. Только сборка: выкладка — fastlane (docs/fastlane.md).
-# Windows — из Git Bash. Подробности — docs/build.md → «Сборка одной командой (./deploy)».
+# Windows — через deploy.bat. Подробности — docs/build.md → «Сборка одной командой (./deploy)».
 set -euo pipefail
 cd "$(dirname "$0")"
 
 usage() {
   cat <<'TEXT'
 Использование: ./deploy [--android] [--ios] [--desktop] [--all] [--aizip]
+Windows (PowerShell, cmd): .\deploy.bat с теми же флагами
 
   --android   APK google и huawei, AAB для Google Play (ключи release.* в local.properties)
   --ios       IPA (только macOS, через fastlane)

@@ -2,5 +2,9 @@
 tools/gigaedge/*.sh text eol=lf
 tools/gigaedge/*.py text eol=lf
 tools/gigaedge/*.cmd text eol=crlf
+tools/gigaedge/versions.properties text eol=lf
 deploy text eol=lf
+deploy.bat text eol=crlf
+deploy.cmd text eol=crlf
 scripts/**/*.sh text eol=lf
+scripts/speech/sherpa-artifacts.txt text eol=lf

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/versions.properties"
 ORT_VERSION=$(tr -d '\r\n' < "$(dirname "${BASH_SOURCE[0]}")/ort.version")
 ORT_API=${ORT_VERSION#*.}
 ORT_API=${ORT_API%%.*}
@@ -36,8 +37,8 @@ ort_check_headers() {
 ort_linux_archive() {
     local sha
     case "$1" in
-        aarch64) sha=f020b3d31106cc7db03889b4a5c21e7c38ce4a09ad26119c11d1ad6d3fa0ec04 ;;
-        x64) sha=d7209b8751b27b862b0c76332c2e20e203396edb5dab700ecf4bb485cf147415 ;;
+        aarch64) sha="$ort_linux_aarch64_sha256" ;;
+        x64) sha="$ort_linux_x64_sha256" ;;
         *) echo "Unsupported Linux architecture $1" >&2; exit 1 ;;
     esac
     ort_fetch microsoft/onnxruntime "onnxruntime-linux-$1-$ORT_VERSION.tgz" "$sha"
@@ -56,7 +57,7 @@ ort_android() {
     ort_tar_headers "$prefix" aarch64
     ort_check_headers "$prefix"
     ort_fetch csukuangfj/onnxruntime-libs "onnxruntime-android-$ORT_VERSION.zip" \
-        01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d
+        "$ort_android_sha256"
     mkdir -p "$prefix/lib"
     unzip -oqj "$ORT_ARCHIVE" "jni/$abi/libonnxruntime.so" -d "$prefix/lib"
 }
@@ -66,13 +67,13 @@ ort_desktop() {
     case "$1" in
         macos)
             ort_fetch csukuangfj/onnxruntime-libs "onnxruntime-osx-universal2-$ORT_VERSION.zip" \
-                b5033fb68b907fb31b80f9735f4d97270de5a1958f3234f5ffd09ee6ae0d0191
+                "$ort_macos_sha256"
             unzip -oqj "$ORT_ARCHIVE" '*/include/onnxruntime*.h' -d prefix/include/onnxruntime
             unzip -oqj "$ORT_ARCHIVE" '*/lib/libonnxruntime.dylib' -d prefix/lib
             ;;
         windows_x64)
             ort_fetch microsoft/onnxruntime "onnxruntime-win-x64-$ORT_VERSION.zip" \
-                c4eedd29489d5feca21866d054638416f3655bf6b18851b3b6b85c8313e95c35
+                "$ort_windows_x64_sha256"
             unzip -oqj "$ORT_ARCHIVE" '*/include/onnxruntime*.h' -d prefix/include/onnxruntime
             unzip -oqj "$ORT_ARCHIVE" '*/lib/onnxruntime.dll' '*/lib/onnxruntime.lib' -d prefix/lib
             ;;
@@ -95,7 +96,7 @@ ort_ios() {
     local cache="$HOME/Library/Caches/org.swift.swiftpm/artifacts"
     local swiftpm="https___github_com_csukuangfj_onnxruntime_libs_releases_download_v${tag}_onnxruntime_ios_static_xcframework_${tag}_xcframework_zip"
     ort_fetch csukuangfj/onnxruntime-libs "onnxruntime-ios-static-xcframework-$ORT_VERSION.xcframework.zip" \
-        2c2299acbb461d26d4bac4bc85985d40e7c7177ed6072703ae0846d88b0b4599 "$cache/$swiftpm"
+        "$ort_ios_sha256" "$cache/$swiftpm"
     unzip -qo "$ORT_ARCHIVE" 'onnxruntime.xcframework/ios-arm64/*' -d ios-ort
     local framework=ios-ort/onnxruntime.xcframework/ios-arm64/onnxruntime.framework
     mkdir -p ios-prefix/include/onnxruntime ios-prefix/lib

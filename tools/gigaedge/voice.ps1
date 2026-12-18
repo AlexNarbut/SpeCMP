@@ -1,27 +1,9 @@
-# Runs voice.sh on Windows: finds Git Bash, Visual Studio, Python and the Android SDK by itself.
 # ASCII only: Windows PowerShell 5.1 reads a file without BOM in a legacy code page.
 $ErrorActionPreference = 'Stop'
 
 function Stop-Voice([string] $message) {
     [Console]::Error.WriteLine("voice: $message")
     exit 1
-}
-
-function Find-GitBash {
-    # bash.exe from PATH may belong to WSL: that is Linux and builds the wrong worker.
-    $roots = @()
-    if (Get-Command git -CommandType Application -ErrorAction SilentlyContinue) {
-        $dir = & git --exec-path
-        while ($dir) { $roots += $dir; $dir = Split-Path $dir }
-    }
-    foreach ($base in $env:ProgramFiles, $env:LOCALAPPDATA) {
-        if ($base) { $roots += (Join-Path $base 'Git'), (Join-Path $base 'Programs/Git') }
-    }
-    foreach ($root in $roots) {
-        $bash = Join-Path $root 'bin/bash.exe'
-        if ((Test-Path $bash) -and (Test-Path (Join-Path $root 'usr/bin'))) { return $bash }
-    }
-    Stop-Voice 'Git for Windows is not found: https://git-scm.com/download/win'
 }
 
 function Import-VisualStudio([bool] $required) {
@@ -68,12 +50,17 @@ function Find-Python {
 }
 
 $command = @($args | Where-Object { $_ -notlike '-*' }) + 'desktop' | Select-Object -First 1
-$bash = Find-GitBash
+if ($command -eq 'help' -or $args -contains '--help' -or $args -contains '-h') {
+    Write-Host 'Usage: voice.cmd [desktop|android|all|models|check] [--lab] [--force]'
+    Write-Host 'Default: desktop TTS. --lab adds ASR and EOU. --force repacks TTS.'
+    exit 0
+}
 if ($command -in 'desktop', 'all', 'android') { Import-VisualStudio ($command -ne 'android') }
-if ($command -ne 'help' -and -not ($args -contains '--help' -or $args -contains '-h')) { $env:PYTHON = Find-Python }
+$env:PYTHON = Find-Python
+$env:PYTHONUTF8 = '1'
 if (-not $env:ANDROID_HOME -and -not $env:ANDROID_SDK_ROOT -and $env:LOCALAPPDATA) {
     $sdk = Join-Path $env:LOCALAPPDATA 'Android/Sdk'
     if (Test-Path $sdk) { $env:ANDROID_HOME = $sdk }
 }
-& $bash ((Join-Path $PSScriptRoot 'voice.sh') -replace '\\', '/') @args
+& $env:PYTHON -B "$PSScriptRoot/windows.py" @args
 exit $LASTEXITCODE
