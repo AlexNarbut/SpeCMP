@@ -1,14 +1,15 @@
-Pandora Specialist 10.0.19
+Pandora Specialist 10.0.20
 
-• Event history: the alarm log — alarms with their cause, arming, engine starts, location and car state.
+• Event history: alarms with their cause, arming, engine starts, location and car state.
 • Firmware from a file: its version is shown.
+• Model code: the car list scrolls.
 • The voice takes half the space.
 
 State check:
 • Your own command buttons: choose and reorder.
 • Idle speed recording.
-• Engine and cabin temperatures on the car outline.
+• Engine and cabin temperatures on the outline.
 • Button hold time — in Settings.
 
-• Hands-free: spoken steps that work offline.
+• Hands-free: spoken steps, offline.
 • Tech support requests — with a hint in the chat.
