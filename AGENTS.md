@@ -62,6 +62,7 @@
 ## Build / Platform
 
 - Сборка и tooling: `docs/build.md`
+- Сборка платформ с нуля одной командой (без выкладки): `./deploy --android --ios --desktop --all --aizip` (Windows — из Git Bash), см. `docs/build.md` → «Сборка одной командой (`./deploy`)»
 - Релиз и выкладка в сторы (fastlane: lane'ы, ключи `local.properties`, описание версии `release-notes/`, картинки `design/store/`): `docs/fastlane.md`
 - Платформенные изменения: перед правками в `androidApp`, `desktopApp` или `iosApp` сначала прочитай ближайший применимый `AGENTS.md` и сверяйся с `docs/build.md`
 

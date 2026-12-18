@@ -315,6 +315,24 @@ Linux — Android и DEB (`release-all.sh`). Шаги:
 сборки. Пропустить платформу — `RELEASE_SKIP="desktop ios" ./gradlew releaseAll` (значения `android`, `desktop`,
 `ios`; на Windows — `$env:RELEASE_SKIP="desktop"`).
 
+### Сборка одной командой (`./deploy`)
+
+`./deploy` в корне собирает выбранные платформы с нуля в `build/release/<versionName>-<versionCode>/`. Выкладки нет,
+она делается через fastlane. Windows — из Git Bash, установленные один раз инструменты — «Настройка платформ» и
+«Локальная речь GigaEdge».
+
+| Флаг | Что собирает |
+|---|---|
+| `--android` | APK google и huawei, AAB (ключи `release.*`) |
+| `--ios` | IPA, только macOS (lane `fastlane build platforms:ios`) |
+| `--desktop` | установщик этой ОС: Windows — EXE и MSI, macOS — DMG (с `mac.signIdentity` — подпись и нотаризация), Linux — DEB |
+| `--all` | всё, что собирается на этой ОС |
+| `--aizip` | сначала сжатая модель голоса и нативная часть GigaEdge (`voice.sh`/`voice.cmd`) для выбранных платформ |
+
+Скрипт проверяет JDK 17+, `local.properties` (`sdk.dir`, ключи Gitea) и инструменты, ставит sherpa-onnx в mavenLocal.
+Без `--aizip` берёт уже готовую сжатую модель, а если её нет, останавливается. Первая сборка десктопа на чистой
+машине — `./deploy --desktop --aizip`.
+
 ### Релиз через fastlane
 
 Проверки, сборки и выкладка в Google Play, AppGallery, App Store и на бэкенд спеца одной командой —
