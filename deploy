@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Сборка выбранных платформ с нуля в build/release/<версия>-<код>/. Только сборка: выкладка — fastlane (docs/fastlane.md).
+# Windows — из Git Bash. Подробности — docs/build.md → «Сборка одной командой (./deploy)».
+set -euo pipefail
+cd "$(dirname "$0")"
+
+usage() {
+  cat <<'TEXT'
+Использование: ./deploy [--android] [--ios] [--desktop] [--all] [--aizip]
+
+  --android   APK google и huawei, AAB для Google Play (ключи release.* в local.properties)
+  --ios       IPA (только macOS, через fastlane)
+  --desktop   установщик этой ОС: Windows — EXE и MSI, macOS — DMG (с mac.signIdentity — подпись и
+              нотаризация), Linux — DEB
+  --all       всё, что собирается на этой ОС
+  --aizip     сначала скачать и сжать модель голоса GigaEdge и собрать её нативную часть;
+              без флага берётся уже готовая модель, а если её нет — сборка остановится
+
+Примеры:
+  ./deploy --desktop --aizip      первая сборка десктопа на чистой машине
+  ./deploy --android --desktop    повторная сборка, модель уже готова
+TEXT
+}
+
+android=0 ios=0 desktop=0 aizip=0
+[[ $# -gt 0 ]] || { usage; exit 1; }
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --android) android=1 ;;
+    --ios) ios=1 ;;
+    --desktop) desktop=1 ;;
+    --all) android=1 ios=1 desktop=1 ;;
+    --aizip) aizip=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Неизвестный флаг: $1" >&2; usage >&2; exit 1 ;;
+  esac
+  shift
+done
+
+case "$(uname -s)" in
+  Darwin) os=mac ;;
+  Linux) os=linux ;;
+  MINGW*|MSYS*|CYGWIN*) os=windows ;;
+  *) echo "Неподдерживаемая ОС: $(uname -s)" >&2; exit 1 ;;
+esac
+if [[ "$ios" == 1 && "$os" != mac ]]; then
+  echo "iOS собирается только на macOS — пропускаю" >&2
+  ios=0
+fi
+[[ $((android + ios + desktop)) -gt 0 ]] || { echo "Не выбрана ни одна платформа" >&2; exit 1; }
+
+step() { printf '\n== %s\n' "$*"; }
+fail() { echo "Ошибка: $*" >&2; exit 1; }
+prop() { grep -E "^$1=" local.properties 2>/dev/null | head -1 | cut -d= -f2- || true; }
+toml() { grep -E "^$1 = " gradle/libs.versions.toml | head -1 | sed -E 's/.*= "(.*)"/\1/'; }
+
+step "Проверка окружения ($os)"
+missing=()
+for tool in git curl unzip tar; do command -v "$tool" >/dev/null 2>&1 || missing+=("$tool"); done
+if [[ "$aizip" == 1 ]]; then
+  command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1 || command -v py >/dev/null 2>&1 \
+    || missing+=("python 3.12+")
+  # На Windows cmake и ninja берутся из Visual Studio — их находит voice.cmd.
+  if [[ "$os" != windows ]]; then
+    for tool in cmake ninja; do command -v "$tool" >/dev/null 2>&1 || missing+=("$tool"); done
+  fi
+fi
+[[ "$ios" == 1 ]] && { command -v xcodebuild >/dev/null 2>&1 || missing+=("Xcode"); }
+[[ "$ios" == 1 ]] && { command -v bundle >/dev/null 2>&1 || missing+=("ruby bundler (bundle install)"); }
+[[ ${#missing[@]} -eq 0 ]] || fail "не найдено: ${missing[*]} — установите (docs/build.md)"
+
+java_bin=java
+[[ -n "${JAVA_HOME:-}" ]] && java_bin="$JAVA_HOME/bin/java"
+"$java_bin" -version >/dev/null 2>&1 || fail "нет JDK 17+: установите Temurin 17 и задайте JAVA_HOME"
+java_major="$("$java_bin" -version 2>&1 | head -1 | sed -E 's/.*version "([0-9]+).*/\1/')"
+[[ "$java_major" =~ ^[0-9]+$ && "$java_major" -ge 17 ]] || fail "нужен JDK 17+, найден: $java_major"
+echo "JDK $java_major"
+
+[[ -f local.properties ]] || fail "нет local.properties в корне проекта (sdk.dir, signing.GITEA_USERNAME/PASSWORD)"
+[[ -n "$(prop sdk.dir)" || -n "${ANDROID_HOME:-}" ]] || fail "нет sdk.dir в local.properties и ANDROID_HOME: нужен Android SDK"
+if [[ -z "$(prop signing.GITEA_USERNAME)" && -z "${GITEA_USERNAME:-}" ]]; then
+  echo "Внимание: нет signing.GITEA_USERNAME — SDK alarmtrade возьмётся только из mavenLocal (~/.m2)" >&2
+fi
+if [[ "$android" == 1 && -z "$(prop release.storePassword)" ]]; then
+  echo "Внимание: нет release.storePassword — Android release не будет подписан" >&2
+fi
+
+step "sherpa-onnx → mavenLocal"
+scripts/speech/publish_sherpa.sh
+
+voice() {
+  if [[ "$os" == windows ]]; then
+    # voice.cmd сам находит Visual Studio, Python и Android SDK.
+    cmd.exe //c "tools\\gigaedge\\voice.cmd $1"
+  else
+    tools/gigaedge/voice.sh "$1"
+  fi
+}
+if [[ "$aizip" == 1 ]]; then
+  step "Сжатая модель голоса GigaEdge"
+  [[ "$desktop" == 1 ]] && voice desktop
+  [[ "$android" == 1 ]] && voice android
+  [[ "$ios" == 1 ]] && voice ios
+elif [[ ! -f tools/gigaedge/.cache/models/tts/model/compact.version ]]; then
+  fail "нет сжатой модели голоса — запустите с --aizip"
+fi
+
+version_name="$(toml app-versionName)"
+version_code="$(toml app-versionCode)"
+out="build/release/${version_name}-${version_code}"
+mkdir -p "$out"
+echo
+echo "Версия ${version_name} (${version_code}) → ${out}"
+
+if [[ "$android" == 1 ]]; then
+  step "Android"
+  ./gradlew :androidApp:assembleGoogleRelease :androidApp:assembleHuaweiRelease :androidApp:bundleGoogleRelease
+  cp androidApp/build/outputs/apk/google/release/*.apk androidApp/build/outputs/apk/huawei/release/*.apk \
+    androidApp/build/outputs/bundle/googleRelease/*.aab "$out"/
+fi
+
+if [[ "$desktop" == 1 ]]; then
+  bin=desktopApp/build/compose/binaries/main
+  case "$os" in
+    windows)
+      step "Windows: EXE и MSI"
+      ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
+      cp "$bin"/exe/*.exe "$bin"/msi/*.msi "$out"/
+      ;;
+    linux)
+      step "Linux: DEB"
+      ./gradlew :desktopApp:packageDeb
+      cp "$bin"/deb/*.deb "$out"/
+      ;;
+    mac)
+      if [[ -n "$(prop mac.signIdentity)" ]]; then
+        step "macOS: DMG с подписью и нотаризацией"
+        # Нотаризация Compose несовместима с configuration cache.
+        ./gradlew :desktopApp:packageDmg :desktopApp:notarizeDmg --no-configuration-cache
+      else
+        step "macOS: DMG без подписи (нет mac.signIdentity) — только для своей машины"
+        ./gradlew :desktopApp:packageDmg
+      fi
+      cp "$bin"/dmg/*.dmg "$out"/
+      ;;
+  esac
+fi
+
+if [[ "$ios" == 1 ]]; then
+  # Сборка iOS — lane fastlane: он заранее линкует фреймворк с увеличенной памятью (иначе Xcode падает по OOM).
+  step "iOS"
+  bundle exec fastlane build platforms:ios
+fi
+
+step "Готово: $out"
+ls -la "$out"
