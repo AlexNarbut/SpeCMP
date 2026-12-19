@@ -24,4 +24,5 @@ internal class DeviceSettingsActions(
     val transfer: TransferActions,
     val onEditSetting: (settingId: Int) -> Unit = {},
     val onBlockDisarm: () -> Unit = {},
+    val onPinSubmit: (String) -> Unit = {},
 )

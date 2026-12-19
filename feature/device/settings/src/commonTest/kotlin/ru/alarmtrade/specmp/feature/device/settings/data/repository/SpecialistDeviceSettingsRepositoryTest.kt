@@ -271,6 +271,14 @@ class SpecialistDeviceSettingsRepositoryTest {
         assertEquals(1, dataSource.resets)
     }
 
+    @Test
+    fun `wrong pin on reset is a typed error`() = runTest {
+        val wrongPin = IncorrectServicePinException()
+        dataSource.unitResult = SpecialistResponse.Error.Bluetooth(wrongPin)
+        val error = assertIs<Response.Error>(repository.resetDeviceToFactory())
+        assertSame(wrongPin, assertIs<SettingsWrongPinException>(error.exception).cause)
+    }
+
     private fun submenu(vararg children: SdkSwitchSetting) = SdkSettingsSubmenu(
         id = 0,
         uuid = "",

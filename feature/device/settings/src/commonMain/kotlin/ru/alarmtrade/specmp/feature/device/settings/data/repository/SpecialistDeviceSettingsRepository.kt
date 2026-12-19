@@ -59,13 +59,7 @@ internal class SpecialistDeviceSettingsRepository(private val dataSource: Device
     override suspend fun save(source: SettingsSource): Response<Unit> =
         dataSource.save(DeviceSettingsRequest(source.toPath()))
             .toResponseOrUnavailable()
-            .mapIfError { error ->
-                if (error.exception is IncorrectServicePinException) {
-                    Response.Error(SettingsWrongPinException(error.exception))
-                } else {
-                    error
-                }
-            }
+            .withWrongPin()
 
     override suspend fun copy(
         from: SettingsSource,
@@ -126,5 +120,13 @@ internal class SpecialistDeviceSettingsRepository(private val dataSource: Device
             .map { results -> results.map { it.toNameMatch() } }
 
     override suspend fun resetDeviceToFactory(): Response<Unit> =
-        dataSource.resetDeviceToFactory().toResponseOrUnavailable()
+        dataSource.resetDeviceToFactory().toResponseOrUnavailable().withWrongPin()
+
+    private fun Response<Unit>.withWrongPin(): Response<Unit> = mapIfError { error ->
+        if (error.exception is IncorrectServicePinException) {
+            Response.Error(SettingsWrongPinException(error.exception))
+        } else {
+            error
+        }
+    }
 }

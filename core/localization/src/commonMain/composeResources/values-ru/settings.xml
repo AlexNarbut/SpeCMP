@@ -112,6 +112,8 @@
     <string name="settings_reset_title_error">Не удалось сбросить настройки</string>
     <string name="settings_reset_msg_error">Нет ответа от устройства. Проверьте связь и питание блока.</string>
     <string name="settings_reset_msg_done">Устройство сброшено к заводским настройкам</string>
+    <string name="settings_pin_msg_write">Нужен режим программирования для записи настройки</string>
+    <string name="settings_pin_msg_reset">Нужен режим программирования для сброса настроек</string>
     <string name="settings_can_title_single">CAN-код меняется прошивкой</string>
     <string name="settings_can_msg_single">На этом блоке единая CAN-прошивка (код %1$s): CAN-код меняется прошивкой CAN под автомобиль. Перейдите к обновлению прошивки.</string>
     <string name="settings_can_btn_single_update">Перейти к обновлению</string>

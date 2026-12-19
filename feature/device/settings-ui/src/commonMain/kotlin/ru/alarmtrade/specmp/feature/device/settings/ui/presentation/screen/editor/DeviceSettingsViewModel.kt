@@ -1,5 +1,6 @@
 package ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor
 
+import kotlin.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -23,8 +24,11 @@ import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.configurator.domain.model.LocalConfiguration
 import ru.alarmtrade.specmp.feature.configurator.domain.repository.LocalConfigurationsRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
 import ru.alarmtrade.specmp.feature.device.interaction.domain.repository.DisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.domain.service.DeviceSession
+import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
+import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFilePickResult
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.SettingsFileSaveResult
 import ru.alarmtrade.specmp.feature.device.presentation.core.platform.settingsFileName
@@ -38,6 +42,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsMismatc
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSearchHit
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
+import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsWrongPinException
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.capabilities
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.deviceNameOrNull
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.diffTo
@@ -73,6 +78,7 @@ internal class DeviceSettingsViewModel(
     private val carsRepository: VehicleCatalogRepository,
     deviceSession: DeviceSession,
     private val disarm: DisarmRepository,
+    private val pinCooldown: ServicePinCooldown,
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<DeviceSettingsState, DeviceSettingsEffect>(
     deviceSession,
@@ -90,6 +96,8 @@ internal class DeviceSettingsViewModel(
         connectedDeviceName.collectIntoState { copy(connectedDeviceName = it) }
         connectedUnit.collectIntoState { copy(unit = it) }
         searchResults().collectIntoState { (query, hits) -> copy(searchQuery = query, searchHits = hits) }
+        pinCooldown.lockedFor(select { (dialog as? SettingsDialog.Pin)?.systemId })
+            .collectIntoState { lock -> withPinLock(lock) }
         if (followsDevice) onEachDeviceReady(::onDeviceReady) else load()
     }
 
@@ -312,7 +320,7 @@ internal class DeviceSettingsViewModel(
 
     fun onDialogDismiss() {
         intent {
-            reduce { if ((dialog as? SettingsDialog.Blocked)?.block?.disarming == true) this else copy(dialog = null) }
+            reduce { if (dialog.keepsOnDismiss()) this else copy(dialog = null) }
         }
     }
 
@@ -331,9 +339,75 @@ internal class DeviceSettingsViewModel(
         }
     }
 
-    // Отказ блока войти в режим программирования — общий диалог причин вместо ошибки записи или сброса.
-    private fun Response.Error.blockedDialog(action: BlockedSettingsAction): SettingsDialog.Blocked? =
-        exception.programModeBlockers?.let { SettingsDialog.Blocked(ProgramModeBlockState(it), action) }
+    private fun SettingsDialog?.keepsOnDismiss(): Boolean = when (this) {
+        is SettingsDialog.Blocked -> block.disarming
+        is SettingsDialog.Pin -> pin.sending
+        else -> false
+    }
+
+    /** PIN сохраняется в сессии блока, затем запись или сброс повторяются сами. */
+    fun onPinSubmit(pin: String) {
+        intent {
+            val prompt = currentState.dialog as? SettingsDialog.Pin ?: return@intent
+            if (prompt.pin.sending) return@intent
+            val servicePin = ServicePin.parseOrNull(pin) ?: return@intent
+            if (pinCooldown.remainingNow(prompt.systemId) > Duration.ZERO) return@intent
+            reduce { withPinSending(true) }
+            val job = work {
+                try {
+                    when (val saved = withContext(dispatchers.io) { deviceSession.setServicePin(servicePin) }) {
+                        is Response.Error -> showFailure(saved, prompt.action)
+                        is Response.Success -> repeat(prompt.action)
+                    }
+                } finally {
+                    reduce { withPinSending(false) }
+                }
+            }
+            if (job == null) reduce { copy(dialog = null) }
+        }
+    }
+
+    private suspend fun repeat(action: BlockedSettingsAction) = when (action) {
+        is BlockedSettingsAction.Write -> write(action.exitTo)
+        BlockedSettingsAction.Reset -> reset()
+    }
+
+    /** Отказ блока войти в режим программирования — диалог причин или PIN вместо ошибки записи или сброса. */
+    private suspend fun showFailure(error: Response.Error, action: BlockedSettingsAction) = subIntent {
+        val blockers = error.exception.programModeBlockers
+        val systemId = currentState.header?.deviceId
+        when {
+            blockers != null -> reduce {
+                copy(dialog = SettingsDialog.Blocked(ProgramModeBlockState(blockers), action))
+            }
+
+            error.exception is SettingsWrongPinException && systemId != null -> showPin(action, systemId)
+
+            else -> {
+                logger.w(error.exception) { "Settings $action failed: ${error.message}" }
+                val failed = when (action) {
+                    is BlockedSettingsAction.Write -> SettingsDialog.WriteError
+                    BlockedSettingsAction.Reset -> SettingsDialog.ResetError
+                }
+                reduce { copy(dialog = failed) }
+            }
+        }
+    }
+
+    /** Повторный неверный PIN (диалог уже открыт) — блокировка ввода, как у входа в режим программирования. */
+    private suspend fun showPin(action: BlockedSettingsAction, systemId: Long) = subIntent {
+        val previous = currentState.dialog as? SettingsDialog.Pin
+        if (previous != null) pinCooldown.start(systemId)
+        val wrongCount = (previous?.pin?.wrongCount ?: 0) + if (previous != null) 1 else 0
+        reduce {
+            val pin = ServicePinDialogState(
+                wrong = wrongCount > 0,
+                wrongCount = wrongCount,
+                lockedFor = (dialog as? SettingsDialog.Pin)?.pin?.lockedFor,
+            )
+            copy(dialog = SettingsDialog.Pin(action, systemId, pin))
+        }
+    }
 
     fun onTreeWidthChange(widthDp: Int) {
         intent {
@@ -397,11 +471,10 @@ internal class DeviceSettingsViewModel(
             }
             val error = saveToSource { state, inProgress -> state.copy(isWriting = inProgress) }
             if (error != null) {
-                val blocked = error.blockedDialog(BlockedSettingsAction.Write(exitTo))
-                if (blocked == null) logger.w(error.exception) { "Settings write failed: ${error.message}" }
-                reduce { copy(dialog = blocked ?: SettingsDialog.WriteError) }
+                showFailure(error, BlockedSettingsAction.Write(exitTo))
                 return@withFreshMenu
             }
+            reduce { copy(dialog = null) }
             if (!changedNames.isNullOrEmpty()) writes.record(SettingsWrite(source, changedNames))
             postSideEffect(DeviceSettingsEffect.Written(count))
             exitTo?.let { postSideEffect(DeviceSettingsEffect.Exit(it)) }
@@ -411,7 +484,8 @@ internal class DeviceSettingsViewModel(
     private suspend fun saveToSource(
         progress: (DeviceSettingsState, Boolean) -> DeviceSettingsState,
     ): Response.Error? = subIntent {
-        reduce { progress(this, true).copy(dialog = null) }
+        // Окно PIN остаётся открытым на время повтора: следующий неверный PIN — повторная попытка, а не первая.
+        reduce { progress(this, true).copy(dialog = dialog as? SettingsDialog.Pin) }
         val response = try {
             withContext(dispatchers.io) { repository.save(source) }
         } finally {
@@ -1015,20 +1089,19 @@ internal class DeviceSettingsViewModel(
     private suspend fun reset() = subIntent {
         var done = false
         withFreshMenu {
-            reduce { copy(isResetting = true, dialog = null) }
+            reduce { copy(isResetting = true, dialog = dialog as? SettingsDialog.Pin) }
             val response = try {
                 withContext(dispatchers.io) { repository.resetDeviceToFactory() }
             } finally {
                 reduce { copy(isResetting = false) }
             }
             when (response) {
-                is Response.Error -> {
-                    val blocked = response.blockedDialog(BlockedSettingsAction.Reset)
-                    if (blocked == null) logger.w(response.exception) { "Factory reset failed: ${response.message}" }
-                    reduce { copy(dialog = blocked ?: SettingsDialog.ResetError) }
-                }
+                is Response.Error -> showFailure(response, BlockedSettingsAction.Reset)
 
-                is Response.Success -> done = true
+                is Response.Success -> {
+                    reduce { copy(dialog = null) }
+                    done = true
+                }
             }
         }
         if (done) {
