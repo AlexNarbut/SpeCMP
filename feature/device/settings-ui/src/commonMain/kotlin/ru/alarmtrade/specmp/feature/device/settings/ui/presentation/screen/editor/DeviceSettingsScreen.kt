@@ -52,6 +52,7 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_to
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_subtitle_other_model
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_subtitle_unit_busy
+import ru.alarmtrade.specmp.core.localization.resources.settings_pin_msg_reset
 import ru.alarmtrade.specmp.core.localization.resources.settings_pin_msg_write
 import ru.alarmtrade.specmp.core.localization.resources.settings_source_title_defaults
 import ru.alarmtrade.specmp.core.localization.resources.settings_source_title_unit
@@ -493,7 +494,12 @@ private fun ProgramModeDialog(dialog: SettingsDialog, actions: DeviceSettingsAct
         )
 
         is SettingsDialog.Pin -> ServicePinDialog(
-            message = stringResource(Strings.string.settings_pin_msg_write),
+            message = stringResource(
+                when (dialog.action) {
+                    is BlockedSettingsAction.Write -> Strings.string.settings_pin_msg_write
+                    BlockedSettingsAction.Reset -> Strings.string.settings_pin_msg_reset
+                },
+            ),
             state = dialog.pin,
             onDismiss = actions.onDialogDismiss,
             onSubmit = actions.onPinSubmit,
