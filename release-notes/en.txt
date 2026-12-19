@@ -1,9 +1,8 @@
-Pandora Specialist 10.0.20
-
 • Event history: alarms with their cause, arming, engine starts, location and car state.
 • Firmware from a file: its version is shown.
 • Model code: the car list scrolls.
 • The voice takes half the space.
+• PIN prompt when it isn't 1111.
 
 State check:
 • Your own command buttons: choose and reorder.
