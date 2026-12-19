@@ -317,9 +317,22 @@ Linux — Android и DEB (`release-all.sh`). Шаги:
 
 ### Сборка одной командой (`./deploy`)
 
-`./deploy` в корне собирает выбранные платформы с нуля в `build/release/<versionName>-<versionCode>/`. Выкладки нет,
-она делается через fastlane. Windows — из Git Bash, установленные один раз инструменты — «Настройка платформ» и
+`./deploy` в корне собирает выбранные платформы с нуля в `build/release/<versionName>-<versionCode>/`. Выкладка
+выполняется отдельно через fastlane. Инструменты для сборки перечислены в разделах «Настройка платформ» и
 «Локальная речь GigaEdge».
+
+На Windows запускайте `.\deploy.bat` из PowerShell или cmd в корне проекта. Можно также вызвать `.\deploy.cmd`
+с теми же флагами. Батник использует Windows PowerShell и `gradlew.bat`. Git Bash и WSL не нужны.
+Для первой сборки с `--aizip` нужны `git.exe` в PATH, Python и инструменты C++ из раздела «Локальная речь GigaEdge».
+
+```powershell
+.\deploy.bat --help
+.\deploy.bat --desktop --aizip
+.\deploy.bat --desktop
+```
+
+Первая сборка Windows и Android вместе — `.\deploy.bat --all --aizip`. Повторная сборка отдельной платформы
+сохраняет файлы остальных платформ в папке версии.
 
 | Флаг | Что собирает |
 |---|---|
@@ -348,11 +361,12 @@ Linux — Android и DEB (`release-all.sh`). Шаги:
 - Всегда использовать **Gradle wrapper**: `./gradlew` (Unix/macOS) или `gradlew.bat` (Windows)
 - Первая сборка скачивает Kotlin/Native toolchain (~300–500 MB в `~/.konan/`), занимает 10–20 мин
 - **sherpa-onnx в mavenLocal** (рантайм нейросетевого голоса `core/speech`; в Maven Central его нет, в git бинарники не
-  кладём) — один раз до первой сборки и после смены версии: `scripts/speech/publish_sherpa.sh` (bash и `curl`; на
-  Windows — Git Bash). Скачивает официальный релиз с GitHub (Android AAR со статическим onnxruntime, JVM jar и нативные
-  jar macOS arm64/x64 и Windows x64), сверяет SHA-256 и кладёт в `~/.m2` как `com.k2fsa.sherpa.onnx:<артефакт>:<версия>`;
-  без него сборка падает с `Could not find com.k2fsa.sherpa.onnx:…`. Версия — `VERSION` в скрипте и `sherpa-onnx` в
-  `gradle/libs.versions.toml` (меняются вместе)
+  кладём). `deploy` и `deploy.bat` подготавливают его автоматически. Для ручной установки запустите
+  `scripts/speech/publish_sherpa.sh` или на Windows `powershell -NoProfile -File .\scripts\speech\publish_sherpa.ps1`.
+  Оба скрипта используют `curl` для получения официального релиза с GitHub (Android AAR со статическим onnxruntime,
+  JVM jar и нативные jar macOS arm64/x64 и Windows x64), сверяют SHA-256 и кладут файлы в `~/.m2` как
+  `com.k2fsa.sherpa.onnx:<артефакт>:<версия>`. Обновляйте `sherpa-onnx` в `gradle/libs.versions.toml` вместе с
+  контрольными суммами в `scripts/speech/sherpa-artifacts.txt`.
 
 ### Android SDK levels
 
@@ -467,26 +481,26 @@ Windows и Linux. Для проверки состояния, Clone и обуч�
 | ОС | Что установить один раз |
 |---|---|
 | macOS | Xcode, `brew install cmake ninja python@3.12` |
-| Windows x64 | Git for Windows, Python 3.12+, Visual Studio или Build Tools с «Desktop development with C++» (в нём же CMake и Ninja) |
+| Windows x64 | `git.exe` и `curl.exe` в PATH, Python 3.12+, Visual Studio или Build Tools с «Desktop development with C++» (в нём же CMake и Ninja) |
 | Linux | `build-essential cmake ninja-build git curl unzip python3-venv`, Python 3.12+, CMake 3.26+ |
 | Android на любой ОС | Android SDK и NDK 27+ |
 
-`voice.cmd` сам находит Git Bash, Visual Studio, Python и Android SDK, особая командная строка не нужна. Положите проект
-по короткому пути. `PYTHON` задаёт другой интерпретатор, `ANDROID_HOME` и `ANDROID_NDK_HOME` — другие SDK и NDK.
+`voice.cmd` находит Visual Studio, Python и Android SDK и запускает `windows.py` без Bash. Выберите короткий путь
+к проекту. `PYTHON` задаёт другой интерпретатор, `ANDROID_HOME` и `ANDROID_NDK_HOME` — другие SDK и NDK.
 
 Для тестирования распознавания добавьте `--lab`.
 На Android добавьте `-PgigaEdgeLab=true` в команду сборки Debug. На iPhone пересоберите Debug.
 Модель синтеза после сжатия занимает около 143 МиБ без библиотек (исходная — 267 МиБ). Полный набор с
 GigaAM и детектором конца фразы EOU занимает около 382 МиБ. На мобильных устройствах выбор `asr` включает также базовый TTS.
 
-**Откуда берутся файлы.** [`models.sh`](../tools/gigaedge/models.sh) скачивает
+**Откуда берутся файлы.** [`models.py`](../tools/gigaedge/models.py) скачивает
 [модели ai-sage/GigaEdge-Models](https://huggingface.co/ai-sage/GigaEdge-Models/tree/d73a095e41605a0c943b3058d37b63e62c77fb5f)
-а [`setup.sh`](../tools/gigaedge/setup.sh) — [исходники GigaEdge SDK](https://github.com/salute-developers/giga-edge-sdk/tree/2b6ffad3c4f07be7a1447f267c1e12009698c6eb).
-Ревизии закреплены в переменных `revision` и `sdk`. Для каждого комплекта нужны все файлы из
+а `setup.sh` и `windows.py` — [исходники GigaEdge SDK](https://github.com/salute-developers/giga-edge-sdk/tree/2b6ffad3c4f07be7a1447f267c1e12009698c6eb).
+Ревизии закреплены в `models.py` и `versions.properties`. Для каждого комплекта нужны все файлы из
 `tools/gigaedge/.cache/models/<tts|asr|eou>/model/`, включая словари, внешние веса и лицензии.
 Скрипт создаёт рядом с `config.yaml` файл `standalone.yaml`. Каталог `.cache/` игнорируется Git.
 
-**Сжатие голоса.** `models.sh` скачивает исходную модель TTS в `.cache/original/` и запускает
+**Сжатие голоса.** `models.py` скачивает исходную модель TTS в `.cache/original/` и запускает
 [`compact-tts.py`](../tools/gigaedge/compact-tts.py), который кладёт в `.cache/models/tts/` копию примерно вдвое меньше:
 таблица слов `bert` — int8, остальные веса — fp16. Сборки берут только её, признак — файл `compact.version`. Движок и
 `config.yaml` не меняются. Python-пакеты ставятся в `.cache/env`. Если структура модели в новой ревизии другая, скрипт
@@ -495,17 +509,17 @@ GigaAM и детектором конца фразы EOU занимает око
 При смене ревизии обновите ссылки и контрольные суммы в скриптах, подготовьте новый кэш и повторите проверку.
 
 **ONNX Runtime для GigaEdge.** Все платформы читают одну версию из
-[`ort.version`](../tools/gigaedge/ort.version). Для 1.28.2 [`ort.sh`](../tools/gigaedge/ort.sh)
-берёт библиотеки Windows x64 и Linux x64/ARM64 из [релиза Microsoft](https://github.com/microsoft/onnxruntime/releases/tag/v1.28.2).
+[`ort.version`](../tools/gigaedge/ort.version). Для 1.28.2 [`ort.sh`](../tools/gigaedge/ort.sh) и `windows.py`
+берут библиотеки Windows x64 и Linux x64/ARM64 из [релиза Microsoft](https://github.com/microsoft/onnxruntime/releases/tag/v1.28.2).
 Для iPhone ARM64, Android и macOS Universal 2 используются [сборки onnxruntime-libs](https://github.com/csukuangfj/onnxruntime-libs/releases/tag/v1.28.2).
 В Android-архиве заголовки C API 26, поэтому скрипт берёт общие заголовки API 28 из архива Microsoft для Linux ARM64.
 Это версия API ONNX Runtime. Минимальный Android SDK приложения остаётся прежним.
 
 Архивы сохраняются в `.cache/ort-downloads`. На iPhone скрипт также проверяет кэш SwiftPM.
 Перед распаковкой проверяется SHA-256, перед сборкой — версия заголовков. После обновления
-`ort.version` замените контрольные суммы в `ort.sh`, повторите подготовку для каждой целевой
+`ort.version` замените контрольные суммы в `versions.properties`, повторите подготовку для каждой целевой
 платформы и каждого Android ABI, затем пересоберите приложение. Если модели и SDK уже на месте,
-на desktop достаточно `tools/gigaedge/build-desktop.sh` и `tools/gigaedge/check.sh`.
+на macOS и Linux достаточно `tools/gigaedge/build-desktop.sh` и `tools/gigaedge/check.sh`, на Windows — `tools\gigaedge\voice.cmd desktop`.
 
 **Как подключаются модели.** На desktop в запуске Gradle процесс `voice-worker` читает
 модели из `tools/gigaedge/.cache`. В дистрибутив `copyVoiceResources` кладёт только TTS,
@@ -519,7 +533,7 @@ Debug-комплекта также `libVoiceLab.a` и `VoiceLab.xcconfig`. Ша
 ресурсы ASR/EOU подключаются только в Debug с `GIGA_EDGE_LAB`. Для Release достаточно
 `GIGA_EDGE_MODELS=tts`. Если Xcode не нашёл архив, повторите подготовку до запуска сборки.
 
-**Android.** Подготовьте Android SDK и NDK 27, CMake 3.26+, Ninja, Python с venv, Git, curl и unzip.
+**Android.** Подготовьте Android SDK и NDK 27, CMake 3.26+, Ninja, Python с venv, Git и curl. На macOS и Linux нужен также unzip.
 `ANDROID_HOME` задаёт путь SDK, `ANDROID_NDK_HOME` — путь NDK (по умолчанию `ndk/27.0.12077973`, иначе самый новый 27+).
 Для ответа ИИ до подготовки укажите публичный сертификат рабочего шлюза в `VOICE_LLM_CA_FILE`.
 Подготовка и сборка для ARM64 из корня проекта
@@ -547,7 +561,7 @@ tools/gigaedge/voice.sh
 На Windows процесс работает с двоичными каналами, DLL должна оставаться рядом с EXE.
 Настройте разрешение на микрофон для desktop-приложений и доступ Java Sound к устройству вывода.
 
-**Проверка.** [check.sh](../tools/gigaedge/check.sh) запускает локальный процесс на desktop
+**Проверка.** `check.sh` и `voice.cmd check` вызывают [check.py](../tools/gigaedge/check.py). Он запускает локальный процесс на desktop
 и сравнивает версию загруженной библиотеки (`voice-worker --ort-version`) с `ort.version`.
 Для озвучки он проверяет ненулевой PCM обоих голосов, для распознавания — расшифровку
 `tools/voice-test-backend/samples/ru_warmup.wav` и сигнал конца фразы. Успешный запуск завершается
@@ -638,7 +652,7 @@ TLS 1.2 или новее и не следует перенаправления�
 
 ### Windows
 
-Цель: Android APK. iOS — недоступен.
+На Windows доступны Android и установщики Windows (EXE, MSI). Для iOS требуется macOS.
 
 **1. JDK 17** — скачать `.msi` с https://adoptium.net/temurin/releases/?version=17
 
@@ -683,7 +697,7 @@ sdk.dir=C\:\\Users\\<username>\\AppData\\Local\\Android\\Sdk
 
 ### Ubuntu Linux
 
-Цель: Android APK. iOS — недоступен.
+На Windows доступны Android и установщики Windows (EXE, MSI). Для iOS требуется macOS.
 
 **1. JDK 17**
 ```bash
