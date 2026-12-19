@@ -6,9 +6,11 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
+import ru.alarmtrade.devices.domain.alarmDevice.commands.SetProgramModeResponse
 import ru.alarmtrade.devices.domain.errors.IncorrectServicePinException
 import ru.alarmtrade.devices.domain.errors.ProgramModeBlockedException
 import ru.alarmtrade.devices.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
+import ru.alarmtrade.devices.domain.errors.SetProgramModeException
 import ru.alarmtrade.specmp.core.common.Response
 import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.device.programModeBlockers
@@ -24,6 +26,20 @@ class SpecialistProgramModeRepositoryTest {
 
         dataSource.enter = SpecialistResponse.Error.General(IncorrectServicePinException())
         assertEquals(Response.Success(ProgramModeResult.WRONG_PIN), repository.enter())
+    }
+
+    @Test
+    fun `a pin rejected by the unit is a wrong pin outcome, not an entry`() = runTest {
+        dataSource.enter = SpecialistResponse.Success(SetProgramModeResponse.PIN_IS_NOT_CORRECT)
+
+        assertEquals(Response.Success(ProgramModeResult.WRONG_PIN), repository.enter())
+    }
+
+    @Test
+    fun `no answer from the unit to the entry command is an error`() = runTest {
+        dataSource.enter = SpecialistResponse.Success(SetProgramModeResponse.ERROR)
+
+        assertIs<SetProgramModeException>(assertIs<Response.Error>(repository.enter()).exception)
     }
 
     @Test
