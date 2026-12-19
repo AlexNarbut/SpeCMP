@@ -52,6 +52,7 @@ import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_item_save_to
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_subtitle_other_model
 import ru.alarmtrade.specmp.core.localization.resources.settings_menu_subtitle_unit_busy
+import ru.alarmtrade.specmp.core.localization.resources.settings_pin_msg_write
 import ru.alarmtrade.specmp.core.localization.resources.settings_source_title_defaults
 import ru.alarmtrade.specmp.core.localization.resources.settings_source_title_unit
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
@@ -84,6 +85,7 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.components.ReplaceW
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.SourceTag
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.UnitSettingsProgressDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.UnitSettingsReadErrorDialog
+import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockDialog
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.findNode
@@ -480,6 +482,28 @@ private fun Crumbs(
     CmpDivider()
 }
 
+@Composable
+private fun ProgramModeDialog(dialog: SettingsDialog, actions: DeviceSettingsActions) {
+    when (dialog) {
+        is SettingsDialog.Blocked -> ProgramModeBlockDialog(
+            state = dialog.block,
+            onDisarm = actions.onBlockDisarm,
+            onDismiss = actions.onDialogDismiss,
+            testTagPrefix = "settings_block",
+        )
+
+        is SettingsDialog.Pin -> ServicePinDialog(
+            message = stringResource(Strings.string.settings_pin_msg_write),
+            state = dialog.pin,
+            onDismiss = actions.onDialogDismiss,
+            onSubmit = actions.onPinSubmit,
+            testTagPrefix = "settings_pin",
+        )
+
+        else -> Unit
+    }
+}
+
 @Suppress("CyclomaticComplexMethod") // плоский when по диалогам экрана
 @Composable
 private fun Dialogs(state: DeviceSettingsState, wide: Boolean, actions: DeviceSettingsActions) {
@@ -518,12 +542,7 @@ private fun Dialogs(state: DeviceSettingsState, wide: Boolean, actions: DeviceSe
             onDismiss = actions.onDialogDismiss,
         )
 
-        is SettingsDialog.Blocked -> ProgramModeBlockDialog(
-            state = dialog.block,
-            onDisarm = actions.onBlockDisarm,
-            onDismiss = actions.onDialogDismiss,
-            testTagPrefix = "settings_block",
-        )
+        is SettingsDialog.Blocked, is SettingsDialog.Pin -> ProgramModeDialog(dialog, actions)
 
         SettingsDialog.LoadSources -> LoadSourcesPanel(
             deviceName = deviceName,

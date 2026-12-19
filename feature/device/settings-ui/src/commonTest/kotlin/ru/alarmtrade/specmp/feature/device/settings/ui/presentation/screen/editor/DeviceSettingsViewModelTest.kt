@@ -11,9 +11,11 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +45,8 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.CanInfo
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceOperationMode
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ServicePin
+import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDeviceSessionRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.FakeDisarmRepository
 import ru.alarmtrade.specmp.feature.device.interaction.testing.testDeviceSession
@@ -65,6 +69,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingValue
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsMismatchException
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
+import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsWrongPinException
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SwitchOutputSetting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SwitchSetting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.findNode
@@ -85,6 +90,7 @@ import ru.alarmtrade.specmp.feature.vehicle.domain.model.CatalogQuery
 import ru.alarmtrade.specmp.feature.vehicle.domain.model.VehicleDeviceFilter
 import ru.alarmtrade.specmp.feature.vehicle.domain.repository.VehicleCatalogRepository
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeviceSettingsViewModelTest {
 
     // Unconfined: state — stateIn поверх _state, значение доходит сразу после интента.
@@ -165,6 +171,9 @@ class DeviceSettingsViewModelTest {
     private val writes = FakeSettingsWrites()
     private val disarm = FakeDisarmRepository()
 
+    // Время планировщика: settle() доводит отсчёт блокировки PIN до конца, а не крутит его вечно.
+    private val pinCooldown = ServicePinCooldown(dispatcher.scheduler.timeSource)
+
     private fun TestScope.viewModel(
         source: SettingsSource = SettingsSource.Device,
         options: SettingsEditorOptions = SettingsEditorOptions(),
@@ -183,6 +192,7 @@ class DeviceSettingsViewModelTest {
             cars,
             session,
             disarm,
+            pinCooldown,
             dispatchers,
         )
             .also { viewModels += it }
@@ -1635,6 +1645,100 @@ class DeviceSettingsViewModelTest {
         vm.onBlockDisarm()
         settle()
 
+        assertNull(vm.state.value.dialog)
+        assertEquals(DeviceSettingsEffect.ResetDone, effects.last())
+    }
+
+    private val wrongPin: Response<Unit> = Response.Error(SettingsWrongPinException(IllegalStateException("pin")))
+
+    private fun TestScope.wrongPinWrite(): DeviceSettingsViewModel {
+        val vm = viewModel()
+        vm.onValueChange(11, SettingValue.Switch(true))
+        settle()
+        repository.saveResult = wrongPin
+        vm.onWrite()
+        settle()
+        return vm
+    }
+
+    @Test
+    fun `a wrong pin on write asks for the pin instead of the write error`() = test {
+        val vm = wrongPinWrite()
+
+        val dialog = assertIs<SettingsDialog.Pin>(vm.state.value.dialog)
+        assertEquals(BlockedSettingsAction.Write(exitTo = null), dialog.action)
+        assertEquals(device.systemId, dialog.systemId)
+        assertEquals(0, dialog.pin.wrongCount)
+        assertFalse(dialog.pin.wrong)
+        assertEquals(setOf(11), vm.state.value.changedIds)
+        assertFalse(vm.state.value.isWriting)
+    }
+
+    @Test
+    fun `the entered pin is saved and the write is repeated`() = test {
+        val vm = wrongPinWrite()
+        val effects = effects(vm)
+        repository.saveResult = Response.Success(Unit)
+
+        vm.onPinSubmit("4321")
+        settle()
+
+        assertEquals(listOf(ServicePin.parseOrNull("4321")), sessionRepository.pins)
+        assertEquals(2, repository.saveCalls)
+        assertNull(vm.state.value.dialog)
+        assertTrue(vm.state.value.changedIds.isEmpty())
+        assertEquals(listOf<DeviceSettingsEffect>(DeviceSettingsEffect.Written(1)), effects)
+    }
+
+    @Test
+    fun `a repeated wrong pin counts the attempt and locks the input`() = test {
+        val vm = wrongPinWrite()
+
+        vm.onPinSubmit("4321")
+        runCurrent()
+
+        val dialog = assertIs<SettingsDialog.Pin>(vm.state.value.dialog)
+        assertEquals(1, dialog.pin.wrongCount)
+        assertTrue(dialog.pin.wrong)
+        assertFalse(dialog.pin.sending)
+        assertNotNull(dialog.pin.lockedFor)
+        assertTrue(pinCooldown.remainingNow(device.systemId) > Duration.ZERO)
+
+        vm.onPinSubmit("5678")
+        runCurrent()
+        assertEquals(1, sessionRepository.pins.size)
+        assertEquals(2, repository.saveCalls)
+        settle()
+    }
+
+    @Test
+    fun `a dismissed pin dialog only closes and keeps the changes`() = test {
+        val vm = wrongPinWrite()
+
+        vm.onDialogDismiss()
+        settle()
+
+        assertNull(vm.state.value.dialog)
+        assertEquals(setOf(11), vm.state.value.changedIds)
+        assertTrue(sessionRepository.pins.isEmpty())
+        assertEquals(1, repository.saveCalls)
+    }
+
+    @Test
+    fun `a wrong pin on factory reset asks for the pin and repeats the reset`() = test {
+        val vm = viewModel()
+        val effects = effects(vm)
+        repository.resetResult = wrongPin
+        vm.onResetRequest()
+        vm.onResetConfirm()
+        settle()
+        assertEquals(BlockedSettingsAction.Reset, assertIs<SettingsDialog.Pin>(vm.state.value.dialog).action)
+
+        repository.resetResult = Response.Success(Unit)
+        vm.onPinSubmit("4321")
+        settle()
+
+        assertEquals(1, sessionRepository.pins.size)
         assertNull(vm.state.value.dialog)
         assertEquals(DeviceSettingsEffect.ResetDone, effects.last())
     }

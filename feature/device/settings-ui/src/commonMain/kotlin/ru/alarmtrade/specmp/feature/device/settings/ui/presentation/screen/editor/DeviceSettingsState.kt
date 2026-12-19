@@ -1,9 +1,11 @@
 package ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor
 
 import androidx.compose.runtime.Immutable
+import kotlin.time.Duration
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.feature.device.presentation.core.model.ConnectedUnit
 import ru.alarmtrade.specmp.feature.device.presentation.core.navigation.ConfigurationPickRequest
+import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
 import ru.alarmtrade.specmp.feature.device.presentation.core.programmode.ProgramModeBlockState
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.Setting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingNode
@@ -62,6 +64,16 @@ internal data class DeviceSettingsState(
     val isReplacing: Boolean = false,
 ) {
     val changedCount: Int get() = changedIds.size
+
+    fun withPinLock(lock: Duration?): DeviceSettingsState {
+        val pinDialog = dialog as? SettingsDialog.Pin ?: return this
+        return copy(dialog = pinDialog.copy(pin = pinDialog.pin.copy(lockedFor = lock)))
+    }
+
+    fun withPinSending(sending: Boolean): DeviceSettingsState {
+        val pinDialog = dialog as? SettingsDialog.Pin ?: return this
+        return copy(dialog = pinDialog.copy(pin = pinDialog.pin.copy(sending = sending)))
+    }
 
     /** Пункт «Заменить настройками блока»: только у «Моих» при блоке на связи; `null` — пункта нет. */
     val unitReplace: UnitReplace?
@@ -177,6 +189,13 @@ internal sealed interface SettingsDialog {
 
     /** Блок не готов к режиму программирования: [action] повторяется после снятия с охраны из диалога. */
     data class Blocked(val block: ProgramModeBlockState, val action: BlockedSettingsAction) : SettingsDialog
+
+    /** Блок отклонил сохранённый PIN: после ввода нового [action] повторяется сам. */
+    data class Pin(
+        val action: BlockedSettingsAction,
+        val systemId: Long,
+        val pin: ServicePinDialogState = ServicePinDialogState(),
+    ) : SettingsDialog
     data object ResetConfirm : SettingsDialog
     data object ResetError : SettingsDialog
 

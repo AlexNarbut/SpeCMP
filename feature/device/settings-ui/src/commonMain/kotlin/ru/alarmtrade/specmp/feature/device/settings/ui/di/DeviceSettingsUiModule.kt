@@ -19,6 +19,7 @@ val deviceSettingsUiModule = module {
             carsRepository = get(),
             deviceSession = get(),
             disarm = get(),
+            pinCooldown = get(),
             dispatchers = get(),
         )
     }

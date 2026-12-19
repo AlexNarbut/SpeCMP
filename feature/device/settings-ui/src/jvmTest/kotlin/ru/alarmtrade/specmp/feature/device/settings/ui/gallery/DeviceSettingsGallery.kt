@@ -3,9 +3,11 @@ package ru.alarmtrade.specmp.feature.device.settings.ui.gallery
 import androidx.compose.runtime.remember
 import java.io.File
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
+import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.AutoStartSchedule
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.AutoStartScheduleSetting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.CanCode
@@ -45,6 +47,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.model.replace
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.search
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.model.SettingsError
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.navigation.SectionEntry
+import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.BlockedSettingsAction
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.DeviceSettingsActions
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.DeviceSettingsContent
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.screen.editor.DeviceSettingsState
@@ -474,6 +477,19 @@ class DeviceSettingsGallery {
 
     @Test
     fun writeError() = render("17_write_error", base.copy(dialog = SettingsDialog.WriteError), listOf(300, 320))
+
+    @Test
+    fun pin() = render(
+        "60_pin",
+        base.copy(
+            dialog = SettingsDialog.Pin(
+                BlockedSettingsAction.Write(exitTo = null),
+                systemId = 1,
+                pin = ServicePinDialogState(wrong = true, wrongCount = 1, lockedFor = 15.seconds),
+            ),
+        ),
+        listOf(300, 320),
+    )
 
     @Test
     fun description() = render(
