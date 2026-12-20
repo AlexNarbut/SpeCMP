@@ -100,7 +100,7 @@ Icon(Icons.Filled.ArrowBack, ...)
 
 Порядок действий при отсутствии нужной иконки:
 1. Нарисовать её скиллом `icon-design`: 2–3 варианта по `.ai/skills/icon-design/style.md`, превью на мини-макетах
-   (`.ai-design/icons/`, не в git), владелец выбирает, `to_kotlin.py` даёт фрагмент `outlineIcon(...)`. Если в
+   (`.ai/output/icon-design/`, не в git), владелец выбирает, `to_kotlin.py` даёт фрагмент `outlineIcon(...)`. Если в
    дизайне передали свою иконку/изображение — берётся она: SVG приводится к стилю кита (сетка 24, контур 1.5) и
    экспортируется тем же `to_kotlin.py`.
 2. Фрагмент `internal val XIcon` — в тематический файл `icon/CmpCustomIcons*.kt`: `Navigation` (стрелки, шевроны,
@@ -135,8 +135,7 @@ Icon(Icons.Filled.ArrowBack, ...)
 постановка/снятие `ArmLock`/`DisarmLock` (они же — двери в «Диагностике CAN»), `Siren`, семья двигателя `Autostart` +
 `EngineStop`/`EngineProlong`/`EngineBlocked`/`EngineStartFailed`, щиты `ShieldOn`/`ShieldOff`/`ShieldAlert`,
 `HeaterFlame`/`HeaterOff`, `PowerOff`, `HeaterVoltage`, предупредительные зоны `ShockWarning`/`ExtraSensorWarning`,
-показатели `FuelLevel`/`CabinTemp`/`EngineTemp` и прочие типы событий. Итоговая таблица —
-`.ai-design/icons/event-history/final.md`, галерея — `kit-event-icons` (`KitGalleryTest`).
+показатели `FuelLevel`/`CabinTemp`/`EngineTemp` и прочие типы событий. Галерея — `kit-event-icons` (`KitGalleryTest`).
 
 **Архитектура:**
 - `CmpIcons` — enum без данных, только имена.
@@ -450,7 +449,7 @@ fun CmpTextField(style: CmpTextFieldStyle = CmpTextFieldStyle.Outlined) {
 «на заливке чернилами». Роли Material3 (`MaterialTheme.colorScheme`, только внутри `core/ui`) — алиасы на семантику
 (`primaryContainer` → `brand-primary-highlight`, `surfaceVariant`/`secondaryContainer` → `background-surface-highlight`,
 `errorContainer` → `error-highlight`, `tertiaryContainer` → `warning-highlight`); фичи и `core/*` берут цвета только
-из `CmpTheme.colors` (`cmpThemeColors()` удалён). Миграция экранов на семантику — `.claude/tasks/ds-migration.md` (локальный план).
+из `CmpTheme.colors` (`cmpThemeColors()` удалён).
 
 Доменные цвета — `cmpDomainColors()` (`theme/CmpDomainColors.kt`): `success`, `warning`/`warningContainer` и шины
 (`busCan`, `busCanFd`, `busLin`, `busBean`, `busImmobilizer`, `busUnknown`) и звёзды оценки `rating`/`ratingHighlight`

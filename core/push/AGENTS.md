@@ -3,7 +3,7 @@
 
 # core/push
 
-- Область: платформенная часть push-уведомлений без SDK и аккаунта (задача — `.claude/tasks/push-notifications.md`).
+- Область: платформенная часть push-уведомлений без SDK и аккаунта.
 - `PushType` (коды `type_id` сервера: 1 NOTIFICATION, 4 WARNING, 5 CHAT; 2/3/6 — новости, видео, статьи — не показываем), `PushPayload.parse(data, notificationTitle, notificationBody)` (`data` перекрывает `notification`-блок; `null` — тип не показываем или нет текста), `PushPayload.target` / `targetOf(data)` → `PushTarget` (`Chat`, `Url` — только http(s) у NOTIFICATION, `App`).
 - `PushOpenRequests` — `object` процесса, а не Koin: Android-активити кладёт тап в `onCreate`, а Koin поднимается внутри композиции (`App()`). `offer(data)` (запуск не из уведомления игнорируется, последний тап заменяет прежний), `pending: StateFlow`, `consume(target)` (CAS), `open(target)` (тап без данных push — desktop), `clear()` на logout. Потребитель — только `PushOpenEffect` в `AuthedNavGraph` (`composeApp`).
 - `PushTokenSource` (`token(): Response<String?>`, `null` — у платформы нет push) — он же `AuthCloseable`: при выходе из аккаунта удаляет токен и чистит `PushOpenRequests`. `di/pushPlatformModule()` (expect): Android — пустой (токен даёт модуль магазина: `core/push-fcm` — `fcmPushModule()`, `core/push-hms` — `hmsPushModule()`; подключает флейвор `androidApp` через `App(additionalModules = storeModules)`), iOS и desktop — `MessagingClientPushTokenSource` над `PushMessagingClient` (Firebase из Swift; клиента нет — токен `null`, как без push): iOS — `IosPush.client`, desktop — `DesktopPush.client` (только macOS `.app` с профилем). `ApsUserInfo` — разбор `userInfo` APNs (данные — ключи верхнего уровня без `aps`, `hasAlert`), общий для iOS и macOS.

@@ -9,7 +9,7 @@ import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.App
 import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.AppSettingsScreen
 import ru.alarmtrade.specmp.feature.appsettings.presentation.screen.settings.AppSettingsState
 
-/** Состояния экрана «Настройки» по макету `.ai-design/settings-sections/`; PNG — в `build/state-gallery/appsettings`. */
+/** Состояния экрана «Настройки»; PNG — в `build/state-gallery/appsettings`. */
 class AppSettingsGallery {
 
     private val outDir = File("build/state-gallery/appsettings")

@@ -132,8 +132,7 @@
 - Связано: шаг «Обход иммобилайзера» в `fast-mount`; итог «нужен Clone» ведёт в `clone`; вход в режим
   программирования (PIN) — общий с `check-state`.
 - Источники: `feature/device/AGENTS.md` (раздел «Бесключевой обход и Clone»), строки `autostart.xml`
-  (`autostart_bypass_*`, `autostart_common_*`, `autostart_pin_*`), `design/features/bypass-clone`,
-  `.claude/tasks/autostart-bypass-clone.md`.
+  (`autostart_bypass_*`, `autostart_common_*`, `autostart_pin_*`), `design/features/bypass-clone`.
 - Всегда проверять: расширенный монтаж → «Бесключевой обход»; PIN программирования (неверный PIN, пауза после
   ошибки); обучение по шагам до итога (успех, ошибка с подсказкой «что проверить», итог «нужен Clone» →
   «Перейти к процедуре Clone» и «Назад» в обход с сохранённым итогом); инструкции для отдельных марок;
@@ -151,8 +150,7 @@
 - Пути: `feature/device/autostart`, `core/localization/*/autostart.xml`
 - Связано: тот же модуль, что `bypass` (изменения попадают в оба раздела); шаг «Clone» в `fast-mount`.
 - Источники: `feature/device/AGENTS.md` (раздел «Бесключевой обход и Clone»), строки `autostart.xml`
-  (`autostart_clone_*`, `autostart_common_*`, `autostart_pin_*`), `design/features/bypass-clone`,
-  `.claude/tasks/autostart-bypass-clone.md`.
+  (`autostart_clone_*`, `autostart_common_*`, `autostart_pin_*`), `design/features/bypass-clone`.
 - Всегда проверять: вход из расширенного монтажа («Процедура Clone») и из итога обхода («Вернуться к обходу»);
   число попыток и подтверждение запуска; этапы «нажимать ничего не нужно»; на этапах записи выйти нельзя
   (замок вместо «Назад», системный «Назад» не срабатывает); неверный PIN внутри процедуры; обрыв связи —
@@ -230,8 +228,7 @@
 ## configurator — Конфигуратор настроек
 
 - Пути: `feature/configurator`, `feature/configurator-ui`, `core/localization/*/configurator.xml`
-- Источники: `feature/configurator/AGENTS.md`, строки `configurator.xml`, `design/features/configurator`,
-  `.claude/tasks/configurator.md` (раздел «Статус» — что сознательно не сделано).
+- Источники: `feature/configurator/AGENTS.md`, строки `configurator.xml`, `design/features/configurator`.
 - Всегда проверять: «Мои конфигурации» — поиск, фильтр модели, создание (с нуля / из облака / из файла),
   копия, переименование, удаление; выбор модели блока (недавние и их удаление); редактор конфигурации —
   только просмотр, «Сохранить», «Сохранить как…», выход с несохранёнными; облако — выбор автомобиля, список
