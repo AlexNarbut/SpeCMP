@@ -24,7 +24,7 @@ description: UI-тестирование фичи SpeCMP на Android-эмуля
 со списком вариантов и ожиданием ответа.
 
 Все пути — от корня репозитория. Файлы скилла: `.agents/skills/ui-test/` (шаблоны, роли, скрипты, креды).
-Папка теста: `.ai-qa/<slug>/`, `slug` = `<feature>-<YYYY-MM-DD>`. Состав папки, шаблоны и правила
+Папка теста: `.ai/output/ui-test/<slug>/`, `slug` = `<feature>-<YYYY-MM-DD>`. Состав папки, шаблоны и правила
 оформления — `.agents/skills/ui-test/templates/RULES.md` (субагенты читают его сами; правишь документы
 руками — тоже по нему). Скрипт: `U=.agents/skills/ui-test/scripts/ui.sh` (`$U help`).
 

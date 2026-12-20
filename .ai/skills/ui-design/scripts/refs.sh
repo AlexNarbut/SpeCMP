@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# DESIGN.md брендов из github.com/VoltAgent/awesome-design-md (MIT) → .ai-design/refs/ (не в git).
+# DESIGN.md брендов из github.com/VoltAgent/awesome-design-md (MIT) → .ai/output/ui-design/refs/ (не в git).
 #   refs.sh list [фильтр]     — бренды из коллекции
-#   refs.sh get <бренд>...    — файлы бренда (DESIGN.md и превью, если есть) в .ai-design/refs/<бренд>/
+#   refs.sh get <бренд>...    — файлы бренда (DESIGN.md и превью, если есть) в .ai/output/ui-design/refs/<бренд>/
 #   refs.sh update            — обновить кэш коллекции
 set -euo pipefail
 
 REPO_URL="https://github.com/VoltAgent/awesome-design-md.git"
 ROOT="$(git rev-parse --show-toplevel)"
-OUT="$ROOT/.ai-design/refs"
+OUT="$ROOT/.ai/output/ui-design/refs"
 CACHE="$OUT/.repo"
 
 ensure_cache() {

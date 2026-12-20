@@ -1,7 +1,7 @@
 #!/bin/bash
 # Собирает страницу брифа: <папка>/brief.json + templates/brief.html → <папка>/index.html.
 #
-#   render.sh .ai-qa/briefs/<slug>
+#   render.sh .ai/output/qa-brief/<slug>
 #
 # Проверяет JSON и обязательные поля (title, sections[].id/title, cases[].id/title и checks — пары
 # step/expected; у старых брифов вместо checks — steps/expected), уникальность id кейсов. Ошибки — в stderr, код выхода 1.

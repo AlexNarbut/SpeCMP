@@ -146,7 +146,6 @@ full folder map and working conventions). Paths below are workspace-relative.
 - `design-system/tokens/spacing.css` — spacing, radius, sizes, elevation, motion.
 - `design-system/tokens/fonts.css` — Roboto / Roboto Mono / Material Icons webfonts.
 - `design-system/guidelines/*.html` — specimen cards (Colors, Type, Spacing, Brand) for the Design System tab.
-- `design-system/handoff/*.md` — per-screen dev specs.
 - `design-system/readme.md` (folder doc) · `design-system/SKILL.md` (Agent Skill wrapper).
 
 **Components** (`components/<group>/` — React `Cmp*` primitives, namespace
@@ -169,7 +168,7 @@ full folder map and working conventions). Paths below are workspace-relative.
 - `res/icons/cmp-icons.js` — CmpIcons catalog for bundle-less prototypes.
 - `index.html` (root) — entry: device frame + theme switch.
 - `changelog/` — mockup change history (drafts in buckets → merged final entries).
-- `skills/` — project skills: merge-changelog, import-by-changelog, export-handoff.
+- `skills/` — project skills: merge-changelog.
 - `_ds_bundle.js`, `_ds_manifest.json` (workspace root) — generated automatically; do not edit.
 
 ---

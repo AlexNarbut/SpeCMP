@@ -18,7 +18,6 @@ and the project index — lives in the **workspace-root `README.md`**. Read that
   - `fonts.css` — Roboto / Roboto Mono / Material Icons webfonts.
 - `guidelines/*.html` — foundation specimen cards (Colors, Type, Spacing, Brand) shown in the
   Design System tab.
-- `handoff/*.md` — per-screen developer specs (e.g. `calculator.md`).
 - `SKILL.md` — Agent Skill wrapper so this system is usable from Claude Code.
 
 Components live in `../components/`, product screens in `../features/`, shared resources in

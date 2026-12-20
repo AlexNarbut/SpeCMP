@@ -110,13 +110,11 @@ replay_pid*
 # UI-тесты: локальные креды скилла ui-test (шаблон — credentials.properties.example) и результаты прогонов
 /.agents/skills/ui-test/*.properties
 /.ai/skills/ui-test/*.properties
-# perf-bench: креды QA-аккаунта (по умолчанию берутся у ui-test); вывод — .ai-perf/bench/
+# perf-bench: креды QA-аккаунта (по умолчанию берутся у ui-test); вывод — .ai/output/perf-bench/
 /.agents/skills/perf-bench/*.properties
 /.ai/skills/perf-bench/*.properties
-/.ai-qa/
-/.ai-perf/
-# icon-design: прогоны вариантов иконок (icons.json, превью, PNG)
-/.ai-design/
+# Выводы скиллов (.ai/output/<skill>/) и задачи агентов (.ai/output/tasks/<ГГГГ-ММ-ДД>-<имя>/)
+/.ai/output/
 
 # Python-кэш скриптов скиллов
 __pycache__/

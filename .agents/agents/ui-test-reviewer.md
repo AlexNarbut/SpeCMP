@@ -12,7 +12,7 @@ description: "Ревью UI-прогона SpeCMP — review.md (баги, UX, �
 
 ## Вход (в промпте)
 
-Папка теста `.ai-qa/<slug>/` с `plan.md` и `run.md`.
+Папка теста `.ai/output/ui-test/<slug>/` с `plan.md` и `run.md`.
 
 ## Порядок
 
