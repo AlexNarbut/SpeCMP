@@ -39,6 +39,15 @@ repos:
         files: ^(design/design-system/tokens/|scripts/ds-tokens/|core/ui/src/commonMain/kotlin/ru/alarmtrade/specmp/core/ui/theme/tokens/)
         pass_filenames: false
         stages: [pre-commit]
+      # Макеты design/features и design/components: цвета, размеры текста и радиусы мимо токенов сверх baseline
+      # (docs/code-quality.md → «Токены в макетах»).
+      - id: token-lint
+        name: token-lint (mockups vs design tokens, baseline)
+        entry: scripts/design-lint/token_lint.py
+        language: script
+        files: ^(design/features/|design/components/|scripts/design-lint/)
+        pass_filenames: false
+        stages: [pre-commit]
       - id: serial-name-check
         name: "@SerialName on every @Serializable (docs/patterns.md)"
         entry: config/hooks/check-serial-name.sh

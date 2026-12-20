@@ -97,7 +97,7 @@ tasks.register<Exec>("uiAudit") {
 // Тесты скриптов-проверок (git-хуки, хуки агентов, UI-аудит) — docs/code-quality.md → «Тесты скриптов проверок».
 tasks.register<Exec>("scriptTest") {
     group = "verification"
-    description = "unittest для config/hooks, scripts/agent-hooks и scripts/ui-audit (quality/script-tests)"
+    description = "unittest скриптов-проверок: config/hooks, scripts/* (quality/script-tests)"
     workingDir = rootDir
     val dir = "quality/script-tests"
     commandLine("python3", "-I", "-m", "unittest", "discover", "-s", dir, "-t", dir)
