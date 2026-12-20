@@ -189,8 +189,9 @@ python3 .agents/skills/ui-design/scripts/contrast.py --role secondary \
 ## 16. Адаптивность — не растянутый телефон
 
 Окна макета (`design/CLAUDE.md` → «Размеры экранов»): Compact 412×915, телефон-ландшафт 915×412, Medium 800×1280,
-Expanded / desktop 1280×800; в коде классы `CmpWidthClass` (`docs/ui-kit.md` → «Размеры окон»).
-- Medium/Expanded — rail, master-detail, две колонки, `max-width` основной колонки ≈ 840–1040, центрирование.
+планшет-ландшафт / desktop 1280×800 (query `expanded`, класс Large); в коде классы `CmpWidthClass` (`docs/ui-kit.md` →
+«Размеры окон»), раскладки — `design/DESIGN.md` → «Окна».
+- Medium и шире — rail, master-detail, две колонки, `max-width` основной колонки ≈ 840–1040, центрирование.
 - Телефон-ландшафт (`isLowHeight`) — статус в шапку, главное без прокрутки, закреплённое не съедает экран.
 - Длинные тексты (EN, имена устройств, модели авто) переносятся или режутся осмысленно.
 - Desktop: видимый фокус (`--border-focus`, 3 dp), логичный Tab, Enter — главное действие, Esc — закрыть диалог или

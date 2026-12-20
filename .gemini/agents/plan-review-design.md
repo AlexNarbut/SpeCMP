@@ -18,8 +18,8 @@ timeout_mins: 20
 2. Прочитай бриф (путь — в промпте): `{SLUG}`, `{TASK}`, `{DIR}`, `{INPUT}`.
 3. Прочитай:
    - план — разделы про UI; при наличии `{TASK}spec/DESIGN.md` — целиком;
-   - `design/DESIGN.md` (визуальный стандарт, если есть) и `design/taste.md` (если есть);
-   - `design/design-system/SKILL.md` («Креативная дирекция»), токены `design/design-system/tokens/*.css`;
+   - `design/DESIGN.md` (визуальный язык) и `design/taste.md`;
+   - токены `design/design-system/tokens/*.css`;
    - `design/CLAUDE.md` (структура, размеры экранов), макеты по теме в `design/features/<x>/` с их `README.md`,
      бриф `design/briefs/<slug>.md` и запись фичи в `design/changelog/` — план не должен расходиться с согласованным макетом;
    - рубрику `.agents/skills/ui-design/references/rubric.md` — оценки ниже берёшь по её шкале и критериям;

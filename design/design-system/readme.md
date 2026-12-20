@@ -1,24 +1,15 @@
 # design-system/ — Pandora Spec
 
-This folder holds the **visual source of truth** for Pandora Spec (Material 3, seed `#2C3639`,
-built for auto-mechanics: large touch targets, light + dark themes).
+Токены и образцы дизайн-системы макетов. Как ими пользоваться — `../DESIGN.md`; конвенции макетов — `../CLAUDE.md`;
+обзор папки `design/` — `../README.md`.
 
-➡️ **The full design guide** — context, content fundamentals, visual foundations, iconography,
-and the project index — lives in the **workspace-root `README.md`**. Read that first. The root
-`CLAUDE.md` documents the folder map and working conventions.
+- `styles.css` — манифест `@import` токенов (точка входа; корневой `../styles.css` — shim к нему).
+- `tokens/` — CSS-переменные, источник истины для кода (`scripts/ds-tokens/generate.py` → `CmpTheme`):
+  - `colors.css` — семантические цвета, светлая (`:root`) и тёмная (`[data-theme="dark"]`); M3-алиасы — легаси;
+  - `typography.css` — шкала 17 стилей `--t-*` (`CmpTextStyle`), IBM Plex Sans и Roboto Mono;
+  - `spacing.css` — отступы, радиусы `--r-*`, рамки `--w-*`, высоты `--h-*`, глубина, motion;
+  - `fonts.css` — веб-шрифты макетов.
+- `guidelines/*.html` — карточки-образцы токенов.
+- `SKILL.md` — обёртка для агентов.
 
-## What's here
-- `styles.css` — manifest of token `@import`s (the design-system entry point). The workspace
-  root `styles.css` is a thin shim that re-exports this one, so the platform compiler can index
-  every token and `@font-face`. Link either.
-- `tokens/` — CSS custom properties:
-  - `colors.css` — M3 color roles, light (`:root`) + dark (`[data-theme="dark"]`).
-  - `typography.css` — font families, weights, full type scale.
-  - `spacing.css` — spacing, radius, component sizes, elevation, motion.
-  - `fonts.css` — Roboto / Roboto Mono / Material Icons webfonts.
-- `guidelines/*.html` — foundation specimen cards (Colors, Type, Spacing, Brand) shown in the
-  Design System tab.
-- `SKILL.md` — Agent Skill wrapper so this system is usable from Claude Code.
-
-Components live in `../components/`, product screens in `../features/`, shared resources in
-`../res/` — see the root `README.md` index.
+Компоненты — `../components/`, экраны — `../features/`, общие ресурсы — `../res/`.
