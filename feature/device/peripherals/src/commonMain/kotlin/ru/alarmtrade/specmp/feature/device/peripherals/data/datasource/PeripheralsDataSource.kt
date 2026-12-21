@@ -38,8 +38,10 @@ internal class SpecialistPeripheralsDataSource(private val alarmDevice: () -> Bl
     override suspend fun setFirmwareMode(address: String): SpecialistResponse<Unit>? =
         alarmDevice.resolveOrNull()?.setPeripheralFirmwareModeUseCase?.execute(PeripheralDeviceAddressRequest(address))
 
-    // specialist 1.2.48 ещё не оборачивает ReadPeripheralDeviceDetailsUseCase: до его публикации — «недоступно».
-    override suspend fun details(address: String): SpecialistResponse<PeripheralDeviceDetails>? = null
+    override suspend fun details(address: String): SpecialistResponse<PeripheralDeviceDetails>? =
+        alarmDevice.resolveOrNull()?.readPeripheralDeviceDetailsUseCase?.execute(
+            PeripheralDeviceAddressRequest(address),
+        )
 
     override fun dynamicDevices(): Flow<SpecialistResponse<List<DynamicPeripheralDevice>>>? =
         alarmDevice.resolveOrNull()?.let { interactor ->
