@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,38 +21,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_btn_blink
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_btn_blinking
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_btn_update
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_format_bar
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_format_celsius
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_format_fuel
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_format_metric
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_hint_blink
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_hint_unavailable
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_hint_update
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_address
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_battery
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_engine_temperature
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_event
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_fuel
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_hood
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_lock
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_number
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_pir
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_pressure
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_service
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_signal
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_state
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_temperature
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_triggers
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_label_type
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_msg_live
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_msg_offline
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_loading_info
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_blocked
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_closed
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_value_disabled
@@ -65,6 +55,7 @@ import ru.alarmtrade.specmp.core.localization.resources.peripherals_status_value
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_status_value_offline
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_status_value_online
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_status_value_paired
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_a11y_info_loading
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_btn_show
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_format_attention
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_format_firmware
@@ -73,6 +64,7 @@ import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_forma
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_format_version
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_label_ble
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_label_block
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_loading_info
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_loading_poll
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_msg_all_online
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_type_format_name
@@ -81,18 +73,14 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
-import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
-import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.effect.cmpPressable
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
-import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpFlowRow
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpLinearProgressIndicator
-import ru.alarmtrade.specmp.core.ui.view.surface.CmpInfoRow
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItemStatus
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpTag
@@ -103,8 +91,6 @@ import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralDe
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralLink
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralType
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheral
-import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.canBlink
-import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.canEnterFirmwareMode
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.BatteryIndicator
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.DeviceIcon
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.IconState
@@ -120,8 +106,6 @@ import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.ui
 
 internal const val SYSTEM_ROW_TAG_PREFIX = "peripherals_device_"
 internal const val SYSTEM_SUMMARY_TAG = "peripherals_summary"
-internal const val SYSTEM_BLINK_TAG = "peripherals_blink"
-internal const val SYSTEM_UPDATE_TAG = "peripherals_update"
 
 private const val FLASH_START_ALPHA = 0.5f
 private const val FLASH_MILLIS = 1_200
@@ -146,7 +130,7 @@ internal fun deviceTitle(type: PeripheralType, number: Int): String =
 internal class Metric(val label: StringResource?, val value: String)
 
 @Composable
-private fun celsius(value: Int): String =
+internal fun celsius(value: Int): String =
     stringResource(Strings.string.peripherals_details_format_celsius, if (value > 0) "+$value" else value.toString())
 
 @Composable
@@ -286,6 +270,7 @@ internal fun DeviceRow(
     flashSeq: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    busy: Boolean = false,
 ) {
     val link = device.link.ui
     val status = device.rowStatus()
@@ -307,8 +292,10 @@ internal fun DeviceRow(
     } else {
         null
     }
+    val title = deviceTitle(device.type, device.number)
+    val busyLabel = stringResource(Strings.string.peripherals_system_a11y_info_loading, title)
     CmpListItem(
-        title = deviceTitle(device.type, device.number),
+        title = title,
         subtitle = device.address,
         status = status,
         onClick = onClick,
@@ -323,14 +310,59 @@ internal fun DeviceRow(
             )
         },
         below = below,
-        trailing = { StatusTag(label = link.label, tone = link.tone) },
+        trailing = { if (busy) InfoLoading() else StatusTag(label = link.label, tone = link.tone) },
         modifier = modifier
             .fillMaxWidth()
+            .then(if (busy) Modifier.semantics { contentDescription = busyLabel } else Modifier)
             .background(rowTone, shape)
             .clip(shape)
             .drawBehind { drawRect(flashColor.copy(alpha = flash.value)) }
             .testTag(SYSTEM_ROW_TAG_PREFIX + device.address),
     )
+}
+
+/** Запрос «информация по адресу» идёт: спиннер на месте статуса строки. */
+@Composable
+private fun InfoLoading() {
+    val secondary = CmpTheme.colors.foregroundOnDarkSecondaryDefault
+    CmpRow(
+        modifier = Modifier.heightIn(min = CmpSize.tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+    ) {
+        CmpCircularProgressIndicator(
+            modifier = Modifier.size(CmpSpacing.space20),
+            strokeWidth = SpinnerStroke,
+            color = secondary,
+        )
+        CmpText(
+            text = stringResource(Strings.string.peripherals_system_loading_info),
+            color = secondary,
+            style = CmpTextStyle.Paragraph3,
+        )
+    }
+}
+
+/** Панель деталей во время запроса по адресу (окна ≥ 760). */
+@Composable
+internal fun DetailsLoading() {
+    val secondary = CmpTheme.colors.foregroundOnDarkSecondaryDefault
+    CmpRow(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+    ) {
+        CmpCircularProgressIndicator(
+            modifier = Modifier.size(CmpSize.iconM),
+            strokeWidth = SpinnerStroke,
+            color = secondary,
+        )
+        CmpText(
+            text = stringResource(Strings.string.peripherals_details_loading_info),
+            color = secondary,
+            style = CmpTextStyle.Paragraph2,
+        )
+    }
 }
 
 /** «Базовый блок / BLE-модуль»: модель, прошивка, версия BLE — без кнопок (решение макета). */
@@ -467,195 +499,5 @@ internal fun Summary(summary: DevicesSummary, onShow: () -> Unit) {
                 )
             }
         }
-    }
-}
-
-/** «Подробнее»: все поля устройства, «Поморгать» (метки, датчики двери) и «Обновить» (все, кроме датчиков шин). */
-@Composable
-internal fun DeviceDetails(device: SystemPeripheral, blinking: Boolean, onBlink: () -> Unit, onUpdate: () -> Unit) {
-    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
-        DeviceDetailsHeader(device)
-        DeviceDetailsFields(device)
-        DeviceDetailsActions(device, blinking, onBlink, onUpdate)
-    }
-}
-
-@Composable
-internal fun DeviceDetailsHeader(device: SystemPeripheral) {
-    val offline = device.link == PeripheralLink.OFFLINE
-    val link = device.link.ui
-    CmpRow(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
-    ) {
-        DeviceIcon(
-            type = device.type,
-            state = if (offline) IconState.OFF else IconState.ON,
-            size = CmpSize.iconXxl,
-            blinking = device.blinkingTag(),
-        )
-        CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
-            CmpText(text = deviceTitle(device.type, device.number), style = CmpTextStyle.Headline1)
-            StatusTag(label = link.label, tone = link.tone)
-        }
-    }
-}
-
-@Composable
-internal fun DeviceDetailsFields(device: SystemPeripheral, modifier: Modifier = Modifier) {
-    val colors = CmpTheme.colors
-    val offline = device.link == PeripheralLink.OFFLINE
-    CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
-        if (offline) OfflineNotice()
-        CmpColumn {
-            CmpInfoRow(
-                label = stringResource(Strings.string.peripherals_details_label_type),
-                value = stringResource(device.type.ui.name),
-                compact = true,
-            )
-            CmpInfoRow(
-                label = stringResource(Strings.string.peripherals_details_label_number),
-                value = device.number.toString(),
-                compact = true,
-            )
-            CmpInfoRow(
-                label = stringResource(Strings.string.peripherals_details_label_address),
-                value = device.address,
-                mono = true,
-                compact = true,
-            )
-            if (!offline) {
-                device.signalDbm?.let { dbm ->
-                    CmpInfoRow(
-                        label = stringResource(Strings.string.peripherals_details_label_signal),
-                        compact = true,
-                    ) {
-                        SignalBars(dbm = dbm, showClass = true)
-                    }
-                }
-                device.voltage?.let { voltage ->
-                    CmpInfoRow(
-                        label = stringResource(Strings.string.peripherals_details_label_battery),
-                        compact = true,
-                    ) {
-                        BatteryIndicator(
-                            voltage = voltage,
-                            percent = batteryPercent(device.type, voltage),
-                            low = device.batteryLow(),
-                            showPercent = true,
-                        )
-                    }
-                }
-            }
-            device.metrics().forEach { metric ->
-                CmpInfoRow(
-                    label = metric.label?.let { stringResource(it) }.orEmpty(),
-                    value = metric.value,
-                    compact = true,
-                )
-            }
-            device.flags().forEach { flag ->
-                CmpInfoRow(
-                    label = stringResource(Strings.string.peripherals_details_label_event),
-                    value = flag,
-                    compact = true,
-                )
-            }
-        }
-        CmpRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-        ) {
-            CmpBox(modifier = Modifier.size(CmpSpacing.space8).background(colors.successDefault, CircleShape))
-            CmpText(
-                text = stringResource(Strings.string.peripherals_details_msg_live),
-                color = colors.foregroundOnDarkSecondaryDefault,
-                style = CmpTextStyle.Additional0,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun DeviceDetailsActions(
-    device: SystemPeripheral,
-    blinking: Boolean,
-    onBlink: () -> Unit,
-    onUpdate: () -> Unit,
-) {
-    if (device.type.canEnterFirmwareMode) {
-        DetailActions(device, device.link == PeripheralLink.OFFLINE, blinking, onBlink, onUpdate)
-    }
-}
-
-@Composable
-private fun OfflineNotice() {
-    val colors = CmpTheme.colors
-    val shape = RoundedCornerShape(CmpRadius.cardSmall)
-    CmpRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.errorHighlight, shape)
-            .border(CmpBorderWidth.listItem, colors.borderHighlight, shape)
-            .padding(CmpSpacing.space16),
-        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-    ) {
-        CmpIcon(icon = CmpIcons.LinkOff, contentDescription = null, tint = colors.errorDefault)
-        CmpText(text = stringResource(Strings.string.peripherals_details_msg_offline), style = CmpTextStyle.Paragraph2)
-    }
-}
-
-@Composable
-private fun DetailActions(
-    device: SystemPeripheral,
-    offline: Boolean,
-    blinking: Boolean,
-    onBlink: () -> Unit,
-    onUpdate: () -> Unit,
-) {
-    val canBlink = device.type.canBlink
-    CmpColumn(
-        modifier = Modifier.padding(top = CmpSpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-    ) {
-        if (canBlink) {
-            CmpButton(
-                text = stringResource(
-                    if (blinking) {
-                        Strings.string.peripherals_details_btn_blinking
-                    } else {
-                        Strings.string.peripherals_details_btn_blink
-                    },
-                ),
-                onClick = onBlink,
-                enabled = !offline && !blinking,
-                type = CmpButtonType.Secondary,
-                icon = CmpIcons.Flare,
-                fullWidth = true,
-                modifier = Modifier.testTag(SYSTEM_BLINK_TAG),
-            )
-        }
-        CmpButton(
-            text = stringResource(Strings.string.peripherals_details_btn_update),
-            onClick = onUpdate,
-            enabled = !offline,
-            icon = CmpIcons.SystemUpdate,
-            fullWidth = true,
-            modifier = Modifier.testTag(SYSTEM_UPDATE_TAG),
-            type = CmpButtonType.Accent,
-        )
-        val hint = if (offline) {
-            stringResource(Strings.string.peripherals_details_hint_unavailable)
-        } else {
-            listOfNotNull(
-                stringResource(Strings.string.peripherals_details_hint_blink).takeIf { canBlink },
-                stringResource(Strings.string.peripherals_details_hint_update),
-            ).joinToString(" ")
-        }
-        CmpText(
-            text = hint,
-            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
-            style = CmpTextStyle.Paragraph3,
-        )
     }
 }

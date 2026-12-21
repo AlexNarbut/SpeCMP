@@ -112,7 +112,6 @@
     <string name="peripherals_details_format_bar">%1$s бар</string>
     <string name="peripherals_details_format_fuel">%1$d л · %2$d %</string>
     <string name="peripherals_details_format_metric">%1$s: %2$s</string>
-    <string name="peripherals_details_msg_offline">Устройство приживлено, но не отвечает. Проверьте питание устройства и расстояние до блока.</string>
     <string name="peripherals_details_msg_live">Обновляется каждые несколько секунд</string>
     <string name="peripherals_details_btn_blink">Поморгать</string>
     <string name="peripherals_details_btn_blinking">Моргает…</string>
@@ -248,4 +247,26 @@
     <string name="peripherals_pairing_btn_ok">Понятно</string>
     <string name="peripherals_pairing_msg_pin">Сохранённый сервисный PIN не подошёл. Введите PIN блока.</string>
     <string name="peripherals_pairing_format_pir_address">Адрес %1$d</string>
+    <string name="peripherals_system_loading_info">Запрос…</string>
+    <string name="peripherals_system_a11y_info_loading">%1$s, запрашиваем данные у блока</string>
+    <string name="peripherals_details_loading_info">Запрашиваем данные у блока…</string>
+    <string name="peripherals_details_error_info">Не удалось получить данные %1$s — блок не ответил</string>
+    <string name="peripherals_details_error_info_not_found">Блок не нашёл %1$s</string>
+    <string name="peripherals_details_label_firmware">Версия ПО</string>
+    <string name="peripherals_details_value_no_data">Нет данных</string>
+    <string name="peripherals_details_value_firmware_offline">Устройство не на связи</string>
+    <string name="peripherals_details_label_model">Модель</string>
+    <string name="peripherals_details_label_serial">Серийный №</string>
+    <string name="peripherals_details_label_voltage">Напряжение</string>
+    <string name="peripherals_details_msg_offline_info">Устройство приживлено, но не отвечает: блок не знает модель, серийный номер и версию. Проверьте питание и расстояние до блока.</string>
+    <string name="peripherals_details_format_firmware_update">Доступно обновление: %1$s</string>
+    <string name="peripherals_details_value_firmware_actual">Актуальная</string>
+    <string name="peripherals_details_loading_firmware_check">Поиск обновлений…</string>
+    <string name="peripherals_details_error_firmware_server">Нет связи с сервером</string>
+    <string name="peripherals_details_value_firmware_not_found">На сервере прошивок нет</string>
+    <string name="peripherals_details_format_firmware_server">На сервере: %1$s</string>
+    <string name="peripherals_details_a11y_firmware_retry">Повторить проверку версии</string>
+    <string name="peripherals_firmware_label_current">Сейчас</string>
+    <string name="peripherals_firmware_label_target">Будет</string>
+    <string name="peripherals_firmware_value_unknown">—</string>
 </resources>

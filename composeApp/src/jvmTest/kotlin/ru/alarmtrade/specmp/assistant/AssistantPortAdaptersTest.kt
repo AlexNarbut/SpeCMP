@@ -23,14 +23,9 @@ import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneCondition
 import ru.alarmtrade.specmp.feature.device.autostart.domain.model.CloneEvent
 import ru.alarmtrade.specmp.feature.device.autostart.domain.repository.AutostartStatusRepository
 import ru.alarmtrade.specmp.feature.device.autostart.domain.repository.CloneRepository
-import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareCan
-import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModule
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareModuleKind
-import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareSystem
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersion
-import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareVersionPage
-import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.FirmwareRepository
 import ru.alarmtrade.specmp.feature.device.firmware.domain.usecase.CheckFirmwareUseCase
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.BootModeTarget
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
@@ -57,34 +52,9 @@ import ru.alarmtrade.specmp.feature.mountassistant.domain.model.FirmwareModuleCh
 import ru.alarmtrade.specmp.feature.mountassistant.domain.model.FirmwareModuleRole
 import ru.alarmtrade.specmp.feature.mountassistant.domain.model.StateSummary
 import ru.alarmtrade.specmp.feature.mountassistant.domain.model.StateZone
+import ru.alarmtrade.specmp.firmware.FakeFirmwareRepository
 
 class AssistantPortAdaptersTest {
-
-    private class FakeFirmwareRepository : FirmwareRepository {
-        var modules: List<FirmwareModule> = emptyList()
-        val latest = mutableMapOf<Long, FirmwareVersion>()
-
-        override suspend fun modules(deviceName: String, transport: ConnectionTransport) = Response.Success(modules)
-
-        override suspend fun latest(moduleId: Long, channel: FirmwareChannel, can: FirmwareCan?) =
-            latest[moduleId]?.let { Response.Success(it) } ?: Response.Error(IllegalStateException("none"))
-
-        override suspend fun mainModuleId(deviceName: String) = Response.Success(null)
-
-        override suspend fun serialModuleId(deviceName: String) = Response.Success(null)
-
-        override suspend fun systems(): Response<List<FirmwareSystem>> = Response.Success(emptyList())
-
-        override suspend fun download(url: String): Response<ByteArray> = Response.Error(IllegalStateException())
-
-        override suspend fun archivePage(
-            moduleId: Long,
-            channel: FirmwareChannel,
-            page: Int,
-            pageSize: Int,
-            can: FirmwareCan?,
-        ): Response<FirmwareVersionPage> = Response.Error(IllegalStateException())
-    }
 
     private fun version(value: String) = FirmwareVersion(0, value, LocalDate(2026, 1, 1), "", "")
 

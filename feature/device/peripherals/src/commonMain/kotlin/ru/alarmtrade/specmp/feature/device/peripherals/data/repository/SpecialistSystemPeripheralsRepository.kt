@@ -10,11 +10,14 @@ import kotlinx.coroutines.isActive
 import ru.alarmtrade.devices.domain.errors.PeripheralInformationTimeoutException
 import ru.alarmtrade.devices.domain.errors.PeripheralInformationUnknownException
 import ru.alarmtrade.specmp.core.common.Response
+import ru.alarmtrade.specmp.core.common.map
 import ru.alarmtrade.specmp.core.specialist.sdk.toResponseOrUnavailable
 import ru.alarmtrade.specmp.feature.device.peripherals.data.datasource.PeripheralsDataSource
 import ru.alarmtrade.specmp.feature.device.peripherals.data.mapper.pollTypes
+import ru.alarmtrade.specmp.feature.device.peripherals.data.mapper.toPeripheralInfo
 import ru.alarmtrade.specmp.feature.device.peripherals.data.mapper.toSystemPeripheral
 import ru.alarmtrade.specmp.feature.device.peripherals.data.mapper.withPeripheralFailure
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralInfo
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralPollStep
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralType
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheral
@@ -67,6 +70,9 @@ internal class SpecialistSystemPeripheralsRepository(
 
     override suspend fun enterFirmwareMode(address: String): Response<Unit> =
         dataSource.setFirmwareMode(address).toResponseOrUnavailable().withPeripheralFailure()
+
+    override suspend fun details(address: String): Response<PeripheralInfo> =
+        dataSource.details(address).toResponseOrUnavailable().withPeripheralFailure().map { it.toPeripheralInfo() }
 
     private companion object {
         val TYPE_PAUSE = 300.milliseconds

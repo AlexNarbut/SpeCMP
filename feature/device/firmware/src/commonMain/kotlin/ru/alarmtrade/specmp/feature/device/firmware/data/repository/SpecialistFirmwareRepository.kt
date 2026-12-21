@@ -61,6 +61,7 @@ internal class SpecialistFirmwareRepository(private val dataSource: FirmwareData
     override suspend fun serialModuleId(deviceName: String): Response<Long?> =
         dataSource.deviceInformation(GetDeviceInformationRequest(deviceName)).toResponseOrUnavailable()
             .map { information -> information.subsystems.serialModule(deviceName)?.id }
+            .mapIfError { it.asUnknownDevice() }
 
     override suspend fun systems(): Response<List<FirmwareSystem>> {
         val request =

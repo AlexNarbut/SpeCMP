@@ -112,7 +112,6 @@
     <string name="peripherals_details_format_bar">%1$s bar</string>
     <string name="peripherals_details_format_fuel">%1$d l · %2$d %</string>
     <string name="peripherals_details_format_metric">%1$s: %2$s</string>
-    <string name="peripherals_details_msg_offline">The device is paired but does not respond. Check its power and distance to the unit.</string>
     <string name="peripherals_details_msg_live">Updated every few seconds</string>
     <string name="peripherals_details_btn_blink">Blink</string>
     <string name="peripherals_details_btn_blinking">Blinking…</string>
@@ -248,4 +247,26 @@
     <string name="peripherals_pairing_btn_ok">OK</string>
     <string name="peripherals_pairing_msg_pin">The saved service PIN did not match. Enter the unit PIN.</string>
     <string name="peripherals_pairing_format_pir_address">Address %1$d</string>
+    <string name="peripherals_system_loading_info">Loading…</string>
+    <string name="peripherals_system_a11y_info_loading">%1$s, requesting data from the unit</string>
+    <string name="peripherals_details_loading_info">Requesting data from the unit…</string>
+    <string name="peripherals_details_error_info">Couldn't get %1$s data: the unit didn't respond</string>
+    <string name="peripherals_details_error_info_not_found">The unit couldn't find %1$s</string>
+    <string name="peripherals_details_label_firmware">Firmware version</string>
+    <string name="peripherals_details_value_no_data">No data</string>
+    <string name="peripherals_details_value_firmware_offline">Device is offline</string>
+    <string name="peripherals_details_label_model">Model</string>
+    <string name="peripherals_details_label_serial">Serial no.</string>
+    <string name="peripherals_details_label_voltage">Voltage</string>
+    <string name="peripherals_details_msg_offline_info">Paired but not responding: the unit doesn't know the model, serial number or version. Check the power and distance to the unit.</string>
+    <string name="peripherals_details_format_firmware_update">Update available: %1$s</string>
+    <string name="peripherals_details_value_firmware_actual">Up to date</string>
+    <string name="peripherals_details_loading_firmware_check">Checking for updates…</string>
+    <string name="peripherals_details_error_firmware_server">No connection to the server</string>
+    <string name="peripherals_details_value_firmware_not_found">No firmware on the server</string>
+    <string name="peripherals_details_format_firmware_server">On the server: %1$s</string>
+    <string name="peripherals_details_a11y_firmware_retry">Retry version check</string>
+    <string name="peripherals_firmware_label_current">Current</string>
+    <string name="peripherals_firmware_label_target">New</string>
+    <string name="peripherals_firmware_value_unknown">—</string>
 </resources>

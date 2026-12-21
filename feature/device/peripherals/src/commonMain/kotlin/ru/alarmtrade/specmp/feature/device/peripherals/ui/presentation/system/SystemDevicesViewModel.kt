@@ -26,11 +26,14 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramMod
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntryResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralFailure
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralInfo
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralLink
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralPollStep
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheral
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.canEnterFirmwareMode
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.systemPeripheralTypesFor
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.toPeripheralFailure
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.repository.PeripheralFirmwareCatalogRepository
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.repository.SystemPeripheralsRepository
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.needsAttention
 import ru.alarmtrade.specmp.feature.device.presentation.core.pin.ServicePinDialogState
@@ -43,6 +46,7 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDevic
 class SystemDevicesViewModel(
     deviceSession: DeviceSession,
     private val repository: SystemPeripheralsRepository,
+    private val firmwareCatalog: PeripheralFirmwareCatalogRepository,
     private val programMode: ProgramModeEntry,
     private val pinCooldown: ServicePinCooldown,
     private val disarm: DisarmRepository,
@@ -101,6 +105,8 @@ class SystemDevicesViewModel(
                 blinking = null,
                 pin = null,
                 firmware = firmware.takeIf { it is FirmwareStep.Closing },
+                info = null,
+                detailsOpen = false,
             )
         }
     }
@@ -115,19 +121,69 @@ class SystemDevicesViewModel(
         intent { reduce { copy(pollFailed = false, pollGeneration = pollGeneration + 1) } }
     }
 
+    /**
+     * «Подробнее» — только после ответа блока «информация по адресу»; повторный тап во время запроса — без нового
+     * запроса, тап по другой строке заменяет прежний. Датчики шин версию не сообщают — шит сразу.
+     */
     fun onSelect(key: DeviceKey) {
-        intent { reduce { copy(selected = key, detailsOpen = true) } }
+        val device = currentState.device(key) ?: return
+        if (!device.type.canEnterFirmwareMode) {
+            cancelLaunched(INFO_JOB)
+            intent { reduce { copy(selected = key, detailsOpen = true, info = null) } }
+            return
+        }
+        if (currentState.loadingInfo(key)) return
+        launchOnDevice(INFO_JOB) {
+            reduce { copy(selected = key, detailsOpen = false, info = DeviceInfoState.Loading(key)) }
+            when (val response = withContext(dispatchers.io) { repository.details(device.address) }) {
+                is Response.Success -> {
+                    reduce { copy(detailsOpen = true, info = DeviceInfoState.Loaded(key, response.value)) }
+                    checkCatalog(response.value)
+                }
+
+                is Response.Error -> {
+                    logger.w(response.exception) { "Peripheral details failed" }
+                    reduce { copy(info = null) }
+                    val notFound = response.exception.toPeripheralFailure() == PeripheralFailure.INFO_NOT_FOUND
+                    postSideEffect(SystemDevicesEffect.InfoFailed(key, device.type, device.number, notFound))
+                }
+            }
+        }
     }
 
     fun onDetailsDismiss() {
-        intent { reduce { copy(detailsOpen = false) } }
+        intent { reduce { copy(detailsOpen = false, info = null) } }
+    }
+
+    fun onCatalogRetry() {
+        val info = currentState.loadedInfo(currentState.selected) ?: return
+        checkCatalog(info, retry = true)
+    }
+
+    // Каталог — сервер, а не блок: потеря связи с блоком проверку не отменяет. Ошибку не кэшируем — «Повторить».
+    private fun checkCatalog(info: PeripheralInfo, retry: Boolean = false) {
+        val model = info.model?.takeIf { info.online } ?: return
+        val cached = currentState.catalog[model]
+        if (cached != null && !(retry && cached == CatalogCheck.Failed)) return
+        intent {
+            reduce { copy(catalog = catalog + (model to CatalogCheck.Loading)) }
+            val check = when (val response = withContext(dispatchers.io) { firmwareCatalog.latest(model) }) {
+                is Response.Success -> response.value?.let(CatalogCheck::Found) ?: CatalogCheck.NotFound
+
+                is Response.Error -> {
+                    logger.w(response.exception) { "Firmware catalog check failed" }
+                    CatalogCheck.Failed
+                }
+            }
+            reduce { copy(catalog = catalog + (model to check)) }
+        }
     }
 
     /** «Показать» в сводке: сначала устройства без связи, затем остальные проблемные. */
     fun onShowProblem() {
         intent {
             val target = currentState.summary.focus ?: return@intent
-            reduce { copy(selected = target, highlight = Highlight(target, (highlight?.seq ?: 0) + 1)) }
+            reduce { copy(highlight = Highlight(target, (highlight?.seq ?: 0) + 1)) }
         }
     }
 
@@ -260,6 +316,7 @@ class SystemDevicesViewModel(
     }
 
     private companion object {
+        const val INFO_JOB = "info"
         val BLINK_SHOWN = 3.seconds
         val CLOSING_SHOWN = 1.seconds
     }

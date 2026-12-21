@@ -357,8 +357,11 @@ class PairingViewModel(
 
             PeripheralFailure.PROGRAM_MODE_REFUSED -> reduce { copy(phase = PairingPhase.REFUSED) }
 
-            PeripheralFailure.NOT_CONFIRMED, PeripheralFailure.UNKNOWN ->
-                postSideEffect(PairingEffect.Snackbar(PairingMessage.COMMAND_FAILED))
+            PeripheralFailure.NOT_CONFIRMED,
+            PeripheralFailure.UNKNOWN,
+            PeripheralFailure.INFO_NO_ANSWER,
+            PeripheralFailure.INFO_NOT_FOUND,
+            -> postSideEffect(PairingEffect.Snackbar(PairingMessage.COMMAND_FAILED))
         }
     }
 

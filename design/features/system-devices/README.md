@@ -15,6 +15,10 @@
 выход к поиску устройств. Версии в строках списка **нет**: она приходит только по запросу по адресу. Код экрана —
 `feature/device/peripherals/.../ui/presentation/system/` (`SystemDevicesParts.kt`, `SystemDevicesScreen.kt`).
 
+**Перенос в Compose:** 2026-12-21 — `SystemDevicesDetails.kt` (шит), `SystemDevicesParts.kt` (строка «Запрос…»),
+галерея `SystemDevicesInfoGallery`. Отличия от макета: при «На сервере прошивок нет» — иконка `CloudOff`; у реле, PIR,
+датчиков двери и топлива живое напряжение — ячейкой «Напряжение», у меток и брелоков — «Батарея».
+
 ## Файлы
 - **SystemDevices.dc.html** + **SystemDevices.jsx** — прототип; переключатели: состояние, шит, окно, тема, шрифт.
   Query: `state`, `sheet` (`tag`, `fob`, `relay`, `siren`, `pir`, `door`), `window`, `theme`, `font=large`, `bare=1`.

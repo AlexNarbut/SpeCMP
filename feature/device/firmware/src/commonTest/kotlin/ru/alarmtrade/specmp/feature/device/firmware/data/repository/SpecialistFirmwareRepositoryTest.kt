@@ -186,6 +186,16 @@ class SpecialistFirmwareRepositoryTest {
     }
 
     @Test
+    fun `serial module of a device missing in the base is the unknown device error`() = runTest {
+        val notFound = AlarmDeviceNotFoundException("BT-760", null)
+        dataSource.information = SpecialistResponse.Error.General(notFound)
+
+        val error = assertIs<Response.Error>(repository.serialModuleId("BT-760")).exception
+
+        assertEquals(notFound, assertIs<FirmwareDeviceUnknownException>(error).cause)
+    }
+
+    @Test
     fun `serial module of a model without subsystems is null`() = runTest {
         dataSource.information = SpecialistResponse.Success(device())
 

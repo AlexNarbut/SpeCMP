@@ -80,6 +80,7 @@ fun appKoinModules(appVersionName: String, appVersionCode: Int): List<Module> = 
     add(eventHistoryModule)
     add(diagnosticsModule)
     add(devicePeripheralsModule)
+    add(peripheralsPortsModule)
     add(deviceSettingsModule)
     add(vehicleModule)
     add(accountModule)

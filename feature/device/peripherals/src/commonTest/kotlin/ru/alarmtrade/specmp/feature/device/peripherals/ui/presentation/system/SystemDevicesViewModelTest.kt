@@ -11,6 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +31,7 @@ import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.testing.testDispatchers
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceFeature
+import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceLinkState
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ProgramModeResult
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ProgramModeEntry
 import ru.alarmtrade.specmp.feature.device.interaction.domain.session.ServicePinCooldown
@@ -43,7 +45,10 @@ import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralFa
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralLink
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralPollStep
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralType
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheral
+import ru.alarmtrade.specmp.feature.device.peripherals.ui.FakePeripheralFirmwareCatalogRepository
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.FakeSystemPeripheralsRepository
+import ru.alarmtrade.specmp.feature.device.peripherals.ui.info
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.peripheral
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,6 +57,7 @@ class SystemDevicesViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val sessionRepository = FakeDeviceSessionRepository()
     private val repository = FakeSystemPeripheralsRepository()
+    private val catalog = FakePeripheralFirmwareCatalogRepository()
     private val programMode = FakeProgramModeRepository()
     private val disarm = FakeDisarmRepository()
     private val time = TestTimeSource()
@@ -76,7 +82,15 @@ class SystemDevicesViewModelTest {
     private fun TestScope.viewModel(): SystemDevicesViewModel {
         val session = testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
         val entry = ProgramModeEntry(session, programMode, cooldown)
-        val vm = SystemDevicesViewModel(session, repository, entry, cooldown, disarm, testDispatchers(dispatcher))
+        val vm = SystemDevicesViewModel(
+            session,
+            repository,
+            catalog,
+            entry,
+            cooldown,
+            disarm,
+            testDispatchers(dispatcher),
+        )
             .also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.sideEffect.collect { effects += it } }
@@ -153,7 +167,7 @@ class SystemDevicesViewModelTest {
         runCurrent()
 
         assertEquals(offline.key, vm.state.value.highlight?.key)
-        assertEquals(offline.key, vm.state.value.selected)
+        assertNull(vm.state.value.selected)
     }
 
     @Test
@@ -319,5 +333,209 @@ class SystemDevicesViewModelTest {
 
         val step = assertIs<FirmwareStep.Blocked>(vm.state.value.firmware)
         assertEquals(setOf(ProgramModeBlocker.IGNITION_ON), step.block.blockers)
+    }
+
+    private fun TestScope.listed(vararg devices: SystemPeripheral): SystemDevicesViewModel {
+        val vm = viewModel()
+        devices.groupBy { it.type }.forEach { (type, list) ->
+            step(type, 0, repository.types.size, *list.toTypedArray())
+        }
+        return vm
+    }
+
+    @Test
+    fun `tap asks the unit by address and opens details only after the answer`() = test {
+        val gate = CompletableDeferred<Unit>()
+        repository.detailsGate = gate
+        val tag = peripheral()
+        val vm = listed(tag)
+
+        vm.onSelect(tag.key)
+        runCurrent()
+        assertEquals(DeviceInfoState.Loading(tag.key), vm.state.value.info)
+        assertTrue(vm.state.value.loadingInfo(tag.key))
+        assertFalse(vm.state.value.detailsOpen)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(vm.state.value.detailsOpen)
+        assertEquals("2.14", vm.state.value.loadedInfo(tag.key)?.firmwareVersion)
+        assertEquals(listOf("BT-760"), catalog.calls)
+    }
+
+    @Test
+    fun `repeated tap while asking sends one request`() = test {
+        val gate = CompletableDeferred<Unit>()
+        repository.detailsGate = gate
+        val tag = peripheral()
+        val vm = listed(tag)
+
+        vm.onSelect(tag.key)
+        runCurrent()
+        vm.onSelect(tag.key)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("details ${tag.address}"), repository.calls)
+        assertTrue(vm.state.value.detailsOpen)
+    }
+
+    @Test
+    fun `tap on another row replaces the pending request`() = test {
+        val gate = CompletableDeferred<Unit>()
+        repository.detailsGate = gate
+        val first = peripheral(number = 1)
+        val second = peripheral(number = 2)
+        val vm = listed(first, second)
+
+        vm.onSelect(first.key)
+        runCurrent()
+        vm.onSelect(second.key)
+        runCurrent()
+        assertTrue(vm.state.value.loadingInfo(second.key))
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(second.key, vm.state.value.selected)
+        assertEquals(second.address, vm.state.value.loadedInfo(second.key)?.address)
+        assertNull(vm.state.value.loadedInfo(first.key))
+    }
+
+    @Test
+    fun `no answer shows a snackbar and keeps details closed`() = test {
+        repository.detailsReply = { Response.Error(PeripheralException(PeripheralFailure.INFO_NO_ANSWER)) }
+        val tag = peripheral()
+        val vm = listed(tag)
+
+        vm.onSelect(tag.key)
+        runCurrent()
+
+        assertNull(vm.state.value.info)
+        assertFalse(vm.state.value.detailsOpen)
+        assertEquals(SystemDevicesEffect.InfoFailed(tag.key, PeripheralType.TAG, 1, notFound = false), effects.last())
+        assertTrue(catalog.calls.isEmpty())
+    }
+
+    @Test
+    fun `unknown address is reported as not found`() = test {
+        repository.detailsReply = { Response.Error(PeripheralException(PeripheralFailure.INFO_NOT_FOUND)) }
+        val tag = peripheral()
+        val vm = listed(tag)
+
+        vm.onSelect(tag.key)
+        runCurrent()
+
+        assertTrue(assertIs<SystemDevicesEffect.InfoFailed>(effects.last()).notFound)
+    }
+
+    @Test
+    fun `tyre sensors open details without asking the unit`() = test {
+        val tpms = peripheral(type = PeripheralType.TPMS, link = PeripheralLink.PAIRED)
+        val vm = listed(tpms)
+
+        vm.onSelect(tpms.key)
+        runCurrent()
+
+        assertTrue(vm.state.value.detailsOpen)
+        assertNull(vm.state.value.info)
+        assertTrue(repository.calls.isEmpty())
+    }
+
+    @Test
+    fun `offline device answers without data and the server is not asked`() = test {
+        repository.detailsReply = { Response.Success(info(it, online = false)) }
+        val tag = peripheral(link = PeripheralLink.OFFLINE, signalDbm = null)
+        val vm = listed(tag)
+
+        vm.onSelect(tag.key)
+        runCurrent()
+
+        val loaded = assertIs<DeviceInfoState.Loaded>(vm.state.value.info).info
+        assertNull(loaded.model)
+        assertEquals(FirmwareStatus.Offline, vm.state.value.firmwareStatus(loaded))
+        assertTrue(catalog.calls.isEmpty())
+    }
+
+    @Test
+    fun `device without a model is not checked on the server`() = test {
+        repository.detailsReply = { Response.Success(info(it, model = null)) }
+        val tag = peripheral()
+        val vm = listed(tag)
+
+        vm.onSelect(tag.key)
+        runCurrent()
+
+        assertEquals(FirmwareStatus.NoModel, vm.state.value.firmwareStatus(vm.state.value.loadedInfo(tag.key)!!))
+        assertTrue(catalog.calls.isEmpty())
+    }
+
+    @Test
+    fun `server version is asked once per model for the screen`() = test {
+        catalog.replies = mapOf("BT-760" to Response.Success("2.20"))
+        val first = peripheral(number = 1)
+        val second = peripheral(number = 2)
+        val vm = listed(first, second)
+
+        vm.onSelect(first.key)
+        runCurrent()
+        val status = vm.state.value.firmwareStatus(vm.state.value.loadedInfo(first.key)!!)
+        assertEquals(FirmwareStatus.UpdateAvailable("2.20"), status)
+        vm.onDetailsDismiss()
+        vm.onSelect(second.key)
+        runCurrent()
+
+        assertEquals(listOf("BT-760"), catalog.calls)
+        assertTrue(vm.state.value.detailsOpen)
+    }
+
+    @Test
+    fun `server failure offers retry and retry asks again`() = test {
+        catalog.replies = mapOf("BT-760" to Response.Error(IllegalStateException("offline")))
+        val tag = peripheral()
+        val vm = listed(tag)
+        vm.onSelect(tag.key)
+        runCurrent()
+        val loaded = vm.state.value.loadedInfo(tag.key)!!
+        assertEquals(FirmwareStatus.Failed, vm.state.value.firmwareStatus(loaded))
+
+        catalog.replies = mapOf("BT-760" to Response.Success("2.14"))
+        vm.onCatalogRetry()
+        runCurrent()
+
+        assertEquals(listOf("BT-760", "BT-760"), catalog.calls)
+        assertEquals(FirmwareStatus.Actual, vm.state.value.firmwareStatus(loaded))
+    }
+
+    @Test
+    fun `link loss drops the pending request`() = test {
+        val gate = CompletableDeferred<Unit>()
+        repository.detailsGate = gate
+        val tag = peripheral()
+        val vm = listed(tag)
+        vm.onSelect(tag.key)
+        runCurrent()
+
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        assertNull(vm.state.value.info)
+        assertFalse(vm.state.value.detailsOpen)
+    }
+
+    @Test
+    fun `closing details forgets the answer`() = test {
+        val tag = peripheral()
+        val vm = listed(tag)
+        vm.onSelect(tag.key)
+        runCurrent()
+
+        vm.onDetailsDismiss()
+        runCurrent()
+
+        assertNull(vm.state.value.info)
+        assertFalse(vm.state.value.detailsOpen)
     }
 }

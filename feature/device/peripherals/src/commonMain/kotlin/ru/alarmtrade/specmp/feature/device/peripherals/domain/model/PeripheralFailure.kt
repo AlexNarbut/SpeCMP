@@ -12,6 +12,12 @@ enum class PeripheralFailure {
 
     /** Блок не подтвердил команду. */
     NOT_CONFIRMED,
+
+    /** Блок не ответил на запрос информации по адресу. */
+    INFO_NO_ANSWER,
+
+    /** Блок не знает устройство с этим адресом. */
+    INFO_NOT_FOUND,
     UNKNOWN,
 }
 
