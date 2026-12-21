@@ -23,6 +23,8 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.SecurityState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.VehicleState
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateDiagnostics
+import ru.alarmtrade.specmp.feature.device.state.ui.stubDiagnostics
 import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
 
 /** Верх экрана не прыгает: ряд вкладок стоит на одной высоте во всех состояниях карточки статуса. */
@@ -58,7 +60,7 @@ class StatusHeroHeightTest {
         commands = commandsFor(vehicle, fastMount),
     )
 
-    private fun tabsTops(fontScale: Float): Map<String, Dp> {
+    private fun tabsTops(fontScale: Float, diagnostics: CheckStateDiagnostics?): Map<String, Dp> {
         val tops = mutableMapOf<String, Dp>()
         runComposeUiTest {
             var current by mutableStateOf(states.values.first())
@@ -67,7 +69,12 @@ class StatusHeroHeightTest {
                     val density = LocalDensity.current
                     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                         Box(Modifier.size(412.dp, 915.dp)) {
-                            CheckStateContent(state = current, actions = CheckStateActions(), initialTab = 0)
+                            CheckStateContent(
+                                state = current,
+                                actions = CheckStateActions(),
+                                initialTab = CheckStateTab.PULT,
+                                diagnostics = diagnostics,
+                            )
                         }
                     }
                 }
@@ -81,8 +88,8 @@ class StatusHeroHeightTest {
         return tops
     }
 
-    private fun check(fontScale: Float) {
-        val tops = tabsTops(fontScale)
+    private fun check(fontScale: Float, diagnostics: CheckStateDiagnostics? = null) {
+        val tops = tabsTops(fontScale, diagnostics)
         val expected = tops.getValue("normal")
         tops.forEach { (name, top) -> assertEquals(expected, top, "$name, шрифт $fontScale") }
     }
@@ -92,6 +99,12 @@ class StatusHeroHeightTest {
 
     @Test
     fun `tabs stay put with a large font`() = check(LARGE_FONT)
+
+    @Test
+    fun `four tabs stay put with the normal font`() = check(1f, stubDiagnostics())
+
+    @Test
+    fun `four tabs stay put with a large font`() = check(LARGE_FONT, stubDiagnostics())
 
     private companion object {
         const val LARGE_FONT = 1.6f

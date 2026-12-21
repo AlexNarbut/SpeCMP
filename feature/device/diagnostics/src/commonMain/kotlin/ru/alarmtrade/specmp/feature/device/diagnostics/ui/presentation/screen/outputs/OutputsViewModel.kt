@@ -120,7 +120,7 @@ class OutputsViewModel(
                 }
             }
         }
-        reduce { copy(loadedForConnection = content is OutputsContent.Loaded) }
+        reduce { copy(loadedForConnection = content is OutputsContent.Loaded || content is OutputsContent.Empty) }
     }
 
     // Отправка, оборванная потерей связи, итога не получит — кнопка возвращается в покой.

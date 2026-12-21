@@ -202,7 +202,7 @@ private fun PultRow(car: @Composable () -> Unit, commands: @Composable () -> Uni
 }
 
 /** Ряд шире родителя на [inset] с каждой стороны — уходит под отступ контента до краёв экрана. */
-private fun Modifier.bleedHorizontally(inset: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.bleedHorizontally(inset: Dp): Modifier = layout { measurable, constraints ->
     val extra = inset.roundToPx()
     val placeable = measurable.measure(
         constraints.copy(minWidth = constraints.minWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra),

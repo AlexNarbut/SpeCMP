@@ -2,9 +2,10 @@
 <resources>
     <string name="devicestate_check_title_screen">Проверка состояния</string>
     <string name="devicestate_check_a11y_back">Назад</string>
-    <string name="devicestate_check_title_details">Подробно</string>
     <string name="devicestate_tabs_item_pult">Пульт</string>
     <string name="devicestate_tabs_item_details">Подробно</string>
+    <string name="devicestate_tabs_item_can">CAN команды</string>
+    <string name="devicestate_tabs_item_outputs">Выходы</string>
     <string name="devicestate_tabs_format_checks">Проверки %1$d/%2$d</string>
     <string name="devicestate_hero_status_disarmed">Снято с охраны</string>
     <string name="devicestate_hero_status_armed">На охране</string>
@@ -353,8 +354,6 @@
     <string name="devicestate_details_item_link">Связь</string>
     <string name="devicestate_details_item_extra">Дополнительно</string>
     <string name="devicestate_details_msg_no_extra">Нет дополнительных данных</string>
-    <string name="devicestate_tabs_item_commands">Команды</string>
-    <string name="devicestate_details_btn_open">Подробно: зоны, двигатель, связь</string>
     <string name="devicestate_fast_btn_all_checks">Весь список</string>
     <string name="devicestate_pult_btn_device_commands">Команды блоку</string>
 </resources>

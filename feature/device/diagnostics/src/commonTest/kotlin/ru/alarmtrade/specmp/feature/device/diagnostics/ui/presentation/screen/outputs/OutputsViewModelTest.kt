@@ -354,6 +354,21 @@ class OutputsViewModelTest {
     }
 
     @Test
+    fun `tab shown again without reconnect after an empty list - does not load`() = test {
+        repository.outputs = Response.Success(emptyList())
+        val vm = viewModel(subscribed = false)
+        val tab = subscribe(vm)
+        runCurrent()
+        unsubscribe(tab)
+
+        subscribe(vm)
+        runCurrent()
+
+        assertEquals(1, repository.loads)
+        assertIs<OutputsContent.Empty>(vm.state.value.content)
+    }
+
+    @Test
     fun `tab shown again after reconnect - loads again`() = test {
         val vm = viewModel(subscribed = false)
         val tab = subscribe(vm)

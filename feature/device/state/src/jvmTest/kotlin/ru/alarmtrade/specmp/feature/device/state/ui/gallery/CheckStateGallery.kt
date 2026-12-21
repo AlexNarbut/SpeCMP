@@ -31,6 +31,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Window
 import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
 import ru.alarmtrade.specmp.feature.device.state.domain.model.ZoneValue
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateChecklist
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateDiagnostics
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.ChecklistStatus
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.ChecklistTask
@@ -39,10 +40,12 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckSta
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateContent
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateDialog
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateState
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateTab
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandOutcome
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CommandStatus
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.PultButton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.commandsFor
+import ru.alarmtrade.specmp.feature.device.state.ui.stubDiagnostics
 import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
 
 /**
@@ -70,9 +73,10 @@ class CheckStateGallery {
     private fun render(
         name: String,
         state: CheckStateState,
-        tab: Int? = null,
+        tab: CheckStateTab? = null,
         fastMount: CheckStateFastMount? = null,
         voice: HandsFreeVoice? = null,
+        diagnostics: CheckStateDiagnostics? = null,
     ) = StateGallery.render(outDir, "check_$name") {
         CheckStateContent(
             state = state,
@@ -80,13 +84,35 @@ class CheckStateGallery {
             fastMount = fastMount,
             initialTab = tab,
             voice = voice,
+            diagnostics = diagnostics,
         )
     }
 
+    /** Вкладки диагностики расширенного монтажа (`?tab=` макета `CheckStateFinal`); панели — заглушки слота. */
+    private fun diagnosticsTab(
+        name: String,
+        tab: CheckStateTab,
+        diagnostics: CheckStateDiagnostics? = stubDiagnostics(),
+    ) = render("d_$name", state(normal), tab = tab, diagnostics = diagnostics)
+
+    @Test
+    fun d01Can() = diagnosticsTab("01_can", CheckStateTab.CAN)
+
+    @Test
+    fun d02Outputs() = diagnosticsTab("02_outputs", CheckStateTab.OUTPUTS)
+
+    @Test
+    fun d03Details() = diagnosticsTab("03_details", CheckStateTab.DETAILS)
+
+    @Test
+    fun d04Pult() = diagnosticsTab("04_pult", CheckStateTab.PULT)
+
+    @Test
+    fun d05NoDiagnostics() = diagnosticsTab("05_no_diag", CheckStateTab.CAN, diagnostics = null)
+
     private fun both(name: String, state: CheckStateState, fastMount: CheckStateFastMount? = null) {
-        val offset = if (fastMount != null && fastMount.checklist.tasks.isNotEmpty()) 1 else 0
-        render("${name}_pult", state, tab = offset, fastMount = fastMount)
-        render("${name}_details", state, tab = offset + 1, fastMount = fastMount)
+        render("${name}_pult", state, tab = CheckStateTab.PULT, fastMount = fastMount)
+        render("${name}_details", state, tab = CheckStateTab.DETAILS, fastMount = fastMount)
     }
 
     @Test
@@ -123,12 +149,12 @@ class CheckStateGallery {
 
     /** Состояния карточки статуса и шитов (`?state=` макета `CheckStateFinal`); [large] — ещё крупный шрифт на 412. */
     private fun mode(name: String, state: CheckStateState, large: Boolean = false) {
-        render("m_$name", state, tab = 0)
+        render("m_$name", state, tab = CheckStateTab.PULT)
         if (!large) return
         StateGallery.render(outDir, "check_m_${name}_large", windows = listOf(412 to 915)) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = LARGE_FONT)) {
-                CheckStateContent(state = state, actions = CheckStateActions(), initialTab = 0)
+                CheckStateContent(state = state, actions = CheckStateActions(), initialTab = CheckStateTab.PULT)
             }
         }
     }
@@ -214,14 +240,14 @@ class CheckStateGallery {
     fun s20SirenSignalsHandsFreeArming() = render(
         "s20_siren_signals_hf_arming",
         state(normal.copy(siren = SirenMode.SIGNALS, handsFree = HandsFreeMode.ARMING)),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     @Test
     fun s21HandsFreeDisarmingNoSiren() = render(
         "s21_hf_disarming_no_siren",
         state(normal.copy(siren = SirenMode.OFF, handsFree = HandsFreeMode.DISARMING)),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     @Test
@@ -229,7 +255,12 @@ class CheckStateGallery {
         val engine = EngineInfo(EngineStatus.RUNNING, 55, 693, Autostart.Enabled)
         val zones = normal.zones + (Zone.IGNITION to ZoneValue.ON) - Zone.NEUTRAL
         val vehicle = normal.copy(engine = engine, zones = zones)
-        CheckStateContent(state = state(vehicle), actions = CheckStateActions(), fastMount = null, initialTab = 0)
+        CheckStateContent(
+            state = state(vehicle),
+            actions = CheckStateActions(),
+            fastMount = null,
+            initialTab = CheckStateTab.PULT,
+        )
     }
 
     @Test
@@ -270,22 +301,28 @@ class CheckStateGallery {
                 StateCommand.PANIC to CommandStatus.Finished(CommandOutcome.NO_REPLY, 2),
             ),
         ),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     @Test
-    fun s12Confirm() =
-        render("s12_confirm", state(normal).copy(dialog = CheckStateDialog.Confirm(StateCommand.START_ENGINE)), tab = 0)
+    fun s12Confirm() = render(
+        "s12_confirm",
+        state(normal).copy(dialog = CheckStateDialog.Confirm(StateCommand.START_ENGINE)),
+        tab = CheckStateTab.PULT,
+    )
 
     @Test
-    fun s13Pin() =
-        render("s13_pin", state(normal).copy(dialog = CheckStateDialog.Pin(ServicePinDialogState())), tab = 0)
+    fun s13Pin() = render(
+        "s13_pin",
+        state(normal).copy(dialog = CheckStateDialog.Pin(ServicePinDialogState())),
+        tab = CheckStateTab.PULT,
+    )
 
     @Test
     fun s14Exit() = render(
         "s14_exit",
         state(normal.copy(serviceMode = true)).copy(dialog = CheckStateDialog.Exit(service = true, program = false)),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     @Test
@@ -297,7 +334,7 @@ class CheckStateGallery {
                 heater = HeaterInfo(on = true, temperature = 18, voltage = 12.5f, powerPercent = 40, hasErrors = false),
             ),
         ),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     private val twoSims = normal.copy(link = normal.link.copy(simCount = 2, activeSim = 0))
@@ -308,21 +345,21 @@ class CheckStateGallery {
         state(twoSims).copy(
             statuses = mapOf(StateCommand.REQUEST_SIM_BALANCE to CommandStatus.Finished(CommandOutcome.DONE, 1)),
         ),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     @Test
     fun s17SelectSim() = render(
         "s17_select_sim",
         state(twoSims).copy(dialog = CheckStateDialog.SelectSim(count = 2, active = 0)),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     @Test
     fun s18SimBalance() = render(
         "s18_sim_balance",
         state(twoSims).copy(simBalance = SimBalance(simNumber = 1, text = "Баланс 245,30 р. Тариф «Мой онлайн»")),
-        tab = 0,
+        tab = CheckStateTab.PULT,
     )
 
     private val idling = normal.copy(engine = EngineInfo(EngineStatus.RUNNING, 64, 820, Autostart.Enabled))
@@ -332,7 +369,7 @@ class CheckStateGallery {
         vehicle: VehicleState = idling,
         dialog: CheckStateDialog.IdleSpeed = CheckStateDialog.IdleSpeed(),
         change: CheckStateState.() -> CheckStateState = { this },
-    ) = render("i_$name", state(vehicle).copy(dialog = dialog).change(), tab = 0)
+    ) = render("i_$name", state(vehicle).copy(dialog = dialog).change(), tab = CheckStateTab.PULT)
 
     @Test
     fun i01Ready() = idleSpeed("01_ready")
@@ -392,7 +429,7 @@ class CheckStateGallery {
     )
 
     private fun setup(name: String, vehicle: VehicleState, setup: ButtonSetup?, custom: List<PultButton>? = null) =
-        render("b_$name", state(vehicle).copy(setup = setup, customButtons = custom), tab = 0)
+        render("b_$name", state(vehicle).copy(setup = setup, customButtons = custom), tab = CheckStateTab.PULT)
 
     private val ownButtons =
         listOf(
@@ -449,14 +486,15 @@ class CheckStateGallery {
     }, {}, { }, { _, _ -> })
 
     @Test
-    fun f01Checklist() = render("f01_checklist", state(normal, fastMount = true), tab = 0, fastMount = fast(tasks))
+    fun f01Checklist() =
+        render("f01_checklist", state(normal, fastMount = true), tab = CheckStateTab.CHECKS, fastMount = fast(tasks))
 
     /** Строгий порядок (курсор SDK): текущее задание выделено, остальные — «Ожидает». */
     @Test
     fun f02Sequential() = render(
         "f02_sequential",
         state(normal, fastMount = true),
-        tab = 0,
+        tab = CheckStateTab.CHECKS,
         fastMount = CheckStateFastMount(
             CheckStateChecklist(
                 tasks.mapIndexed { index, task ->
@@ -484,7 +522,7 @@ class CheckStateGallery {
     fun f04AllDone() = render(
         "f04_all_done",
         state(normal, fastMount = true),
-        tab = 0,
+        tab = CheckStateTab.CHECKS,
         fastMount = fast(tasks.map { it.copy(status = ChecklistStatus.PASSED) }),
     )
 
@@ -492,12 +530,13 @@ class CheckStateGallery {
     fun f05Finish() = render(
         "f05_finish",
         state(normal, fastMount = true).copy(dialog = CheckStateDialog.FastFinish(4, 6)),
-        tab = 0,
+        tab = CheckStateTab.CHECKS,
         fastMount = fast(tasks),
     )
 
     @Test
-    fun f06NoTasks() = render("f06_no_tasks", state(normal, fastMount = true), tab = 0, fastMount = fast(emptyList()))
+    fun f06NoTasks() =
+        render("f06_no_tasks", state(normal, fastMount = true), tab = CheckStateTab.PULT, fastMount = fast(emptyList()))
 
     @Test
     fun s23VoiceSpeaking() = render(
@@ -519,7 +558,7 @@ class CheckStateGallery {
     fun f07IdleSpeed() = render(
         "f07_idle_speed",
         state(idling, fastMount = true).copy(dialog = CheckStateDialog.IdleSpeed()),
-        tab = 1,
+        tab = CheckStateTab.PULT,
         fastMount = fast(tasks),
     )
 
