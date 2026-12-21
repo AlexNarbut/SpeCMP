@@ -3,7 +3,8 @@ package ru.alarmtrade.specmp.feature.advancedmount.presentation.screen.root
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.model.MountSection
 
 sealed interface AdvancedMountRootEffect {
-    data class OpenSection(val section: MountSection) : AdvancedMountRootEffect
+    data class OpenSection(val section: MountSection, val checkStateDiagnostics: Boolean = false) :
+        AdvancedMountRootEffect
 
     data object OpenSupportChat : AdvancedMountRootEffect
 

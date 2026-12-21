@@ -213,4 +213,34 @@ class MountSectionTest {
         MountSection.HEATER,
         MountSection.FUEL_CALIBRATION,
     )
+
+    @Test
+    fun `state check diagnostics - bluetooth with CAN firmware`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true)
+        assertEquals(true, sections.hasCheckStateDiagnostics(canLocked = false))
+    }
+
+    @Test
+    fun `state check diagnostics - none over usb`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = false)
+        assertEquals(false, sections.hasCheckStateDiagnostics(canLocked = false))
+    }
+
+    @Test
+    fun `state check diagnostics - none for microbot`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true, microbot = true)
+        assertEquals(false, sections.hasCheckStateDiagnostics(canLocked = false))
+    }
+
+    @Test
+    fun `state check diagnostics - none with factory CAN`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true)
+        assertEquals(false, sections.hasCheckStateDiagnostics(canLocked = true))
+    }
+
+    @Test
+    fun `state check diagnostics - none while features are not read`() {
+        val sections = (null as Set<DeviceFeature>?).toSections(bluetooth = true)
+        assertEquals(false, sections.hasCheckStateDiagnostics(canLocked = false))
+    }
 }

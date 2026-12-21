@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -52,7 +53,8 @@ private const val DENSE_TABS = 3
  * Табы-сегменты (kit SegmentedTabs): трек — ступень чернил 5% + рамка, выбранный сегмент залит чернилами, высота 48,
  * подпись Headline3 капсом. [scrollable] — сегменты по ширине текста с прокруткой, а когда помещаются — растянуты
  * на ширину трека; выбранный сегмент плавно доезжает к центру (у краёв — к краю), а со стороны, где есть ещё
- * сегменты, контент затухает. [inset] — отступ трека по бокам.
+ * сегменты, контент затухает. [minTabWidth] — адаптивный ряд (всегда с прокруткой): сегмент не уже минимума или
+ * своей подписи; рекомендуемый минимум — `CmpSize.tabMinWidth`. [inset] — отступ трека по бокам.
  */
 @Composable
 fun CmpTabRow(
@@ -61,6 +63,7 @@ fun CmpTabRow(
     onTabSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     scrollable: Boolean = false,
+    minTabWidth: Dp? = null,
     inset: Dp = CmpSpacing.space16,
 ) {
     val colors = CmpTheme.colors
@@ -81,55 +84,73 @@ fun CmpTabRow(
             )
         }
     }
-    if (scrollable) {
-        val density = LocalDensity.current
-        val gap = with(density) { CmpSpacing.space4.roundToPx() }
-        val edge = with(density) { CmpSpacing.space4.roundToPx() }
-        val scrollState = rememberScrollState()
-        val bounds = remember { CmpTabBounds() }
-        val fade = CmpSpacing.space24
-        ScrollSelectedTabIntoView(scrollState, bounds, selectedTabIndex, edge, with(density) { fade.roundToPx() })
-        // Отступ — внутри прокрутки, а обрезка — по форме трека: крайние сегменты не прилипают к скруглению, а
-        // уезжающие за край режутся границей трека под затуханием, а не прямоугольником внутри него.
-        Layout(
-            content = { segments(null) },
-            modifier = trackModifier
-                .padding(vertical = CmpSpacing.space4)
-                .clip(trackShape)
-                .cmpScrollEdgeFade(scrollState, fade = fade)
-                .horizontalScroll(scrollState)
-                .padding(horizontal = CmpSpacing.space4),
-        ) { measurables, constraints ->
-            val height = constraints.maxHeight
-            val natural = measurables.map { it.maxIntrinsicWidth(height) }
-            val gaps = gap * (measurables.size - 1).coerceAtLeast(0)
-            val extra = (constraints.minWidth - natural.sum() - gaps).coerceAtLeast(0)
-            val placeables = measurables.mapIndexed { index, measurable ->
-                val share = extra / measurables.size + if (index < extra % measurables.size) 1 else 0
-                val width = natural[index] + share
-                measurable.measure(Constraints.fixedWidth(width).copy(maxHeight = constraints.maxHeight))
-            }
-            bounds.widths = IntArray(placeables.size) { placeables[it].width }
-            bounds.starts = IntArray(placeables.size).also { starts ->
-                if (starts.isNotEmpty()) starts[0] = edge
-                for (i in 1 until starts.size) starts[i] = starts[i - 1] + bounds.widths[i - 1] + gap
-            }
-            val width = placeables.sumOf { it.width } + gaps
-            val rowHeight = placeables.maxOfOrNull { it.height } ?: 0
-            layout(width, rowHeight) {
-                var x = 0
-                placeables.forEach { placeable ->
-                    placeable.placeRelative(x, 0)
-                    x += placeable.width + gap
-                }
-            }
-        }
+    if (scrollable || minTabWidth != null) {
+        ScrollableTabTrack(
+            selectedTabIndex = selectedTabIndex,
+            minTabWidth = minTabWidth,
+            trackShape = trackShape,
+            modifier = trackModifier,
+            segments = { segments(null) },
+        )
     } else {
         Row(
             modifier = trackModifier.padding(CmpSpacing.space4),
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space4),
         ) {
             segments(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ScrollableTabTrack(
+    selectedTabIndex: Int,
+    minTabWidth: Dp?,
+    trackShape: Shape,
+    modifier: Modifier = Modifier,
+    segments: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val minTab = minTabWidth?.let { with(density) { it.roundToPx() } } ?: 0
+    val gap = with(density) { CmpSpacing.space4.roundToPx() }
+    val edge = with(density) { CmpSpacing.space4.roundToPx() }
+    val scrollState = rememberScrollState()
+    val bounds = remember { CmpTabBounds() }
+    val fade = CmpSpacing.space24
+    ScrollSelectedTabIntoView(scrollState, bounds, selectedTabIndex, edge, with(density) { fade.roundToPx() })
+    // Отступ — внутри прокрутки, а обрезка — по форме трека: крайние сегменты не прилипают к скруглению, а
+    // уезжающие за край режутся границей трека под затуханием, а не прямоугольником внутри него.
+    Layout(
+        content = segments,
+        modifier = modifier
+            .padding(vertical = CmpSpacing.space4)
+            .clip(trackShape)
+            .cmpScrollEdgeFade(scrollState, fade = fade)
+            .horizontalScroll(scrollState)
+            .padding(horizontal = CmpSpacing.space4),
+    ) { measurables, constraints ->
+        val height = constraints.maxHeight
+        val natural = measurables.map { maxOf(it.maxIntrinsicWidth(height), minTab) }
+        val gaps = gap * (measurables.size - 1).coerceAtLeast(0)
+        val extra = (constraints.minWidth - natural.sum() - gaps).coerceAtLeast(0)
+        val placeables = measurables.mapIndexed { index, measurable ->
+            val share = extra / measurables.size + if (index < extra % measurables.size) 1 else 0
+            val width = natural[index] + share
+            measurable.measure(Constraints.fixedWidth(width).copy(maxHeight = constraints.maxHeight))
+        }
+        bounds.widths = IntArray(placeables.size) { placeables[it].width }
+        bounds.starts = IntArray(placeables.size).also { starts ->
+            if (starts.isNotEmpty()) starts[0] = edge
+            for (i in 1 until starts.size) starts[i] = starts[i - 1] + bounds.widths[i - 1] + gap
+        }
+        val width = placeables.sumOf { it.width } + gaps
+        val rowHeight = placeables.maxOfOrNull { it.height } ?: 0
+        layout(width, rowHeight) {
+            var x = 0
+            placeables.forEach { placeable ->
+                placeable.placeRelative(x, 0)
+                x += placeable.width + gap
+            }
         }
     }
 }

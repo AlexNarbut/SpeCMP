@@ -103,10 +103,11 @@ class AdvancedMountRootViewModelTest {
         }
     }
 
-    private fun TestScope.viewModel(): Pair<AdvancedMountRootViewModel, MutableList<AdvancedMountRootEffect>> {
+    private fun TestScope.viewModel(
+        transport: ConnectionTransport = ConnectionTransport.USB,
+    ): Pair<AdvancedMountRootViewModel, MutableList<AdvancedMountRootEffect>> {
         val dispatchers = testDispatchers(dispatcher)
-        val session =
-            testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.USB)
+        val session = testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = transport)
         val vm = AdvancedMountRootViewModel(session, mountRepository, dispatchers).also { viewModels += it }
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         val effects = mutableListOf<AdvancedMountRootEffect>()
@@ -280,6 +281,38 @@ class AdvancedMountRootViewModelTest {
             effects,
         )
         assertEquals(0, sessionRepository.bootCalls)
+    }
+
+    @Test
+    fun `state check over bluetooth opens with diagnostics tabs`(): TestResult = test {
+        sessionRepository.device = device.copy(can = CanInfo(firmwareVersion = "12.05", code = "", isFactory = false))
+        val (vm, effects) = viewModel(transport = ConnectionTransport.BLE)
+
+        vm.onSectionClick(MountSection.CHECK_STATE)
+        vm.onSectionClick(MountSection.CAN_DIAGNOSTICS)
+
+        assertEquals(
+            listOf<AdvancedMountRootEffect>(
+                AdvancedMountRootEffect.OpenSection(MountSection.CHECK_STATE, checkStateDiagnostics = true),
+                AdvancedMountRootEffect.OpenSection(MountSection.CAN_DIAGNOSTICS),
+            ),
+            effects,
+        )
+    }
+
+    @Test
+    fun `state check with factory CAN opens without diagnostics tabs`(): TestResult = test {
+        sessionRepository.device = device.copy(can = CanInfo(firmwareVersion = "12.05", code = "", isFactory = true))
+        val (vm, effects) = viewModel(transport = ConnectionTransport.BLE)
+
+        vm.onSectionClick(MountSection.CHECK_STATE)
+
+        assertEquals(
+            listOf<AdvancedMountRootEffect>(
+                AdvancedMountRootEffect.OpenSection(MountSection.CHECK_STATE, checkStateDiagnostics = false),
+            ),
+            effects,
+        )
     }
 
     @Test

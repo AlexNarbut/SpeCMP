@@ -26,6 +26,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import ru.alarmtrade.specmp.core.ui.theme.AppTheme
 import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.core.ui.theme.cmpDomainColors
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpCountPill
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpDot
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpIconTile
@@ -93,6 +94,11 @@ class KitGalleryTest {
 
     @Test
     fun `render scrollable tabs`() = render("kit-tabs", TABS_HEIGHT) { TabsGallery() }
+
+    @Test
+    fun `render adaptive tabs`() = listOf(360, 412, 600).forEach { width ->
+        render("kit-tabs-adaptive-$width", ADAPTIVE_TABS_HEIGHT, width) { AdaptiveTabsGallery() }
+    }
 
     @Test
     fun `render list item badge and section header`() = render("kit-list-badge", LIST_HEIGHT) { ListBadgeGallery() }
@@ -283,10 +289,10 @@ class KitGalleryTest {
         }
     }
 
-    private fun render(name: String, height: Int, content: @Composable () -> Unit) {
+    private fun render(name: String, height: Int, width: Int = WIDTH, content: @Composable () -> Unit) {
         val out = File("build/kit-gallery").apply { mkdirs() }
         listOf(false, true).forEach { dark ->
-            val scene = ImageComposeScene(WIDTH, height, Density(1f)) { Themed(dark, content) }
+            val scene = ImageComposeScene(width, height, Density(1f)) { Themed(dark, content) }
             try {
                 var image = scene.render(0)
                 for (frame in 1..FRAMES) image = scene.render(frame * FRAME_NANOS)
@@ -419,6 +425,35 @@ class KitGalleryTest {
                 CmpTabRow(selectedTabIndex = selected, tabs = tabs, onTabSelect = {}, scrollable = true)
             }
             CmpTabRow(selectedTabIndex = 1, tabs = tabs.take(2), onTabSelect = {}, scrollable = true)
+        }
+    }
+
+    @Composable
+    private fun AdaptiveTabsGallery() {
+        val tabs = listOf("Команды", "Подробно", "CAN команды", "Выходы").map { CmpTabItem(it) }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tabs.indices.forEach { selected ->
+                CmpTabRow(
+                    selectedTabIndex = selected,
+                    tabs = tabs,
+                    onTabSelect = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    minTabWidth = CmpSize.tabMinWidth,
+                )
+            }
+            CmpTabRow(
+                selectedTabIndex = 0,
+                tabs = tabs.take(2),
+                onTabSelect = {},
+                modifier = Modifier.fillMaxWidth(),
+                minTabWidth = CmpSize.tabMinWidth,
+            )
         }
     }
 
@@ -578,6 +613,7 @@ class KitGalleryTest {
         const val ICON_BUTTON_HEIGHT = 560
         const val COMMAND_HEIGHT = 720
         const val TABS_HEIGHT = 360
+        const val ADAPTIVE_TABS_HEIGHT = 480
         const val LIST_HEIGHT = 480
         const val RATING_HEIGHT = 720
         const val ICON_TILE_HEIGHT = 240

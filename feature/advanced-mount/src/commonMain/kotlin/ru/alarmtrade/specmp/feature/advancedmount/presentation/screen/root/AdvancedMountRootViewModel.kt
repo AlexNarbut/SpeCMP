@@ -13,6 +13,7 @@ import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.feature.advancedmount.domain.repository.AdvancedMountRepository
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.model.MountError
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.model.MountSection
+import ru.alarmtrade.specmp.feature.advancedmount.presentation.model.hasCheckStateDiagnostics
 import ru.alarmtrade.specmp.feature.advancedmount.presentation.model.toSections
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
@@ -120,6 +121,12 @@ class AdvancedMountRootViewModel(
 
                 section == MountSection.MOUNT_PASSPORT -> currentState.device?.let {
                     postSideEffect(AdvancedMountRootEffect.OpenMountPassport(it.systemId))
+                }
+
+                section == MountSection.CHECK_STATE -> {
+                    val sections = (currentState.content.content as? MountAccess.Ready)?.sections.orEmpty()
+                    val diagnostics = sections.hasCheckStateDiagnostics(currentState.canLocked)
+                    postSideEffect(AdvancedMountRootEffect.OpenSection(section, checkStateDiagnostics = diagnostics))
                 }
 
                 else -> postSideEffect(AdvancedMountRootEffect.OpenSection(section))

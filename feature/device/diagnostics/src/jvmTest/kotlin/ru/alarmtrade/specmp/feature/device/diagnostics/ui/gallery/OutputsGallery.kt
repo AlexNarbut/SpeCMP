@@ -7,11 +7,13 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsCommandStatus
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsDevice
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsHeader
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputItem
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputRowState
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputRun
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputWireItem
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsActions
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsBody
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsContent
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsScreen
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsState
@@ -118,6 +120,25 @@ class OutputsGallery {
     ) = StateGallery.render(outDir, "outputs_$name", windows) {
         OutputsScreen(state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131)), actions)
     }
+
+    private fun renderPanel(name: String, state: OutputsState) {
+        val withDevice = state.copy(device = DiagnosticsDevice("Pandora DX-4GS", 107131))
+        StateGallery.render(outDir, "outputs_panel_$name", StateGallery.Panel) {
+            StateGallery.PanelFrame { OutputsBody(withDevice, DiagnosticsHeader.Panel, actions, it) }
+        }
+        StateGallery.render(outDir, "outputs_panel_${name}_compact_header", StateGallery.PanelCompactHeader) {
+            StateGallery.PanelFrame { OutputsBody(withDevice, DiagnosticsHeader.Compact, actions, it) }
+        }
+    }
+
+    @Test
+    fun panelLoaded() = renderPanel("loaded", OutputsState(content = loaded))
+
+    @Test
+    fun panelLoading() = renderPanel("loading", OutputsState())
+
+    @Test
+    fun panelFailed() = renderPanel("failed", OutputsState(content = OutputsContent.Failed))
 
     @Test
     fun loading() = render("o00_loading", OutputsState())

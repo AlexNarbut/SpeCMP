@@ -9,7 +9,10 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.domain.outputs.OutputPuls
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsCommandStatus
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsDevice
 
-/** [rows] — по позиции выхода; [timeInput] — открыт ввод точного времени. */
+/**
+ * [rows] — по позиции выхода; [timeInput] — открыт ввод точного времени; [loadedForConnection] — выходы прочитаны
+ * при текущем подключении, при следующей подписке перечитывать не нужно.
+ */
 @Immutable
 data class OutputsState(
     val content: OutputsContent = OutputsContent.Loading,
@@ -18,6 +21,7 @@ data class OutputsState(
     val rows: ImmutableMap<Int, OutputRowState> = persistentMapOf(),
     val timeInput: TimeInput? = null,
     val device: DiagnosticsDevice? = null,
+    val loadedForConnection: Boolean = false,
 ) {
     fun row(position: Int): OutputRowState = rows[position] ?: OutputRowState()
 }

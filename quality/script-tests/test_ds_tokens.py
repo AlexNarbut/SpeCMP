@@ -126,6 +126,13 @@ class DsTokensTest(unittest.TestCase):
         self.assertIn("    val iconXxl: Dp = 56.dp", size)
         self.assertNotIn("iconSize", size)
 
+    def test_tab_min_width_is_size_token(self):
+        css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
+        css = css.replace("--tab-min-width: 88px", "--tab-min-width: 96px")
+        size = self.gen.gen_dimens(css)
+        size = size[size.index("object CmpSize"):size.index("object CmpBlur")]
+        self.assertIn("    val tabMinWidth: Dp = 96.dp", size)
+
     def test_radius_reads_theme_and_holder_keeps_css_defaults(self):
         css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
         css = css.replace("--r-buttons-radius: 12px", "--r-buttons-radius: 10px")

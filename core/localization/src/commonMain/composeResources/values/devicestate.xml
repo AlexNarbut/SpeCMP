@@ -2,9 +2,10 @@
 <resources>
     <string name="devicestate_check_title_screen">Vehicle state check</string>
     <string name="devicestate_check_a11y_back">Back</string>
-    <string name="devicestate_check_title_details">Details</string>
     <string name="devicestate_tabs_item_pult">Control</string>
     <string name="devicestate_tabs_item_details">Details</string>
+    <string name="devicestate_tabs_item_can">CAN commands</string>
+    <string name="devicestate_tabs_item_outputs">Outputs</string>
     <string name="devicestate_tabs_format_checks">Checks %1$d/%2$d</string>
     <string name="devicestate_hero_status_disarmed">Disarmed</string>
     <string name="devicestate_hero_status_armed">Armed</string>
@@ -353,8 +354,6 @@
     <string name="devicestate_details_item_link">Connection</string>
     <string name="devicestate_details_item_extra">Extra</string>
     <string name="devicestate_details_msg_no_extra">No extra data</string>
-    <string name="devicestate_tabs_item_commands">Commands</string>
-    <string name="devicestate_details_btn_open">Details: zones, engine, link</string>
     <string name="devicestate_fast_btn_all_checks">Full list</string>
     <string name="devicestate_pult_btn_device_commands">Device commands</string>
 </resources>

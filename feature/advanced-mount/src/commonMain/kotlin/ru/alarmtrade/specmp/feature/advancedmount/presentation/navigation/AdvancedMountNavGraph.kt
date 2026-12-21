@@ -43,6 +43,7 @@ internal data class AdvancedMountSectionRoute(
     val fromBypass: Boolean = false,
     val focusSettingId: Int? = null,
     val openLoad: Boolean = false,
+    val checkStateDiagnostics: Boolean = false,
 ) : NavKey
 
 @Serializable
@@ -81,7 +82,7 @@ fun AdvancedMountNavGraph(
     configurator: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
     bypassLearning: @Composable (onBack: () -> Unit, onOpenClone: () -> Unit) -> Unit,
     clone: @Composable (fromBypass: Boolean, onBack: () -> Unit) -> Unit,
-    checkState: @Composable (onBack: () -> Unit) -> Unit,
+    checkState: @Composable (onBack: () -> Unit, diagnostics: Boolean, onOpenFirmwareUpdate: () -> Unit) -> Unit,
     eventHistory: @Composable (onBack: () -> Unit) -> Unit,
     signalLog: @Composable (onBack: () -> Unit) -> Unit,
     climate: @Composable (onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) -> Unit,
@@ -119,8 +120,10 @@ fun AdvancedMountNavGraph(
         entryProvider = entryProvider<NavKey> {
             entry<AdvancedMountRootRoute> { _ ->
                 AdvancedMountRootScreen(
-                    onSectionClick = { section, title ->
-                        backStack.navigateSafe(AdvancedMountSectionRoute(section, title))
+                    onSectionClick = { section, title, diagnostics ->
+                        backStack.navigateSafe(
+                            AdvancedMountSectionRoute(section, title, checkStateDiagnostics = diagnostics),
+                        )
                     },
                     onExtraClick = { extra, title -> backStack.navigateSafe(AdvancedMountExtraRoute(extra, title)) },
                     onOpenSupportChat = onOpenSupportChat,
@@ -179,7 +182,9 @@ fun AdvancedMountNavGraph(
 
                     MountSection.CLONE -> clone(key.fromBypass) { backStack.popSafe() }
 
-                    MountSection.CHECK_STATE -> checkState { backStack.popSafe() }
+                    MountSection.CHECK_STATE -> checkState({ backStack.popSafe() }, key.checkStateDiagnostics) {
+                        backStack.openFirmwareUpdate(key)
+                    }
 
                     MountSection.EVENT_HISTORY -> eventHistory { backStack.popSafe() }
 

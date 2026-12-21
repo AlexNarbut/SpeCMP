@@ -20,11 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,14 +49,12 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_a11y_back
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_details
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_screen
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_cmd_format_hold_hint
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_other
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_section
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_commands_title_sheet
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_details_btn_open
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_keep
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_exit_btn_keep_both
@@ -81,12 +80,14 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_progsheet_ms
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_device_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_other_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_format_checks
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_commands
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_can
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_details
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_outputs
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_pult
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
 import ru.alarmtrade.specmp.core.ui.navigation.CmpPushOverlay
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpActionBar
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
@@ -148,11 +149,13 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Stat
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusPill
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesList
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesSkeleton
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.bleedHorizontally
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.holdText
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.label
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.sentMessage
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.snackbarFormat
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.text
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateDiagnostics
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 
 internal const val CHECK_STATE_NEXT_TAG = "devicestate_next"
@@ -194,9 +197,16 @@ internal data class CheckStateActions(
     val onServiceOff: () -> Unit = {},
 )
 
-/** Только BLE: при USB плитку не показывает расширенный монтаж. */
+/**
+ * Только BLE: при USB плитку не показывает расширенный монтаж. [diagnostics] — вкладки диагностики; `null` — их нет,
+ * при [fastMount] не учитывается.
+ */
 @Composable
-fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) {
+fun CheckStateEntry(
+    onBack: () -> Unit,
+    fastMount: CheckStateFastMount? = null,
+    diagnostics: CheckStateDiagnostics? = null,
+) {
     val viewModel = koinViewModel<CheckStateViewModel> { parametersOf(fastMount != null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberCmpSnackbarHostState()
@@ -256,7 +266,14 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
     }
     // В мастере кнопка «Озвучка» — в шапке мастера (chrome).
     val voice = if (fastMount == null) rememberHandsFreeVoice() else null
-    CheckStateContent(state = state, actions = actions, fastMount = fastMount, snackbar = snackbar, voice = voice)
+    CheckStateContent(
+        state = state,
+        actions = actions,
+        fastMount = fastMount,
+        snackbar = snackbar,
+        voice = voice,
+        diagnostics = diagnostics.takeIf { fastMount == null },
+    )
 }
 
 private suspend fun showResult(
@@ -285,13 +302,8 @@ internal class ReplacingToast(private val scope: CoroutineScope, private val sna
     }
 }
 
-private enum class Tab { CHECKS, PULT, DETAILS }
-
-/** Листы низкого окна: «Подробно» и весь чек-лист. */
-private enum class PanelKind { DETAILS, CHECKS }
-
-/** Вкладки правой панели раскладки «две панели». */
-private enum class PaneTab { CHECKS, COMMANDS, DETAILS }
+/** Ключ вкладки — общий для раскладок: смена окна не сбрасывает выбор. */
+internal enum class CheckStateTab { CHECKS, PULT, DETAILS, CAN, OUTPUTS }
 
 @Composable
 internal fun CheckStateContent(
@@ -299,15 +311,18 @@ internal fun CheckStateContent(
     actions: CheckStateActions,
     fastMount: CheckStateFastMount? = null,
     snackbar: CmpSnackbarHostState = rememberCmpSnackbarHostState(),
-    initialTab: Int? = null,
+    initialTab: CheckStateTab? = null,
     voice: HandsFreeVoice? = null,
     initialAllCommands: Boolean = false,
+    diagnostics: CheckStateDiagnostics? = null,
 ) {
     CmpPushOverlay(
         overlay = state.setup,
         onBack = actions.onSetupClose,
         modifier = Modifier.fillMaxSize(),
-        base = { CheckStateBase(state, actions, fastMount, snackbar, initialTab, voice, initialAllCommands) },
+        base = {
+            CheckStateBase(state, actions, fastMount, snackbar, initialTab, voice, initialAllCommands, diagnostics)
+        },
     ) { setup ->
         ButtonSetupScreen(
             setup = setup,
@@ -325,15 +340,19 @@ private fun CheckStateBase(
     actions: CheckStateActions,
     fastMount: CheckStateFastMount?,
     snackbar: CmpSnackbarHostState,
-    initialTab: Int?,
+    initialTab: CheckStateTab?,
     voice: HandsFreeVoice?,
     initialAllCommands: Boolean,
+    diagnostics: CheckStateDiagnostics?,
 ) {
     val subtitle = state.deviceId?.let { id -> deviceTitle(state.deviceName.orEmpty(), id) }
     var allCommands by rememberSaveable { mutableStateOf(initialAllCommands) }
     val onFire: (CommandUi) -> Unit =
         remember(actions) { { actions.onCommand(it.command) } }
-    var sheet by rememberSaveable { mutableStateOf<PanelKind?>(null) }
+    var checksSheet by rememberSaveable { mutableStateOf(false) }
+    // null — первая вкладка раскладки; ключа нет в раскладке — показывается первая, ключ остаётся.
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    val tabStates = rememberSaveableStateHolder()
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val layout = checkStateLayout(cmpWindowSize)
         CmpScaffold(
@@ -348,10 +367,14 @@ private fun CheckStateBase(
                     onFire = onFire,
                     columns = 2,
                     onAllCommands = { allCommands = true },
-                    onOpenSheet = { sheet = it },
+                    onOpenChecks = { checksSheet = true },
+                    diagnostics = diagnostics,
+                    tab = tab,
+                    onTab = { tab = it },
+                    tabStates = tabStates,
                 )
                 when (layout) {
-                    CheckStateLayout.Compact -> CompactLayout(parts, initialTab)
+                    CheckStateLayout.Compact -> CompactLayout(parts)
                     CheckStateLayout.Low -> LowLayout(parts, width = maxWidth, height = maxHeight)
                     CheckStateLayout.Split -> SplitLayout(parts, half = maxWidth / 2)
                     CheckStateLayout.Desk -> DeskLayout(parts, width = maxWidth)
@@ -382,7 +405,7 @@ private fun CheckStateBase(
         }
         CheckStateDialogs(state, actions, lowWindow = layout == CheckStateLayout.Low)
     }
-    sheet?.let { kind -> PanelSheets(kind, state, fastMount, onDismiss = { sheet = null }) }
+    if (checksSheet) ChecksSheet(state, fastMount, onDismiss = { checksSheet = false })
     SimDialogs(
         dialog = state.dialog,
         balance = state.simBalance,
@@ -435,26 +458,12 @@ private fun CheckStateTopBar(
     )
 }
 
+/** Весь чек-лист низкого окна. */
 @Composable
-private fun PanelSheets(
-    kind: PanelKind,
-    state: CheckStateState,
-    fastMount: CheckStateFastMount?,
-    onDismiss: () -> Unit,
-) {
-    when (kind) {
-        PanelKind.DETAILS -> PanelSheet(
-            title = stringResource(Strings.string.devicestate_check_title_details),
-            onDismiss = onDismiss,
-        ) { DetailBlocks(state) }
-
-        PanelKind.CHECKS -> PanelSheet(
-            title = stringResource(Strings.string.devicestate_fast_title_checks),
-            onDismiss = onDismiss,
-        ) {
-            fastMount?.let { mount ->
-                ChecklistPanel(mount.checklist, state.vehicle, onSkip = mount.onSkip, onAnswer = mount.onAnswer)
-            }
+private fun ChecksSheet(state: CheckStateState, fastMount: CheckStateFastMount?, onDismiss: () -> Unit) {
+    PanelSheet(title = stringResource(Strings.string.devicestate_fast_title_checks), onDismiss = onDismiss) {
+        fastMount?.let { mount ->
+            ChecklistPanel(mount.checklist, state.vehicle, onSkip = mount.onSkip, onAnswer = mount.onAnswer)
         }
     }
 }
@@ -466,22 +475,28 @@ private class Parts(
     val onFire: (CommandUi) -> Unit,
     val columns: Int,
     val onAllCommands: () -> Unit,
-    val onOpenSheet: (PanelKind) -> Unit,
+    val onOpenChecks: () -> Unit,
+    val diagnostics: CheckStateDiagnostics?,
+    val tab: CheckStateTab?,
+    val onTab: (CheckStateTab) -> Unit,
+    val tabStates: SaveableStateHolder,
 ) {
     val hasChecks: Boolean get() = fastMount != null && fastMount.checklist.tasks.isNotEmpty()
+
+    /** «Проверки» (быстрый с чек-листом) · «Пульт» · «Подробно» · «CAN команды» · «Выходы» (расширенный). */
+    val tabs: List<CheckStateTab> = buildList {
+        if (hasChecks) add(CheckStateTab.CHECKS)
+        add(CheckStateTab.PULT)
+        add(CheckStateTab.DETAILS)
+        if (diagnostics != null) addAll(DiagnosticTabs)
+    }
 }
 
+private val DiagnosticTabs = listOf(CheckStateTab.CAN, CheckStateTab.OUTPUTS)
+
 @Composable
-private fun CompactLayout(parts: Parts, initialTab: Int?) {
+private fun CompactLayout(parts: Parts) {
     val state = parts.state
-    val tabs = buildList {
-        if (parts.hasChecks) add(Tab.CHECKS)
-        add(Tab.PULT)
-        add(Tab.DETAILS)
-    }
-    var selected by rememberSaveable { mutableIntStateOf(initialTab ?: 0) }
-    val index = selected.coerceIn(0, tabs.lastIndex)
-    val pultHold = remember(index) { HoldState() }
     CmpColumn(modifier = Modifier.fillMaxSize()) {
         StatusHero(
             state,
@@ -492,23 +507,19 @@ private fun CompactLayout(parts: Parts, initialTab: Int?) {
                 top = CmpSpacing.space4,
             ),
         )
-        TabbedPane(
-            titles = tabs.map { tabTitle(it, parts) },
-            selected = index,
-            onSelect = { selected = it },
-        ) {
-            when (tabs[index]) {
-                Tab.CHECKS -> Checks(parts)
-
-                Tab.PULT -> PultPane(
+        TabbedPane(parts, parts.tabs) { tab ->
+            when (tab) {
+                CheckStateTab.PULT -> PultPane(
                     state,
                     edgeInset = CmpSpacing.screenPaddingH,
-                    hold = pultHold,
+                    hold = remember { HoldState() },
                     onFire = parts.onFire,
                     onAllCommands = parts.onAllCommands,
                 )
 
-                Tab.DETAILS -> Details(parts)
+                CheckStateTab.DETAILS -> Details(parts)
+
+                else -> Checks(parts)
             }
         }
         FastDock(parts)
@@ -518,13 +529,6 @@ private fun CompactLayout(parts: Parts, initialTab: Int?) {
 /** Две равные панели (граница — посередине, по сгибу раскладного): слева «живое», справа вкладки. */
 @Composable
 private fun SplitLayout(parts: Parts, half: Dp) {
-    val tabs = buildList {
-        if (parts.hasChecks) add(PaneTab.CHECKS)
-        add(PaneTab.COMMANDS)
-        add(PaneTab.DETAILS)
-    }
-    var selected by rememberSaveable { mutableIntStateOf(0) }
-    val tab = tabs[selected.coerceIn(0, tabs.lastIndex)]
     CmpColumn(modifier = Modifier.fillMaxSize()) {
         CmpRow(modifier = Modifier.weight(1f).fillMaxWidth()) {
             CmpColumn(
@@ -545,15 +549,16 @@ private fun SplitLayout(parts: Parts, half: Dp) {
             }
             CmpVerticalDivider(modifier = Modifier.fillMaxHeight())
             CmpColumn(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                TabbedPane(
-                    titles = tabs.map { paneTabTitle(it, parts) },
-                    selected = tabs.indexOf(tab),
-                    onSelect = { selected = it },
-                ) {
+                TabbedPane(parts, parts.tabs) { tab ->
                     when (tab) {
-                        PaneTab.CHECKS -> Checks(parts)
-                        PaneTab.COMMANDS -> CommandsBlock(parts, columns = if (half >= TwoColumnCommandsFrom) 2 else 1)
-                        PaneTab.DETAILS -> DetailBlocks(parts.state)
+                        CheckStateTab.PULT -> CommandsBlock(
+                            parts,
+                            columns = if (half >= TwoColumnCommandsFrom) 2 else 1,
+                        )
+
+                        CheckStateTab.DETAILS -> DetailBlocks(parts.state)
+
+                        else -> Checks(parts)
                     }
                 }
             }
@@ -590,13 +595,13 @@ private fun DeskLayout(parts: Parts, width: Dp) {
                     )
                 }
             }
-            ScrollColumn(Modifier.weight(1f)) {
-                state.vehicle?.let { vehicle ->
-                    SectionCard {
-                        ActiveZones(vehicle = vehicle, changed = state.changedZones, tick = state.tick)
-                    }
+            if (parts.diagnostics == null) {
+                ScrollColumn(Modifier.weight(1f)) { DeskDetails(state) }
+            } else {
+                // Ряд вкладок и панели CAN / выходов со своими полями — край трека и заголовка панели по краю колонки.
+                CmpColumn(Modifier.weight(1f).fillMaxHeight().bleedHorizontally(CmpSpacing.screenPaddingH)) {
+                    TabbedPane(parts, listOf(CheckStateTab.DETAILS) + DiagnosticTabs) { DeskDetails(state) }
                 }
-                DetailBlocks(state)
             }
             ScrollColumn(Modifier.width(rightWidth)) {
                 if (parts.hasChecks) {
@@ -615,7 +620,20 @@ private fun DeskLayout(parts: Parts, width: Dp) {
     }
 }
 
-/** Низкое окно (телефон-ландшафт): без карточки статуса и вкладок; главное — без прокрутки. */
+@Composable
+private fun DeskDetails(state: CheckStateState) {
+    state.vehicle?.let { vehicle ->
+        SectionCard {
+            ActiveZones(vehicle = vehicle, changed = state.changedZones, tick = state.tick)
+        }
+    }
+    DetailBlocks(state)
+}
+
+/**
+ * Низкое окно (телефон-ландшафт): без карточки статуса; справа чек-лист (быстрый с чек-листом) или вкладки,
+ * машина и показатели — без прокрутки.
+ */
 @Composable
 private fun LowLayout(parts: Parts, width: Dp, height: Dp) {
     val state = parts.state
@@ -657,74 +675,93 @@ private fun LowLayout(parts: Parts, width: Dp, height: Dp) {
                 }
                 CmpButton(
                     text = stringResource(Strings.string.devicestate_fast_btn_all_checks),
-                    onClick = { parts.onOpenSheet(PanelKind.CHECKS) },
+                    onClick = parts.onOpenChecks,
                     type = CmpButtonType.Tertiary,
                     size = CmpButtonSize.S,
                     fullWidth = true,
                 )
             } else {
-                ScrollColumn(Modifier.weight(1f)) {
-                    CommandsGrid(
-                        commands = state.pultCommands,
-                        status = { state.status(it.command) },
-                        blocker = { state.blocker(it.command) },
-                        enabled = state.commandsIdle,
-                        holdDuration = state.holdDuration,
-                        columns = LOW_COMMAND_COLUMNS,
-                        onFire = parts.onFire,
-                        compact = true,
-                    )
-                    CmpButton(
-                        text = stringResource(Strings.string.devicestate_pult_btn_other_commands),
-                        onClick = parts.onAllCommands,
-                        type = CmpButtonType.Tertiary,
-                        size = CmpButtonSize.S,
-                        fullWidth = true,
-                    )
+                CmpColumn(Modifier.weight(1f).fillMaxWidth().bleedHorizontally(CmpSpacing.screenPaddingH)) {
+                    TabbedPane(parts, parts.tabs, compactHeader = true) { tab ->
+                        if (tab == CheckStateTab.DETAILS) DetailBlocks(state) else LowPult(parts)
+                    }
                 }
-                CmpButton(
-                    text = stringResource(Strings.string.devicestate_details_btn_open),
-                    onClick = { parts.onOpenSheet(PanelKind.DETAILS) },
-                    type = CmpButtonType.Secondary,
-                    size = CmpButtonSize.S,
-                    fullWidth = true,
-                )
             }
             FastDock(parts)
         }
     }
 }
 
-/** Вкладки-сегменты и прокручиваемое содержимое выбранной вкладки; три вкладки не влезают в ширину — прокрутка. */
+@Composable
+private fun LowPult(parts: Parts) {
+    val state = parts.state
+    CommandsGrid(
+        commands = state.pultCommands,
+        status = { state.status(it.command) },
+        blocker = { state.blocker(it.command) },
+        enabled = state.commandsIdle,
+        holdDuration = state.holdDuration,
+        columns = LOW_COMMAND_COLUMNS,
+        onFire = parts.onFire,
+        compact = true,
+    )
+    CmpButton(
+        text = stringResource(Strings.string.devicestate_pult_btn_other_commands),
+        onClick = parts.onAllCommands,
+        type = CmpButtonType.Tertiary,
+        size = CmpButtonSize.S,
+        fullWidth = true,
+    )
+}
+
+/**
+ * Вкладки-сегменты и содержимое выбранной: своё — в прокручиваемой колонке с полями экрана, панели CAN / выходов —
+ * как есть (поля и прокрутка у панели). Состояние вкладки (прокрутка) переживает переключение.
+ */
 @Composable
 private fun ColumnScope.TabbedPane(
-    titles: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+    parts: Parts,
+    tabs: List<CheckStateTab>,
+    compactHeader: Boolean = false,
+    content: @Composable ColumnScope.(CheckStateTab) -> Unit,
 ) {
+    val shown = parts.tab?.takeIf { it in tabs } ?: tabs.first()
     CmpTabRow(
-        selectedTabIndex = selected,
-        tabs = titles.map { CmpTabItem(title = it) },
-        onTabSelect = onSelect,
+        selectedTabIndex = tabs.indexOf(shown),
+        tabs = tabs.map { CmpTabItem(title = tabTitle(it, parts)) },
+        onTabSelect = { parts.onTab(tabs[it]) },
         inset = CmpSpacing.screenPaddingH,
-        scrollable = titles.size > SEGMENT_TABS_MAX,
-        modifier = Modifier.testTag(CHECK_STATE_TABS_TAG),
+        scrollable = tabs.size > SEGMENT_TABS_MAX,
+        // Минимум — только с вкладками диагностики: ряд быстрого монтажа остаётся прежним и помещается на 412.
+        minTabWidth = CmpSize.tabMinWidth.takeIf { parts.diagnostics != null },
+        modifier = Modifier.fillMaxWidth().testTag(CHECK_STATE_TABS_TAG),
     )
-    CmpColumn(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = CmpSpacing.screenPaddingH,
-                end = CmpSpacing.screenPaddingH,
-                top = CmpSpacing.space4,
-                bottom = CmpSpacing.screenPaddingBottom,
-            ),
-        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-        content = content,
-    )
+    val panel = parts.diagnostics?.let { diagnostics ->
+        when (shown) {
+            CheckStateTab.CAN -> diagnostics.can
+            CheckStateTab.OUTPUTS -> diagnostics.outputs
+            else -> null
+        }
+    }
+    parts.tabStates.SaveableStateProvider(shown) {
+        if (panel != null) {
+            panel(Modifier.weight(1f).fillMaxWidth(), compactHeader)
+        } else {
+            CmpColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = CmpSpacing.screenPaddingH,
+                        end = CmpSpacing.screenPaddingH,
+                        top = CmpSpacing.space4,
+                        bottom = CmpSpacing.screenPaddingBottom,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+            ) { content(shown) }
+        }
+    }
 }
 
 @Composable
@@ -737,13 +774,6 @@ private fun ScrollColumn(modifier: Modifier, content: @Composable ColumnScope.()
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
         content = content,
     )
-}
-
-@Composable
-private fun paneTabTitle(tab: PaneTab, parts: Parts): String = when (tab) {
-    PaneTab.CHECKS -> tabTitle(Tab.CHECKS, parts)
-    PaneTab.COMMANDS -> stringResource(Strings.string.devicestate_tabs_item_commands)
-    PaneTab.DETAILS -> tabTitle(Tab.DETAILS, parts)
 }
 
 private val SplitCarMax = 200.dp
@@ -790,8 +820,8 @@ private fun CommandsBlock(parts: Parts, columns: Int) {
 }
 
 @Composable
-private fun tabTitle(tab: Tab, parts: Parts): String = when (tab) {
-    Tab.CHECKS -> {
+private fun tabTitle(tab: CheckStateTab, parts: Parts): String = when (tab) {
+    CheckStateTab.CHECKS -> {
         val checklist = parts.fastMount?.checklist
         stringResource(
             Strings.string.devicestate_tabs_format_checks,
@@ -800,9 +830,13 @@ private fun tabTitle(tab: Tab, parts: Parts): String = when (tab) {
         )
     }
 
-    Tab.PULT -> stringResource(Strings.string.devicestate_tabs_item_pult)
+    CheckStateTab.PULT -> stringResource(Strings.string.devicestate_tabs_item_pult)
 
-    Tab.DETAILS -> stringResource(Strings.string.devicestate_tabs_item_details)
+    CheckStateTab.DETAILS -> stringResource(Strings.string.devicestate_tabs_item_details)
+
+    CheckStateTab.CAN -> stringResource(Strings.string.devicestate_tabs_item_can)
+
+    CheckStateTab.OUTPUTS -> stringResource(Strings.string.devicestate_tabs_item_outputs)
 }
 
 @Composable
