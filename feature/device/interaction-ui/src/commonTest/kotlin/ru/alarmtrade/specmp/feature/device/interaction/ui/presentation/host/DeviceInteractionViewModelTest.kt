@@ -64,18 +64,41 @@ class DeviceInteractionViewModelTest {
         assertEquals(device, viewModel.state.value.device)
     }
 
-    @Test
-    fun `exit closes session and emits Exit`() = runTest(dispatcher) {
-        val viewModel = viewModel()
+    private fun TestScope.effects(viewModel: DeviceInteractionViewModel): List<DeviceInteractionEffect> {
         val effects = mutableListOf<DeviceInteractionEffect>()
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.sideEffect.collect { effects += it } }
+        return effects
+    }
+
+    @Test
+    fun `exit closes session and emits Exit back by default`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        val effects = effects(viewModel)
 
         viewModel.onExit()
         viewModel.onExit()
         advanceUntilIdle()
 
         assertEquals(1, connectionRepository.closeCount)
-        assertEquals(listOf<DeviceInteractionEffect>(DeviceInteractionEffect.Exit), effects)
+        assertEquals(listOf<DeviceInteractionEffect>(DeviceInteractionEffect.Exit(DeviceExitTarget.Back)), effects)
+    }
+
+    @Test
+    fun `exit to device search closes session once and ignores later exits`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        val effects = effects(viewModel)
+
+        viewModel.onExit(DeviceExitTarget.DeviceSearch)
+        viewModel.onExit(DeviceExitTarget.DeviceSearch)
+        viewModel.onExit()
+        advanceUntilIdle()
+
+        assertEquals(1, connectionRepository.closeCount)
+        assertTrue(viewModel.state.value.linkOverlayHidden)
+        assertEquals(
+            listOf<DeviceInteractionEffect>(DeviceInteractionEffect.Exit(DeviceExitTarget.DeviceSearch)),
+            effects,
+        )
     }
 
     @Test

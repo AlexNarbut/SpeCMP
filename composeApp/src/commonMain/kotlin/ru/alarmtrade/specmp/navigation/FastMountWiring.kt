@@ -21,6 +21,7 @@ import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.step.Autost
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.navigation.FirmwareBootGraph
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.check.FirmwareCheckScreen
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
+import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceExitTarget
 import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceInteractionHost
 import ru.alarmtrade.specmp.feature.device.presentation.core.navigation.ConfigurationPickKind
 import ru.alarmtrade.specmp.feature.device.presentation.core.navigation.ConfigurationPickRequest
@@ -80,7 +81,7 @@ private enum class FastMountExit { BACK, CHOOSE_ANOTHER, ADVANCED_MOUNT }
 internal fun FastMountGraph(backStack: NavBackStack<NavKey>) {
     var exit by rememberSaveable { mutableStateOf(FastMountExit.BACK) }
     DeviceInteractionHost(
-        onExit = {
+        onExit = { _ ->
             when (exit) {
                 FastMountExit.BACK -> backStack.popSafe()
                 FastMountExit.CHOOSE_ANOTHER -> backStack.replaceCurrent(FastMountSelectionRoute)
@@ -89,7 +90,7 @@ internal fun FastMountGraph(backStack: NavBackStack<NavKey>) {
         },
         bootContent = { onExit ->
             FirmwareBootGraph(
-                onExit = onExit,
+                onExit = { onExit(DeviceExitTarget.Back) },
                 archivePicker = koinInject(),
                 filePicker = rememberAppFirmwareFilePicker(),
                 vehiclePicker = { deviceName, onPick, onPickerBack ->
@@ -99,14 +100,14 @@ internal fun FastMountGraph(backStack: NavBackStack<NavKey>) {
         },
     ) { _, onExit ->
         FastMountEntry(
-            onExit = onExit,
+            onExit = { onExit(DeviceExitTarget.Back) },
             onChooseAnother = {
                 exit = FastMountExit.CHOOSE_ANOTHER
-                onExit()
+                onExit(DeviceExitTarget.Back)
             },
             onOpenAdvancedMount = {
                 exit = FastMountExit.ADVANCED_MOUNT
-                onExit()
+                onExit(DeviceExitTarget.Back)
             },
             slots = fastMountSlots(backStack.techRequestOpener(), fastMountPassport()),
         )

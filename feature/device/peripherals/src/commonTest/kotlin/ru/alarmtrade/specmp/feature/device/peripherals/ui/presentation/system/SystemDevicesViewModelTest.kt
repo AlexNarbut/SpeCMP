@@ -188,9 +188,10 @@ class SystemDevicesViewModelTest {
 
         assertEquals(1, programMode.calls)
         assertIs<FirmwareStep.Closing>(vm.state.value.firmware)
+        assertFalse(SystemDevicesEffect.OpenDeviceSearch in effects)
         advanceTimeBy(2.seconds)
         runCurrent()
-        assertEquals(SystemDevicesEffect.OpenDeviceSearch, effects.last())
+        assertEquals(listOf<SystemDevicesEffect>(SystemDevicesEffect.OpenDeviceSearch), effects)
     }
 
     @Test
@@ -229,6 +230,10 @@ class SystemDevicesViewModelTest {
 
         val step = assertIs<FirmwareStep.Failed>(vm.state.value.firmware)
         assertEquals(FirmwareFailure.NO_ANSWER, step.reason)
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertFalse(SystemDevicesEffect.OpenDeviceSearch in effects)
+        assertIs<FirmwareStep.Failed>(vm.state.value.firmware)
     }
 
     @Test

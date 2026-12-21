@@ -34,6 +34,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.file.
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.serial.SerialFirmwareScreen
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareSources
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
+import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceExitTarget
 import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceInteractionHost
 import ru.alarmtrade.specmp.feature.device.selection.ui.presentation.navigation.DeviceSelectionNavGraph
 import ru.alarmtrade.specmp.feature.login.presentation.navigation.LoginNavGraph
@@ -107,8 +108,9 @@ private fun DeviceEntry(serial: Boolean, onExit: () -> Unit) {
     )
     val archivePicker = koinInject<FirmwareArchivePicker>()
     DeviceInteractionHost(
-        onExit = onExit,
-        bootContent = { exit ->
+        onExit = { onExit() },
+        bootContent = { exitTo ->
+            val exit = { exitTo(DeviceExitTarget.Back) }
             if (serial) {
                 SerialFirmwareScreen(onExit = exit, filePicker = filePicker)
             } else {
@@ -120,7 +122,8 @@ private fun DeviceEntry(serial: Boolean, onExit: () -> Unit) {
                 )
             }
         },
-    ) { _, exit ->
+    ) { _, exitTo ->
+        val exit = { exitTo(DeviceExitTarget.Back) }
         if (serial) {
             SerialFirmwareScreen(onExit = exit, filePicker = filePicker)
         } else {

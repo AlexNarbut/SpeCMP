@@ -138,11 +138,19 @@ internal class SystemDevicesActions(
 /**
  * Только BLE: при USB плитку не показывает расширенный монтаж.
  * [onOpenDeviceSearch] — закрыть сессию и открыть поиск.
+ * [keepContentOnLinkLoss] — слот корня (`KeepContentOnLinkLoss()` хоста): на шаге «Закрываем сессию» блок рвёт
+ * BLE сам, и «Потеря связи» не должна перекрыть экран до выхода в поиск.
  */
 @Composable
-fun SystemDevicesEntry(onBack: () -> Unit, onOpenPairing: () -> Unit, onOpenDeviceSearch: () -> Unit) {
+fun SystemDevicesEntry(
+    onBack: () -> Unit,
+    onOpenPairing: () -> Unit,
+    onOpenDeviceSearch: () -> Unit,
+    keepContentOnLinkLoss: @Composable () -> Unit,
+) {
     val viewModel = koinViewModel<SystemDevicesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    if (state.firmware is FirmwareStep.Closing) keepContentOnLinkLoss()
     val snackbar = rememberCmpSnackbarHostState()
     val scope = rememberCoroutineScope()
     viewModel.sideEffect.collectSideEffect { effect ->
