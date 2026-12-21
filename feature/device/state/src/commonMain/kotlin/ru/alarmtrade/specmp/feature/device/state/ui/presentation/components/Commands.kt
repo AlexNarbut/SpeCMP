@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -433,7 +434,11 @@ internal fun PanelSheet(
                 ),
             ) {
                 CmpRow(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    CmpText(text = title, style = CmpTextStyle.Headline1, modifier = Modifier.weight(1f))
+                    CmpText(
+                        text = title,
+                        style = CmpTextStyle.Headline1,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
                     CmpIconButton(
                         onClick = onDismiss,
                         icon = CmpIcons.Close,

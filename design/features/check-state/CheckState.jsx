@@ -7,7 +7,7 @@
 // с удержанием; время — выбор в «Настройках». Адаптив: <760 — липкий статус + вкладки; ≥760 — две колонки (состояние | команды/чек-лист).
 
 const DS = window.PandoraSpecDesignSystem_b8d6e1;
-const { CmpTopAppBar, CmpIconButton, CmpButton, CmpOutlinedButton, CmpSurface, CmpText, CmpIcon, CmpCircularProgressIndicator, CmpLinearProgressIndicator, CmpTabRow, CmpSnackbar } = DS;
+const { CmpTopAppBar, CmpIconButton, CmpButton, CmpOutlinedButton, CmpSurface, CmpText, CmpIcon, CmpCircularProgressIndicator, CmpLinearProgressIndicator, CmpTabRow, CmpSnackbar, CmpNavigationBar } = DS;
 const CsTextBtn = ({ fullWidth, style, ...p }) => (DS.CmpTextButton ? <DS.CmpTextButton {...p} style={{ ...(fullWidth ? { width: "100%" } : null), ...style }} /> : <CmpOutlinedButton {...p} fullWidth={fullWidth} style={style} />);
 
 (function injectStyles() {
@@ -135,6 +135,7 @@ function makeInit(preset, mode) {
     case "S8": d.power = { volt: 12.4, tEngine: null, tCabin: 20, tOut: null, fuel: null }; d.link = { gsm: -1, gps: { fix: false }, sms: null }; d.can = null; d.siren = null; d.engine.auto = "off"; break;
     case "S9": maxData(d); d.speed = 42; o.changed = { speed: 1 }; break;
     case "S10": o.staleMs = 14000; break;
+    case "S10l": o.staleMs = 27000; break;
     case "S11": o.cmd = { arm: { st: "sending" } }; o.queue = [{ cmd: "arm", at: 0 }]; break;
     case "S12": o.sheet = "start"; break;
     case "S13": o.dialog = { type: "pin" }; break;
@@ -193,6 +194,18 @@ const tachReady = DS.CmpTachometer ? Promise.resolve(DS.CmpTachometer) : fetch("
   const src = t.replace(/^import .*$/m, "").replace("export function", "function") + "\nreturn CmpTachometer;";
   return new Function("React", Babel.transform(src, { presets: ["react"], parserOpts: { allowReturnOutsideFunction: true } }).code)(React);
 });
+// Адаптивный CmpTabRow (minTabWidth) ещё не попал в _ds_bundle.js — подключаем исходник кита, только когда нужен.
+let kitTabRowP = null;
+const kitTabRow = () => kitTabRowP || (kitTabRowP = fetch("../../components/navigation/CmpTabRow.jsx").then((r) => r.text()).then((t) => {
+  const src = "const { useEffect, useRef, useState } = React;\n" + t.replace(/^import .*$/gm, "").replace("export function", "function") + "\nreturn CmpTabRow;";
+  return new Function("React", "CmpIcon", Babel.transform(src, { presets: ["react"], parserOpts: { allowReturnOutsideFunction: true } }).code)(React, DS.CmpIcon);
+}));
+function CsTabs({ tabs, idx, onSelect, min, scrollable, inset }) {
+  const [T, setT] = React.useState(null);
+  React.useEffect(() => { if (min == null) return undefined; let on = true; kitTabRow().then((c) => on && setT(() => c)).catch(() => {}); return () => { on = false; }; }, [min]);
+  const Row = min != null && T ? T : CmpTabRow;
+  return <Row inset={inset} scrollable={min != null || scrollable} minTabWidth={min != null && T ? min : undefined} tabs={tabs.map((t) => ({ title: t.title }))} selectedTabIndex={idx} onTabSelected={onSelect} />;
+}
 function useTachometer() {
   const [T, setT] = React.useState(() => DS.CmpTachometer || null);
   React.useEffect(() => { let on = true; tachReady.then((c) => on && setT(() => c)).catch(() => {}); return () => { on = false; }; }, []);
@@ -275,14 +288,14 @@ function layoutV2(w, h) {
   if (w >= 600) return "split";
   return "compact";
 }
-function StatusPill({ d, loading, stale, secs }) {
+function StatusPill({ d, loading, stale, secs, sub, busy, onClick }) {
   if (loading) return <span style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 40, padding: "0 14px", borderRadius: 999, background: "var(--background-surface-highlight)" }}><CmpCircularProgressIndicator size={16} strokeWidth={2.5} /><CmpText variant="labelLarge">Ждём блок…</CmpText></span>;
   const alarm = isAlarm(d); const c = HERO[alarm ? "alarm" : d.guard];
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 40, padding: "0 14px 0 10px", borderRadius: 999, background: c.bg, color: c.fg, whiteSpace: "nowrap", flex: "0 0 auto" }}>
-      <CmpIcon icon={stale ? "sync_problem" : c.icon} size={22} />
+    <span {...(onClick ? { role: "button", tabIndex: 0, onClick } : null)} style={{ display: "inline-flex", alignItems: "center", gap: 8, height: onClick ? 48 : 40, padding: "0 14px 0 10px", borderRadius: 999, background: c.bg, color: c.fg, whiteSpace: "nowrap", flex: "0 0 auto", cursor: onClick ? "pointer" : undefined }}>
+      {busy ? <CmpCircularProgressIndicator size={18} strokeWidth={2.5} color={c.fg} /> : <CmpIcon icon={stale ? "sync_problem" : c.icon} size={22} />}
       <CmpText variant="titleSmall" weight={700} color={c.fg}>{c.title}</CmpText>
-      <CmpText variant="labelMedium" color={c.fg} style={{ opacity: 0.85 }}>{stale ? `нет данных ${secs} с` : secs < 2 ? "· только что" : `· ${secs} с`}</CmpText>
+      <CmpText variant="labelMedium" color={c.fg} style={{ opacity: 0.85 }}>{stale ? `нет данных ${secs} с` : sub ? `· ${sub}` : secs < 2 ? "· только что" : `· ${secs} с`}</CmpText>
     </span>
   );
 }
@@ -300,9 +313,9 @@ function ZonesGrid({ d, changed, tick, onZone, min = 150 }) {
     </div>
   );
 }
-function PaneTabs({ tabs, value, onChange }) {
+function PaneTabs({ tabs, value, onChange, scroll, min }) {
   const idx = Math.max(0, tabs.findIndex((t) => t.k === value));
-  return <CmpTabRow tabs={tabs.map((t) => ({ title: t.title }))} selectedTabIndex={idx} onTabSelected={(i) => onChange(tabs[i].k)} />;
+  return <CsTabs min={min} scrollable={scroll} tabs={tabs} idx={idx} onSelect={(i) => onChange(tabs[i].k)} />;
 }
 
 function Flash({ on, k, radius = 14, color = "var(--primary)" }) {
@@ -420,7 +433,7 @@ function VLayer({ n, color, anim }) {
   return <span className="cs-veh cs-anim" aria-hidden="true" style={{ position: "absolute", inset: 0, color, transition: "color .3s", animation: anim, transformOrigin: "50% 17.28%" }} dangerouslySetInnerHTML={{ __html: h }} />;
 }
 const VC = { rest: "var(--on-surface-variant)", active: "var(--primary)", alarm: "var(--error)", muted: "var(--outline)" };
-function vehicleLayers(d) {
+function vehicleLayers(d, mark) {
   const L = [["body", "var(--on-surface-variant)"]];
   const al = isAlarm(d);
   [["top_left", "door_fl"], ["top_right", "door_fr"], ["bottom_left", "door_rl"], ["bottom_right", "door_rr"]].forEach(([p, k]) => {
@@ -435,8 +448,8 @@ function vehicleLayers(d) {
   if (toneOf(d.z.motion) !== "rest") L.push(["moving_sens", VC[toneOf(d.z.motion)]]);
   if (toneOf(d.z.tilt) !== "rest") L.push(["angle_sensor", VC[toneOf(d.z.tilt)]]);
   L.push(d.guard === "disarmed" ? ["alarm_off", VC.rest] : ["alarm_on", al ? VC.alarm : VC.active]);
-  if (d.service) L.push(["service_mode", "var(--tertiary)"]);
-  if (d.prog) L.push(["progm_mode", "var(--tertiary)"]);
+  if (d.service) L.push(["service_mode", mark ? "var(--info-default)" : "var(--tertiary)"]);
+  if (d.prog) L.push(["progm_mode", mark ? "var(--warning-default)" : "var(--tertiary)"]);
   if (d.heater && d.heater.on) L.push(["heater", VC.active]);
   if (d.siren) L.push([{ signals: "siren_1", warnings: "siren_2" }[d.siren.k], VC.active]);
   if (d.hf) L.push([{ arming: "hf_open", disarming: "hf_close", both: "hf_open_close" }[d.hf.k], VC.active]);
@@ -461,11 +474,11 @@ function VehicleTemps({ d, kind, turned }) {
   ));
 }
 function Vehicle({ d, width = 150, labelRot = 0, temps = true }) {
-  const tempKind = React.useContext(TempCtx);
+  const tempKind = React.useContext(TempCtx), mark = React.useContext(MarkCtx);
   const tires = d.can && d.can.tires;
   return (
     <div style={{ position: "relative", width, height: Math.round((width * 1000) / 522), margin: "0 auto" }}>
-      {vehicleLayers(d).map(([n, c, a]) => <VLayer key={n} n={n} color={c} anim={a} />)}
+      {vehicleLayers(d, mark).map(([n, c, a]) => <VLayer key={n} n={n} color={c} anim={a} />)}
       {tires && WHEELS.map(([k, x, y]) => (
         <span key={k} style={{ position: "absolute", left: x + "%", top: y + "%", transform: `translate(-50%,-50%) rotate(${labelRot}deg)`, fontSize: "var(--t-paragraph2-size)", lineHeight: "var(--t-paragraph2-line)", fontWeight: 500, color: "var(--on-surface)", whiteSpace: "nowrap" }}>{tires[k].toFixed(1)}</span>
       ))}
@@ -511,7 +524,8 @@ const HERO = {
   active: { bg: "var(--primary)", fg: "var(--on-primary)", ib: "color-mix(in srgb, var(--on-primary) 18%, transparent)", ifg: "var(--on-primary)", icon: "gpp_good", title: "Активная охрана" },
   alarm: { bg: "var(--error)", fg: "var(--on-error)", ib: "color-mix(in srgb, var(--on-error) 18%, transparent)", ifg: "var(--on-error)", icon: "notifications_active", title: "Тревога" },
 };
-function Hero({ d, loading, stale, secs, tick, flash, note }) {
+// sub / busy / onClick — финал (2026-12-21): режимы и свежесть данных живут внутри карточки фиксированной высоты.
+function Hero({ d, loading, stale, secs, tick, flash, note, sub, busy, onClick, reserve, mode }) {
   if (loading) return (
     <div style={{ borderRadius: "var(--r-card-medium-radius)", background: "var(--background-surface-highlight)", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
@@ -529,18 +543,19 @@ function Hero({ d, loading, stale, secs, tick, flash, note }) {
   const alarmZones = ZONES.filter((z) => toneOf(d.z[z.k]) === "alarm").map((z) => z.label).join(" · ");
   const fresh = stale ? `Нет данных ${secs} с` : secs < 2 ? "На связи · только что" : `На связи · ${secs} с назад`;
   return (
-    <div style={{ position: "relative", overflow: "hidden", borderRadius: "var(--r-card-medium-radius)", background: c.bg, color: c.fg, padding: "8px 12px", display: "flex", flexDirection: "column", gap: 8, transition: "background .35s" }}>
+    <div {...(onClick ? { role: "button", tabIndex: 0, "aria-label": `${HERO[isAlarm(d) ? "alarm" : d.guard].title}. ${stale ? `Нет данных ${secs} с` : sub || ""}. Подробнее`, onClick, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }, "data-part": "hero-tap" } : null)} style={{ position: "relative", overflow: "hidden", cursor: onClick ? "pointer" : undefined, borderRadius: "var(--r-card-medium-radius)", background: c.bg, color: c.fg, padding: "8px 12px", display: "flex", flexDirection: "column", gap: 8, transition: "background .35s" }}>
       {alarm && <span className="cs-anim" style={{ position: "absolute", inset: 0, background: c.fg, animation: "csBlink 1s ease-in-out infinite", pointerEvents: "none" }} />}
       {flash && <span key={"h" + tick} className="cs-anim" style={{ position: "absolute", inset: 0, background: d.guard === "disarmed" ? "var(--primary)" : c.fg, animation: "csFlash 1.8s ease-out both", pointerEvents: "none" }} />}
       <div style={{ display: "flex", alignItems: "center", gap: 12, position: "relative" }}>
-        <div style={{ position: "relative", width: 44, height: 44, borderRadius: 999, background: c.ib, color: c.ifg, display: "grid", placeItems: "center", flex: "0 0 auto" }}>
-          <CmpIcon icon={stale ? "sync_problem" : c.icon} size={26} />
-          {!stale && <span key={tick} className="cs-anim" aria-label="На связи" style={{ position: "absolute", right: 0, top: 0, width: 10, height: 10, borderRadius: 999, background: "var(--success)", boxShadow: `0 0 0 2px ${c.bg}`, animation: "csDot .6s ease-out 1" }} />}
+        <div style={{ position: "relative", width: 44, height: 44, borderRadius: 999, background: mode ? "var(--warning-highlight)" : c.ib, color: c.ifg, display: "grid", placeItems: "center", flex: "0 0 auto" }}>
+          {busy ? <CmpCircularProgressIndicator size={24} strokeWidth={2.5} color={c.ifg} /> : mode ? <Ico icon="li:program_mode" size={28} color="var(--warning-default)" /> : <CmpIcon icon={stale ? "sync_problem" : c.icon} size={26} />}
+          {!stale && !busy && <span key={tick} className="cs-anim" aria-label="На связи" style={{ position: "absolute", right: 0, top: 0, width: 10, height: 10, borderRadius: 999, background: "var(--success)", boxShadow: `0 0 0 2px ${c.bg}`, animation: "csDot .6s ease-out 1" }} />}
         </div>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 0 }}>
-          <CmpText variant="titleLarge" weight={700} color={c.fg} style={{ lineHeight: 1.15 }}>{c.title}</CmpText>
-          <CmpText variant="bodyLarge" color={c.fg} style={{ opacity: stale ? 0.75 : 1, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{stale ? fresh : alarm ? alarmZones : d.event}</CmpText>
+          <CmpText variant="titleLarge" weight={700} color={c.fg} style={{ lineHeight: 1.15, ...(reserve ? { display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : null) }}>{c.title}</CmpText>
+          <CmpText variant="bodyLarge" color={c.fg} style={{ opacity: stale ? 0.75 : 1, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{stale ? fresh : alarm ? alarmZones : sub || d.event}</CmpText>
         </div>
+        {onClick ? <CmpIcon icon="info" size={24} color={c.fg} /> : reserve ? <span aria-hidden="true" style={{ width: 24, flex: "0 0 auto" }} /> : null}
       </div>
       {note && (
         <div className="cs-anim" style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "6px 12px", borderRadius: "var(--r-card-small-radius)", background: `color-mix(in srgb, ${c.fg} 12%, transparent)`, animation: "csIn .25s ease both" }}>
@@ -1062,7 +1077,7 @@ function CmdSquare({ c, st, disabled, onFire, onDanger }) {
   const p = tap ? 0 : h.p;
   const bg = s === "success" ? "color-mix(in srgb, var(--success) 26%, var(--surface-container-high))" : s === "error" ? "var(--error-container)" : "var(--background-surface-highlight)";
   const icon = s === "success" ? "check_circle" : s === "error" ? "error" : c.icon;
-  const cap = p > 0 ? "Держите…" : h.hint && !tap ? `Держите ${holdText(ms)}` : s === "error" ? "Ошибка" : s === "success" ? "Готово" : (pin && shortLabel(c, pin.d)) || SHORT[c.k] || c.label;
+  const cap = p > 0 ? "Держите…" : h.hint && !tap ? `Держите ${holdText(ms)}` : s === "error" ? "Ошибка" : s === "success" ? "Готово" : (pin && shortLabel(c, pin.d)) || c.short || SHORT[c.k] || c.label;
   const fg = s === "error" ? "var(--on-error-container)" : h.hint || p > 0 ? "var(--primary)" : c.blocked ? "var(--on-surface-variant)" : "var(--on-surface)";
   const open = () => (c.blocked ? c.onBlocked() : c.onOpen ? c.onOpen() : onDanger(c));
   return (
@@ -1300,10 +1315,11 @@ function DetailsWide({ d, changed, tick, onZone, loading }) {
 }
 // Пульт. Узкое окно (вкладки, [edge] — отступ контента экрана): без карточки, колонка команд 96, зазор 8, машина
 // заполняет ширину, но не выше колонки команд; ряды показателей и зон — до краёв экрана. Широкое — карточка, машина [carW].
-function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll, carW = 196, edge }) {
+function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll, carW = 196, edge, lead, more }) {
   const keys = ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"];
   const pin = React.useContext(PinCtx);
-  const pc = pin ? pin.cmds : keys.map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
+  const pc0 = pin ? pin.cmds : keys.map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
+  const pc = lead ? [lead, ...pc0.filter((c) => c.k !== lead.k)] : pc0;
   const bare = edge != null;
   const cellRef = React.useRef(null), colRef = React.useRef(null);
   const [fitW, setFitW] = React.useState(carW);
@@ -1323,6 +1339,7 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
         <div ref={colRef} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {pc.map((c) => <CmdSquare key={c.k} c={c} st={cmdSt[c.k]} disabled={loading} onFire={onFire} onDanger={onDanger} />)}
           <button type="button" onClick={onAll} style={{ minHeight: 48, padding: bare ? "0 8px" : undefined, border: "none", borderRadius: 999, background: "transparent", color: "var(--primary)", fontFamily: "var(--font-sans)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, cursor: "pointer" }}>{pin ? "Другие команды" : "Все команды"}</button>
+          {more}
         </div>
       </div>
       {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} edge={edge} />}
@@ -1331,9 +1348,202 @@ function Pult({ d, changed, tick, cmds, cmdSt, loading, onFire, onDanger, onAll,
   return bare ? body : <Card pad={12}>{body}</Card>;
 }
 
+// ── Варианты на выбор владельца (бриф check-state-compact): режим программирования и вход в диагностику ──
+// progV: "now" (плашка как в приложении) | "a" (строка статуса) | "b" (пилюля в шапке + плитка); diagV: "d1"…"d5".
+function modeOf(d) {
+  if (d.prog) return { k: "prog", title: "Программирование", busy: "Выключаем программирование", wait: "Блок перезагружается", tone: "warning", icon: "li:program_mode", offIcon: "li:program_mode_disable", offLabel: "Выключить режим программи\u00adрования", short: "Выкл. прогр." };
+  if (d.service) return { k: "service", title: "Режим ТО", busy: "Выключаем режим ТО", wait: "Ждём ответа блока", tone: "info", icon: "li:service_mode", offIcon: "li:service_mode_disable", offLabel: "Выключить режим ТО", short: "Выкл. ТО" };
+  return null;
+}
+const MarkCtx = React.createContext(false);
+// info-default на info-highlight в светлой теме 2.98 < 3 — иконку ТО рисуем чернилами, тон держит подложка.
+const modeInk = (m) => (m.tone === "info" ? "var(--foreground-on-dark-primary-default)" : `var(--${m.tone}-default)`);
+function HoldSecondary({ text, onDone, size = "S", fullWidth }) {
+  const ms = React.useContext(HoldCtx);
+  const h = useHold(ms, onDone);
+  return (
+    <div role="button" tabIndex={0} aria-label={`${text}: удерживайте ${holdText(ms)}`} {...h.handlers}
+      style={{ position: "relative", flex: "0 0 auto", width: fullWidth ? "100%" : undefined, borderRadius: "var(--r-buttons-radius)", overflow: "hidden", touchAction: "manipulation", userSelect: "none", WebkitUserSelect: "none", cursor: "pointer" }}>
+      <CmpButton type="Secondary" size={size} text={h.p > 0 ? "Держите…" : h.hint ? `Держите ${holdText(ms)}` : text} fullWidth={fullWidth} style={{ pointerEvents: "none" }} />
+      <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${h.p * 100}%`, background: "color-mix(in srgb, var(--foreground-on-dark-primary-default) 16%, transparent)", pointerEvents: "none" }} />
+    </div>
+  );
+}
+function ModeTile({ m, busy, size = 40 }) {
+  return (
+    <span style={{ width: size, height: size, flex: "0 0 auto", borderRadius: "var(--r-card-small-radius)", background: "var(--background-surface-card)", display: "grid", placeItems: "center" }}>
+      {busy ? <CmpCircularProgressIndicator size={22} strokeWidth={2.5} /> : <Ico icon={m.icon} size={26} color={modeInk(m)} />}
+    </span>
+  );
+}
+// P-a: строка 56 вместо карточки статуса; «Выключить» — Secondary S удержанием.
+// stack — узкая колонка (две панели, три колонки): кнопка под текстом во всю ширину.
+function ModeLine({ m, busy, canOff, onOff, stack }) {
+  return (
+    <div role="status" data-part="mode-line" style={{ minHeight: "var(--h-button-xl)", boxSizing: "border-box", display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: "var(--space-4)", gap: "var(--space-12)", padding: "var(--space-4) var(--space-4) var(--space-4) var(--space-12)", borderRadius: "var(--r-card-medium-radius)", background: `var(--${m.tone}-highlight)`, border: `1px solid color-mix(in srgb, var(--${m.tone}-default) 40%, transparent)` }}>
+      <span style={{ width: 28, height: 28, flex: "0 0 auto", display: "grid", placeItems: "center" }}>{busy ? <CmpCircularProgressIndicator size={22} strokeWidth={2.5} /> : <Ico icon={m.icon} size={28} color={modeInk(m)} />}</span>
+      <div style={{ flex: "1 1 150px", minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <CmpText variant="headline3" maxLines={1}>{busy ? m.busy : m.title}</CmpText>
+        <CmpText variant="paragraph3" color="var(--foreground-on-dark-secondary-default)" maxLines={1}>{busy ? m.wait : canOff ? "Охрана не работает" : "Охрана не работает · выйдет сам"}</CmpText>
+      </div>
+      {canOff && !busy && (stack ? <div style={{ flex: "1 0 100%", paddingBottom: "var(--space-4)" }}><HoldSecondary text="Выключить" onDone={onOff} fullWidth /></div> : <div style={{ marginLeft: "auto" }}><HoldSecondary text="Выключить" onDone={onOff} /></div>)}
+    </div>
+  );
+}
+// «Сейчас»: плашка из приложения (CheckStateBanner) — ~150 dp вместо карточки статуса.
+function NowPlate({ m, busy, canOff, onOff }) {
+  return (
+    <div role="status" data-part="now-plate" style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)", padding: "var(--space-16)", borderRadius: "var(--r-card-medium-radius)", background: `var(--${m.tone}-highlight)` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-12)" }}>
+        {busy ? <CmpCircularProgressIndicator size={32} strokeWidth={3} /> : <CmpIcon icon={m.k === "prog" ? "developer_board" : "build"} size={32} color={modeInk(m)} />}
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+          <CmpText variant="headline2">{busy ? m.busy : m.title}</CmpText>
+          <CmpText variant="paragraph2" color="var(--foreground-on-dark-secondary-default)">{busy ? m.wait : "Охрана не работает"}</CmpText>
+        </div>
+      </div>
+      {canOff && !busy && <div style={{ display: "flex", justifyContent: "flex-end" }}><CmpButton type="Tertiary" size="S" text="Выключить" onClick={onOff} /></div>}
+    </div>
+  );
+}
+// P-b: пилюля в шапке; по нажатию — шит с пояснением.
+function ModePill({ m, busy, onClick, short }) {
+  return (
+    <button type="button" data-part="mode-pill" onClick={onClick} aria-label={`${m.title}: охрана не работает. Подробнее`}
+      style={{ flex: "0 1 auto", minWidth: 0, minHeight: "var(--touch-min)", display: "inline-flex", alignItems: "center", gap: "var(--space-8)", padding: "0 var(--space-12) 0 var(--space-8)", border: `1px solid color-mix(in srgb, var(--${m.tone}-default) 40%, transparent)`, borderRadius: "var(--r-chips-radius)", background: `var(--${m.tone}-highlight)`, color: "var(--foreground-on-dark-primary-default)", cursor: "pointer", fontFamily: "var(--font-sans)" }}>
+      {busy ? <CmpCircularProgressIndicator size={18} strokeWidth={2.5} /> : <Ico icon={m.icon} size={22} color={modeInk(m)} />}
+      <span style={{ fontSize: "var(--t-headline3-size)", lineHeight: "var(--t-headline3-line)", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{short ? (m.k === "prog" ? "Прогр." : "ТО") : m.title}</span>
+    </button>
+  );
+}
+function ModeSheet({ m, busy, canOff, onOff, onClose }) {
+  return (
+    <AllCommandsSheet title={m.title} onClose={onClose}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-12)", padding: "var(--space-12)", borderRadius: "var(--r-card-medium-radius)", background: `var(--${m.tone}-highlight)` }}>
+          <ModeTile m={m} busy={busy} size={48} />
+          <CmpText variant="paragraph1">{busy ? `${m.busy}. ${m.wait}` : "Охрана не работает, пока режим включён"}</CmpText>
+        </div>
+        <CmpText variant="paragraph2" color="var(--foreground-on-dark-secondary-default)">{m.k === "prog" ? "Режим включили в расширенном монтаже сервисным PIN. Выключите, когда закончите настройку, — блок перезагрузится." : "Выключите режим ТО, когда закончите обслуживание."}</CmpText>
+        {canOff && !busy && <HoldSecondary text="Выключить" size="L" fullWidth onDone={onOff} />}
+      </div>
+    </AllCommandsSheet>
+  );
+}
+
+// Финал (2026-12-21, progV="sheet"): плашки нет, режим — значком на машине; команда пульта в режиме → этот шит.
+// «Выйти из режима» — команда выхода и шит сразу закрывается (ревью плана 2026-12-21: без «Блок перезагружается…»).
+function ProgSheet({ onExit, onClose, row, still }) {
+  return (
+    <div style={{ position: "absolute", inset: 0, zIndex: 8, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--background-overlay)" }} />
+      <div role="dialog" aria-modal="true" aria-labelledby="cs-prog-title" data-part="prog-sheet" className="cs-anim" style={{ position: "relative", maxHeight: "94%", overflow: "auto", background: "linear-gradient(var(--background-surface-card), var(--background-surface-card)), var(--background)", borderRadius: "var(--r-sheet-radius) var(--r-sheet-radius) 0 0", boxShadow: "var(--elevation-3)", padding: "var(--space-8) var(--space-24) var(--space-24)", display: "flex", flexDirection: "column", gap: "var(--space-16)", animation: still ? "none" : "csSheetIn var(--motion-standard) both", maxWidth: 640, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+        <div style={{ alignSelf: "center", width: 36, height: 4, flex: "0 0 auto", borderRadius: "var(--r-chips-radius)", background: "var(--border-tertiary)" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-16)" }}>
+          <span style={{ width: 56, height: 56, flex: "0 0 auto", borderRadius: "var(--r-card-small-radius)", background: "var(--warning-highlight)", display: "grid", placeItems: "center" }}><CmpIcon icon="warning" size={32} color="var(--warning-default)" /></span>
+          <span id="cs-prog-title" style={{ flex: 1, minWidth: 0 }}><CmpText variant="headline2">Блок в режиме программирования</CmpText></span>
+        </div>
+        <CmpText variant="paragraph1">Команды пульта не выполняются, охрана не работает. Выйдите из режима, чтобы управлять машиной.</CmpText>
+        {/* Низкое окно: кнопки в ряд, главное — справа под большим пальцем. */}
+          <div style={{ display: "flex", flexDirection: row ? "row-reverse" : "column", gap: "var(--space-8)" }}>
+            <div style={{ flex: row ? "2 1 0" : undefined, minWidth: 0 }}><CmpButton type="Accent" text={<span style={{ whiteSpace: "normal", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.15, textAlign: "center" }}>Выйти из режима</span>} fullWidth style={{ ...BIG, height: "auto", minHeight: 56, padding: "var(--space-8) var(--space-16)" }} onClick={onExit} /></div>
+            <div style={{ flex: row ? "1 1 0" : undefined, minWidth: 0 }}><CmpOutlinedButton text="Отмена" fullWidth style={BIG} onClick={onClose} /></div>
+          </div>
+      </div>
+    </div>
+  );
+}
+
+// Диагностика CAN и выходов — те же команды, что в разделах расширенного монтажа (design/features/diagnostics).
+const DIAGS = {
+  can: { title: "Диагностика CAN", short: "CAN", icon: "lan", text: "Команды штатным системам машины" },
+  outputs: { title: "Диагностика выходов", short: "Выходы", icon: "cable", text: "Импульс на выходы блока" },
+};
+const DIAG_CAN = [
+  { g: "Замки и доступ", rows: [["Замки дверей", [["Запереть", "lock"], ["Отпереть", "lock_open"]]], [null, [["Открыть багажник", "luggage"]]]] },
+  { g: "Стёкла и зеркала", rows: [["Все стёкла", [["Открыть", "keyboard_double_arrow_down"], ["Закрыть", "keyboard_double_arrow_up"]]], ["Зеркала", [["Сложить", "unfold_less"], ["Раскрыть", "unfold_more"]]]] },
+  { g: "Свет и звук", rows: [[null, [["Моргнуть поворотниками", "change_history"]]], ["Фары", [["Включить", "highlight"], ["Выключить", "highlight"]]]] },
+];
+const DIAG_OUTS = [["CH1", "Сирена"], ["CH2", "Не назначен"], ["CH3", "Команда 1"], ["CH4", "Указатели поворота"], ["VKEY", "Обходчик иммобилайзера"], ["R1", "Не назначен"]];
+function DiagBtn({ label, icon, onSend }) {
+  return (
+    <button type="button" onClick={() => onSend(label)} style={{ flex: "1 1 0", minWidth: 0, minHeight: "var(--h-button-xl)", display: "flex", alignItems: "center", gap: "var(--space-8)", padding: "0 var(--space-12)", border: "1px solid var(--border-light)", borderRadius: "var(--r-buttons-radius)", background: "var(--background-surface-highlight)", color: "var(--foreground-on-dark-primary-default)", cursor: "pointer", fontFamily: "var(--font-sans)", textAlign: "left" }}>
+      <CmpIcon icon={icon} size={24} color="var(--primary)" />
+      <span style={{ fontSize: "var(--t-headline3-size)", lineHeight: "var(--t-headline3-line)", fontWeight: 700 }}>{label}</span>
+    </button>
+  );
+}
+function DiagBody({ k, cols = 1, onSend }) {
+  if (k === "can") return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
+      <CmpText variant="paragraph2" color="var(--foreground-on-dark-secondary-default)">Отправьте команду и проверьте результат на машине.</CmpText>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: "var(--space-16)", alignItems: "start" }}>
+        {DIAG_CAN.map((g) => (
+          <section key={g.g} style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+            <CmpText variant="headline3" color="var(--foreground-on-dark-secondary-default)">{g.g}</CmpText>
+            <div style={{ display: "flex", flexDirection: "column", borderRadius: "var(--r-card-medium-radius)", background: "var(--background-surface-card)", border: "1px solid var(--border-highlight)" }}>
+              {g.rows.map(([label, btns], i) => (
+                <div key={i} style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)", padding: "var(--space-12)", borderTop: i ? "1px solid var(--border-highlight)" : "none" }}>
+                  {label && <CmpText variant="paragraph2" weight={700}>{label}</CmpText>}
+                  <div style={{ display: "flex", gap: "var(--space-8)" }}>{btns.map(([t, ic]) => <DiagBtn key={t} label={t} icon={ic} onSend={(x) => onSend(label ? `${label}: ${x.toLowerCase()}` : x)} />)}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
+      <CmpText variant="paragraph2" color="var(--foreground-on-dark-secondary-default)">Подайте импульс на выход и проверьте, сработало ли устройство. Время импульса — 1 с.</CmpText>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: "var(--space-8)" }}>
+        {DIAG_OUTS.map(([n, fn]) => (
+          <div key={n} style={{ minHeight: "var(--h-list-item)", boxSizing: "border-box", display: "flex", alignItems: "center", gap: "var(--space-12)", padding: "var(--space-8) var(--space-8) var(--space-8) var(--space-16)", borderRadius: "var(--r-card-medium-radius)", background: "var(--background-surface-card)", border: "1px solid var(--border-highlight)" }}>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+              <CmpText variant="mono0">{n}</CmpText>
+              <CmpText variant="paragraph3" color="var(--foreground-on-dark-secondary-default)" maxLines={1}>{fn}</CmpText>
+            </div>
+            <CmpButton type="Secondary" size="S" text="Импульс" onClick={() => onSend(`импульс ${n}`)} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function DiagEntryRow({ k, onOpen }) {
+  const g = DIAGS[k];
+  return (
+    <button type="button" onClick={() => onOpen(k)} style={{ width: "100%", minHeight: "var(--h-list-item)", display: "flex", alignItems: "center", gap: "var(--space-16)", padding: "var(--space-12) var(--space-12) var(--space-12) var(--space-16)", border: "1px solid var(--border-highlight)", borderRadius: "var(--r-list-item-radius)", background: "var(--background-surface-card)", color: "var(--foreground-on-dark-primary-default)", cursor: "pointer", textAlign: "left", fontFamily: "var(--font-sans)" }}>
+      <span style={{ width: 48, height: 48, flex: "0 0 auto", borderRadius: "var(--r-card-small-radius)", background: "var(--brand-primary-highlight)", display: "grid", placeItems: "center" }}><CmpIcon icon={g.icon} size={28} color="var(--brand-primary-default)" /></span>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <CmpText variant="paragraph1">{g.title}</CmpText>
+        <CmpText variant="paragraph3" color="var(--foreground-on-dark-secondary-default)">{g.text}</CmpText>
+      </span>
+      <CmpIcon icon="ChevronRight" size={24} color="var(--foreground-on-dark-secondary-default)" />
+    </button>
+  );
+}
+// Переход в раздел диагностики: в приложении — существующий экран расширенного монтажа; в макете — слой поверх.
+function DiagScreen({ k, device, wide, onBack, onSend }) {
+  return (
+    <div data-part="diag-screen" style={{ position: "absolute", inset: 0, zIndex: 9, display: "flex", flexDirection: "column", background: "var(--background)" }}>
+      <CmpTopAppBar title={DIAGS[k].title} subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад к проверке" onClick={onBack} />} />
+      <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--space-8) var(--space-16) var(--space-24)" }}>
+        <div style={{ maxWidth: 1040, margin: "0 auto" }}><DiagBody k={k} cols={wide ? 2 : 1} onSend={onSend} /></div>
+      </div>
+    </div>
+  );
+}
+
 // ── Экран ────────────────────────────────────────────────────────────────────
-function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {}, tempV = "num", patch, holdMs = 1000, pinsV = false, pinsInit = {} }) {
+function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", response = "ok", device = { name: "Pandora DX-4GS", id: "107131" }, onBack = () => {}, onDone, layoutV = "v2", hingeAt, tileMax, cmdMax, idleV = "c", idleInit = {}, tempV = "num", patch, holdMs = 1000, pinsV = false, pinsInit = {}, progV = null, diagV = null, diagOff = false, progExit = false, open = null, tabMin = null, initTab = null, diagPanel = null }) {
   const { useState, useEffect, useRef } = React;
+  const [diagSheet, setDiagSheet] = React.useState(open === "diag-sheet");
+  const [diagScr, setDiagScr] = React.useState(open === "diag-can" ? "can" : open === "diag-outputs" ? "outputs" : null);
+  const [modeSheet, setModeSheet] = React.useState(open === "mode-sheet");
+  const [progSheet, setProgSheet] = React.useState(open === "prog-sheet");
+  const [infoSheet, setInfoSheet] = React.useState(open === "stale-sheet" ? "stale" : null);
+  const [navK, setNavK] = React.useState(open === "nav-can" ? "can" : open === "nav-outputs" ? "outputs" : "check");
   const init = React.useMemo(() => {
     const o = makeInit(preset || (mode === "quick" ? "F1" : "S2"), mode);
     if (patch) patch(o.data);
@@ -1347,7 +1557,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const [rootRef, width, height] = useWidth();
   const L2 = layoutV === "v2" ? layoutV2(width, height) : null;
   const wide = L2 ? L2 !== "compact" : width >= 760;
-  const [pane, setPane] = React.useState(idleInit.pane || null);
+  const [pane, setPane] = React.useState(idleInit.pane || (initTab ? (initTab === "pult" ? "cmds" : initTab) : open === "tab-can" ? "can" : open === "tab-outputs" ? "outputs" : null));
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [checksOpen, setChecksOpen] = React.useState(false);
   const [d, setD] = useState(init.data);
@@ -1374,7 +1584,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const [ts, setTs] = useState(init.ts);
   const tsRef = useRef(init.ts); tsRef.current = ts;
   const hasChecks = mode === "quick" && tasks.length > 0;
-  const [tab, setTab] = useState(idleInit.tab || init.tab || (hasChecks ? "checks" : "pult"));
+  const [tab, setTab] = useState(initTab || (open === "tab-can" ? "can" : open === "tab-outputs" ? "outputs" : null) || idleInit.tab || init.tab || (hasChecks ? "checks" : "pult"));
   const timers = useRef([]);
   const cmdRef = useRef(null);
   const [allOpen, setAllOpen] = useState(!!idleInit.all);
@@ -1396,7 +1606,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
     if (k === "idle" && ok && idleV !== "c") msg = `Записано ${fmt(dRef.current.idleRpm)}\u00a0об/\u2060мин`;
     setCmdSt((c) => ({ ...c, [k]: { st: ok ? "success" : "error", msg } }));
     setNote(ok ? { type: "ok", text: label } : { type: "err", text: label, msg });
-    if (k !== "idle" || !idleShown.current) setSnack(ok ? { text: k === "idle" ? `Холостой ход записан: ${fmt(dRef.current.idleRpm)} об/мин` : `Блок выполнил: ${label}` } : { text: `${msg}. Команда «${label}» не выполнена`, k });
+    if (k !== "idle" || !idleShown.current) setSnack(ok ? { text: k === "prog" && progV === "sheet" ? (dRef.current.prog ? "Режим программирования включён" : "Режим программирования выключен") : k === "idle" ? `Холостой ход записан: ${fmt(dRef.current.idleRpm)} об/мин` : `Блок выполнил: ${label}` } : { text: `${msg}. Команда «${label}» не выполнена`, k });
     later(() => { setCmdSt((c) => { const n = { ...c }; delete n[k]; return n; }); setNote(null); }, ok ? 2600 : 4500);
     later(() => setSnack(null), 4500);
   };
@@ -1447,6 +1657,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
     return () => clearInterval(t);
   }, [loading, stale, lost]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3600); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!progSheet || d.prog || progExit) return undefined; const t = setTimeout(() => setProgSheet(false), 400); return () => clearTimeout(t); }, [d.prog, progSheet]);
   useEffect(() => {
     if (!quickProg) return;
     const t = setTimeout(() => { queue.current.push({ fn: (x) => { x.prog = false; x.event = "Выход из режима программирования"; } }); setQuickProg(false); }, 4200);
@@ -1493,10 +1704,36 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   if (pinsV && mode !== "quick") cmds.push(
     { ...PIN_MAP.sim, sheet: true, onOpen: () => showBlocked("Здесь откроется выбор SIM") },
     { ...PIN_MAP.balance, sheet: true, onOpen: () => showBlocked("Запрос баланса отправлен") });
+  // Финал: в режиме программирования любая команда, кроме выхода из него, открывает шит-предупреждение.
+  const progLock = progV === "sheet" && mode === "advanced" && !loading && d.prog;
+  const openProg = () => afterAll(() => setProgSheet(true));
+  if (progLock) cmds.forEach((c, i) => { if (c.k !== "prog") cmds[i] = { ...c, sheet: true, blocked: false, onOpen: openProg }; });
   const pinned = pinsV ? pinnedCmds(pins, cmds, showBlocked) : null;
   const restCmds = pinned ? cmds.filter((c) => !pinned.some((x) => x.k === c.k)) : cmds;
   // Раскладки, где команды видны целиком: выбранные идут первыми.
-  const allCmds = pinned ? [...pinned, ...restCmds] : cmds;
+  let allCmds = pinned ? [...pinned, ...restCmds] : cmds;
+  const mo = progV && !loading ? modeOf(d) : null;
+  const moBusy = !!mo && (progExit || !!(cmdSt[mo.k] && cmdSt[mo.k].st === "sending"));
+  const moOff = !!mo && mode !== "quick";
+  const offMode = () => { if (mo) { setModeSheet(false); send({ k: mo.k }); } };
+  const lead = progV === "b" && mo && moOff ? { ...(cmds.find((c) => c.k === mo.k) || { k: mo.k }), label: mo.offLabel, short: mo.short, icon: mo.offIcon } : null;
+  if (lead) allCmds = [lead, ...allCmds.filter((c) => c.k !== lead.k)];
+  const calm = progV === "sheet";
+  const diagOn = !!diagV && !diagOff && mode === "advanced";
+  const narrow = L2 === "compact" || L2 === "low" || !L2;
+  const dv = !diagOn ? null : (diagV === "d5" && narrow) || (L2 === "low" && (diagV === "d1" || diagV === "d3")) ? "d4" : diagV;
+  const fin = dv === "tabs";
+  const diagEl = (k, cols, bleed = 0) => (diagPanel ? diagPanel(k, { cols, bleed, onSend: sendDiag }) : <DiagBody k={k} cols={cols} onSend={sendDiag} />);
+  const sendDiag = (t) => setSnack({ text: `Блок выполнил: ${t}` });
+  const openDiag = (k) => { setDiagSheet(false); setDiagScr(k); };
+  const diagTabs = fin ? [{ k: "can", title: "CAN команды" }, { k: "outputs", title: DIAGS.outputs.short }] : dv === "d1" || dv === "d5" ? [{ k: "can", title: "CAN" }, { k: "outputs", title: "Выходы" }] : [];
+  const diagBtn = dv === "d4" && <CmpButton type="Secondary" size="S" icon="tune" text="Диагностика" fullWidth onClick={() => setDiagSheet(true)} />;
+  const diagTile = dv === "d4" && (
+    <button type="button" data-part="diag-tile" onClick={() => setDiagSheet(true)} style={{ height: 72, border: "1.5px solid var(--outline-variant)", borderRadius: "var(--r-card-medium-radius)", background: "transparent", color: "var(--foreground-on-dark-primary-default)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "var(--space-4)", fontFamily: "var(--font-sans)", fontSize: "var(--t-additional0-size)", fontWeight: 700, cursor: "pointer" }}>
+      <CmpIcon icon="tune" size={28} color="var(--primary)" />Диагностика
+    </button>
+  );
+  const navBar = dv === "d3" && !narrow && <CmpNavigationBar items={[["check", "Проверка", "directions_car"], ["can", "CAN", DIAGS.can.icon], ["outputs", "Выходы", DIAGS.outputs.icon]].map(([k, label, icon]) => ({ label, icon, selected: navK === k, onClick: () => setNavK(k) }))} />;
   const setupBtn = pinsV && <CmpOutlinedButton text="Настроить кнопки" icon="tune" fullWidth style={BIG} onClick={() => afterAll(() => setSetupOpen(true))} />;
   const idleCtx = idleV === "b" ? { off: !!idleOff(d, stale), written: d.idleRpm, open: () => setIdleOpen(true) } : null;
   const alarm = !loading && isAlarm(d);
@@ -1504,13 +1741,18 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
 
   const banners = !loading && (
     <React.Fragment>
-      {stale && <Banner tone="neutral" icon="sync_problem" title={`Данные не обновляются ${secs} с`} text="Связь с блоком есть, но он не присылает состояние. Подождите или поднесите телефон ближе." />}
-      {quickProg && <Banner busy title="Необходимо выйти из режима программирования" text="Перезагрузка системы" />}
-      {d.service && <Banner icon="build" title="Режим ТО включён" text="Блок не охраняет" action="Выключить" onAction={() => send({ k: "service" })} />}
-      {d.prog && !quickProg && <Banner icon="developer_board" title="Режим программирования" text="Блок не охраняет" action="Выключить" onAction={() => send({ k: "prog" })} />}
+      {stale && !calm && <Banner tone="neutral" icon="sync_problem" title={`Данные не обновляются ${secs} с`} text="Связь с блоком есть, но он не присылает состояние. Подождите или поднесите телефон ближе." />}
+      {quickProg && !calm && <Banner busy title="Необходимо выйти из режима программирования" text="Перезагрузка системы" />}
+      {d.service && !progV && <Banner icon="build" title="Режим ТО включён" text="Блок не охраняет" action="Выключить" onAction={() => send({ k: "service" })} />}
+      {d.prog && !quickProg && !progV && <Banner icon="developer_board" title="Режим программирования" text="Блок не охраняет" action="Выключить" onAction={() => send({ k: "prog" })} />}
     </React.Fragment>
   );
-  const hero = <Hero d={d} loading={loading} stale={stale} secs={secs} tick={tick} flash={!!changed.guard} />;
+  const modeEl = mo && (progV === "a" ? <ModeLine m={mo} busy={moBusy} canOff={moOff} onOff={offMode} stack={L2 === "split" || L2 === "desk"} /> : progV === "now" ? <NowPlate m={mo} busy={moBusy} canOff={moOff} onOff={offMode} /> : null);
+  // Финал: над вкладками ничего не появляется и не исчезает — свежесть данных, режим ТО и выход из программирования
+  // в быстром монтаже показываются второй строкой статус-карточки, пояснение — шитом по касанию карточки.
+  const heroSub = calm ? (quickProg ? "Выход из программирования" : d.prog ? "Режим программирования" : d.service ? "ТО · охрана не работает" : null) : null;
+  const heroTap = calm && !loading ? (stale ? () => setInfoSheet("stale") : d.prog && !quickProg && !isAlarm(d) ? () => setProgSheet(true) : d.service && mode === "advanced" ? () => setModeSheet(true) : null) : null;
+  const hero = modeEl || <Hero d={d} loading={loading} stale={stale} secs={secs} tick={tick} flash={!!changed.guard} sub={heroSub} busy={calm && quickProg} onClick={heroTap} reserve={calm} mode={calm && d.prog && !quickProg && !stale && !isAlarm(d)} />;
 
   const zones = loading ? (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1533,7 +1775,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const commands = <div ref={cmdRef}><CommandsPanel cmds={cmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={openDanger} /></div>;
   const scrollRef = useRef(null);
   const goAll = () => setAllOpen(true);
-  const pult = <Pult d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={openDanger} onAll={goAll} carW={wide ? 220 : 196} edge={wide ? undefined : 14} />;
+  const pult = <Pult d={d} changed={changed} tick={tick} cmds={cmds} cmdSt={cmdSt} loading={loading} onFire={fire} onDanger={openDanger} onAll={goAll} carW={wide ? 220 : 196} edge={wide ? undefined : 14} lead={lead} more={diagTile} />;
   const checklist = hasChecks && <Checklist tasks={tasks} ts={ts} d={d} changed={changed} tick={tick} onSkip={skip} onAnswer={answer} bare={!wide || L2 === "split" || L2 === "low"} seq={mode === "quick"} />;
   const dock = mode === "quick" && (
     <div style={{ padding: "12px 14px 14px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)" }}>
@@ -1555,7 +1797,8 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
 
   let body;
   const onDanger = openDanger;
-  const pultKeys = pinned || ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"].map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
+  const pultKeys0 = pinned || ["arm", "disarm", d.engine.state === "off" ? "start" : "stop", "trunk", "panic"].map((k) => cmds.find((c) => c.k === k)).filter(Boolean);
+  const pultKeys = lead ? [lead, ...pultKeys0.filter((c) => c.k !== lead.k)] : pultKeys0;
   const squares = (cols) => (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 8 }}>
       {pultKeys.map((c) => <CmdSquare key={c.k} c={c} st={cmdSt[c.k]} disabled={loading} onFire={fire} onDanger={onDanger} />)}
@@ -1579,10 +1822,13 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   if (L2 === "low") {
     // Телефон-ландшафт: высоты мало — без карточки статуса и вкладок; всё главное без прокрутки.
     const rightW = Math.min(420, Math.round(width * 0.44));
+    // Финал: в низком окне вкладки — у правой колонки (машина и показатели слева видны всегда).
+    const lowTabs = [{ k: "pult", title: "Пульт" }, { k: "details", title: "Подробно" }, ...diagTabs];
+    const lowK = lowTabs.some((t) => t.k === tab) ? tab : "pult";
     body = (
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `minmax(0, 1fr) ${rightW}px`, gap: 12, padding: "8px 12px 12px" }}>
         {scrollCol(<React.Fragment>
-          {banners}
+          {modeEl}{banners}
           <div style={{ opacity: loading ? 0.3 : 1 }}><VehicleH d={loading ? baseData() : d} temps={!loading} height={Math.max(110, Math.min(150, height - 250))} /></div>
           {loading ? <Skel h={36} w="70%" r={12} /> : <ActiveChips d={d} changed={changed} tick={tick} />}
           {!loading && <MetricStrip d={d} changed={changed} tick={tick} />}
@@ -1601,10 +1847,16 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
               </div>
               {nextBtn(true)}
             </React.Fragment>
+          ) : fin ? (
+            <React.Fragment>
+              <PaneTabs min={tabMin} tabs={lowTabs} value={lowK} onChange={setTab} />
+              <div style={{ flex: 1, minHeight: 0, overflow: "auto", paddingBottom: "var(--space-8)" }}>{lowK === "pult" ? squares(3) : DIAGS[lowK] ? diagEl(lowK, 1) : details(140)}</div>
+            </React.Fragment>
           ) : (
             <React.Fragment>
               <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>{squares(3)}</div>
-              <CmpOutlinedButton text="Подробно: зоны, двигатель, связь" icon="list" fullWidth onClick={() => setDetailsOpen(true)} style={{ height: 48 }} />
+              {diagBtn ? <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: "var(--space-8)" }}><CmpOutlinedButton text="Подробно" icon="list" fullWidth onClick={() => setDetailsOpen(true)} style={{ height: 48 }} />{diagBtn}</div>
+                : <CmpOutlinedButton text="Подробно: зоны, двигатель, связь" icon="list" fullWidth onClick={() => setDetailsOpen(true)} style={{ height: 48 }} />}
             </React.Fragment>
           )}
         </div>
@@ -1614,7 +1866,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
     // Раскладной (и планшет-портрет): две равные панели, граница — по сгибу.
     const tabsR = hasChecks
       ? [{ k: "checks", title: `Проверки ${closed}/${tasks.length}` }, { k: "cmds", title: "Команды" }, { k: "details", title: "Подробно" }]
-      : [{ k: "cmds", title: "Команды" }, { k: "details", title: "Подробно" }];
+      : [{ k: "cmds", title: fin ? "Пульт" : "Команды" }, { k: "details", title: "Подробно" }, ...diagTabs];
     const pv = pane && tabsR.some((t) => t.k === pane) ? pane : tabsR[0].k;
     // tileMax (предложение): правая панель — не шире двух плиток по tileMax, остаток ширины — «живому» слева.
     // На сгибе раскладного (hingeAt) панели остаются равными.
@@ -1639,9 +1891,9 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
             </Card>
           </React.Fragment>, { padding: "12px 16px 16px", borderRight: "1px solid var(--border-highlight)" })}
           <div style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column" }}>
-            <PaneTabs tabs={tabsR} value={pv} onChange={setPane} />
+            <PaneTabs min={tabMin} scroll={diagTabs.length > 0} tabs={tabsR} value={pv} onChange={setPane} />
             {toastEl}
-            {scrollCol(pv === "checks" ? checklist : pv === "cmds" ? <React.Fragment><CommandsPanel bare cols={cols} cmds={allCmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} />{setupBtn}</React.Fragment> : details(130), { padding: "12px 16px 16px" })}
+            {scrollCol(pv === "checks" ? checklist : pv === "cmds" ? <React.Fragment><CommandsPanel bare cols={cols} cmds={allCmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} />{setupBtn}{diagBtn}</React.Fragment> : DIAGS[pv] ? diagEl(pv, 1, 16) : details(130), { padding: "12px 16px 16px" })}
           </div>
         </div>
         {dock && <div style={{ padding: "12px 16px 16px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)", display: "grid", gridTemplateColumns: `${leftW}px minmax(0, 1fr)` }}><span /><div style={{ paddingLeft: 16 }}>{nextBtn(true)}</div></div>}
@@ -1667,13 +1919,18 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
             </Card>
             {hasChecks && <CmpOutlinedButton text="Команды блоку" icon="apps" fullWidth onClick={goAll} style={{ height: 56 }} />}
           </React.Fragment>)}
-          {scrollCol(<React.Fragment>
-            {loading ? <Skel h={36} w="70%" r={12} /> : <Card pad={12}><ActiveChips d={d} changed={changed} tick={tick} /></Card>}
-            {details(150)}
-          </React.Fragment>)}
+          <div style={{ minHeight: 0, display: "flex", flexDirection: "column" }}>
+            {(dv === "d1" || fin) && <PaneTabs min={tabMin} scroll tabs={[{ k: "details", title: "Подробно" }, ...diagTabs]} value={DIAGS[pane] ? pane : "details"} onChange={setPane} />}
+            {(dv === "d1" || fin) && DIAGS[pane] ? scrollCol(diagEl(pane, 1), { paddingTop: 12 }) : scrollCol(<React.Fragment>
+              {loading ? <Skel h={36} w="70%" r={12} /> : <Card pad={12}><ActiveChips d={d} changed={changed} tick={tick} /></Card>}
+              {details(150)}
+            </React.Fragment>)}
+          </div>
           <div style={{ position: "relative", minHeight: 0, display: "flex", flexDirection: "column" }}>
             {toastEl}
-            {scrollCol(checklist || <Card title="Команды"><div style={{ display: "flex", flexDirection: "column", gap: 12 }}><CommandsPanel bare cols={1} cmds={allCmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} />{setupBtn}</div></Card>)}
+            {dv === "d5" && !checklist && <PaneTabs scroll tabs={[{ k: "cmds", title: "Команды" }, ...diagTabs]} value={DIAGS[pane] ? pane : "cmds"} onChange={setPane} />}
+            {dv === "d5" && DIAGS[pane] ? scrollCol(<DiagBody k={pane} onSend={sendDiag} />, { paddingTop: 12 })
+              : scrollCol(checklist || <Card title="Команды"><div style={{ display: "flex", flexDirection: "column", gap: 12 }}><CommandsPanel bare cols={1} cmds={allCmds} cmdSt={cmdSt} disabled={loading} onFire={fire} onDanger={onDanger} />{setupBtn}{diagBtn}</div></Card>)}
           </div>
         </div>
         {dock && <div style={{ padding: "12px 16px 16px", background: "var(--background-surface-ultra-highlight)", borderTop: "1px solid var(--border-highlight)", display: "flex", justifyContent: "flex-end" }}><div style={{ width: rightW }}>{nextBtn(true)}</div></div>}
@@ -1702,26 +1959,34 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
       </React.Fragment>
     );
   } else {
-    const tabs = [...(hasChecks ? [{ k: "checks", title: `Проверки ${closed}/${tasks.length}` }] : []), { k: "pult", title: "Пульт" }, { k: "details", title: "Подробно" }];
+    const tabs = [...(hasChecks ? [{ k: "checks", title: `Проверки ${closed}/${tasks.length}` }] : []), { k: "pult", title: "Пульт" }, { k: "details", title: "Подробно" }, ...(fin ? diagTabs : dv === "d1" || dv === "d3" ? [{ k: "can", title: "CAN" }, { k: "outputs", title: "Выходы" }] : [])];
     const idx = Math.max(0, tabs.findIndex((t) => t.k === tab));
     body = (
       <React.Fragment>
         <div style={{ padding: "2px 14px 4px", display: "flex", flexDirection: "column", gap: 6, background: "var(--background)" }}>{hero}{banners}</div>
-        <CmpTabRow tabs={tabs.map((t) => ({ title: t.title }))} selectedTabIndex={idx} onTabSelected={(i) => setTab(tabs[i].k)} />
+        {dv !== "d3" && <CsTabs min={tabMin} scrollable={tabs.length > 3} tabs={tabs} idx={idx} onSelect={(i) => setTab(tabs[i].k)} />}
         <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
           {toastEl}
           <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
             <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
-              {tabs[idx].k === "checks" ? checklist : tabs[idx].k === "pult" ? pult : <React.Fragment>{stateCol}{commands}</React.Fragment>}
+              {tabs[idx].k === "checks" ? checklist : tabs[idx].k === "pult" ? pult : DIAGS[tabs[idx].k] ? diagEl(tabs[idx].k, 1, 14) : <React.Fragment>{stateCol}{commands}</React.Fragment>}
             </div>
           </div>
         </div>
         {dock}
+        {dv === "d3" && <CmpNavigationBar items={tabs.map((t) => ({ label: t.title, icon: { checks: "checklist", pult: "directions_car", details: "list", can: DIAGS.can.icon, outputs: DIAGS.outputs.icon }[t.k], selected: t.k === tabs[idx].k, onClick: () => setTab(t.k) }))} />}
       </React.Fragment>
     );
   }
 
   const both = d.service && d.prog;
+  const headActs = (
+    <React.Fragment>
+      {progV === "b" && mo && <ModePill m={mo} busy={moBusy} short={L2 === "compact"} onClick={() => setModeSheet(true)} />}
+      {dv === "d2" && ["can", "outputs"].map((k) => <CmpIconButton key={k} icon={DIAGS[k].icon} contentDescription={DIAGS[k].title} onClick={() => openDiag(k)} />)}
+      {window.HfVoiceIcon && <window.HfVoiceIcon />}
+    </React.Fragment>
+  );
   const modeName = both ? "режиме ТО и программирования" : d.service ? "режиме ТО" : "режиме программирования";
 
   return (
@@ -1733,11 +1998,17 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
             <CmpText variant="titleMedium" weight={600} maxLines={1}>Проверка состояния</CmpText>
             <CmpText variant="bodySmall" color="var(--on-surface-variant)" maxLines={1}>{device.name} · ID {device.id}</CmpText>
           </div>
-          <StatusPill d={d} loading={loading} stale={stale} secs={secs} />
-          {window.HfVoiceIcon && <window.HfVoiceIcon />}
+          {!modeEl && <StatusPill d={d} loading={loading} stale={stale} secs={secs} sub={calm ? (quickProg ? "перезагрузка блока" : d.prog ? "режим программирования" : d.service ? "режим ТО" : null) : null} busy={calm && quickProg} onClick={heroTap} />}
+          {headActs}
         </div>
-      ) : <CmpTopAppBar title="Проверка состояния" subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={back} />} actions={window.HfVoiceIcon ? <window.HfVoiceIcon /> : undefined} />}
-      <HoldCtx.Provider value={holdMs}><IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}><PinCtx.Provider value={pinned && { cmds: pinned, d }}>{body}</PinCtx.Provider></TempCtx.Provider></IdleCtx.Provider></HoldCtx.Provider>
+      ) : <CmpTopAppBar title="Проверка состояния" subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={back} />} actions={headActs} />}
+      <HoldCtx.Provider value={holdMs}><MarkCtx.Provider value={!!progV && progV !== "now"}><IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}><PinCtx.Provider value={pinned && { cmds: pinned, d }}>{navBar && navK !== "check" ? <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--space-12) var(--space-16) var(--space-24)" }}><div style={{ maxWidth: 1040, margin: "0 auto" }}><DiagBody k={navK} cols={2} onSend={sendDiag} /></div></div> : body}{navBar}
+        {infoSheet === "stale" && <AllCommandsSheet title={`Нет данных ${secs} с`} onClose={() => setInfoSheet(null)}><div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}><CmpText variant="paragraph1">Связь с блоком есть, но он не присылает состояние. Подождите или поднесите телефон ближе к блоку.</CmpText><CmpOutlinedButton text="Понятно" fullWidth style={BIG} onClick={() => setInfoSheet(null)} /></div></AllCommandsSheet>}
+        {progSheet && <ProgSheet still={open === "prog-sheet"} row={L2 === "low"} onExit={() => { send({ k: "prog" }); setProgSheet(false); }} onClose={() => setProgSheet(false)} />}
+        {modeSheet && mo && <ModeSheet m={mo} busy={moBusy} canOff={moOff} onOff={offMode} onClose={() => setModeSheet(false)} />}
+      </PinCtx.Provider></TempCtx.Provider></IdleCtx.Provider></MarkCtx.Provider></HoldCtx.Provider>
+      {diagSheet && <AllCommandsSheet title="Диагностика" onClose={() => setDiagSheet(false)}><div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>{["can", "outputs"].map((k) => <DiagEntryRow key={k} k={k} onOpen={openDiag} />)}</div></AllCommandsSheet>}
+      {diagScr && <DiagScreen k={diagScr} device={device} wide={wide} onBack={() => setDiagScr(null)} onSend={sendDiag} />}
       {detailsOpen && <AllCommandsSheet title="Подробно" onClose={() => setDetailsOpen(false)}>{details(140)}</AllCommandsSheet>}
       {checksOpen && <AllCommandsSheet title="Проверки" onClose={() => setChecksOpen(false)}>{checklist}</AllCommandsSheet>}
       {alarm && <span className="cs-anim" style={{ position: "absolute", inset: 0, zIndex: 7, border: "6px solid var(--error)", pointerEvents: "none", animation: "csBorder 1s ease-in-out infinite" }} />}

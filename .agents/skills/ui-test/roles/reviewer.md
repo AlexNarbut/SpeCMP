@@ -15,7 +15,7 @@ gemini_timeout_mins: 15
 
 ## Вход (в промпте)
 
-Папка теста `.ai-qa/<slug>/` с `plan.md` и `run.md`.
+Папка теста `.ai/output/ui-test/<slug>/` с `plan.md` и `run.md`.
 
 ## Порядок
 

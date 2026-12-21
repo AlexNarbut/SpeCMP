@@ -11,8 +11,8 @@ description: Новая иконка SpeCMP в стиле приложения �
 Файлы скилла: `.agents/skills/icon-design/` — `style.md` (правила стиля и чек-лист — **прочитай до рисования**),
 `templates/icons.example.json` (формат), `templates/preview.html` (страница), `scripts/preview.py` (превью),
 `scripts/to_kotlin.py` (экспорт контура), `scripts/to_drawable.py` (экспорт двухтона в drawable),
-`scripts/test_*.py` (тесты скриптов). Прогон —
-`.ai-design/icons/<ГГГГ-ММ-ДД>-<slug>/` (не в git): `icons.json`, `index.html`, `sheet.svg`, `sheet.png`.
+`scripts/illus2vd.py` (SVG-иллюстрации макета → два слоя drawable ink/accent, нужен `fonttools`), `scripts/test_*.py` (тесты скриптов). Прогон —
+`.ai/output/icon-design/<ГГГГ-ММ-ДД>-<slug>/` (не в git): `icons.json`, `index.html`, `sheet.svg`, `sheet.png`.
 `slug` — коротко латиницей по описанию (`passport`, `bluetooth-off`, `material-batch-1`).
 
 ## Какой стиль
@@ -47,7 +47,7 @@ description: Новая иконка SpeCMP в стиле приложения �
 один — узнаваемый стандарт, остальные — наши интерпретации под смысл в приложении. Двухтон — только для плиток
 меню и разделов, у них все варианты двухтоном.
 
-Запиши `.ai-design/icons/<прогон>/icons.json` по `templates/icons.example.json`:
+Запиши `.ai/output/icon-design/<прогон>/icons.json` по `templates/icons.example.json`:
 
 ```json
 [{"name": "Passport", "label": "Паспорт монтажа", "meaning": "где и зачем",
@@ -64,7 +64,7 @@ Material) или строка SVG; `usages`, `label`, `material`, `current` — 
 ## 3. Превью и самопроверка
 
 ```bash
-python3 -I .agents/skills/icon-design/scripts/preview.py .ai-design/icons/<прогон> --png
+python3 -I .agents/skills/icon-design/scripts/preview.py .ai/output/icon-design/<прогон> --png
 ```
 
 Скрипт проверяет формат (ошибки — исправь и перезапусти), пишет `index.html` и `sheet.png` (лист: 16/24/48 на
@@ -90,7 +90,7 @@ Material-иконкой, варианты на 16/24/48 и в мини-маке�
 
 ```bash
 python3 -I .agents/skills/icon-design/scripts/to_kotlin.py \
-    --icons .ai-design/icons/<прогон>/icons.json --name Passport --variant 2 [--as ИмяВКоде]
+    --icons .ai/output/icon-design/<прогон>/icons.json --name Passport --variant 2 [--as ИмяВКоде]
 ```
 
 Номер варианта — как в превью (с 1). Скрипт печатает в stdout фрагмент для `CmpCustomIcons.kt`
@@ -110,7 +110,7 @@ python3 -I .agents/skills/icon-design/scripts/to_kotlin.py \
 ### Двухтон плитки → drawable
 
 ```bash
-python3 -I .agents/skills/icon-design/scripts/to_drawable.py --icons .ai-design/icons/<прогон>/icons.json \
+python3 -I .agents/skills/icon-design/scripts/to_drawable.py --icons .ai/output/icon-design/<прогон>/icons.json \
     --name mount_section_settings --variant 2 --verify \
     --out feature/advanced-mount/src/commonMain/composeResources/drawable/mount_section_settings.xml
 ```

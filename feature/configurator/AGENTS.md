@@ -3,7 +3,7 @@
 
 # feature/configurator
 
-- Конфигуратор и конфигурации настроек: «Мои конфигурации» (хранилище SDK), облачные конфигурации, модели блоков. Пара модулей: `configurator` (domain + data + DI, `configuratorModule`) — логика переиспользуется (`settings-ui`: «Сохранить в мои» из редактора блока); `configurator-ui` (`configuratorUiModule`) — экраны и публичные точки входа. План, стыковка макета с API и решения — `.claude/tasks/configurator.md`; макеты — `design/features/configurator`, changelog — `design/changelog/configurator/configurator.md`.
+- Конфигуратор и конфигурации настроек: «Мои конфигурации» (хранилище SDK), облачные конфигурации, модели блоков. Пара модулей: `configurator` (domain + data + DI, `configuratorModule`) — логика переиспользуется (`settings-ui`: «Сохранить в мои» из редактора блока); `configurator-ui` (`configuratorUiModule`) — экраны и публичные точки входа. Макеты — `design/features/configurator`, changelog — `design/changelog/configurator/configurator.md`.
 - Сами настройки (сессии SDK по `SettingsSource`, редактор, «Что изменится», снимки `.dxs`) — в `feature/device/settings(-ui)`; конфигуратор работает с ними через `DeviceSettingsRepository` и слот `editor: ConfigurationEditor` (в `composeApp` — `ConfigurationEditorEntry` из `settings-ui`); `configurator-ui` от `settings-ui` не зависит, общие компоненты и порты файлов — `device:presentation-core`.
 
 ## Логика (`configurator`)

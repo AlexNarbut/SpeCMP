@@ -17,9 +17,9 @@ Gradle не запускаешь (отчёты Compose уже собраны о�
 ## Вход (в промпте)
 
 - Модуль(и): путь, напр. `feature/vehicle` + `feature/vehicle-ui`.
-- Папка аудита `.ai-perf/<slug>/`; файл результата — `modules/<имя>.md` (имя дано в промпте).
+- Папка аудита `.ai/output/perf-audit/<slug>/`; файл результата — `modules/<имя>.md` (имя дано в промпте).
 - Слои: любые из `repository`, `viewmodel`, `compose` (по умолчанию все).
-- Выжимка отчётов Compose-компилятора: `.ai-perf/<slug>/compose-reports.md` (если есть).
+- Выжимка отчётов Compose-компилятора: `.ai/output/perf-audit/<slug>/compose-reports.md` (если есть).
 
 ## Порядок
 

@@ -47,15 +47,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ru.alarmtrade.specmp.core.localization.resources.Strings
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_btn_turn_off
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_format_stale
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_msg_not_guarding
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_msg_program
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_msg_reboot
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_msg_stale
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_title_program
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_title_program_exit
-import ru.alarmtrade.specmp.core.localization.resources.devicestate_banner_title_service
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_details
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_check_title_screen
@@ -86,6 +77,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_b
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_checks
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_fast_title_finish
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pin_msg_program
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_progsheet_msg_off
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_device_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_other_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_format_checks
@@ -133,7 +125,6 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.StateCommand
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ActiveZones
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.AllCommandsSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ButtonSetupScreen
-import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.CheckStateBanner
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ChecklistPanel
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.CommandsGrid
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.DangerSheet
@@ -146,10 +137,13 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.Link
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.LiveCard
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.MetricStrip
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PanelSheet
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ProgramModeSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.PultPane
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SectionCard
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ServiceModeSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SetupButton
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.SimDialogs
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StaleSheet
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusHero
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.StatusPill
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.ZonesList
@@ -195,6 +189,9 @@ internal data class CheckStateActions(
     val onSetupClose: () -> Unit = {},
     val onSetupPick: (PultButton) -> Unit = {},
     val onSetupReset: () -> Unit = {},
+    val onHeroTap: () -> Unit = {},
+    val onProgramExit: () -> Unit = {},
+    val onServiceOff: () -> Unit = {},
 )
 
 /** Только BLE: при USB плитку не показывает расширенный монтаж. */
@@ -213,6 +210,7 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
             is CheckStateEffect.CommandBlocked -> blockedToast.show(effect.reason.text)
             CheckStateEffect.Close -> leave()
             CheckStateEffect.Next -> fastMount?.onNext?.invoke()
+            CheckStateEffect.ProgramModeOff -> blockedToast.show(Strings.string.devicestate_progsheet_msg_off)
         }
     }
     val actions = remember(viewModel, leave, checklist) {
@@ -244,6 +242,9 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
             onSetupClose = viewModel::onSetupClose,
             onSetupPick = viewModel::onSetupPick,
             onSetupReset = viewModel::onSetupReset,
+            onHeroTap = viewModel::onHeroTap,
+            onProgramExit = viewModel::onProgramExit,
+            onServiceOff = viewModel::onServiceOff,
         )
     }
     if (fastMount != null) {
@@ -379,9 +380,9 @@ private fun CheckStateBase(
                 snackbarHost = { CmpSnackbarHost(hostState = snackbar) },
             )
         }
+        CheckStateDialogs(state, actions, lowWindow = layout == CheckStateLayout.Low)
     }
     sheet?.let { kind -> PanelSheets(kind, state, fastMount, onDismiss = { sheet = null }) }
-    CheckStateDialogs(state, actions)
     SimDialogs(
         dialog = state.dialog,
         balance = state.simBalance,
@@ -424,7 +425,11 @@ private fun CheckStateTopBar(
         },
         actions = {
             // Низкое окно: карточки статуса нет — статус в шапке.
-            if (layout == CheckStateLayout.Low) StatusPill(state, Modifier.padding(end = CmpSpacing.space12))
+            if (layout ==
+                CheckStateLayout.Low
+            ) {
+                StatusPill(state, actions.onHeroTap, Modifier.padding(end = CmpSpacing.space12))
+            }
             voice?.let { HandsFreeVoiceButton(it, Modifier.padding(end = CmpSpacing.space8)) }
         },
     )
@@ -477,19 +482,16 @@ private fun CompactLayout(parts: Parts, initialTab: Int?) {
     var selected by rememberSaveable { mutableIntStateOf(initialTab ?: 0) }
     val index = selected.coerceIn(0, tabs.lastIndex)
     val pultHold = remember(index) { HoldState() }
-    val bannerHold = pultHold.takeIf { tabs[index] == Tab.PULT }
     CmpColumn(modifier = Modifier.fillMaxSize()) {
-        CmpColumn(
-            modifier = Modifier.fillMaxWidth().padding(
+        StatusHero(
+            state,
+            onClick = parts.actions.onHeroTap,
+            modifier = Modifier.padding(
                 start = CmpSpacing.screenPaddingH,
                 end = CmpSpacing.screenPaddingH,
                 top = CmpSpacing.space4,
             ),
-            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-        ) {
-            StatusArea(state, parts.actions, bannerHold)
-            Banners(state, parts.actions, bannerHold)
-        }
+        )
         TabbedPane(
             titles = tabs.map { tabTitle(it, parts) },
             selected = index,
@@ -538,8 +540,7 @@ private fun SplitLayout(parts: Parts, half: Dp) {
                     ),
                 verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
             ) {
-                StatusArea(parts.state, parts.actions)
-                Banners(parts.state, parts.actions)
+                StatusHero(parts.state, onClick = parts.actions.onHeroTap)
                 LiveCard(parts.state, carWidth = minOf(SplitCarMax, half * SPLIT_CAR_FRACTION))
             }
             CmpVerticalDivider(modifier = Modifier.fillMaxHeight())
@@ -577,8 +578,7 @@ private fun DeskLayout(parts: Parts, width: Dp) {
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
         ) {
             ScrollColumn(Modifier.width(leftWidth)) {
-                StatusArea(state, parts.actions)
-                Banners(state, parts.actions)
+                StatusHero(state, onClick = parts.actions.onHeroTap)
                 LiveCard(state, carWidth = DeskCarWidth, chips = false)
                 if (parts.hasChecks) {
                     // Команды не мешают чек-листу: все команды — листом.
@@ -632,8 +632,6 @@ private fun LowLayout(parts: Parts, width: Dp, height: Dp) {
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
     ) {
         ScrollColumn(Modifier.weight(1f)) {
-            if (vehicle?.programMode == true) StatusArea(state, parts.actions)
-            Banners(state, parts.actions)
             CmpBox(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 HorizontalVehicle(vehicle = vehicle, height = carHeight)
             }
@@ -807,60 +805,6 @@ private fun tabTitle(tab: Tab, parts: Parts): String = when (tab) {
     Tab.DETAILS -> stringResource(Strings.string.devicestate_tabs_item_details)
 }
 
-/** В режиме программирования блок не отдаёт охрану и не выполняет часть команд — вместо статуса плашка режима. */
-@Composable
-private fun StatusArea(state: CheckStateState, actions: CheckStateActions, pultHold: HoldState? = null) {
-    val vehicle = state.vehicle
-    when {
-        vehicle == null || !vehicle.programMode -> StatusHero(state)
-
-        state.programExiting -> CheckStateBanner(
-            title = stringResource(Strings.string.devicestate_banner_title_program_exit),
-            text = stringResource(Strings.string.devicestate_banner_msg_reboot),
-            busy = true,
-        )
-
-        else -> CheckStateBanner(
-            title = stringResource(Strings.string.devicestate_banner_title_program),
-            text = stringResource(Strings.string.devicestate_banner_msg_program),
-            icon = CmpIcons.DeveloperBoard,
-            action = stringResource(Strings.string.devicestate_banner_btn_turn_off).takeIf { !state.fastMount },
-            actionEnabled = state.commandsIdle,
-            actionCommand = StateCommand.PROGRAM_MODE_OFF,
-            sharedHold = pultHold,
-            holdDuration = state.holdDuration,
-            onAction = { actions.onCommand(StateCommand.PROGRAM_MODE_OFF) },
-        )
-    }
-}
-
-@Composable
-private fun ColumnScope.Banners(state: CheckStateState, actions: CheckStateActions, pultHold: HoldState? = null) {
-    val vehicle = state.vehicle ?: return
-    val stale = state.staleSeconds
-    if (stale != null) {
-        CheckStateBanner(
-            title = stringResource(Strings.string.devicestate_banner_format_stale, stale),
-            text = stringResource(Strings.string.devicestate_banner_msg_stale),
-            icon = CmpIcons.SyncProblem,
-            neutral = true,
-        )
-    }
-    if (vehicle.serviceMode) {
-        CheckStateBanner(
-            title = stringResource(Strings.string.devicestate_banner_title_service),
-            text = stringResource(Strings.string.devicestate_banner_msg_not_guarding),
-            icon = CmpIcons.Build,
-            action = stringResource(Strings.string.devicestate_banner_btn_turn_off),
-            actionEnabled = state.commandsIdle,
-            actionCommand = StateCommand.SERVICE_MODE_OFF,
-            sharedHold = pultHold,
-            holdDuration = state.holdDuration,
-            onAction = { actions.onCommand(StateCommand.SERVICE_MODE_OFF) },
-        )
-    }
-}
-
 @Composable
 private fun Details(parts: Parts) {
     CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
@@ -940,10 +884,28 @@ private fun AlarmBorder() {
 }
 
 @Composable
-private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions) {
+private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions, lowWindow: Boolean) {
     when (val dialog = state.dialog) {
         // Лист SIM и ответ о балансе — SimDialogs.
         null, is CheckStateDialog.SelectSim -> Unit
+
+        is CheckStateDialog.ProgramMode -> ProgramModeSheet(
+            error = dialog.error,
+            row = lowWindow,
+            onExit = actions.onProgramExit,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        is CheckStateDialog.ServiceMode -> ServiceModeSheet(
+            busy = dialog.busy,
+            holdDuration = state.holdDuration,
+            onTurnOff = actions.onServiceOff,
+            onDismiss = actions.onDialogDismiss,
+        )
+
+        CheckStateDialog.Stale -> state.staleSeconds?.let {
+            StaleSheet(seconds = it, onDismiss = actions.onDialogDismiss)
+        }
 
         is CheckStateDialog.Confirm -> DangerSheet(
             command = dialog.command,

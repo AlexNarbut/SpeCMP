@@ -6,7 +6,7 @@
 - Мастер «Быстрый монтаж»: пошаговая установка сигнализации по облачной конфигурации. Один обособленный модуль
   (domain + data + ui, DI — `fastMountModule`): логика мастера другим фичам не нужна. Макет —
   `design/features/fast-mount` (состояния F1–F17, колонка шагов W1), changelog
-  `design/changelog/2026-11-02-fast-mount-check-state-home.md`; план и решения владельца — `.claude/tasks/fast-mount.md`.
+  `design/changelog/2026-11-02-fast-mount-check-state-home.md`.
 - **Порядок шагов задаёт SDK** (`FastMountInteractor`, машина состояний `StateTitle`), приложение только вызывает
   «вперёд/назад» (`FastMountRepository.next/previous`) и слушает `steps()`. Маршрут BLE: запись настроек → монтаж →
   [перезагрузка] → обход? → Clone? → Slave? → проверка системы → отзыв → финал; USB — без Slave и проверки системы;

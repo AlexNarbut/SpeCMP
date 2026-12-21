@@ -1,9 +1,8 @@
 # feature/mount-assistant
 
 - «Ассистент» (ИИ-монтаж v1, без LLM): раздел расширенного монтажа — журнал (лента) и пульт действий. Один обособленный
-  модуль (domain + data + presentation, DI — `mountAssistantModule`): логика другим фичам не нужна. План и ход
-  реализации — `.claude/tasks/ai-mount/ai-mount-plan.md` (раздел 11), макет — `design/features/assistant`,
-  `design/changelog/ai-mount/assistant.md`. Слово «ИИ» в интерфейсе не используется.
+  модуль (domain + data + presentation, DI — `mountAssistantModule`): логика другим фичам не нужна. Макет —
+  `design/features/assistant`, `design/changelog/ai-mount/assistant.md`. Слово «ИИ» в интерфейсе не используется.
 - **Ядро — чистый Kotlin** (`domain/model`, `domain/engine`): каталог `AssistantAction` (тема, вид IN_FEED/HANDOFF,
   нужные возможности, сеть, «закрыто заводским CAN», только BLE, «не у Микробота» — `notForMicrobot`), `availability`
   (порядок: модели нет в базе → нет возможности/не BLE/Микробот (`DeviceFacts.microbot`) → «Обновить прошивку» без

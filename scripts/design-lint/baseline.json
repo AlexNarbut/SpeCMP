@@ -1,0 +1,686 @@
+{
+ "design/components/app-kit/PhoneFrame.jsx": {
+  "color": 16,
+  "font_size": 6,
+  "radius": 4
+ },
+ "design/components/app-kit/primitives.card.html": {
+  "font_size": 1
+ },
+ "design/components/buttons/CmpButton.jsx": {
+  "color": 3
+ },
+ "design/components/buttons/CmpFloatingActionButton.jsx": {
+  "color": 1
+ },
+ "design/components/buttons/CmpHoldToConfirmButton.jsx": {
+  "color": 1
+ },
+ "design/components/buttons/buttons.card.html": {
+  "font_size": 1
+ },
+ "design/components/feedback/CmpBadge.jsx": {
+  "radius": 1
+ },
+ "design/components/feedback/CmpBottomSheet.jsx": {
+  "radius": 1
+ },
+ "design/components/feedback/feedback.card.html": {
+  "font_size": 1,
+  "radius": 1
+ },
+ "design/components/forms/CmpRatingBar.card.dc.html": {
+  "color": 8,
+  "font_size": 6,
+  "radius": 4
+ },
+ "design/components/forms/CmpRatingBar.jsx": {
+  "font_size": 1,
+  "radius": 2
+ },
+ "design/components/forms/CmpSlider.jsx": {
+  "radius": 2
+ },
+ "design/components/forms/CmpSwitch.jsx": {
+  "color": 1,
+  "radius": 1
+ },
+ "design/components/forms/inputs.card.html": {
+  "font_size": 1
+ },
+ "design/components/navigation/CmpNavigationBar.jsx": {
+  "radius": 1
+ },
+ "design/components/navigation/navigation.card.html": {
+  "font_size": 1,
+  "radius": 1
+ },
+ "design/components/progress/CmpLinearProgressIndicator.jsx": {
+  "radius": 2
+ },
+ "design/components/progress/CmpTachometer.jsx": {
+  "font_size": 1,
+  "radius": 1
+ },
+ "design/components/progress/progress.card.html": {
+  "font_size": 1
+ },
+ "design/components/surfaces/surfaces.card.html": {
+  "font_size": 1
+ },
+ "design/features/account/Account.dc.html": {
+  "color": 7,
+  "font_size": 25,
+  "radius": 22
+ },
+ "design/features/account/AccountStates.dc.html": {
+  "color": 8,
+  "font_size": 7,
+  "radius": 2
+ },
+ "design/features/advanced-mount/AdvancedMount.html": {
+  "color": 6,
+  "font_size": 1,
+  "radius": 2
+ },
+ "design/features/advanced-mount/AdvancedMount.jsx": {
+  "radius": 4
+ },
+ "design/features/advanced-mount/AdvancedMountDesktop.html": {
+  "color": 7,
+  "font_size": 4,
+  "radius": 4
+ },
+ "design/features/advanced-mount/AdvancedMountTablet.html": {
+  "color": 8,
+  "font_size": 1,
+  "radius": 4
+ },
+ "design/features/app-update/AppUpdate.html": {
+  "color": 1
+ },
+ "design/features/app-update/AppUpdatePhone.dc.html": {
+  "color": 1
+ },
+ "design/features/app-update/AppUpdateScreen.jsx": {
+  "color": 30,
+  "radius": 14
+ },
+ "design/features/app-update/AppUpdateStates.dc.html": {
+  "color": 1
+ },
+ "design/features/appearance/Appearance.dc.html": {
+  "color": 112,
+  "font_size": 45,
+  "radius": 53
+ },
+ "design/features/assistant/Assistant Rows - before-after.dc.html": {
+  "font_size": 16,
+  "radius": 9
+ },
+ "design/features/assistant/Assistant.dc.html": {
+  "color": 1
+ },
+ "design/features/assistant/Assistant.jsx": {
+  "color": 13,
+  "radius": 26
+ },
+ "design/features/assistant/AssistantKit.jsx": {
+  "color": 18,
+  "radius": 32
+ },
+ "design/features/assistant/AssistantWide.dc.html": {
+  "color": 1
+ },
+ "design/features/auth/Auth.html": {
+  "color": 16,
+  "font_size": 4,
+  "radius": 4
+ },
+ "design/features/auth/AuthDesktop.html": {
+  "color": 16,
+  "font_size": 6,
+  "radius": 6
+ },
+ "design/features/auth/AuthFlow.html": {
+  "color": 10,
+  "font_size": 11,
+  "radius": 7
+ },
+ "design/features/auth/AuthScreens.jsx": {
+  "radius": 5
+ },
+ "design/features/auth/AuthStates.html": {
+  "color": 16,
+  "font_size": 6,
+  "radius": 4
+ },
+ "design/features/auth/AuthTablet.html": {
+  "color": 17,
+  "font_size": 3,
+  "radius": 6
+ },
+ "design/features/bypass-clone/BypassClone.html": {
+  "color": 16,
+  "font_size": 2,
+  "radius": 2
+ },
+ "design/features/bypass-clone/BypassClone.jsx": {
+  "color": 8,
+  "radius": 10
+ },
+ "design/features/bypass-clone/BypassCloneDesktop.html": {
+  "color": 17,
+  "font_size": 5,
+  "radius": 4
+ },
+ "design/features/bypass-clone/BypassCloneTablet.html": {
+  "color": 18,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/calculator/Calculator.html": {
+  "color": 6,
+  "font_size": 1,
+  "radius": 2
+ },
+ "design/features/calculator/CalculatorDesktop.html": {
+  "color": 2,
+  "font_size": 4,
+  "radius": 5
+ },
+ "design/features/calculator/CalculatorTablet.html": {
+  "color": 8,
+  "font_size": 1,
+  "radius": 4
+ },
+ "design/features/check-state/CheckState.html": {
+  "color": 15,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/check-state/CheckState.jsx": {
+  "color": 5,
+  "font_size": 1,
+  "radius": 27
+ },
+ "design/features/check-state/CheckStateButtons.html": {
+  "color": 11,
+  "font_size": 6,
+  "radius": 4
+ },
+ "design/features/check-state/CheckStateFoldable.html": {
+  "color": 27,
+  "font_size": 2,
+  "radius": 8
+ },
+ "design/features/check-state/CheckStateIdleRpm.html": {
+  "color": 11,
+  "font_size": 6,
+  "radius": 4
+ },
+ "design/features/check-state/CheckStateLayouts.html": {
+  "color": 29,
+  "font_size": 9,
+  "radius": 6
+ },
+ "design/features/check-state/CheckStateParts.html": {
+  "color": 2,
+  "font_size": 1,
+  "radius": 3
+ },
+ "design/features/check-state/CheckStatePropeller.html": {
+  "color": 20,
+  "font_size": 7,
+  "radius": 8
+ },
+ "design/features/check-state/CheckStateSplitLandscape.html": {
+  "color": 29,
+  "font_size": 9,
+  "radius": 6
+ },
+ "design/features/check-state/CheckStateSplitPortrait.html": {
+  "color": 29,
+  "font_size": 9,
+  "radius": 6
+ },
+ "design/features/check-state/CheckStateTablet.html": {
+  "color": 15,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/check-state/CheckStateTemps.html": {
+  "color": 11,
+  "font_size": 6,
+  "radius": 4
+ },
+ "design/features/community-maps/CommunityMaps.dc.html": {
+  "color": 37,
+  "font_size": 122,
+  "radius": 109
+ },
+ "design/features/community-maps/CommunityMapsStates.dc.html": {
+  "color": 15,
+  "font_size": 17,
+  "radius": 6
+ },
+ "design/features/configurator/CfgKit.jsx": {
+  "color": 1,
+  "font_size": 32,
+  "radius": 9
+ },
+ "design/features/configurator/Configurator.html": {
+  "color": 16,
+  "font_size": 2,
+  "radius": 2
+ },
+ "design/features/configurator/Configurator.jsx": {
+  "font_size": 4
+ },
+ "design/features/configurator/ConfiguratorDesktop.html": {
+  "color": 19,
+  "font_size": 5,
+  "radius": 6
+ },
+ "design/features/configurator/ConfiguratorParts.html": {
+  "color": 19,
+  "font_size": 7,
+  "radius": 8
+ },
+ "design/features/configurator/ConfiguratorStates.html": {
+  "color": 19,
+  "font_size": 4,
+  "radius": 3
+ },
+ "design/features/configurator/ConfiguratorTablet.html": {
+  "color": 18,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/device-select/DeviceSelect.html": {
+  "color": 6,
+  "font_size": 1,
+  "radius": 2
+ },
+ "design/features/device-select/DeviceSelect.jsx": {
+  "font_size": 1,
+  "radius": 2
+ },
+ "design/features/device-select/DeviceSelectDesktop.html": {
+  "color": 7,
+  "font_size": 5,
+  "radius": 6
+ },
+ "design/features/device-select/DeviceSelectStates.html": {
+  "color": 6,
+  "font_size": 10,
+  "radius": 7
+ },
+ "design/features/device-select/DeviceSelectTablet.html": {
+  "color": 8,
+  "font_size": 1,
+  "radius": 4
+ },
+ "design/features/device-settings/DeviceSettings.html": {
+  "color": 6,
+  "font_size": 1,
+  "radius": 2
+ },
+ "design/features/device-settings/DeviceSettings.jsx": {
+  "color": 8,
+  "font_size": 32,
+  "radius": 25
+ },
+ "design/features/device-settings/DeviceSettingsDesktop.html": {
+  "color": 7,
+  "font_size": 4,
+  "radius": 4
+ },
+ "design/features/device-settings/DeviceSettingsParts.html": {
+  "color": 12,
+  "font_size": 3,
+  "radius": 3
+ },
+ "design/features/device-settings/DeviceSettingsTablet.html": {
+  "color": 8,
+  "font_size": 1,
+  "radius": 4
+ },
+ "design/features/diagnostics/Diagnostics.dc.html": {
+  "color": 24,
+  "font_size": 40,
+  "radius": 69
+ },
+ "design/features/diagnostics/DiagnosticsStates.dc.html": {
+  "color": 24,
+  "font_size": 20,
+  "radius": 10
+ },
+ "design/features/event-history/EventHistory.dc.html": {
+  "color": 9,
+  "font_size": 20,
+  "radius": 7
+ },
+ "design/features/event-history/EventHistoryConcepts.dc.html": {
+  "color": 7,
+  "font_size": 12,
+  "radius": 1
+ },
+ "design/features/event-history/EventHistoryReview.dc.html": {
+  "color": 10,
+  "font_size": 12,
+  "radius": 5
+ },
+ "design/features/event-history/EventHistoryStates.dc.html": {
+  "color": 15,
+  "font_size": 20,
+  "radius": 8
+ },
+ "design/features/fast-mount/FastMount.html": {
+  "color": 19,
+  "font_size": 3,
+  "radius": 5
+ },
+ "design/features/fast-mount/FastMount.jsx": {
+  "color": 17,
+  "font_size": 1,
+  "radius": 27
+ },
+ "design/features/fast-mount/FastMountDesktop.html": {
+  "color": 19,
+  "font_size": 3,
+  "radius": 5
+ },
+ "design/features/fast-mount/FastMountStates.html": {
+  "color": 18,
+  "font_size": 5,
+  "radius": 3
+ },
+ "design/features/fast-mount/FastMountTablet.html": {
+  "color": 19,
+  "font_size": 3,
+  "radius": 5
+ },
+ "design/features/feedback/Feedback.dc.html": {
+  "color": 7,
+  "font_size": 10,
+  "radius": 8
+ },
+ "design/features/feedback/FeedbackStates.dc.html": {
+  "color": 8,
+  "font_size": 7,
+  "radius": 2
+ },
+ "design/features/firmware/Firmware.html": {
+  "color": 16,
+  "font_size": 2,
+  "radius": 2
+ },
+ "design/features/firmware/Firmware.jsx": {
+  "font_size": 9,
+  "radius": 14
+ },
+ "design/features/firmware/FirmwareDesktop.html": {
+  "color": 17,
+  "font_size": 5,
+  "radius": 4
+ },
+ "design/features/firmware/FirmwareFoldable.html": {
+  "color": 27,
+  "font_size": 2,
+  "radius": 8
+ },
+ "design/features/firmware/FirmwareTablet.html": {
+  "color": 18,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/hands-free/HandsFree.jsx": {
+  "color": 1,
+  "font_size": 10,
+  "radius": 6
+ },
+ "design/features/hands-free/HandsFreeStates.html": {
+  "color": 16,
+  "font_size": 10,
+  "radius": 4
+ },
+ "design/features/home/Home.html": {
+  "color": 10,
+  "font_size": 3,
+  "radius": 3
+ },
+ "design/features/home/HomeDesktop.html": {
+  "color": 10,
+  "font_size": 5,
+  "radius": 5
+ },
+ "design/features/home/HomeParts.html": {
+  "color": 10,
+  "font_size": 3,
+  "radius": 8
+ },
+ "design/features/home/HomeScreens.jsx": {
+  "radius": 4
+ },
+ "design/features/home/HomeTablet.html": {
+  "color": 11,
+  "font_size": 2,
+  "radius": 5
+ },
+ "design/features/mount-passport/MountPassport.html": {
+  "color": 20,
+  "font_size": 3,
+  "radius": 6
+ },
+ "design/features/mount-passport/MountPassportDesktop.html": {
+  "color": 20,
+  "font_size": 3,
+  "radius": 6
+ },
+ "design/features/mount-passport/MountPassportTablet.html": {
+  "color": 20,
+  "font_size": 3,
+  "radius": 6
+ },
+ "design/features/mount-passport/PassportDoc.jsx": {
+  "color": 33
+ },
+ "design/features/mount-passport/PassportDocument.html": {
+  "color": 9,
+  "font_size": 1,
+  "radius": 2
+ },
+ "design/features/mount-passport/PassportEditor.jsx": {
+  "color": 8,
+  "font_size": 1,
+  "radius": 25
+ },
+ "design/features/mount-passport/PassportEditorOptions.html": {
+  "color": 21,
+  "font_size": 5,
+  "radius": 3
+ },
+ "design/features/mount-passport/PassportList.jsx": {
+  "color": 4,
+  "radius": 18
+ },
+ "design/features/mount-passport/PassportRead.jsx": {
+  "color": 1,
+  "radius": 3
+ },
+ "design/features/mount-passport/PassportReady.jsx": {
+  "color": 8,
+  "radius": 10
+ },
+ "design/features/mount-passport/PassportTransfer.jsx": {
+  "color": 3,
+  "radius": 12
+ },
+ "design/features/mount-passport/mp-host.jsx": {
+  "color": 2,
+  "font_size": 2
+ },
+ "design/features/peripheral-devices/PeripheralDevices.html": {
+  "color": 15,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/peripheral-devices/PeripheralDevices.jsx": {
+  "color": 7,
+  "radius": 24
+ },
+ "design/features/peripheral-devices/PeripheralDevicesFoldable.html": {
+  "color": 27,
+  "font_size": 2,
+  "radius": 8
+ },
+ "design/features/peripheral-devices/PeripheralDevicesParts.html": {
+  "color": 15,
+  "font_size": 6,
+  "radius": 7
+ },
+ "design/features/peripheral-devices/PeripheralDevicesStates.html": {
+  "color": 19,
+  "font_size": 4,
+  "radius": 5
+ },
+ "design/features/peripheral-devices/PeripheralDevicesTablet.html": {
+  "color": 15,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/presentation/Capture.html": {
+  "color": 6,
+  "font_size": 1,
+  "radius": 3
+ },
+ "design/features/product-info/ProductInfo.dc.html": {
+  "color": 1
+ },
+ "design/features/product-info/ProductInfo.jsx": {
+  "color": 39,
+  "radius": 22
+ },
+ "design/features/product-info/ProductInfoStates.dc.html": {
+  "color": 1
+ },
+ "design/features/product-info/ProductInfoWide.dc.html": {
+  "color": 1
+ },
+ "design/features/signal-log/SignalLog.dc.html": {
+  "color": 9,
+  "font_size": 28,
+  "radius": 22
+ },
+ "design/features/signal-log/SignalLogStates.dc.html": {
+  "color": 14,
+  "font_size": 21,
+  "radius": 13
+ },
+ "design/features/support-chat/SupportChat.html": {
+  "color": 12,
+  "font_size": 3,
+  "radius": 3
+ },
+ "design/features/support-chat/SupportChatDesktop.html": {
+  "color": 12,
+  "font_size": 5,
+  "radius": 5
+ },
+ "design/features/support-chat/SupportChatScreens.jsx": {
+  "color": 2,
+  "radius": 16
+ },
+ "design/features/support-chat/SupportChatTablet.html": {
+  "color": 13,
+  "font_size": 2,
+  "radius": 5
+ },
+ "design/features/tech-requests-promo/TechRequestsPromo.html": {
+  "color": 15,
+  "font_size": 10,
+  "radius": 3
+ },
+ "design/features/tech-requests/TechRequests.html": {
+  "color": 15,
+  "font_size": 4,
+  "radius": 6
+ },
+ "design/features/tech-requests/TechRequests.jsx": {
+  "color": 6,
+  "radius": 6
+ },
+ "design/features/tech-requests/TechRequestsDesktop.html": {
+  "color": 15,
+  "font_size": 4,
+  "radius": 6
+ },
+ "design/features/tech-requests/TechRequestsStates.html": {
+  "color": 20,
+  "font_size": 7,
+  "radius": 8
+ },
+ "design/features/tech-requests/TechRequestsTablet.html": {
+  "color": 15,
+  "font_size": 4,
+  "radius": 6
+ },
+ "design/features/vehicle-select/VehicleCard.jsx": {
+  "font_size": 19,
+  "radius": 2
+ },
+ "design/features/vehicle-select/VehicleSelect.html": {
+  "color": 16,
+  "font_size": 2,
+  "radius": 2
+ },
+ "design/features/vehicle-select/VehicleSelect.jsx": {
+  "font_size": 12,
+  "radius": 1
+ },
+ "design/features/vehicle-select/VehicleSelectDesktop.html": {
+  "color": 17,
+  "font_size": 5,
+  "radius": 4
+ },
+ "design/features/vehicle-select/VehicleSelectParts.html": {
+  "color": 17,
+  "font_size": 5,
+  "radius": 4
+ },
+ "design/features/vehicle-select/VehicleSelectStates.html": {
+  "color": 19,
+  "font_size": 3,
+  "radius": 3
+ },
+ "design/features/vehicle-select/VehicleSelectTablet.html": {
+  "color": 18,
+  "font_size": 2,
+  "radius": 4
+ },
+ "design/features/vehicle-select/VsKit.jsx": {
+  "color": 9,
+  "font_size": 13,
+  "radius": 9
+ },
+ "design/features/voice-assistant/VoiceAssistant v2.dc.html": {
+  "color": 69,
+  "font_size": 11,
+  "radius": 7
+ },
+ "design/features/voice-assistant/VoiceAssistant.dc.html": {
+  "color": 17,
+  "font_size": 8,
+  "radius": 4
+ },
+ "design/features/voice-assistant/VoiceAssistant.jsx": {
+  "color": 16,
+  "font_size": 1,
+  "radius": 7
+ },
+ "design/features/voice-assistant/VoiceAssistant2.jsx": {
+  "color": 20,
+  "radius": 22
+ }
+}

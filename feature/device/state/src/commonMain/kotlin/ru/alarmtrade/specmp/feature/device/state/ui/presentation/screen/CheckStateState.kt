@@ -19,11 +19,13 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
  * @property customButtons кнопки пульта, выбранные пользователем; `null` — набор по умолчанию.
  * @property setup открыто окно «Настройка кнопок».
  * @property programExiting быстрый монтаж: приложение само выводит блок из режима программирования.
+ * @property linked связь с блоком есть; без неё карточка статуса не открывает шиты по последнему снимку.
  */
 @Immutable
 data class CheckStateState(
     val deviceName: String? = null,
     val deviceId: Long? = null,
+    val linked: Boolean = false,
     val fastMount: Boolean = false,
     val vehicle: VehicleState? = null,
     val tick: Int = 0,
@@ -48,13 +50,30 @@ data class CheckStateState(
     /** Тревога видна только под охраной (как в макете): иначе «Тревога» в зоне — просто её значение. */
     val alarm: Boolean get() = vehicle?.alarm == true
 
+    /** Расширенный монтаж, блок в режиме программирования: команды пульта, кроме выхода, открывают шит. */
+    val programLocked: Boolean get() = !fastMount && vehicle?.programMode == true
+
+    /** Шит по касанию карточки статуса; `null` — карточка не нажимается. В быстром монтаже ТО — командой пульта. */
+    val heroSheet: CheckStateDialog?
+        get() {
+            val vehicle = vehicle ?: return null
+            return when {
+                !linked -> null
+                staleSeconds != null -> CheckStateDialog.Stale
+                programLocked && !alarm -> CheckStateDialog.ProgramMode()
+                !fastMount && vehicle.serviceMode -> CheckStateDialog.ServiceMode()
+                else -> null
+            }
+        }
+
     val buttons: List<PultButton>
         get() = customButtons ?: DefaultButtons
 
     val pultCommands: List<CommandUi>
         get() = buttons.map { button ->
             val command = button.command(vehicle)
-            commands.find { it.command == command } ?: CommandUi(command)
+            commands.find { it.command == command }
+                ?: CommandUi(command, sheet = programLocked && command != StateCommand.PROGRAM_MODE_OFF)
         }
 
     /** Доступные команды, которых нет на пульте. */
@@ -121,6 +140,14 @@ sealed interface CheckStateDialog {
     /** [result] — итог последней записи, живёт до закрытия листа или новой записи. */
     data class IdleSpeed(val saving: Boolean = false, val result: CommandOutcome? = null) : CheckStateDialog
 
+    /** [error] — выход из режима не удался при живой связи. */
+    data class ProgramMode(val error: Boolean = false) : CheckStateDialog
+
+    /** [busy] — «Выключить» отправлено, ждём снимка без ТО. */
+    data class ServiceMode(val busy: Boolean = false) : CheckStateDialog
+
+    data object Stale : CheckStateDialog
+
     data object FastBack : CheckStateDialog
 
     data class FastFinish(val notDone: Int, val total: Int) : CheckStateDialog
@@ -137,6 +164,12 @@ internal fun idleSpeedBlocker(vehicle: VehicleState?, staleSeconds: Int?): Comma
 }
 
 internal fun commandsFor(vehicle: VehicleState?, fastMount: Boolean): List<CommandUi> {
+    val commands = availableCommands(vehicle, fastMount)
+    if (fastMount || vehicle?.programMode != true) return commands
+    return commands.map { if (it.command == StateCommand.PROGRAM_MODE_OFF) it else it.copy(sheet = true) }
+}
+
+private fun availableCommands(vehicle: VehicleState?, fastMount: Boolean): List<CommandUi> {
     val engineRunning = vehicle?.engine?.status == EngineStatus.RUNNING
     val autostartRunning = vehicle?.engine?.autostart is Autostart.Running
     val heater = if (vehicle?.heater?.on == true) StateCommand.HEATER_OFF else StateCommand.HEATER_ON

@@ -78,7 +78,9 @@ class CheckStateViewModel(
             .flatMapLatest { mark -> if (mark == null) flowOf(null) else staleSecondsSince(mark) }
             .distinctUntilChanged()
             .collectIntoState { stale ->
-                copy(staleSeconds = stale.takeIf { vehicle != null && currentDevice != null })
+                val seconds = stale.takeIf { vehicle != null && currentDevice != null }
+                val fresh = seconds == null
+                copy(staleSeconds = seconds, dialog = dialog.takeUnless { fresh && it is CheckStateDialog.Stale })
             }
         pinCooldown.lockedFor(select { deviceId.takeIf { dialog is CheckStateDialog.Pin } })
             .collectIntoState { lock -> withPinLock(lock) }
@@ -126,7 +128,7 @@ class CheckStateViewModel(
     }
 
     private suspend fun onDeviceReady(device: AlarmDevice) = subIntent {
-        reduce { copy(deviceName = device.systemName, deviceId = device.systemId) }
+        reduce { copy(deviceName = device.systemName, deviceId = device.systemId, linked = true) }
     }
 
     // Работа с блоком уже отменена (launchOnDevice); кнопки в отправке — «Нет связи», PIN закрыт.
@@ -135,18 +137,22 @@ class CheckStateViewModel(
         reduce {
             val lost = pending?.let { it to CommandStatus.Finished(CommandOutcome.NO_LINK, resultSeq + 1) }
             copy(
+                linked = false,
                 pending = null,
                 statuses = if (lost != null) statuses + lost else statuses,
                 resultSeq = lost?.second?.seq ?: resultSeq,
                 staleSeconds = null,
                 dialog = dialog.takeUnless {
-                    it is CheckStateDialog.Pin || it is CheckStateDialog.Blocked || it is CheckStateDialog.IdleSpeed
+                    it is CheckStateDialog.Pin || it is CheckStateDialog.Blocked || it is CheckStateDialog.IdleSpeed ||
+                        it is CheckStateDialog.ProgramMode || it is CheckStateDialog.ServiceMode ||
+                        it is CheckStateDialog.Stale
                 },
             )
         }
     }
 
     private suspend fun onVehicle(vehicle: VehicleState) = subIntent {
+        val programWasOn = currentState.vehicle?.programMode == true
         reduce {
             val previous = this.vehicle
             copy(
@@ -156,9 +162,14 @@ class CheckStateViewModel(
                 changedZones = if (previous == null) emptySet() else changedZones(previous, vehicle),
                 guardChanged = previous != null && previous.security != vehicle.security,
                 commands = commandsFor(vehicle, fastMount),
+                dialog = dialog.takeUnless {
+                    (it is CheckStateDialog.ProgramMode && !vehicle.programMode) ||
+                        (it is CheckStateDialog.ServiceMode && !vehicle.serviceMode)
+                },
             )
         }
         if (fastMount && vehicle.programMode) exitProgramModeOnce()
+        if (programWasOn && !vehicle.programMode) postSideEffect(CheckStateEffect.ProgramModeOff)
     }
 
     // Быстрый монтаж: блок в режиме программирования не охраняет — выводим его оттуда один раз.
@@ -178,6 +189,9 @@ class CheckStateViewModel(
             if (state.pending != null || state.loading) return@intent
             val blocker = state.blocker(command)
             when {
+                state.programLocked && command != StateCommand.PROGRAM_MODE_OFF ->
+                    reduce { copy(dialog = CheckStateDialog.ProgramMode()) }
+
                 blocker != null -> postSideEffect(CheckStateEffect.CommandBlocked(blocker))
 
                 command == StateCommand.SAVE_IDLE_SPEED ->
@@ -196,6 +210,34 @@ class CheckStateViewModel(
             val dialog = currentState.dialog as? CheckStateDialog.Confirm ?: return@intent
             reduce { copy(dialog = null) }
             send(dialog.command)
+        }
+    }
+
+    fun onHeroTap() {
+        intent {
+            val dialog = currentState.heroSheet ?: return@intent
+            reduce { copy(dialog = dialog) }
+        }
+    }
+
+    /** Шит закрывается сразу: дальше блок перезагружается, связь рвётся и возвращается — это видно на карточке. */
+    fun onProgramExit() {
+        intent {
+            if (currentState.dialog !is CheckStateDialog.ProgramMode || currentState.pending != null) return@intent
+            reduce { copy(dialog = null) }
+            val command = StateCommand.PROGRAM_MODE_OFF
+            execute(command, fromProgramSheet = true) { programModeRepository.exit().toReply() }
+        }
+    }
+
+    /** Шит ждёт снимка без ТО, но закрывается и раньше: команда не отменяется, итог — как у пульта. */
+    fun onServiceOff() {
+        intent {
+            val dialog = currentState.dialog as? CheckStateDialog.ServiceMode ?: return@intent
+            if (dialog.busy || currentState.pending != null) return@intent
+            reduce { copy(dialog = CheckStateDialog.ServiceMode(busy = true)) }
+            val command = StateCommand.SERVICE_MODE_OFF
+            execute(command) { repository.send(command) }
         }
     }
 
@@ -222,7 +264,9 @@ class CheckStateViewModel(
     /** «Повторить» в снэкбаре — без повторного подтверждения: его уже дали. */
     fun onRetry(command: StateCommand) {
         if (currentState.pending != null) return
-        if (command == StateCommand.SAVE_IDLE_SPEED) {
+        if (currentState.programLocked && command != StateCommand.PROGRAM_MODE_OFF) {
+            intent { reduce { copy(dialog = CheckStateDialog.ProgramMode()) } }
+        } else if (command == StateCommand.SAVE_IDLE_SPEED) {
             intent {
                 val blocker = currentState.blocker(command)
                 if (blocker == null) saveIdleSpeed() else postSideEffect(CheckStateEffect.CommandBlocked(blocker))
@@ -399,13 +443,19 @@ class CheckStateViewModel(
     }
 
     // Команда с итогом на кнопке и в снэкбаре. Обрыв связи во время отправки — onConnectionLost.
-    private fun execute(command: StateCommand, idleSpeed: Int? = null, block: suspend () -> Response<CommandReply>) {
+    // fromProgramSheet: итог выхода из шита не уходит в снэкбар — ошибка возвращает шит, успех — тост по снимку.
+    private fun execute(
+        command: StateCommand,
+        idleSpeed: Int? = null,
+        fromProgramSheet: Boolean = false,
+        block: suspend () -> Response<CommandReply>,
+    ) {
         val job = launchOnDevice {
             reduce { copy(pending = command, statuses = statuses + (command to CommandStatus.Sending)) }
             val reply = withTimeoutOrNull(COMMAND_TIMEOUT) { withContext(dispatchers.io) { block() } }
-            finish(command, reply.toOutcome(), idleSpeed)
+            finish(command, reply.toOutcome(), idleSpeed, fromProgramSheet)
         }
-        if (job == null) finish(command, CommandOutcome.NO_LINK)
+        if (job == null) finish(command, CommandOutcome.NO_LINK, fromProgramSheet = fromProgramSheet)
     }
 
     private fun enterProgramMode(pin: ServicePin?) {
@@ -461,22 +511,25 @@ class CheckStateViewModel(
         }
     }
 
-    private fun finish(command: StateCommand, outcome: CommandOutcome, idleSpeed: Int? = null) {
+    private fun finish(
+        command: StateCommand,
+        outcome: CommandOutcome,
+        idleSpeed: Int? = null,
+        fromProgramSheet: Boolean = false,
+    ) {
         intent {
-            val sheet = (currentState.dialog as? CheckStateDialog.IdleSpeed)
-                .takeIf { command == StateCommand.SAVE_IDLE_SPEED }
+            val idleSheet = currentState.dialog is CheckStateDialog.IdleSpeed && command == StateCommand.SAVE_IDLE_SPEED
             val status = CommandStatus.Finished(outcome, currentState.resultSeq + 1)
             reduce {
                 copy(
                     pending = null,
                     statuses = statuses + (command to status),
                     resultSeq = status.seq,
-                    dialog = sheet?.copy(saving = false, result = outcome)
-                        ?: dialog.takeUnless { it is CheckStateDialog.Pin },
+                    dialog = dialogAfter(command, outcome, fromProgramSheet),
                     savedIdleSpeed = idleSpeed.takeIf { outcome == CommandOutcome.DONE } ?: savedIdleSpeed,
                 )
             }
-            if (sheet == null) postSideEffect(CheckStateEffect.CommandFinished(command, outcome))
+            if (!idleSheet && !fromProgramSheet) postSideEffect(CheckStateEffect.CommandFinished(command, outcome))
             // Итог на кнопке — несколько секунд, потом кнопка возвращается в покой (если итог не сменился новым).
             delay(RESULT_VISIBLE)
             reduce { if (statuses[command] == status) copy(statuses = statuses - command) else this }
@@ -499,6 +552,28 @@ class CheckStateViewModel(
         val TICK = 1.seconds
         val COMMAND_TIMEOUT = 15.seconds
         val RESULT_VISIBLE = 3.seconds
+    }
+}
+
+private fun CheckStateState.dialogAfter(
+    command: StateCommand,
+    outcome: CommandOutcome,
+    fromProgramSheet: Boolean,
+): CheckStateDialog? {
+    val current = dialog
+    val failed = outcome != CommandOutcome.DONE
+    return when {
+        current is CheckStateDialog.IdleSpeed && command == StateCommand.SAVE_IDLE_SPEED ->
+            current.copy(saving = false, result = outcome)
+
+        fromProgramSheet && failed && outcome != CommandOutcome.NO_LINK -> CheckStateDialog.ProgramMode(error = true)
+
+        current is CheckStateDialog.ServiceMode && command == StateCommand.SERVICE_MODE_OFF && failed ->
+            CheckStateDialog.ServiceMode()
+
+        current is CheckStateDialog.Pin -> null
+
+        else -> current
     }
 }
 

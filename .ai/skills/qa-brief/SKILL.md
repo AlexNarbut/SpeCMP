@@ -11,7 +11,7 @@ description: Бриф для ручного тестировщика SpeCMP — 
 
 Все пути — от корня репозитория. Файлы скилла: `.agents/skills/qa-brief/` — `sections.md` (карта разделов),
 `templates/brief.example.json` (формат данных), `templates/brief.html` (страница), `scripts/changes.sh`
-(изменения по git), `scripts/render.sh` (сборка страницы). Результат: `.ai-qa/briefs/<slug>/`
+(изменения по git), `scripts/render.sh` (сборка страницы). Результат: `.ai/output/qa-brief/<slug>/`
 (`brief.json` + `index.html`, не в git), `slug`:
 
 | Режим | slug | Охват |
@@ -77,7 +77,7 @@ description: Бриф для ручного тестировщика SpeCMP — 
 
 ## 3. Данные и страница
 
-Заполни `.ai-qa/briefs/<slug>/brief.json` по `templates/brief.example.json` (кейсы — в формате `checks`;
+Заполни `.ai/output/qa-brief/<slug>/brief.json` по `templates/brief.example.json` (кейсы — в формате `checks`;
 старые брифы со списками `steps`/`expected` страница тоже показывает):
 
 - `title` — название теста («Полная проверка приложения», «Прошивки — полная проверка», «Ветка feature/vehicle-select», «Изменения develop
@@ -91,7 +91,7 @@ description: Бриф для ручного тестировщика SpeCMP — 
   авторизации и подключения, если менялся общий код (`core`, `composeApp`, платформы).
 - `id` брифа — slug: по нему страница хранит отметки тестировщика.
 
-Собери страницу: `.agents/skills/qa-brief/scripts/render.sh .ai-qa/briefs/<slug>` → `index.html` (один файл
+Собери страницу: `.agents/skills/qa-brief/scripts/render.sh .ai/output/qa-brief/<slug>` → `index.html` (один файл
 без внешних зависимостей: отметки «OK / Баг / Блокер / Пропуск», «Комментарий тестировщика» у каждого кейса,
 «✎ Исправить кейс» — тестировщик правит название, шаги и ожидаемое, если в описании ошибка (исходный вариант
 виден рядом, «Вернуть исходный»), фильтр по платформе, прогресс, «Скопировать / Скачать отчёт»). Отметки,

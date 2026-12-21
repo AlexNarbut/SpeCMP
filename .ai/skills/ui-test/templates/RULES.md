@@ -1,6 +1,6 @@
 # Правила оформления QA-документов
 
-Папка теста: `.ai-qa/<slug>/`, `slug` = `<feature>-<YYYY-MM-DD>` (латиница, kebab-case).
+Папка теста: `.ai/output/ui-test/<slug>/`, `slug` = `<feature>-<YYYY-MM-DD>` (латиница, kebab-case).
 
 | Файл | Пишет | Шаблон |
 |---|---|---|

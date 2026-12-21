@@ -22,4 +22,4 @@
 Демо-параметры: `?voice=none`, `?voice=unsupported`, `?hfos=ios|android|desktop`, `?lang=en`, `?hfrepeat=1`.
 
 ## Иконки
-`volume_up`, `volume_off`, `graphic_eq`, `replay`, `voice_over_off` — Material Icons (Filled), как остальной набор. В `CMP_ICONS` / `CmpIconsResolver.kt` нужно добавить VolumeUp, VolumeOff, GraphicEq, Replay, VoiceOverOff.
+`volume_up`, `volume_off`, `graphic_eq`, `replay`, `voice_over_off` — в макете временные Material-глифы; в коде только `CmpIcons`, нужны иконки (скилл `icon-design`). В `CMP_ICONS` / `CmpIconsResolver.kt` нужно добавить VolumeUp, VolumeOff, GraphicEq, Replay, VoiceOverOff.

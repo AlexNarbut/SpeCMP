@@ -88,7 +88,7 @@
   },
   "trace": {
     "duration_s": 20,
-    "venv": ".ai-perf/bench/.venv",
+    "venv": ".ai/output/perf-bench/.venv",
     "compose_repeats": 3
   }
 }

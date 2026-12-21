@@ -18,7 +18,7 @@ description: Аудит производительности модулей SpeC
 прочитай `.agents/skills/perf-audit/roles/auditor.md` и действуй по нему.
 
 Все пути — от корня репозитория. Файлы скилла: `.agents/skills/perf-audit/` (`checklist.md` — правила
-R/V/C и уровни, `templates/`, `scripts/compose-reports.sh`). Папка аудита: `.ai-perf/<slug>/`
+R/V/C и уровни, `templates/`, `scripts/compose-reports.sh`). Папка аудита: `.ai/output/perf-audit/<slug>/`
 (не в git), `slug` = `<scope>-<YYYY-MM-DD>`: `modules/<имя>.md` на модуль, `compose-reports.md`,
 `report.md`.
 
@@ -40,7 +40,7 @@ R/V/C и уровни, `templates/`, `scripts/compose-reports.sh`). Папка �
 ## 1. Отчёты Compose-компилятора
 
 Для модулей с Compose: `.agents/skills/perf-audit/scripts/compose-reports.sh <модули…>` (перекомпилирует
-jvm-таргет с reports, build-файлы не трогает). Вывод сохрани в `.ai-perf/<slug>/compose-reports.md`.
+jvm-таргет с reports, build-файлы не трогает). Вывод сохрани в `.ai/output/perf-audit/<slug>/compose-reports.md`.
 Компиляция упала — покажи ошибку и продолжай без отчётов (аудитор работает по коду).
 
 ## 2. Аудит

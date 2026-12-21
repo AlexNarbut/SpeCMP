@@ -80,5 +80,7 @@ Compact — одна колонка, отступы 16. Medium (планшет) 
 
 «Другие версии» / «Перейти» из старого desktop заменены на «Канал обновлений» и выбор радио-строкой.
 
-## Иконки (Material Icons)
+## Иконки
+
+В макете — временные Material-глифы; в коде только `CmpIcons` (нет нужной — скилл `icon-design`).
 Обновление — `system_update`; загрузка — `download`; загружено — `download_done`; установить — `restart_alt`; магазин — `open_in_new`; работа с блоком — `warning`; бета — `science`; файл не подходит — `file_download_off`; канал — `layers`; нет сети — `wifi_off`; сервер — `cloud_off`; пустой канал — `inbox`; последняя версия — `check_circle`.

@@ -48,6 +48,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 
   <div data-theme="{{ theme }}" data-screen-label="{{ title }}" style="position:relative;flex:none;width:{{ frameW }};max-width:100%;height:{{ frameH }};border-radius:{{ frameR }};overflow:hidden;box-shadow:{{ frameShadow }};background:var(--background);color:var(--on-surface);font-family:var(--font-sans);display:flex;flex-direction:column">
 
+    <sc-if value="{{ showHeader }}" hint-placeholder-val="{{ true }}">
     <header style="flex:none;height:64px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-highlight)">
       <button onClick="{{ goBack }}" aria-label="Назад" title="Назад" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:var(--on-surface);cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="background:var(--background-surface-highlight)"><span class="material-icons" style="font-size:24px">arrow_back</span></button>
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-left:4px">
@@ -55,6 +56,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
         <span style="font-size:var(--t-paragraph3-size);line-height:var(--t-paragraph3-line);font-weight:500;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pandora DX-4GS · ID 107131 · Bluetooth</span>
       </div>
     </header>
+    </sc-if>
 
     <sc-if value="{{ showStrip }}" hint-placeholder-val="{{ true }}">
       <div role="status" aria-live="polite" style="flex:none;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px {{ padX }};background:{{ strip.bg }};transition:background .3s ease;border-bottom:1px solid var(--border-highlight)">
@@ -588,9 +590,14 @@ class Component extends DCLogic {
   state = this.init(this.props || {});
 
   init(p) {
+    // embed=1 — встроенная панель (вкладки «CAN команды» / «Выходы» в features/check-state): без шапки и демо-панели,
+    // интерактивная, screen / frame / theme из query.
+    const q = new URLSearchParams(location.search);
+    const embed = q.get('embed') === '1';
+    if (embed) p = { ...p, screen: q.get('screen') || p.screen, frame: q.get('frame') || p.frame, theme: q.get('theme') || p.theme, scenario: q.get('scenario') || p.scenario };
     const sc = p.scenario || 'normal';
     const s = {
-      screen: p.screen || 'climate', frame: p.frame || 'compact', theme: p.theme || 'light',
+      screen: p.screen || 'climate', frame: p.frame || 'compact', theme: p.theme || 'light', embed,
       confirm: p.confirm || 'hold', tempCtl: p.tempCtl || 'stepper', unlimited: p.unlimited || 'keep',
       resp: 'ok', link: 'ok', age: 0, loading: false, model: 'full', outFn: 'ok',
       cl: { seatHeat: 2, seatVent: 0, wheel: false, glass: false, defrost: false, climate: { on: true, t: 22 }, ac: true, hvbat: false },
@@ -973,9 +980,9 @@ class Component extends DCLogic {
     ];
 
     return {
-      showControls: !bare, ctrlGroups, theme: s.theme, title: TITLES[s.screen],
-      outerPad: bare ? '0' : '24px 16px', outerH: bare ? '100%' : 'auto', outerMinH: bare ? '0' : '100vh',
-      frameW: bare ? '100%' : F.w + 'px', frameH: bare ? '100%' : F.h + 'px', frameR: bare ? '0' : '28px', frameShadow: bare ? 'none' : '0 20px 60px #0a1a3a40',
+      showControls: !bare && !s.embed, showHeader: !s.embed, ctrlGroups, theme: s.theme, title: TITLES[s.screen],
+      outerPad: bare || s.embed ? '0' : '24px 16px', outerH: s.embed ? 'auto' : bare ? '100%' : 'auto', outerMinH: bare || s.embed ? '0' : '100vh',
+      frameW: bare || s.embed ? '100%' : F.w + 'px', frameH: s.embed ? 'auto' : bare ? '100%' : F.h + 'px', frameR: bare || s.embed ? '0' : '28px', frameShadow: bare || s.embed ? 'none' : '0 20px 60px #0a1a3a40',
       titleSize: ex ? 'var(--t-headline1-size)' : 'var(--t-headline2-size)', titleLine: ex ? 'var(--t-headline1-line)' : 'var(--t-headline2-line)',
       padX: compact ? '16px' : ex ? '32px' : '24px', padTop: compact ? '16px' : '24px', maxW: ex ? '1200px' : 'none',
       gridCols: compact ? 'minmax(0,1fr)' : ex ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))',

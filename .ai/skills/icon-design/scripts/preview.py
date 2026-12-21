@@ -3,7 +3,7 @@
 
     python3 -I preview.py <папка прогона или icons.json> [--png] [--title …]
 
-Папка прогона — .ai-design/icons/<ГГГГ-ММ-ДД>-<slug>/ с icons.json; результат пишется рядом: index.html,
+Папка прогона — .ai/output/icon-design/<ГГГГ-ММ-ДД>-<slug>/ с icons.json; результат пишется рядом: index.html,
 с --png ещё sheet.svg и sheet.png (rsvg-convert). Ошибки формата — в stderr, код выхода 1.
 """
 

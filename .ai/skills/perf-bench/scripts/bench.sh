@@ -6,7 +6,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || { cd "$SCRIPT_DIR/../../../.." && pwd; })"
-OUT="$ROOT/.ai-perf/bench"
+OUT="$ROOT/.ai/output/perf-bench"
 RUNS_DIR="$OUT/runs"
 BASES_DIR="$OUT/baselines"
 HISTORY="$OUT/history.jsonl"
@@ -761,7 +761,7 @@ bench.sh — замеры производительности SpeCMP (без м
   --android-device <serial>, --ios-device <udid>
   --apk <путь>                  мерить этот APK (например, release-сборку того же applicationId); подразумевает --no-build
 
-Вывод: .ai-perf/bench/{runs/<дата>-<sha7>-<kind>[-label]/, baselines/, history.jsonl}
+Вывод: .ai/output/perf-bench/{runs/<дата>-<sha7>-<kind>[-label]/, baselines/, history.jsonl}
 EOF
 }
 

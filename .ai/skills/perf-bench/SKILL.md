@@ -7,8 +7,8 @@ description: Бенчмарк производительности SpeCMP до �
 
 Числа считают скрипты, модель их **не оценивает и не пересчитывает** — только запускает команды и
 пересказывает `report.md`. Все пути — от корня репозитория. Скрипт: `B=.agents/skills/perf-bench/scripts/bench.sh`.
-Вывод: `.ai-perf/bench/` (вне git). Определения метрик и пороги — `.agents/skills/perf-bench/metrics-registry.json`
-(`$B metrics` печатает их таблицей). Процесс и ограничения — `docs/test/perf-bench.md`.
+Вывод: `.ai/output/perf-bench/` (вне git). Определения метрик и пороги — `.agents/skills/perf-bench/metrics-registry.json`
+(`$B metrics` печатает их таблицей). Процесс и ограничения — `.ai/docs/perf-bench.md`.
 
 ## Когда и что запускать
 
@@ -28,7 +28,7 @@ description: Бенчмарк производительности SpeCMP до �
 |---|---|---|
 | `static` | APK, dex, строки кода, detekt, unit-тесты | всегда (по умолчанию) |
 | `startup` | холодный старт: TTID, TTFC, кадры, память, CPU, ошибки | всегда (по умолчанию) |
-| `trace` | Perfetto-трейс одного старта: bindApplication, activityStart, первые кадры, состояния главного потока, самые долгие слайсы | всегда (по умолчанию); нужен venv: `python3 -m venv .ai-perf/bench/.venv && .ai-perf/bench/.venv/bin/pip install perfetto` (doctor подскажет), без него пропускается с заметкой |
+| `trace` | Perfetto-трейс одного старта: bindApplication, activityStart, первые кадры, состояния главного потока, самые долгие слайсы | всегда (по умолчанию); нужен venv: `python3 -m venv .ai/output/perf-bench/.venv && .ai/output/perf-bench/.venv/bin/pip install perfetto` (doctor подскажет), без него пропускается с заметкой |
 | `compose` | сборка с init-скриптом отчётов Compose-компилятора: доля skippable composable и число unstable-классов по модулям | задача трогала `feature/*` (UI), `core/ui` или `composeApp`; +2 мин к сборке |
 | `feature:auto` | Maestro-сценарии фич, чьи модули изменены относительно `develop` (карта — `scenarios.json → features.*.modules`) | при `baseline` и `run` по задаче |
 | `feature:<name>` / `feature:all` | конкретный сценарий / все (`login`, `main-menu`, `vehicles`) | по просьбе пользователя |
