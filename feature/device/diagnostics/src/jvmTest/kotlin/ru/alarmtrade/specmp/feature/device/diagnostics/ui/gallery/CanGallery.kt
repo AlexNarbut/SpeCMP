@@ -18,6 +18,8 @@ import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.can.CanCommand
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsCommandStatus
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsDevice
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsHeader
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanContent
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanScreen
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanState
 
@@ -87,6 +89,33 @@ class CanGallery {
         "n04b_failed",
         CanState(statuses = persistentMapOf(CanCommand.CAN_BLOCK to DiagnosticsCommandStatus.FAILED), device = device),
     )
+
+    @Test
+    fun panel() {
+        val state = CanState(
+            statuses = persistentMapOf(CanCommand.LOCK_DOORS to DiagnosticsCommandStatus.SENT),
+            device = device,
+        )
+        StateGallery.render(outDir, "can_panel", StateGallery.Panel) { Panel(state, compactHeader = false) }
+        StateGallery.render(outDir, "can_panel_compact_header", StateGallery.PanelCompactHeader) {
+            Panel(state, compactHeader = true)
+        }
+    }
+
+    @Composable
+    private fun Panel(state: CanState, compactHeader: Boolean) {
+        StateGallery.PanelFrame { modifier ->
+            CanContent(
+                state = state,
+                header = if (compactHeader) DiagnosticsHeader.Compact else DiagnosticsHeader.Panel,
+                onCommand = {},
+                onConfirm = {},
+                onConfirmDismiss = {},
+                onOpenFirmware = {},
+                modifier = modifier,
+            )
+        }
+    }
 }
 
 /** Строки: прототип и экран в светлой теме, затем в тёмной; колонки — окна 412×915, 800×1280, 1280×800. */

@@ -20,15 +20,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_can_msg_description
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_can_title
-import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpAdaptiveBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpWidthClass
-import ru.alarmtrade.specmp.core.ui.view.text.CmpText
-import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.diagnostics.domain.can.CanCommand
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsHeader
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsIntro
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsScaffold
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.diagnosticsDeviceSubtitle
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.subcomponents.CanConfirmDialog
@@ -49,6 +48,25 @@ fun CanEntry(onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) {
     )
 }
 
+/**
+ * «Диагностика CAN» без своей шапки — вкладка другого экрана. VM — в скоупе записи навигации этого экрана:
+ * переключение вкладок её не сбрасывает. [compactHeader] — низкое окно, без заголовка и описания.
+ */
+@Composable
+fun CanPanel(onOpenFirmwareUpdate: () -> Unit, modifier: Modifier = Modifier, compactHeader: Boolean = false) {
+    val viewModel = koinViewModel<CanViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CanContent(
+        state = state,
+        header = if (compactHeader) DiagnosticsHeader.Compact else DiagnosticsHeader.Panel,
+        onCommand = viewModel::onCommand,
+        onConfirm = viewModel::onConfirm,
+        onConfirmDismiss = viewModel::onConfirmDismiss,
+        onOpenFirmware = onOpenFirmwareUpdate,
+        modifier = modifier,
+    )
+}
+
 @Composable
 internal fun CanScreen(
     state: CanState,
@@ -63,35 +81,56 @@ internal fun CanScreen(
         onBack = onBack,
         subtitle = diagnosticsDeviceSubtitle(state.device),
     ) { padding ->
-        CmpAdaptiveBox(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.TopCenter,
-        ) { window ->
-            val layout = CanLayout.of(window.widthClass)
-            val columns = remember(layout, window.width) { balancedColumns(layout.columnCount(window.width)) }
-            CmpColumn(
-                modifier = Modifier
-                    .widthIn(max = layout.maxWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = layout.paddingH)
-                    .padding(top = layout.paddingTop, bottom = CmpSpacing.space32),
-                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
-            ) {
-                CmpText(
-                    text = stringResource(Strings.string.diagnostics_can_msg_description),
-                    style = CmpTextStyle.Paragraph2,
-                    color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
-                    modifier = Modifier.widthIn(max = DescriptionMaxWidth),
-                )
-                CmpRow(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
-                    columns.forEach { groups ->
-                        CmpColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
-                        ) {
-                            groups.forEach { group ->
-                                CanGroupSection(group, state, onCommand, onOpenFirmware)
-                            }
+        CanContent(
+            state = state,
+            header = DiagnosticsHeader.Screen,
+            onCommand = onCommand,
+            onConfirm = onConfirm,
+            onConfirmDismiss = onConfirmDismiss,
+            onOpenFirmware = onOpenFirmware,
+            modifier = Modifier.padding(padding),
+        )
+    }
+}
+
+@Composable
+internal fun CanContent(
+    state: CanState,
+    header: DiagnosticsHeader,
+    onCommand: (CanCommand) -> Unit,
+    onConfirm: () -> Unit,
+    onConfirmDismiss: () -> Unit,
+    onOpenFirmware: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CmpAdaptiveBox(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.TopCenter,
+    ) { window ->
+        val layout = CanLayout.of(window.widthClass)
+        val columns = remember(layout, window.width) { balancedColumns(layout.columnCount(window.width)) }
+        CmpColumn(
+            modifier = Modifier
+                .widthIn(max = layout.maxWidth)
+                .fillMaxWidth()
+                .padding(horizontal = layout.paddingH)
+                .padding(top = layout.paddingTop, bottom = CmpSpacing.space32),
+            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
+        ) {
+            DiagnosticsIntro(
+                header = header,
+                title = stringResource(Strings.string.diagnostics_can_title),
+                description = stringResource(Strings.string.diagnostics_can_msg_description),
+                modifier = Modifier.widthIn(max = DescriptionMaxWidth),
+            )
+            CmpRow(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
+                columns.forEach { groups ->
+                    CmpColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
+                    ) {
+                        groups.forEach { group ->
+                            CanGroupSection(group, state, onCommand, onOpenFirmware)
                         }
                     }
                 }

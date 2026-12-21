@@ -10,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -56,10 +57,12 @@ class CanViewModelTest {
         val session =
             testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
         val vm = CanViewModel(session, repository, testDispatchers(dispatcher)).also { viewModels += it }
-        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
+        subscription = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
         runCurrent()
         return vm
     }
+
+    private var subscription: Job? = null
 
     private fun CanViewModel.status(command: CanCommand) = state.value.status(command)
 
@@ -201,5 +204,23 @@ class CanViewModelTest {
         runCurrent()
 
         assertEquals(DiagnosticsCommandStatus.IDLE, vm.status(CanCommand.LOCK_DOORS))
+    }
+
+    @Test
+    fun `command started before the tab is hidden reaches its result`() = test {
+        val vm = viewModel()
+        repository.gate = CompletableDeferred()
+        vm.onCommand(CanCommand.LOCK_DOORS)
+        runCurrent()
+
+        subscription?.cancel()
+        advanceTimeBy(6_000)
+        repository.gate?.complete(Unit)
+        runCurrent()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
+        runCurrent()
+
+        assertEquals(listOf(CanCommand.LOCK_DOORS), repository.sent)
+        assertEquals(DiagnosticsCommandStatus.SENT, vm.status(CanCommand.LOCK_DOORS))
     }
 }

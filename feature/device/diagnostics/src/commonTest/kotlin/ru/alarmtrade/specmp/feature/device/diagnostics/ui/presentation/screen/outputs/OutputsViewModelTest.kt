@@ -8,10 +8,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -57,12 +59,28 @@ class OutputsViewModelTest {
         }
     }
 
-    private fun TestScope.viewModel(): OutputsViewModel {
+    private fun TestScope.viewModel(subscribed: Boolean = true): OutputsViewModel {
         val session = testDeviceSession(sessionRepository, dispatcher = dispatcher, transport = ConnectionTransport.BLE)
         val vm = OutputsViewModel(session, repository, testDispatchers(dispatcher)).also { viewModels += it }
-        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
+        if (subscribed) subscribe(vm)
         runCurrent()
         return vm
+    }
+
+    private fun TestScope.subscribe(vm: OutputsViewModel): Job =
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { vm.state.collect {} }
+
+    private fun TestScope.unsubscribe(subscription: Job) {
+        subscription.cancel()
+        advanceTimeBy(UNSUBSCRIBED)
+        runCurrent()
+    }
+
+    private fun TestScope.reconnect() {
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        sessionRepository.link.value = DeviceLinkState.READY
+        runCurrent()
     }
 
     private val OutputsViewModel.loaded get() = assertIs<OutputsContent.Loaded>(state.value.content).outputs
@@ -305,5 +323,68 @@ class OutputsViewModelTest {
         assertEquals(2, repository.loads)
         assertEquals(OutputRun.Unlimited, vm.state.value.row(0).run)
         assertTrue(vm.loaded.isNotEmpty())
+    }
+
+    @Test
+    fun `tab hidden - reconnect does not load`() = test {
+        val vm = viewModel(subscribed = false)
+        val tab = subscribe(vm)
+        runCurrent()
+        assertEquals(1, repository.loads)
+
+        unsubscribe(tab)
+        reconnect()
+
+        assertEquals(1, repository.loads)
+    }
+
+    @Test
+    fun `tab shown again without reconnect - loads once`() = test {
+        val vm = viewModel(subscribed = false)
+        assertEquals(0, repository.loads)
+
+        val tab = subscribe(vm)
+        runCurrent()
+        unsubscribe(tab)
+        subscribe(vm)
+        runCurrent()
+
+        assertEquals(1, repository.loads)
+        assertTrue(vm.loaded.isNotEmpty())
+    }
+
+    @Test
+    fun `tab shown again after reconnect - loads again`() = test {
+        val vm = viewModel(subscribed = false)
+        val tab = subscribe(vm)
+        runCurrent()
+        unsubscribe(tab)
+        reconnect()
+
+        subscribe(vm)
+        runCurrent()
+
+        assertEquals(2, repository.loads)
+    }
+
+    @Test
+    fun `tab shown again after a load error - loads again`() = test {
+        repository.outputs = Response.Error(IllegalStateException("no info"))
+        val vm = viewModel(subscribed = false)
+        val tab = subscribe(vm)
+        runCurrent()
+        assertEquals(OutputsContent.Failed, vm.state.value.content)
+        unsubscribe(tab)
+
+        repository.outputs = Response.Success(testOutputs)
+        subscribe(vm)
+        runCurrent()
+
+        assertEquals(2, repository.loads)
+        assertTrue(vm.loaded.isNotEmpty())
+    }
+
+    private companion object {
+        val UNSUBSCRIBED = 6.seconds
     }
 }

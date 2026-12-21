@@ -1,8 +1,10 @@
 package ru.alarmtrade.specmp.feature.device.diagnostics.ui.gallery
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import java.io.File
 import org.jetbrains.skia.Color
@@ -13,6 +15,7 @@ import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 import ru.alarmtrade.specmp.core.ui.theme.AppTheme
 import ru.alarmtrade.specmp.core.ui.theme.LocalThemeIsDark
+import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 
 /**
  * Галерея состояний: рендерит stateless-экран headless (без окна) в PNG — для визуальной проверки
@@ -25,6 +28,18 @@ internal object StateGallery {
 
     /** Плюс узкий телефон 393×852 — для раскладок с порогом по ширине. */
     val WithNarrowPhone = listOf(393 to 852) + Default
+
+    /** Вкладка «Проверки состояния»: телефон под статус-карточкой и правая панель двух колонок. */
+    val Panel = listOf(412 to 600, 540 to 600)
+
+    /** Вкладка в низком окне (телефон-ландшафт) — компактная шапка. */
+    val PanelCompactHeader = listOf(402 to 280)
+
+    /** Панель без своей шапки — на фоне страницы, как во вкладке. */
+    @Composable
+    fun PanelFrame(content: @Composable (Modifier) -> Unit) {
+        CmpScaffold { padding -> content(Modifier.padding(padding)) }
+    }
     private const val GAP = 24
 
     fun render(outDir: File, name: String, windows: List<Pair<Int, Int>> = Default, content: @Composable () -> Unit) {

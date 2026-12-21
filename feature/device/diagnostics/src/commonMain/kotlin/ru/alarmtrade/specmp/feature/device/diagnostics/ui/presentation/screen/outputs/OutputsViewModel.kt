@@ -6,6 +6,9 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.alarmtrade.specmp.core.common.AppDispatchers
@@ -25,12 +28,13 @@ class OutputsViewModel(
     private val dispatchers: AppDispatchers,
 ) : BaseDeviceViewModel<OutputsState, Nothing>(deviceSession, OutputsState()) {
 
+    // Настройки читаются, только пока экран подписан: вкладка «Проверки состояния» за кадром блок не нагружает.
     override suspend fun IntentScope.onStart() {
         onDeviceLost(::onConnectionLost)
         onEachDeviceReady { device ->
-            reduce { copy(device = device.toDiagnosticsDevice()) }
-            load(device.systemName)
+            reduce { copy(device = device.toDiagnosticsDevice(), loadedForConnection = false) }
         }
+        intent { repeatOnSubscription { loadWhenNeeded() } }
     }
 
     fun onRetry() {
@@ -89,6 +93,13 @@ class OutputsViewModel(
         }
     }
 
+    private suspend fun loadWhenNeeded() = subIntent {
+        connectedDevice
+            .combine(select { loadedForConnection }) { device, loaded -> device?.takeUnless { loaded } }
+            .distinctUntilChanged()
+            .collectLatest { device -> if (device != null) load(device.systemName) }
+    }
+
     private suspend fun load(deviceName: String) = subIntent {
         if (currentState.content !is OutputsContent.Loaded) reduce { copy(content = OutputsContent.Loading) }
         val response = withContext(dispatchers.io) { repository.outputs() }
@@ -109,6 +120,7 @@ class OutputsViewModel(
                 }
             }
         }
+        reduce { copy(loadedForConnection = content is OutputsContent.Loaded) }
     }
 
     // Отправка, оборванная потерей связи, итога не получит — кнопка возвращается в покой.

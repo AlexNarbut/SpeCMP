@@ -40,7 +40,6 @@ import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_msg_
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_status_unlimited
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_title
 import ru.alarmtrade.specmp.core.localization.resources.diagnostics_outputs_title_empty
-import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpMotion
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
@@ -58,6 +57,8 @@ import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsHeader
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsIntro
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsScaffold
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.diagnosticsDeviceSubtitle
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.subcomponents.OutputCard
@@ -69,23 +70,40 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.ou
 fun OutputsEntry(onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) {
     val viewModel = koinViewModel<OutputsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, onBack, onOpenFirmwareUpdate) {
-        OutputsActions(
-            onBack = onBack,
-            onOpenFirmware = onOpenFirmwareUpdate,
-            onRetry = viewModel::onRetry,
-            onPulseStep = viewModel::onPulseStep,
-            onPulsePreset = viewModel::onPulsePreset,
-            onUnlimitedChange = viewModel::onUnlimitedChange,
-            onTimeEdit = viewModel::onTimeEdit,
-            onTimeTextChange = viewModel::onTimeTextChange,
-            onTimeConfirm = viewModel::onTimeConfirm,
-            onTimeDismiss = viewModel::onTimeDismiss,
-            onOutput = viewModel::onOutput,
-        )
-    }
+    val actions = remember(viewModel, onBack, onOpenFirmwareUpdate) { viewModel.actions(onBack, onOpenFirmwareUpdate) }
     OutputsScreen(state, actions)
 }
+
+/**
+ * «Диагностика выходов» без своей шапки — вкладка другого экрана. VM — в скоупе записи навигации этого экрана:
+ * переключение вкладок её не сбрасывает, а настройки читаются, только пока вкладка видна. [compactHeader] — низкое
+ * окно, без заголовка и описания.
+ */
+@Composable
+fun OutputsPanel(onOpenFirmwareUpdate: () -> Unit, modifier: Modifier = Modifier, compactHeader: Boolean = false) {
+    val viewModel = koinViewModel<OutputsViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    OutputsBody(
+        state = state,
+        header = if (compactHeader) DiagnosticsHeader.Compact else DiagnosticsHeader.Panel,
+        actions = remember(viewModel, onOpenFirmwareUpdate) { viewModel.actions({}, onOpenFirmwareUpdate) },
+        modifier = modifier,
+    )
+}
+
+private fun OutputsViewModel.actions(onBack: () -> Unit, onOpenFirmware: () -> Unit) = OutputsActions(
+    onBack = onBack,
+    onOpenFirmware = onOpenFirmware,
+    onRetry = ::onRetry,
+    onPulseStep = ::onPulseStep,
+    onPulsePreset = ::onPulsePreset,
+    onUnlimitedChange = ::onUnlimitedChange,
+    onTimeEdit = ::onTimeEdit,
+    onTimeTextChange = ::onTimeTextChange,
+    onTimeConfirm = ::onTimeConfirm,
+    onTimeDismiss = ::onTimeDismiss,
+    onOutput = ::onOutput,
+)
 
 @Immutable
 internal class OutputsActions(
@@ -110,25 +128,36 @@ internal fun OutputsScreen(state: OutputsState, actions: OutputsActions, modifie
         modifier = modifier,
         subtitle = diagnosticsDeviceSubtitle(state.device),
     ) { padding ->
-        CmpAdaptiveBox(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.TopCenter,
-        ) { size ->
-            val reduce = cmpReduceMotion()
-            AnimatedContent(
-                targetState = state.content,
-                transitionSpec = {
-                    if (reduce) {
-                        EnterTransition.None togetherWith ExitTransition.None
-                    } else {
-                        fadeIn(tween(FADE_MS, easing = CmpMotion.standardEasing)) togetherWith
-                            fadeOut(tween(FADE_MS, easing = CmpMotion.standardEasing))
-                    }
-                },
-                contentKey = { it::class },
-                label = "outputsContent",
-            ) { content ->
-                OutputsContentBody(state, content, size, actions)
+        OutputsBody(state, DiagnosticsHeader.Screen, actions, Modifier.padding(padding))
+    }
+}
+
+@Composable
+internal fun OutputsBody(
+    state: OutputsState,
+    header: DiagnosticsHeader,
+    actions: OutputsActions,
+    modifier: Modifier = Modifier,
+) {
+    CmpAdaptiveBox(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { size ->
+        val reduce = cmpReduceMotion()
+        AnimatedContent(
+            targetState = state.content,
+            transitionSpec = {
+                if (reduce) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    fadeIn(tween(FADE_MS, easing = CmpMotion.standardEasing)) togetherWith
+                        fadeOut(tween(FADE_MS, easing = CmpMotion.standardEasing))
+                }
+            },
+            contentKey = { it::class },
+            label = "outputsContent",
+        ) { content ->
+            if (content is OutputsContent.Loaded) {
+                LoadedOutputs(state, content, size, header, actions)
+            } else {
+                OutputsStatePane(content, size, header, actions)
             }
         }
     }
@@ -137,17 +166,33 @@ internal fun OutputsScreen(state: OutputsState, actions: OutputsActions, modifie
     }
 }
 
+// Загрузка, ошибка и «нет выходов» — по центру; во вкладке без шапки над ними остаётся название раздела.
 @Composable
-private fun OutputsContentBody(
-    state: OutputsState,
+private fun OutputsStatePane(
     content: OutputsContent,
     size: CmpWindowSize,
+    header: DiagnosticsHeader,
     actions: OutputsActions,
 ) {
-    when (content) {
-        OutputsContent.Loading -> CmpBox(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CmpCircularProgressIndicator()
+    CmpColumn(modifier = Modifier.fillMaxSize()) {
+        if (header == DiagnosticsHeader.Panel) {
+            val pad = OutputsPadding.of(size)
+            CmpText(
+                text = stringResource(Strings.string.diagnostics_outputs_title),
+                style = CmpTextStyle.Headline1,
+                modifier = Modifier.padding(start = pad.horizontal, end = pad.horizontal, top = pad.top),
+            )
         }
+        CmpBox(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            OutputsStateBox(content, actions)
+        }
+    }
+}
+
+@Composable
+private fun OutputsStateBox(content: OutputsContent, actions: OutputsActions) {
+    when (content) {
+        OutputsContent.Loading -> CmpCircularProgressIndicator()
 
         OutputsContent.Failed -> CmpStateBox(
             modifier = Modifier.fillMaxSize().wrapContentHeight(),
@@ -170,7 +215,20 @@ private fun OutputsContentBody(
                 ?: stringResource(Strings.string.diagnostics_outputs_msg_empty_unknown),
         )
 
-        is OutputsContent.Loaded -> LoadedOutputs(state, content, size, actions)
+        is OutputsContent.Loaded -> Unit
+    }
+}
+
+private class OutputsPadding(val horizontal: Dp, val top: Dp) {
+    companion object {
+        fun of(size: CmpWindowSize) = OutputsPadding(
+            horizontal = when {
+                size.isCompact -> CmpSpacing.space16
+                size.atLeast(CmpWidthClass.Expanded) -> CmpSpacing.space32
+                else -> CmpSpacing.space24
+            },
+            top = if (size.isCompact) CmpSpacing.space16 else CmpSpacing.space24,
+        )
     }
 }
 
@@ -179,22 +237,18 @@ private fun LoadedOutputs(
     state: OutputsState,
     content: OutputsContent.Loaded,
     size: CmpWindowSize,
+    header: DiagnosticsHeader,
     actions: OutputsActions,
 ) {
     val wide = size.atLeast(CmpWidthClass.Expanded)
-    val padX = when {
-        size.isCompact -> CmpSpacing.space16
-        wide -> CmpSpacing.space32
-        else -> CmpSpacing.space24
-    }
-    val padTop = if (size.isCompact) CmpSpacing.space16 else CmpSpacing.space24
+    val pad = OutputsPadding.of(size)
     val editText = decimalSeconds(state.pulseTenths)
     val aside = @Composable { asideModifier: Modifier ->
         CmpColumn(modifier = asideModifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
-            CmpText(
-                text = stringResource(Strings.string.diagnostics_outputs_msg_description),
-                style = CmpTextStyle.Paragraph2,
-                color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            DiagnosticsIntro(
+                header = header,
+                title = stringResource(Strings.string.diagnostics_outputs_title),
+                description = stringResource(Strings.string.diagnostics_outputs_msg_description),
             )
             PulseCard(
                 pulseTenths = state.pulseTenths,
@@ -218,16 +272,16 @@ private fun LoadedOutputs(
     }
     if (wide) {
         CmpRow(
-            modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(horizontal = padX),
+            modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize().padding(horizontal = pad.horizontal),
             horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
         ) {
             aside(
                 Modifier.width(AsideWidth).fillMaxHeight().verticalScroll(rememberScrollState())
-                    .padding(top = padTop, bottom = CmpSpacing.space24),
+                    .padding(top = pad.top, bottom = CmpSpacing.space24),
             )
             grid(
                 Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
-                    .padding(top = padTop, bottom = CmpSpacing.space24),
+                    .padding(top = pad.top, bottom = CmpSpacing.space24),
             )
         }
     } else {
@@ -235,7 +289,7 @@ private fun LoadedOutputs(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = padX, end = padX, top = padTop, bottom = CmpSpacing.space24),
+                .padding(start = pad.horizontal, end = pad.horizontal, top = pad.top, bottom = CmpSpacing.space24),
             verticalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
         ) {
             aside(Modifier.fillMaxWidth())
