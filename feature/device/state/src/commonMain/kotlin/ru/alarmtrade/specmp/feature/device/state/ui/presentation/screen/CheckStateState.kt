@@ -48,13 +48,17 @@ data class CheckStateState(
     /** Тревога видна только под охраной (как в макете): иначе «Тревога» в зоне — просто её значение. */
     val alarm: Boolean get() = vehicle?.alarm == true
 
+    /** Расширенный монтаж, блок в режиме программирования: команды пульта, кроме выхода, открывают шит. */
+    val programLocked: Boolean get() = !fastMount && vehicle?.programMode == true
+
     val buttons: List<PultButton>
         get() = customButtons ?: DefaultButtons
 
     val pultCommands: List<CommandUi>
         get() = buttons.map { button ->
             val command = button.command(vehicle)
-            commands.find { it.command == command } ?: CommandUi(command)
+            commands.find { it.command == command }
+                ?: CommandUi(command, sheet = programLocked && command != StateCommand.PROGRAM_MODE_OFF)
         }
 
     /** Доступные команды, которых нет на пульте. */
@@ -121,6 +125,14 @@ sealed interface CheckStateDialog {
     /** [result] — итог последней записи, живёт до закрытия листа или новой записи. */
     data class IdleSpeed(val saving: Boolean = false, val result: CommandOutcome? = null) : CheckStateDialog
 
+    /** [error] — выход из режима не удался при живой связи. */
+    data class ProgramMode(val error: Boolean = false) : CheckStateDialog
+
+    /** [busy] — «Выключить» отправлено, ждём снимка без ТО. */
+    data class ServiceMode(val busy: Boolean = false) : CheckStateDialog
+
+    data object Stale : CheckStateDialog
+
     data object FastBack : CheckStateDialog
 
     data class FastFinish(val notDone: Int, val total: Int) : CheckStateDialog
@@ -137,6 +149,12 @@ internal fun idleSpeedBlocker(vehicle: VehicleState?, staleSeconds: Int?): Comma
 }
 
 internal fun commandsFor(vehicle: VehicleState?, fastMount: Boolean): List<CommandUi> {
+    val commands = availableCommands(vehicle, fastMount)
+    if (fastMount || vehicle?.programMode != true) return commands
+    return commands.map { if (it.command == StateCommand.PROGRAM_MODE_OFF) it else it.copy(sheet = true) }
+}
+
+private fun availableCommands(vehicle: VehicleState?, fastMount: Boolean): List<CommandUi> {
     val engineRunning = vehicle?.engine?.status == EngineStatus.RUNNING
     val autostartRunning = vehicle?.engine?.autostart is Autostart.Running
     val heater = if (vehicle?.heater?.on == true) StateCommand.HEATER_OFF else StateCommand.HEATER_ON

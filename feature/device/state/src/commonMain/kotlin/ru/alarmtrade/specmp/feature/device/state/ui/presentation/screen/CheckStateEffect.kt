@@ -7,6 +7,8 @@ sealed interface CheckStateEffect {
 
     data class CommandBlocked(val reason: CommandBlocker) : CheckStateEffect
 
+    data object ProgramModeOff : CheckStateEffect
+
     data object Close : CheckStateEffect
 
     data object Next : CheckStateEffect

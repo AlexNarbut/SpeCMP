@@ -213,6 +213,7 @@ fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) 
             is CheckStateEffect.CommandBlocked -> blockedToast.show(effect.reason.text)
             CheckStateEffect.Close -> leave()
             CheckStateEffect.Next -> fastMount?.onNext?.invoke()
+            CheckStateEffect.ProgramModeOff -> Unit
         }
     }
     val actions = remember(viewModel, leave, checklist) {
@@ -944,6 +945,8 @@ private fun CheckStateDialogs(state: CheckStateState, actions: CheckStateActions
     when (val dialog = state.dialog) {
         // Лист SIM и ответ о балансе — SimDialogs.
         null, is CheckStateDialog.SelectSim -> Unit
+
+        is CheckStateDialog.ProgramMode, is CheckStateDialog.ServiceMode, CheckStateDialog.Stale -> Unit
 
         is CheckStateDialog.Confirm -> DangerSheet(
             command = dialog.command,

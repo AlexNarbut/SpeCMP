@@ -11,6 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -392,6 +393,261 @@ class CheckStateViewModelTest {
         emit(vehicle(programMode = true))
         assertEquals(1, programMode.exits)
         assertTrue(vm.state.value.programExiting)
+    }
+
+    private fun TestScope.programViewModel(): CheckStateViewModel {
+        val vm = viewModel()
+        emit(vehicle(programMode = true))
+        return vm
+    }
+
+    @Test
+    fun `pult commands in program mode open the sheet and reach no unit`() = test {
+        val vm = programViewModel()
+        for (command in listOf(StateCommand.ARM, StateCommand.OPEN_TRUNK, StateCommand.SAVE_IDLE_SPEED)) {
+            vm.onDialogDismiss()
+            vm.onCommand(command)
+            runCurrent()
+            assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+        }
+        assertEquals(0, programMode.exits)
+        assertTrue(repository.sent.isEmpty())
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `sim commands in program mode open the sheet too`() = test {
+        val vm = viewModel()
+        emit(simVehicle(sims = 2).copy(programMode = true))
+        vm.onCommand(StateCommand.REQUEST_SIM_BALANCE)
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+
+        vm.onDialogDismiss()
+        vm.onCommand(StateCommand.SELECT_SIM)
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+        assertTrue(repository.sent.isEmpty())
+        assertTrue(repository.activeSimRequests.isEmpty())
+    }
+
+    @Test
+    fun `dangerous command in program mode opens the sheet, not the confirmation`() = test {
+        val vm = programViewModel()
+        vm.onCommand(StateCommand.START_ENGINE)
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+        assertTrue(repository.sent.isEmpty())
+    }
+
+    @Test
+    fun `muted command in program mode opens the sheet instead of the reason`() = test {
+        specialistSettings.commandButtons = listOf(
+            PultButton.ARM,
+            PultButton.DISARM,
+            PultButton.ENGINE,
+            PultButton.SERVICE_MODE,
+            PultButton.SELECT_SIM,
+        ).map { it.name }
+        val vm = programViewModel()
+        assertEquals(CommandUi(StateCommand.SELECT_SIM, sheet = true), vm.state.value.pultCommands.last())
+
+        vm.onCommand(StateCommand.SELECT_SIM)
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+        assertTrue(effects.none { it is CheckStateEffect.CommandBlocked })
+    }
+
+    @Test
+    fun `program mode off in program mode is sent without the sheet`() = test {
+        val vm = programViewModel()
+        vm.onCommand(StateCommand.PROGRAM_MODE_OFF)
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(1, programMode.exits)
+    }
+
+    @Test
+    fun `in program mode every command but the exit opens a sheet`() {
+        val commands = commandsFor(vehicle(programMode = true), fastMount = false)
+        assertEquals(
+            listOf(StateCommand.PROGRAM_MODE_OFF),
+            commands.filterNot { it.sheet }.map { it.command },
+        )
+        assertEquals(
+            commandsFor(vehicle(), fastMount = true).map { it.sheet },
+            commandsFor(vehicle(programMode = true), fastMount = true).map { it.sheet },
+        )
+    }
+
+    @Test
+    fun `fast mount in program mode has no sheet and exits by itself`() = test {
+        val vm = viewModel(fastMount = true)
+        emit(vehicle(programMode = true))
+        vm.onCommand(StateCommand.ARM)
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(listOf(StateCommand.ARM), repository.sent)
+        assertEquals(1, programMode.exits)
+    }
+
+    @Test
+    fun `exit from the sheet closes it at once and exits once`() = test {
+        val vm = programViewModel()
+        vm.onCommand(StateCommand.ARM)
+        runCurrent()
+
+        vm.onProgramExit()
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(1, programMode.exits)
+        assertTrue(repository.sent.isEmpty())
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `failed exit brings the sheet back with an error`() = test {
+        programMode.exitResult = Response.Error(IllegalStateException("no answer"))
+        val vm = programViewModel()
+        vm.onCommand(StateCommand.ARM)
+        vm.onProgramExit()
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(error = true), vm.state.value.dialog)
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `lost connection closes the sheet and hides the exit error`() = test {
+        val vm = programViewModel()
+        vm.onCommand(StateCommand.ARM)
+        runCurrent()
+        programMode.exitGate = CompletableDeferred()
+        vm.onProgramExit()
+        runCurrent()
+        vm.onCommand(StateCommand.ARM)
+        runCurrent()
+
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertTrue(effects.isEmpty())
+
+        sessionRepository.link.value = DeviceLinkState.READY
+        advanceTimeBy(5_000)
+        emit(vehicle(programMode = true))
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `snapshot without program mode closes the sheet and reports it`() = test {
+        val vm = programViewModel()
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+
+        emit(vehicle())
+        assertNull(vm.state.value.dialog)
+        assertEquals(listOf<CheckStateEffect>(CheckStateEffect.ProgramModeOff), effects.toList())
+
+        emit(vehicle())
+        assertEquals(1, effects.size)
+    }
+
+    @Test
+    fun `hero tap opens stale first, then program, then service`() = test {
+        val vm = viewModel()
+        emit(vehicle())
+        vm.onHeroTap()
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+
+        emit(vehicle(serviceMode = true))
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.ServiceMode(), vm.state.value.dialog)
+
+        emit(vehicle(serviceMode = true, programMode = true))
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
+
+        vm.onDialogDismiss()
+        emit(vehicle(serviceMode = true, programMode = true).copy(alarm = true))
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.ServiceMode(), vm.state.value.dialog)
+
+        time += 11.seconds
+        advanceTimeBy(1_100)
+        runCurrent()
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.Stale, vm.state.value.dialog)
+    }
+
+    @Test
+    fun `fast mount hero tap opens neither program nor service sheet`() = test {
+        val vm = viewModel(fastMount = true)
+        emit(vehicle(serviceMode = true, programMode = true))
+        vm.onHeroTap()
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `stale sheet closes once data is fresh again`() = test {
+        val vm = viewModel()
+        emit(vehicle())
+        time += 11.seconds
+        advanceTimeBy(1_100)
+        runCurrent()
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.Stale, vm.state.value.dialog)
+
+        emit(vehicle())
+        advanceTimeBy(1_100)
+        runCurrent()
+        assertNull(vm.state.value.staleSeconds)
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `service sheet waits for a snapshot without service mode`() = test {
+        val vm = viewModel()
+        emit(vehicle(serviceMode = true))
+        vm.onHeroTap()
+        vm.onServiceOff()
+        runCurrent()
+        assertEquals(listOf(StateCommand.SERVICE_MODE_OFF), repository.sent)
+        assertEquals(CheckStateDialog.ServiceMode(busy = true), vm.state.value.dialog)
+
+        vm.onDialogDismiss()
+        emit(vehicle(serviceMode = true))
+        assertEquals(CheckStateDialog.ServiceMode(busy = true), vm.state.value.dialog)
+
+        emit(vehicle())
+        assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `failed service off frees the sheet button and reports like the pult`() = test {
+        repository.reply = Response.Success(CommandReply.REJECTED)
+        val vm = viewModel()
+        emit(vehicle(serviceMode = true))
+        vm.onHeroTap()
+        vm.onServiceOff()
+        runCurrent()
+        assertEquals(CheckStateDialog.ServiceMode(), vm.state.value.dialog)
+        assertEquals(
+            CheckStateEffect.CommandFinished(StateCommand.SERVICE_MODE_OFF, CommandOutcome.REJECTED),
+            effects.last(),
+        )
     }
 
     @Test
