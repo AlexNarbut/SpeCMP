@@ -139,6 +139,7 @@ object CmpSize {
     val infoRow: Dp = 88.dp
     val rowSection: Dp = 96.dp
     val touchMin: Dp = 48.dp
+    val tabMinWidth: Dp = 88.dp
 }
 
 /** Радиусы блюра поверхностей. */

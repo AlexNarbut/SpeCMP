@@ -37,7 +37,7 @@
     const [i, setI] = useState(0);
     return (
       <div className="frame" style={{ width: w }} data-adaptive={n + "x" + w}>
-        <T minTabWidth={88} tabs={SETS[n].map((title) => ({ title }))} selectedTabIndex={i} onTabSelected={setI} />
+        <T minTabWidth="var(--tab-min-width)" tabs={SETS[n].map((title) => ({ title }))} selectedTabIndex={i} onTabSelected={setI} />
       </div>
     );
   }
@@ -49,7 +49,7 @@
       <div className="col">
         {[412, 800].map((w) => (
           <div key={w} className="col" style={{ gap: 8 }}>
-            <div className="lbl">Tabs · adaptive · minTabWidth 88 · {w}</div>
+            <div className="lbl">Tabs · adaptive · --tab-min-width · {w}</div>
             {[2, 3, 4, 5].map((n) => <AdaptiveRow key={n} T={T} n={n} w={w} />)}
           </div>
         ))}

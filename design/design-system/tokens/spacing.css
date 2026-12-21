@@ -59,6 +59,9 @@
   --h-info-row: 88px;
   --h-row-section: 96px;
 
+  /* ── Control widths ── */
+  --tab-min-width: 88px;
+
   /* legacy */
   --touch-min: 48px;
   --button-height: var(--h-button-l);

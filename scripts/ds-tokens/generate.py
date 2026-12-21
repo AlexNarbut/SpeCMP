@@ -251,7 +251,7 @@ def gen_dimens(css: str) -> str:
     width = [(camel(n[2:-6]), n) for n in root if re.fullmatch(r"w-[a-z-]+-width", n)]
     size = [(camel(n), n) for n in root if re.fullmatch(r"icon-(x*s|m|l|x+l)", n)]
     size += [(camel(n[2:]), n) for n in root if re.fullmatch(r"h-[a-z-]+", n)]
-    size += [("touchMin", "touch-min")]
+    size += [("touchMin", "touch-min"), ("tabMinWidth", "tab-min-width")]
     blur = [(camel(n[5:]), n) for n in root if re.fullmatch(r"blur-[a-z]+", n)]
     out = [HEADER.format(src=TOKENS / "spacing.css"), f"package {PACKAGE}\n",
            "import androidx.compose.animation.core.CubicBezierEasing",

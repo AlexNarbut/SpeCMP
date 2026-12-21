@@ -221,7 +221,7 @@ commonMain.dependencies {
 | Лист, адаптивный к окну: на телефоне — bottom sheet, от Medium (по ширине всего окна, не панели) — по центру, до 560 dp, радиус `sheet` | `sheet/CmpAdaptiveSheet.kt` |
 | Top bar (прозрачный; `CmpTopAppBar(title: String, subtitle, large)` — заголовок Headline2/Headline1) | `navigation/CmpTopAppBar.kt` |
 | Нижняя навигация | `navigation/CmpNavigationBar.kt` |
-| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи). `scrollable`: выбранный сегмент доезжает к центру трека (у краёв — к краю; `CmpMotion.STANDARD_MS`, при первом показе и Reduce Motion — без анимации), со стороны скрытых сегментов контент затухает на `CmpSpacing.space24` (появление — `CmpMotion.FAST_MS`); всё влезает — без прокрутки и затухания | `navigation/CmpTab.kt`, `navigation/CmpTabScroll.kt` |
+| Вкладки-сегменты (`inset`, `scrollable`; `CmpTabItem.badge` — счётчик после подписи). `scrollable`: выбранный сегмент доезжает к центру трека (у краёв — к краю; `CmpMotion.STANDARD_MS`, при первом показе и Reduce Motion — без анимации), со стороны скрытых сегментов контент затухает на `CmpSpacing.space24` (появление — `CmpMotion.FAST_MS`); всё влезает — без прокрутки и затухания. `minTabWidth` (обычно `CmpSize.tabMinWidth`, 88) — адаптивный ряд, всегда с прокруткой: сегмент не уже минимума или своей подписи, сумма помещается — растянуты поровну, нет — прокрутка, как у `scrollable` | `navigation/CmpTab.kt`, `navigation/CmpTabScroll.kt` |
 | Хлебные крошки (путь, свёртка начала в «…») | `navigation/CmpBreadcrumbs.kt` |
 | Иконка | `icon/CmpIcon.kt` |
 | Двухтон-иллюстрация устройства (блок, иммобилайзер) для карточек выбора | `icon/CmpDeviceIllustration.kt` (`CmpDeviceIllustration`), `icon/CmpDeviceArt.kt` (`CmpDeviceArt`) |
@@ -439,7 +439,7 @@ fun CmpTextField(style: CmpTextFieldStyle = CmpTextFieldStyle.Outlined) {
 | `--space-16`, `--screen-padding-h` (+ `@media ≥600`) | `CmpSpacing.space16`, `CmpSpacing.screenPaddingH` / `screenPaddingHMedium` |
 | `--r-buttons-radius`, `--r-card-medium-radius` | `CmpRadius.buttons`, `CmpRadius.cardMedium` (9999 — пилюля) |
 | `--w-inputs-width`, `--w-focus-width` | `CmpBorderWidth.inputs`, `CmpBorderWidth.focus` (0 — рамку не рисовать) |
-| `--icon-m`, `--icon-xs` (12, значок бейджа), `--h-button-l`, `--h-input`, `--touch-min` | `CmpSize.iconM`, `CmpSize.iconXs`, `CmpSize.buttonL`, `CmpSize.input`, `CmpSize.touchMin` |
+| `--icon-m`, `--icon-xs` (12, значок бейджа), `--h-button-l`, `--h-input`, `--touch-min`, `--tab-min-width` | `CmpSize.iconM`, `CmpSize.iconXs`, `CmpSize.buttonL`, `CmpSize.input`, `CmpSize.touchMin`, `CmpSize.tabMinWidth` |
 | `--blur-glass`, `--press-scale`, `--motion-standard` | `CmpBlur.glass`, `CmpMotion.PRESS_SCALE`, `CmpMotion.STANDARD_MS` / `standardEasing` |
 | `--t-paragraph2-size/-line` | только через `CmpText(style = CmpTextStyle.Paragraph2)` |
 | `--t-mono1-size/-line`, `--font-mono` | только через `CmpText(style = CmpTextStyle.Mono1)`; стили `mono*` — Medium и шрифт `--font-mono` (Roboto Mono) |
