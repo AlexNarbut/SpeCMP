@@ -21,9 +21,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.settings_common_a11y_description
+import ru.alarmtrade.specmp.core.localization.resources.settings_editor_label_timer_actions
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
@@ -49,6 +51,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSection
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SwitchOutputSetting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.SwitchSetting
 import ru.alarmtrade.specmp.feature.device.settings.domain.model.TextSetting
+import ru.alarmtrade.specmp.feature.device.settings.domain.model.timerChannelActionsCount
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.SettingsTestTags
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.model.highlightedText
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.model.isSegmented
@@ -119,6 +122,7 @@ private fun SectionRow(
         return
     }
     val enterable = section.children.isNotEmpty()
+    val timerActions = remember(section) { section.timerChannelActionsCount() }
     CmpRow(
         modifier = modifier
             .testTag(SettingsTestTags.section(section.id))
@@ -152,6 +156,10 @@ private fun SectionRow(
                 highlights = highlights,
             )
             if (path != null) Subtitle(path)
+            if (timerActions > 0) {
+                val actionsText = Strings.plurals.settings_editor_label_timer_actions
+                Subtitle(pluralStringResource(actionsText, timerActions, timerActions))
+            }
         }
         if (changes > 0) CmpCountPill(count = changes)
         if (enterable) {

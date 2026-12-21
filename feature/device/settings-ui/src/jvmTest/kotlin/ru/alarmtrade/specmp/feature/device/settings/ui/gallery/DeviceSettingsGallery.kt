@@ -254,6 +254,35 @@ class DeviceSettingsGallery {
             sw(815, "8.4.3", "Охрана выключена", on = true),
         ),
     )
+    private fun timerBlock(id: Int, number: Int, vararg actions: Int) = section(
+        id,
+        "9.$number",
+        "Блок таймерных каналов №$number",
+        section(
+            id * 100 + 2,
+            "9.$number.2",
+            "Выбор действия",
+            *actions.mapIndexed { i, action ->
+                opt(
+                    id * 10_000 + 200 + i,
+                    "9.$number.2.${i + 1}",
+                    "Действие ${i + 1}",
+                    action,
+                    listOf("Нет", "Открыть"),
+                )
+            }.toTypedArray(),
+        ),
+    )
+
+    private val timers = section(
+        900,
+        "9",
+        "Таймерные каналы",
+        timerBlock(405, 1, 1, 0),
+        timerBlock(406, 2, 1, 1),
+        timerBlock(407, 3, 0, 0),
+    )
+
     private val cars =
         listOf(
             CarSummary(21, "Kia", "Rio", "IV", 2017..2020, "7002", null),
@@ -283,7 +312,7 @@ class DeviceSettingsGallery {
             "Охрана",
             sensors,
         ),
-        inputs, channelChoice, outputs, extras, section(700, "7", "Резерв"),
+        inputs, channelChoice, outputs, extras, section(700, "7", "Резерв"), timers,
     )
 
     private val base = DeviceSettingsState(
@@ -372,6 +401,13 @@ class DeviceSettingsGallery {
         base.copy(changedIds = setOf(4112)),
         listOf(411),
         windows = listOf(NARROW_WIDTH to NARROW_HEIGHT),
+    )
+
+    @Test
+    fun timerChannelActions() = render(
+        "31_timer_channel_actions",
+        base.copy(changedIds = setOf(4060200), sectionChanges = mapOf(900 to 1, 406 to 1, 40602 to 1)),
+        listOf(900),
     )
 
     @Test
