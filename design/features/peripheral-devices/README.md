@@ -7,3 +7,5 @@
 - URL-параметры: `screen=devices|pairing`, `state=U3|D6…`, `row=A|B|C`, `pair=card|step`, `phase2=1`, `theme=dark`, `size=portrait|landscape|min|phone` (tablet).
 - `icons/` — легаси-иконки типов (как есть, currentColor). `pairing/` — схемы приживления 800×550 (currentColor, акцент — primary).
 - Источник требований: `uploads/peripheral-devices-design-brief.md`.
+
+- Версия ПО меток и брелоков и новая прошивка — дополнение в `design/features/system-devices/` (README там же).

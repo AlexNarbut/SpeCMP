@@ -1,0 +1,442 @@
+// «Устройства системы»: версия ПО метки и брелока и новая прошивка с сервера (бриф design/briefs/tag-firmware-version.md).
+// Экран повторяет утверждённый peripheral-devices (строка A, сводка, шит «Подробнее»); новое — строка версии, отметка
+// «Новая X» и статус проверки. SdProtoDemo — прототип (query: state, sheet, window, theme, font, bare), SdStatesDemo —
+// холст состояний.
+
+const SD_DS = window.PandoraSpecDesignSystem_b8d6e1 || {};
+const SdButton = SD_DS.CmpButton;
+const SdIcon = SD_DS.CmpIcon;
+const SdSpinner = SD_DS.CmpCircularProgressIndicator;
+
+const SD_WINDOWS = {
+  compact: { w: 412, h: 915, label: "Телефон 412×915" },
+  landscape: { w: 915, h: 412, label: "Ландшафт 915×412" },
+  medium: { w: 800, h: 1280, label: "Планшет 800×1280" },
+  expanded: { w: 1280, h: 800, label: "Desktop 1280×800" },
+};
+const SD_WIDE_FROM = 760;
+const SD_STATES = {
+  normal: "Актуальная",
+  "update-available": "Есть новее",
+  checking: "Проверка",
+  "check-failed": "Сервер недоступен",
+  "offline-tag": "Метка без связи",
+  "unknown-version": "Версия неизвестна",
+  updating: "Обновить → диалог",
+};
+const SD_SHEETS = { none: "Список", tag: "Шит метки", fob: "Шит брелока" };
+const SD_LARGE = { "--t-paragraph1-size": "28px", "--t-paragraph1-line": "36px", "--t-paragraph2-size": "24px", "--t-paragraph2-line": "31px", "--t-paragraph3-size": "21px", "--t-paragraph3-line": "27px", "--t-mono0-size": "36px", "--t-mono0-line": "40px", "--t-mono2-size": "21px", "--t-mono2-line": "27px", "--t-headline1-size": "36px", "--t-headline1-line": "40px", "--t-headline2-size": "28px", "--t-headline2-line": "32px", "--t-headline3-size": "24px", "--t-headline3-line": "28px", "--t-additional0-size": "21px", "--t-additional0-line": "25px", "--t-additional1-size": "18px", "--t-additional1-line": "22px" };
+
+const sdQ = (k) => new URLSearchParams(location.search).get(k);
+const sdT = (name) => ({ fontFamily: name.startsWith("mono") ? "var(--font-mono)" : "var(--font-sans)", fontSize: `var(--t-${name}-size)`, lineHeight: `var(--t-${name}-line)`, fontWeight: /^paragraph|^mono[12]/.test(name) ? 500 : 700 });
+const INK = "var(--foreground-on-dark-primary-default)";
+const INK2 = "var(--foreground-on-dark-secondary-default)";
+
+// Данные по состоянию: installed — что сообщил блок (null — не сообщает), latest — ответ сервера по модели.
+function sdData(state) {
+  const latest = { tag: "2.20", fob: "1.08" };
+  const check = state === "checking" ? "loading" : state === "check-failed" ? "error" : "done";
+  const t1 = { key: "t1", kind: "tag", name: "Метка 1", num: 1, addr: "F6188313125D", link: "near", dbm: 52, v: "2,90", pct: 87, installed: "2.20" };
+  const t2 = { key: "t2", kind: "tag", name: "Метка 2", num: 2, addr: "C9B5B94C136E", link: "near", dbm: 49, v: "3,02", pct: 95, installed: "2.20" };
+  const f1 = { key: "f1", kind: "fob", name: "Брелок 1", num: 1, addr: "E19428CD0C15", link: "near", dbm: 61, installed: "1.08" };
+  if (state !== "normal") { t1.installed = "2.14"; f1.installed = "1.06"; }
+  if (state === "offline-tag") { t1.link = "offline"; t1.dbm = null; t1.v = null; t1.stale = true; }
+  if (state === "unknown-version") { t1.installed = null; t2.installed = null; f1.installed = null; }
+  return { check, latest, tags: [t1, t2], fobs: [f1] };
+}
+const sdNewer = (a, b) => { const p = (s) => s.split(".").map(Number); const [x, y] = [p(a), p(b)]; for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+// Итог сравнения для устройства: update | actual | unknown | loading | error.
+function sdFw(d, data) {
+  if (data.check === "loading") return "loading";
+  if (data.check === "error") return "error";
+  const latest = data.latest[d.kind];
+  if (!d.installed) return "unknown";
+  return sdNewer(latest, d.installed) ? "update" : "actual";
+}
+
+const SD_SVG = {};
+function sdSvg(src) { if (!SD_SVG[src]) SD_SVG[src] = fetch(src).then((r) => (r.ok ? r.text() : "")).catch(() => ""); return SD_SVG[src]; }
+function SdDevIcon({ kind, off, size = 56 }) {
+  const src = kind === "fob" ? "../peripheral-devices/icons/keychain_watch.svg" : "../peripheral-devices/icons/token.svg";
+  const [svg, setSvg] = React.useState("");
+  React.useEffect(() => { let on = true; sdSvg(src).then((t) => on && setSvg(t)); return () => { on = false; }; }, [src]);
+  const ic = Math.round(size * 0.78);
+  return (
+    <span aria-hidden="true" style={{ position: "relative", width: size, height: size, flex: "none", borderRadius: "var(--r-card-small-radius)", background: "var(--background-surface-highlight)", display: "grid", placeItems: "center" }}>
+      <span className="sd-svg" style={{ width: ic, height: ic, color: off ? INK2 : "var(--success-default)" }} dangerouslySetInnerHTML={{ __html: svg }} />
+      {off && <span style={{ position: "absolute", right: "calc(-1 * var(--space-4))", bottom: "calc(-1 * var(--space-4))", width: "var(--icon-m)", height: "var(--icon-m)", borderRadius: "var(--r-round-radius)", background: "var(--error-default)", display: "grid", placeItems: "center" }}><SdIcon icon="link_off" size={16} color="var(--background-surface-card)" /></span>}
+    </span>
+  );
+}
+
+function SdStatusTag({ off }) {
+  return (
+    <span style={{ ...sdT("additional0"), display: "inline-flex", alignItems: "center", height: "var(--h-tag)", padding: "0 var(--space-12)", boxSizing: "border-box", borderRadius: "var(--r-tags-radius)", border: "1px solid var(--border-highlight)", background: off ? "var(--error-highlight)" : "var(--success-highlight)", color: INK, textTransform: "uppercase", whiteSpace: "nowrap", flex: "none" }}>{off ? "Нет связи" : "В зоне"}</span>
+  );
+}
+
+function SdSignal({ dbm, cls }) {
+  const lv = dbm <= 60 ? 4 : dbm <= 75 ? 3 : 2;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-8)", whiteSpace: "nowrap" }}>
+      <span aria-label={`Сигнал: ${lv === 4 ? "отличный" : "хороший"}`} style={{ display: "inline-flex", alignItems: "flex-end", gap: 2, height: 20 }}>
+        {[1, 2, 3, 4].map((i) => <span key={i} style={{ width: 4, height: 5 + i * 4, borderRadius: "var(--r-checkbox-radius)", background: i <= lv ? INK : "var(--border-light)" }} />)}
+      </span>
+      <span style={{ ...sdT("headline3"), color: INK, fontVariantNumeric: "tabular-nums" }}>{"\u2212" + dbm + " dBm"}</span>
+      {cls && <span style={{ ...sdT("paragraph2"), color: INK2 }}>{lv === 4 ? "Отличный" : "Хороший"}</span>}
+    </span>
+  );
+}
+
+function SdBattery({ v, pct, cls }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-8)", whiteSpace: "nowrap" }}>
+      <span aria-label="Заряд 4 из 4" style={{ display: "inline-flex", alignItems: "center" }}>
+        <span style={{ width: 24, height: 14, boxSizing: "border-box", border: `2px solid ${INK}`, borderRadius: "var(--r-checkbox-radius)", padding: 2, display: "flex", gap: 1 }}>{[1, 2, 3].map((i) => <span key={i} style={{ flex: 1, background: INK }} />)}</span>
+        <span style={{ width: 3, height: 6, background: INK }} />
+      </span>
+      <span style={{ ...sdT("headline3"), color: INK, fontVariantNumeric: "tabular-nums" }}>{v} В</span>
+      {cls && <span style={{ ...sdT("paragraph2"), color: INK2 }}>{pct} %</span>}
+    </span>
+  );
+}
+
+// Отметка «есть новее»: иконка в info-тоне, текст чернилами (DESIGN.md → «Цвет»: статус — иконкой, текст — чернилами).
+function SdNewMark({ version, appear }) {
+  return (
+    <span data-mark="update" style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-4)", whiteSpace: "nowrap", animation: appear ? "sdAppear var(--motion-fast) ease-out both" : "none" }}>
+      <SdIcon icon="arrow_circle_up" size={24} color="var(--info-default)" />
+      <span style={{ ...sdT("headline3"), color: INK }}>Новая {version}</span>
+    </span>
+  );
+}
+
+function SdRow({ d, data, selected, onClick }) {
+  const off = d.link === "offline";
+  const fw = sdFw(d, data);
+  return (
+    <button type="button" className="sd-hit" onClick={onClick} aria-label={`${d.name}, ${off ? "нет связи" : "в зоне"}${d.installed ? `, ПО ${d.installed}` : ""}${fw === "update" ? `, доступна ${data.latest[d.kind]}` : ""}`}
+      style={{ display: "flex", gap: "var(--space-16)", padding: "var(--space-16)", minHeight: "var(--h-list-item)", boxSizing: "border-box", borderRadius: "var(--r-list-item-radius)", border: `1px solid ${selected ? "var(--border-focus)" : "var(--border-highlight)"}`, background: off ? "var(--error-highlight)" : selected ? "var(--background-surface-highlight)" : "var(--background-surface-card)", color: INK, textAlign: "left", width: "100%" }}>
+      <SdDevIcon kind={d.kind} off={off} />
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+        <span style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-8)" }}>
+          <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+            <span style={sdT("headline2")}>{d.name}</span>
+            <span style={{ ...sdT("mono2"), color: INK2, letterSpacing: ".02em" }}>{d.addr}</span>
+          </span>
+          <SdStatusTag off={off} />
+        </span>
+        {!off && (
+          <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "var(--space-16)", rowGap: "var(--space-8)" }}>
+            {d.dbm != null && <SdSignal dbm={d.dbm} />}
+            {d.v && <SdBattery v={d.v} />}
+            {d.installed && <span data-version style={{ ...sdT("headline3"), color: INK, whiteSpace: "nowrap" }}>ПО {d.installed}</span>}
+            {fw === "update" && <SdNewMark version={data.latest[d.kind]} appear />}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+function SdGroupHead({ title, count }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", minHeight: "var(--touch-min)", padding: "var(--space-8) var(--space-8) 0" }}>
+      <span style={{ ...sdT("additional0"), color: INK2, textTransform: "uppercase", flex: 1 }}>{title}</span>
+      {count != null && <span style={{ ...sdT("additional0"), color: INK2 }}>{count}</span>}
+    </div>
+  );
+}
+
+function SdBlockHeader() {
+  const cell = (label, value, sub) => (
+    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      <span style={{ ...sdT("additional0"), color: INK2 }}>{label}</span>
+      <span style={sdT("headline2")}>{value}</span>
+      {sub && <span style={{ ...sdT("paragraph3"), color: INK2 }}>{sub}</span>}
+    </div>
+  );
+  return (
+    <div style={{ display: "flex", gap: "var(--space-16)", padding: "var(--space-16)", borderRadius: "var(--r-card-medium-radius)", background: "var(--background-surface-card)", border: "1px solid var(--border-highlight)" }}>
+      {cell("Базовый блок", "DX4GA_V13", "Прошивка 3.82")}
+      {cell("BLE-модуль", "Версия 4.48")}
+    </div>
+  );
+}
+
+function SdSummary({ attention, total, online }) {
+  const bad = attention > 0;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "var(--space-12)", minHeight: "var(--h-list-item)", boxSizing: "border-box", padding: "var(--space-12) var(--space-16)", borderRadius: "var(--r-card-medium-radius)", background: bad ? "var(--error-highlight)" : "var(--background-surface-card)", border: "1px solid var(--border-highlight)" }}>
+      <SdIcon icon={bad ? "warning" : "check_circle"} size={32} color={bad ? "var(--error-default)" : "var(--success-default)"} />
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+        <span style={sdT("headline2")}>{bad ? `Требуют внимания: ${attention}` : "Все устройства на связи"}</span>
+        <span style={{ ...sdT("paragraph3"), color: INK2 }}>Устройств: {total} · на связи: {online}</span>
+      </div>
+      {bad && <span style={{ ...sdT("headline3"), color: INK, textTransform: "uppercase", display: "inline-flex", alignItems: "center", minHeight: "var(--touch-min)" }}>Показать<SdIcon icon="chevron_right" size={24} color="var(--error-default)" /></span>}
+    </div>
+  );
+}
+
+// Строка «Версия ПО» шита: значение + статус сравнения с сервером.
+function SdVersionRow({ d, data, onRetry }) {
+  const off = d.link === "offline";
+  const fw = sdFw(d, data);
+  const latest = data.latest[d.kind];
+  const value = d.installed ? d.installed : "Блок не сообщает";
+  const status = {
+    update: { icon: "arrow_circle_up", tint: "var(--info-default)", text: `Доступно обновление: ${latest}` },
+    actual: { icon: "check_circle", tint: "var(--success-default)", text: "Актуальная" },
+    unknown: { icon: "cloud_done", tint: INK2, text: `На сервере: ${latest}` },
+    loading: { spin: true, text: "Поиск обновлений…" },
+    error: { icon: "cloud_off", tint: INK2, text: "Нет связи с сервером", retry: true },
+  }[fw];
+  return (
+    <div data-row="version" style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)", padding: "var(--space-12) 0", borderBottom: "1px solid var(--border-highlight)" }}>
+      <span style={{ ...sdT("paragraph3"), color: INK2 }}>Версия ПО</span>
+      <span style={{ display: "flex", alignItems: "baseline", gap: "var(--space-8)", flexWrap: "wrap" }}>
+        <span style={{ ...sdT(d.installed ? "headline2" : "paragraph2"), color: d.installed ? INK : INK2 }}>{value}</span>
+        {off && d.installed && <span style={{ ...sdT("paragraph3"), color: INK2 }}>до потери связи</span>}
+      </span>
+      <span role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", gap: "var(--space-8)", minHeight: "var(--touch-min)", flexWrap: "wrap" }}>
+        {status.spin ? <span style={{ width: 24, height: 24, display: "grid", placeItems: "center" }}><SdSpinner size={20} strokeWidth={2.5} progress={null} color={INK2} /></span> : <SdIcon icon={status.icon} size={24} color={status.tint} />}
+        <span style={{ ...sdT("paragraph2"), color: fw === "update" ? INK : INK2, flex: 1, minWidth: 0 }}>{status.text}</span>
+        {status.retry && <SdButton type="Secondary" size="S" text="Повторить" icon="refresh" onClick={onRetry} />}
+      </span>
+    </div>
+  );
+}
+
+function SdInfo({ label, children, mono }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", padding: "var(--space-12) 0", borderBottom: "1px solid var(--border-highlight)" }}>
+      <span style={{ ...sdT("paragraph3"), color: INK2 }}>{label}</span>
+      <span style={{ ...sdT(mono ? "mono1" : "headline2"), color: INK }}>{children}</span>
+    </div>
+  );
+}
+
+function SdDetails({ d, data, onRetry, onUpdate, sheet }) {
+  const off = d.link === "offline";
+  const fw = sdFw(d, data);
+  const accent = !off && (fw === "update" || fw === "unknown");
+  const hint = off ? "Недоступно: устройство не на связи." : `${d.kind === "tag" ? "«Поморгать» — устройство моргнёт светодиодом, чтобы его найти. " : ""}«Обновить» — устройство перейдёт в режим прошивки, сессия с блоком закроется.`;
+  const head = (
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-16)" }}>
+        <SdDevIcon kind={d.kind} off={off} size={72} />
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)", alignItems: "flex-start" }}>
+          <span style={sdT("headline1")}>{d.name}</span>
+          <SdStatusTag off={off} />
+        </div>
+      </div>
+  );
+  const fields = (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
+      {off && (
+        <div style={{ display: "flex", gap: "var(--space-12)", padding: "var(--space-16)", borderRadius: "var(--r-card-small-radius)", background: "var(--error-highlight)", border: "1px solid var(--border-highlight)" }}>
+          <SdIcon icon="link_off" size={24} color="var(--error-default)" />
+          <span style={{ ...sdT("paragraph2"), color: INK }}>Устройство приживлено, но не отвечает. Проверьте питание устройства и расстояние до блока.</span>
+        </div>
+      )}
+      <div>
+        <SdVersionRow d={d} data={data} onRetry={onRetry} />
+        <SdInfo label="Тип">{d.kind === "fob" ? "Брелок" : "Метка"}</SdInfo>
+        <SdInfo label="Номер">{d.num}</SdInfo>
+        <SdInfo label="Адрес" mono>{d.addr}</SdInfo>
+        {!off && d.dbm != null && <SdInfo label="Сигнал"><SdSignal dbm={d.dbm} cls /></SdInfo>}
+        {!off && d.v && <SdInfo label="Батарея"><SdBattery v={d.v} pct={d.pct} cls /></SdInfo>}
+      </div>
+      {!off && (
+        <span style={{ display: "flex", alignItems: "center", gap: "var(--space-8)" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "var(--r-round-radius)", background: "var(--success-default)" }} />
+          <span style={{ ...sdT("additional0"), color: INK2 }}>Обновляется каждые несколько секунд</span>
+        </span>
+      )}
+    </div>
+  );
+  const actions = (
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+        {d.kind === "tag" && <SdButton type="Secondary" text="Поморгать" icon="flare" fullWidth disabled={off} />}
+        <SdButton type={accent ? "Accent" : "Secondary"} text="Обновить" icon="system_update" fullWidth disabled={off} onClick={onUpdate} />
+        <span style={{ ...sdT("paragraph3"), color: INK2 }}>{hint}</span>
+      </div>
+  );
+  // В шите, как в коде (DetailsSheetBody): шапка и кнопки на месте, прокручиваются только поля.
+  if (sheet) {
+    return (
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
+        {head}
+        <div style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>{fields}</div>
+        {actions}
+      </div>
+    );
+  }
+  return <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>{head}{fields}{actions}</div>;
+}
+
+function SdConfirm({ d, data, onClose }) {
+  const latest = data.latest[d.kind];
+  return (
+    <div style={{ position: "absolute", inset: 0, background: "var(--background-overlay)", display: "grid", placeItems: "center", padding: "var(--space-24)", zIndex: 5 }}>
+      <div role="dialog" aria-modal="true" aria-label={`Обновить ${d.name}?`} style={{ width: "100%", maxWidth: 420, boxSizing: "border-box", padding: "var(--space-24)", borderRadius: "var(--r-dialog-radius)", background: "var(--background-page-primary)", boxShadow: "var(--elevation-3)", display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
+        <span style={sdT("headline1")}>Обновить {d.name}?</span>
+        <div aria-label={`Сейчас ${d.installed || "неизвестно"}, будет ${latest}`} style={{ display: "flex", alignItems: "center", gap: "var(--space-16)", padding: "var(--space-16)", borderRadius: "var(--r-card-small-radius)", background: "var(--background-surface-highlight)" }}>
+          <span style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}><span style={{ ...sdT("additional0"), color: INK2 }}>Сейчас</span><span style={{ ...sdT("mono0"), color: INK }}>{d.installed || "—"}</span></span>
+          <SdIcon icon="arrow_forward" size={24} color={INK2} />
+          <span style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}><span style={{ ...sdT("additional0"), color: INK2 }}>Будет</span><span style={{ ...sdT("mono0"), color: INK }}>{latest}</span></span>
+        </div>
+        <span style={{ ...sdT("paragraph2"), color: INK }}>Устройство перейдёт в режим прошивки. Сессия с блоком закроется — откроется поиск устройств, где нужно выбрать это устройство для прошивки.</span>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-8)", flexWrap: "wrap" }}>
+          <SdButton type="Tertiary" text="Отмена" onClick={onClose} />
+          <SdButton type="Accent" text="Обновить" onClick={onClose} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SdTopBar({ wide }) {
+  return (
+    <header style={{ flex: "none", height: "var(--h-topbar)", display: "flex", alignItems: "center", gap: "var(--space-4)", padding: "0 var(--space-8)", borderBottom: "1px solid var(--border-highlight)" }}>
+      <button type="button" className="sd-hit" aria-label="Назад" onClick={() => window.psGo && window.psGo("advanced-mount")} style={{ width: "var(--touch-min)", height: "var(--touch-min)", borderRadius: "var(--r-round-radius)", display: "grid", placeItems: "center", color: INK }}><SdIcon icon="arrow_back" size={24} /></button>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <span style={{ ...sdT("headline2"), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Устройства системы</span>
+        <span style={{ ...sdT("paragraph3"), color: INK2 }}>DX4GA_V13 · Bluetooth</span>
+      </div>
+      {wide ? <SdButton type="Secondary" size="S" text="Приживление" icon="add_link" style={{ marginRight: "var(--space-8)" }} />
+        : <button type="button" className="sd-hit" aria-label="Приживление устройств" style={{ width: "var(--touch-min)", height: "var(--touch-min)", borderRadius: "var(--r-round-radius)", display: "grid", placeItems: "center", color: INK }}><SdIcon icon="add_link" size={24} /></button>}
+    </header>
+  );
+}
+
+function SdScreen({ state = "update-available", sheet = "none", win = "compact", theme = "light", font = "normal", scale = 1, label }) {
+  const W = SD_WINDOWS[win] || SD_WINDOWS.compact;
+  const wide = W.w >= SD_WIDE_FROM;
+  const [data, setData] = React.useState(() => sdData(state));
+  const [sel, setSel] = React.useState(sheet === "fob" ? "f1" : sheet === "tag" ? "t1" : wide ? "t1" : null);
+  const [confirm, setConfirm] = React.useState(state === "updating");
+  React.useEffect(() => { setData(sdData(state)); setConfirm(state === "updating"); }, [state]);
+  React.useEffect(() => { setSel(sheet === "fob" ? "f1" : sheet === "tag" ? "t1" : wide ? "t1" : null); }, [sheet, wide]);
+  const all = [...data.tags, ...data.fobs];
+  const d = all.find((x) => x.key === sel);
+  const confirmDev = d || data.tags[0];
+  const offline = all.filter((x) => x.link === "offline").length;
+  const retry = () => { setData({ ...data, check: "loading" }); setTimeout(() => setData((cur) => ({ ...cur, check: "done" })), 900); };
+  const gutter = W.w >= 600 ? "var(--space-32)" : "var(--screen-padding-h)";
+  const list = (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-12)", maxWidth: wide ? 640 : 720, margin: "0 auto", padding: `var(--space-16) ${gutter} var(--space-24)` }}>
+      <SdBlockHeader />
+      <SdSummary attention={offline} total={all.length} online={all.length - offline} />
+      <SdGroupHead title="Метки" count={data.tags.length} />
+      {data.tags.map((x) => <SdRow key={x.key} d={x} data={data} selected={wide && sel === x.key} onClick={() => setSel(x.key)} />)}
+      <SdGroupHead title="Брелоки" />
+      {data.fobs.map((x) => <SdRow key={x.key} d={x} data={data} selected={wide && sel === x.key} onClick={() => setSel(x.key)} />)}
+    </div>
+  );
+  const inner = (
+    <div data-theme={theme} data-screen-label="Устройства системы" style={{ position: "relative", width: W.w, height: W.h, overflow: "hidden", display: "flex", flexDirection: "column", background: "var(--background-page-primary)", color: INK, fontFamily: "var(--font-sans)", ...(font === "large" ? SD_LARGE : null), ...(scale !== 1 ? { transform: `scale(${scale})`, transformOrigin: "top left" } : null) }}>
+      <SdTopBar wide={wide} />
+      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+        <div style={{ flex: 1, minWidth: 0, overflowY: "auto" }}>{list}</div>
+        {wide && (
+          <aside aria-label="Подробнее" style={{ width: W.w >= 1100 ? 460 : 380, flex: "none", overflowY: "auto", boxSizing: "border-box", padding: "var(--space-20) var(--space-24)", background: "var(--background-surface-card)", borderLeft: "1px solid var(--border-highlight)" }}>
+            {d ? <SdDetails d={d} data={data} onRetry={retry} onUpdate={() => setConfirm(true)} /> : <span style={{ ...sdT("paragraph2"), color: INK2 }}>Выберите устройство</span>}
+          </aside>
+        )}
+      </div>
+      {!wide && d && (
+        <div style={{ position: "absolute", inset: 0, background: "var(--background-overlay)", display: "flex", flexDirection: "column", justifyContent: "flex-end", zIndex: 4 }} onClick={(e) => e.target === e.currentTarget && setSel(null)}>
+          <div role="dialog" aria-label="Подробнее" style={{ maxHeight: "80%", display: "flex", flexDirection: "column", boxSizing: "border-box", padding: "var(--space-8) var(--space-16) var(--space-24) var(--screen-padding-h)", borderRadius: "var(--r-sheet-radius) var(--r-sheet-radius) 0 0", background: "var(--background-page-primary)", boxShadow: "var(--elevation-3)" }}>
+            <div style={{ display: "grid", placeItems: "center", height: "var(--space-24)" }}><span style={{ width: 40, height: 4, borderRadius: "var(--r-round-radius)", background: "var(--border-light)" }} /></div>
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <span style={{ ...sdT("additional0"), color: INK2, textTransform: "uppercase", flex: 1 }}>Подробнее</span>
+              <button type="button" className="sd-hit" aria-label="Закрыть" onClick={() => setSel(null)} style={{ width: "var(--touch-min)", height: "var(--touch-min)", borderRadius: "var(--r-round-radius)", display: "grid", placeItems: "center", color: INK }}><SdIcon icon="close" size={24} /></button>
+            </div>
+            <SdDetails sheet d={d} data={data} onRetry={retry} onUpdate={() => setConfirm(true)} />
+          </div>
+        </div>
+      )}
+      {confirm && <SdConfirm d={confirmDev} data={data} onClose={() => setConfirm(false)} />}
+    </div>
+  );
+  if (scale === 1) return inner;
+  return <div aria-label={label} style={{ width: Math.round(W.w * scale), height: Math.round(W.h * scale), overflow: "hidden", borderRadius: "var(--r-card-medium-radius)", border: "1px solid var(--border-highlight)", flex: "none" }}>{inner}</div>;
+}
+
+const SD_CSS = `.sd-svg svg{width:100%;height:100%;display:block}
+.sd-svg svg [stroke]{vector-effect:non-scaling-stroke;stroke-width:2px}
+.sd-hit{cursor:pointer;font:inherit;border:0;background:transparent;padding:0}
+.sd-hit:focus-visible{outline:var(--w-focus-width) solid var(--border-focus);outline-offset:calc(-1 * var(--w-focus-width))}
+@keyframes sdAppear{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){[data-mark]{animation:none!important}}`;
+
+function SdSeg({ title, items, value, onChange }) {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-4)", padding: "var(--space-4)", borderRadius: "var(--r-card-small-radius)", background: "var(--background-surface-card)", border: "1px solid var(--border-highlight)" }}>
+      <span style={{ ...sdT("paragraph3"), padding: "0 var(--space-8)", color: INK2 }}>{title}</span>
+      {Object.entries(items).map(([k, l]) => (
+        <button key={k} type="button" className="sd-hit" aria-pressed={value === k} onClick={() => onChange(k)} style={{ ...sdT("paragraph3"), fontWeight: 700, minHeight: "var(--touch-min)", padding: "0 var(--space-12)", borderRadius: "var(--r-buttons-radius)", background: value === k ? "var(--background-surface-primary)" : "transparent", color: value === k ? "var(--foreground-on-light-primary-default)" : INK }}>{l}</button>
+      ))}
+    </div>
+  );
+}
+
+function SdProtoDemo() {
+  const [state, setState] = React.useState(sdQ("state") || sdQ("scenario") || "update-available");
+  const [sheet, setSheet] = React.useState(sdQ("sheet") || "none");
+  const [win, setWin] = React.useState(sdQ("window") || sdQ("win") || "compact");
+  const [theme, setTheme] = React.useState(sdQ("theme") || "light");
+  const [font, setFont] = React.useState(sdQ("font") || "normal");
+  const bare = sdQ("bare") === "1" || sdQ("bare") === "true";
+  return (
+    <div data-theme={theme} style={{ minHeight: "100vh", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--space-16)", padding: bare ? 0 : "var(--space-24) var(--space-16)", background: "var(--background-surface-medium-highlight)", fontFamily: "var(--font-sans)", color: INK }}>
+      <style>{SD_CSS}</style>
+      {!bare && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-8)", justifyContent: "center", maxWidth: 1320 }}>
+          <SdSeg title="Состояние" items={SD_STATES} value={state} onChange={setState} />
+          <SdSeg title="Шит" items={SD_SHEETS} value={sheet} onChange={setSheet} />
+          <SdSeg title="Окно" items={Object.fromEntries(Object.entries(SD_WINDOWS).map(([k, v]) => [k, v.label]))} value={win} onChange={setWin} />
+          <SdSeg title="Тема" items={{ light: "Светлая", dark: "Тёмная" }} value={theme} onChange={setTheme} />
+          <SdSeg title="Шрифт" items={{ normal: "Обычный", large: "150 %" }} value={font} onChange={setFont} />
+          <a href="SystemDevicesStates.dc.html" style={{ ...sdT("paragraph2"), fontWeight: 700, alignSelf: "center", padding: "0 var(--space-8)", color: INK }}>Все состояния рядом →</a>
+        </div>
+      )}
+      <div style={{ borderRadius: bare ? 0 : "var(--r-card-large-radius)", overflow: "hidden", border: bare ? "none" : "1px solid var(--border-highlight)" }}>
+        <SdScreen key={[state, sheet, win, theme, font].join()} state={state} sheet={sheet} win={win} theme={theme} font={font} />
+      </div>
+    </div>
+  );
+}
+
+const SD_CANVAS = [
+  ["Список", [["update-available", "none", "Есть новее"], ["normal", "none", "Актуальная"], ["unknown-version", "none", "Версия неизвестна"], ["offline-tag", "none", "Метка без связи"]]],
+  ["Шит «Подробнее»", [["update-available", "tag", "Метка: есть новее"], ["normal", "tag", "Метка: актуальная"], ["checking", "tag", "Поиск обновлений"], ["check-failed", "tag", "Сервер недоступен"], ["unknown-version", "tag", "Блок не сообщает"], ["offline-tag", "tag", "Метка без связи"], ["update-available", "fob", "Брелок: есть новее"], ["updating", "tag", "Подтверждение"]]],
+];
+
+function SdStatesDemo() {
+  const theme = sdQ("theme") || "light";
+  return (
+    <div data-theme={theme} style={{ minHeight: "100vh", boxSizing: "border-box", padding: "var(--space-24)", background: "var(--background-surface-medium-highlight)", color: INK, fontFamily: "var(--font-sans)", display: "flex", flexDirection: "column", gap: "var(--space-32)" }}>
+      <style>{SD_CSS}</style>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+        <span style={sdT("title2")}>Устройства системы — версия ПО меток и брелоков</span>
+        <span style={{ ...sdT("paragraph2"), color: INK2 }}>Compact 412×915 в масштабе 0,5; прототип — <a href="SystemDevices.dc.html" style={{ color: INK }}>SystemDevices.dc.html</a></span>
+      </div>
+      {SD_CANVAS.map(([title, cells]) => (
+        <section key={title} style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}>
+          <span style={sdT("headline1")}>{title}</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-24)" }}>
+            {cells.map(([st, sh, cap]) => (
+              <figure key={st + sh} style={{ margin: 0, display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+                <figcaption style={sdT("headline3")}>{cap} <span style={{ ...sdT("mono2"), color: INK2 }}>?state={st}{sh !== "none" ? `&sheet=${sh}` : ""}</span></figcaption>
+                <SdScreen state={st} sheet={sh} theme={theme} scale={0.5} label={cap} />
+              </figure>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+Object.assign(window, { SdProtoDemo, SdStatesDemo, SdScreen });

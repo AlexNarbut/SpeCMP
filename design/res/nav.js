@@ -68,6 +68,8 @@
     'peripheral-devices-foldable': 'features/peripheral-devices/PeripheralDevicesFoldable.html',
     'peripheral-devices-states':  'features/peripheral-devices/PeripheralDevicesStates.html',
     'peripheral-devices-parts':   'features/peripheral-devices/PeripheralDevicesParts.html',
+    'system-devices':             'features/system-devices/SystemDevices.dc.html',
+    'system-devices-states':      'features/system-devices/SystemDevicesStates.dc.html',
     'fast-mount':          'features/fast-mount/FastMount.html',
     'fast-mount-tablet':   'features/fast-mount/FastMountTablet.html',
     'fast-mount-desktop':  'features/fast-mount/FastMountDesktop.html',
