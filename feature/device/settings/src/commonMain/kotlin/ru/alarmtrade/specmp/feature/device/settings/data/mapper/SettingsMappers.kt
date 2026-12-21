@@ -100,7 +100,14 @@ internal fun SdkSettingItem.toRootSection(): SettingsSection = when (val node = 
 
 @Suppress("LongMethod", "CyclomaticComplexMethod") // плоский when по 13 типам SDK
 internal fun SdkSettingItem.toDomain(): SettingNode = when (this) {
-    is SdkSettingsSubmenu -> SettingsSection(id, number, name, description, childItems.map { it.toDomain() })
+    is SdkSettingsSubmenu -> SettingsSection(
+        id,
+        number,
+        name,
+        description,
+        childItems.map { it.toDomain() },
+        uuid = uuid.ifEmpty { null },
+    )
 
     is SdkSwitchSetting -> SwitchSetting(
         id,

@@ -97,6 +97,20 @@ class SettingsMappersTest {
     }
 
     @Test
+    fun `submenu keeps sdk uuid`() {
+        val sdk = SdkSettingsSubmenu(
+            id = 287,
+            uuid = "timerChannelBlockMenu_actions_proto",
+            name = "Выбор действия",
+            number = "4.1.2",
+            privacy = 0,
+            childItems = emptyList(),
+        )
+
+        assertEquals("timerChannelBlockMenu_actions_proto", assertIs<SettingsSection>(sdk.toDomain()).uuid)
+    }
+
+    @Test
     fun `a single setting as root is wrapped into a section`() {
         val root = switch(id = 7, value = true).toRootSection()
 

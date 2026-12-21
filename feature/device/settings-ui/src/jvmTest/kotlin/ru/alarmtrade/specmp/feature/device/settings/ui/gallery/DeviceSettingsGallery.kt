@@ -258,11 +258,12 @@ class DeviceSettingsGallery {
         id,
         "9.$number",
         "Блок таймерных каналов №$number",
-        section(
+        SettingsSection(
             id * 100 + 2,
             "9.$number.2",
             "Выбор действия",
-            *actions.mapIndexed { i, action ->
+            null,
+            actions.mapIndexed { i, action ->
                 opt(
                     id * 10_000 + 200 + i,
                     "9.$number.2.${i + 1}",
@@ -270,7 +271,8 @@ class DeviceSettingsGallery {
                     action,
                     listOf("Нет", "Открыть"),
                 )
-            }.toTypedArray(),
+            },
+            uuid = "timerChannelBlockMenu_actions_proto",
         ),
     )
 
