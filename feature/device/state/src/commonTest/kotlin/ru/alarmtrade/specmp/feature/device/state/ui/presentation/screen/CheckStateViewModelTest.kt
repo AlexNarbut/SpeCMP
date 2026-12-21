@@ -627,12 +627,66 @@ class CheckStateViewModelTest {
         assertEquals(listOf(StateCommand.SERVICE_MODE_OFF), repository.sent)
         assertEquals(CheckStateDialog.ServiceMode(busy = true), vm.state.value.dialog)
 
-        vm.onDialogDismiss()
         emit(vehicle(serviceMode = true))
         assertEquals(CheckStateDialog.ServiceMode(busy = true), vm.state.value.dialog)
 
         emit(vehicle())
         assertNull(vm.state.value.dialog)
+    }
+
+    @Test
+    fun `busy service sheet can be closed, the command still reports like the pult`() = test {
+        repository.reply = Response.Success(CommandReply.REJECTED)
+        val gate = CompletableDeferred<Unit>()
+        repository.gate = gate
+        val vm = viewModel()
+        emit(vehicle(serviceMode = true))
+        vm.onHeroTap()
+        vm.onServiceOff()
+        runCurrent()
+        assertEquals(CheckStateDialog.ServiceMode(busy = true), vm.state.value.dialog)
+
+        vm.onDialogDismiss()
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(StateCommand.SERVICE_MODE_OFF, vm.state.value.pending)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+        assertEquals(
+            CheckStateEffect.CommandFinished(StateCommand.SERVICE_MODE_OFF, CommandOutcome.REJECTED),
+            effects.last(),
+        )
+    }
+
+    @Test
+    fun `fast mount reports program mode off after the automatic exit`() = test {
+        viewModel(fastMount = true)
+        emit(vehicle(programMode = true))
+        assertEquals(1, programMode.exits)
+        emit(vehicle())
+        assertEquals(listOf<CheckStateEffect>(CheckStateEffect.ProgramModeOff), effects.toList())
+    }
+
+    @Test
+    fun `without a link the hero opens no program or service sheet`() = test {
+        val vm = viewModel()
+        emit(vehicle(serviceMode = true, programMode = true))
+        assertTrue(vm.state.value.linked)
+
+        sessionRepository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertEquals(false, vm.state.value.linked)
+        vm.onHeroTap()
+        runCurrent()
+        assertNull(vm.state.value.dialog)
+
+        sessionRepository.link.value = DeviceLinkState.READY
+        runCurrent()
+        vm.onHeroTap()
+        runCurrent()
+        assertEquals(CheckStateDialog.ProgramMode(), vm.state.value.dialog)
     }
 
     @Test

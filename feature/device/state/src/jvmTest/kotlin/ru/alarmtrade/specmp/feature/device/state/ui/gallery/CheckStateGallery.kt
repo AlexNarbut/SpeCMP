@@ -61,6 +61,7 @@ class CheckStateGallery {
         deviceName = "Pandora DX-4GS",
         deviceId = 107131,
         fastMount = fastMount,
+        linked = true,
         vehicle = vehicle,
         tick = 5,
         commands = commandsFor(vehicle, fastMount),
@@ -117,19 +118,72 @@ class CheckStateGallery {
         ),
     )
 
-    @Test
-    fun s06ServiceMode() = render("s06_service", state(normal.copy(serviceMode = true, programMode = true)), tab = 0)
+    private val program = normal.copy(programMode = true)
+    private val service = normal.copy(serviceMode = true)
+
+    /** Состояния карточки статуса и шитов (`?state=` макета `CheckStateFinal`); [large] — ещё крупный шрифт на 412. */
+    private fun mode(name: String, state: CheckStateState, large: Boolean = false) {
+        render("m_$name", state, tab = 0)
+        if (!large) return
+        StateGallery.render(outDir, "check_m_${name}_large", windows = listOf(412 to 915)) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = LARGE_FONT)) {
+                CheckStateContent(state = state, actions = CheckStateActions(), initialTab = 0)
+            }
+        }
+    }
 
     @Test
-    fun s06bProgramOnly() = render("s06b_program", state(normal.copy(programMode = true)), tab = 0)
+    fun m01Normal() = mode("01_normal", state(normal))
 
     @Test
-    fun s06cServiceOnly() =
-        render("s06c_service_only", state(normal.copy(serviceMode = true, security = SecurityState.ARMED)), tab = 0)
+    fun m02Loading() = mode("02_loading", state(null))
 
     @Test
-    fun s06dProgramExit() =
-        render("s06d_program_exit", state(normal.copy(programMode = true)).copy(programExiting = true), tab = 0)
+    fun m03Alarm() = mode(
+        "03_alarm",
+        state(
+            normal.copy(
+                security = SecurityState.ARMED,
+                alarm = true,
+                zones =
+                    normal.zones + (Zone.TRUNK to ZoneValue.ALARM),
+            ),
+        ),
+    )
+
+    @Test
+    fun m04Program() = mode("04_program", state(program), large = true)
+
+    @Test
+    fun m05ProgramSheet() = mode("05_program_sheet", state(program).copy(dialog = CheckStateDialog.ProgramMode()))
+
+    @Test
+    fun m06ProgramSheetError() =
+        mode("06_program_sheet_error", state(program).copy(dialog = CheckStateDialog.ProgramMode(error = true)))
+
+    @Test
+    fun m07Stale() = mode("07_stale", state(normal).copy(staleSeconds = 14), large = true)
+
+    @Test
+    fun m08StaleSheet() = mode("08_stale_sheet", state(normal).copy(staleSeconds = 14, dialog = CheckStateDialog.Stale))
+
+    @Test
+    fun m09Service() = mode("09_service", state(service), large = true)
+
+    @Test
+    fun m10ServiceSheet() = mode("10_service_sheet", state(service).copy(dialog = CheckStateDialog.ServiceMode()))
+
+    @Test
+    fun m11ServiceSheetBusy() =
+        mode("11_service_sheet_busy", state(service).copy(dialog = CheckStateDialog.ServiceMode(busy = true)))
+
+    @Test
+    fun m12ProgramExitFastMount() =
+        mode("12_program_exit_fast", state(program, fastMount = true).copy(programExiting = true))
+
+    @Test
+    fun m13Offline() = mode("13_offline_program", state(program).copy(linked = false))
 
     @Test
     fun s07Autostart() = both(
@@ -204,9 +258,6 @@ class CheckStateGallery {
         "s23_speed_no_gps",
         state(normal.copy(speedKmh = 57, link = normal.link.copy(gpsFix = false))),
     )
-
-    @Test
-    fun s10Stale() = render("s10_stale", state(normal).copy(staleSeconds = 14), tab = 0)
 
     @Test
     fun s11Commands() = render(
@@ -474,5 +525,6 @@ class CheckStateGallery {
 
     private companion object {
         val NarrowPhones = listOf(360 to 800, 393 to 852)
+        const val LARGE_FONT = 1.6f
     }
 }

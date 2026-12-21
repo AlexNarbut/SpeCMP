@@ -128,7 +128,7 @@ class CheckStateViewModel(
     }
 
     private suspend fun onDeviceReady(device: AlarmDevice) = subIntent {
-        reduce { copy(deviceName = device.systemName, deviceId = device.systemId) }
+        reduce { copy(deviceName = device.systemName, deviceId = device.systemId, linked = true) }
     }
 
     // Работа с блоком уже отменена (launchOnDevice); кнопки в отправке — «Нет связи», PIN закрыт.
@@ -137,6 +137,7 @@ class CheckStateViewModel(
         reduce {
             val lost = pending?.let { it to CommandStatus.Finished(CommandOutcome.NO_LINK, resultSeq + 1) }
             copy(
+                linked = false,
                 pending = null,
                 statuses = if (lost != null) statuses + lost else statuses,
                 resultSeq = lost?.second?.seq ?: resultSeq,
@@ -168,7 +169,7 @@ class CheckStateViewModel(
             )
         }
         if (fastMount && vehicle.programMode) exitProgramModeOnce()
-        if (!fastMount && programWasOn && !vehicle.programMode) postSideEffect(CheckStateEffect.ProgramModeOff)
+        if (programWasOn && !vehicle.programMode) postSideEffect(CheckStateEffect.ProgramModeOff)
     }
 
     // Быстрый монтаж: блок в режиме программирования не охраняет — выводим его оттуда один раз.
@@ -214,14 +215,7 @@ class CheckStateViewModel(
 
     fun onHeroTap() {
         intent {
-            val state = currentState
-            val vehicle = state.vehicle ?: return@intent
-            val dialog = when {
-                state.staleSeconds != null -> CheckStateDialog.Stale
-                state.programLocked && !state.alarm -> CheckStateDialog.ProgramMode()
-                !fastMount && vehicle.serviceMode -> CheckStateDialog.ServiceMode()
-                else -> return@intent
-            }
+            val dialog = currentState.heroSheet ?: return@intent
             reduce { copy(dialog = dialog) }
         }
     }
@@ -236,7 +230,7 @@ class CheckStateViewModel(
         }
     }
 
-    /** Шит остаётся открытым до снимка без ТО; не вышло — кнопка возвращается, итог — как у пульта. */
+    /** Шит ждёт снимка без ТО, но закрывается и раньше: команда не отменяется, итог — как у пульта. */
     fun onServiceOff() {
         intent {
             val dialog = currentState.dialog as? CheckStateDialog.ServiceMode ?: return@intent
@@ -296,7 +290,6 @@ class CheckStateViewModel(
                 val busy = when (val current = dialog) {
                     is CheckStateDialog.Pin -> current.pin.sending
                     is CheckStateDialog.Blocked -> current.block.disarming
-                    is CheckStateDialog.ServiceMode -> current.busy
                     else -> false
                 }
                 if (busy) this else copy(dialog = null)

@@ -19,11 +19,13 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Zone
  * @property customButtons кнопки пульта, выбранные пользователем; `null` — набор по умолчанию.
  * @property setup открыто окно «Настройка кнопок».
  * @property programExiting быстрый монтаж: приложение само выводит блок из режима программирования.
+ * @property linked связь с блоком есть; без неё карточка статуса не открывает шиты по последнему снимку.
  */
 @Immutable
 data class CheckStateState(
     val deviceName: String? = null,
     val deviceId: Long? = null,
+    val linked: Boolean = false,
     val fastMount: Boolean = false,
     val vehicle: VehicleState? = null,
     val tick: Int = 0,
@@ -50,6 +52,19 @@ data class CheckStateState(
 
     /** Расширенный монтаж, блок в режиме программирования: команды пульта, кроме выхода, открывают шит. */
     val programLocked: Boolean get() = !fastMount && vehicle?.programMode == true
+
+    /** Шит по касанию карточки статуса; `null` — карточка не нажимается. В быстром монтаже ТО — командой пульта. */
+    val heroSheet: CheckStateDialog?
+        get() {
+            val vehicle = vehicle ?: return null
+            return when {
+                !linked -> null
+                staleSeconds != null -> CheckStateDialog.Stale
+                programLocked && !alarm -> CheckStateDialog.ProgramMode()
+                !fastMount && vehicle.serviceMode -> CheckStateDialog.ServiceMode()
+                else -> null
+            }
+        }
 
     val buttons: List<PultButton>
         get() = customButtons ?: DefaultButtons
