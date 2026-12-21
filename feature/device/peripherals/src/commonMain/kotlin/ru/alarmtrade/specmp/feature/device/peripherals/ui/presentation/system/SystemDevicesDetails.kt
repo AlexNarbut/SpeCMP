@@ -91,6 +91,7 @@ import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.component
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.formatDecimal
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.batteryLow
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.batteryPercent
+import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.macAddressText
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.ui
 
 internal const val SYSTEM_BLINK_TAG = "peripherals_blink"
@@ -386,7 +387,11 @@ private fun detailCells(model: DetailsModel): List<DetailCell> {
     cells +=
         DetailCell(stringResource(Strings.string.peripherals_details_label_type), stringResource(device.type.ui.name))
     cells += DetailCell(stringResource(Strings.string.peripherals_details_label_number), device.number.toString())
-    cells += DetailCell(stringResource(Strings.string.peripherals_details_label_address), device.address, mono = true)
+    cells += DetailCell(
+        stringResource(Strings.string.peripherals_details_label_address),
+        macAddressText(device.address),
+        mono = true,
+    )
     if (model.offline) return cells
     device.signalDbm?.let { dbm ->
         cells += DetailCell(stringResource(Strings.string.peripherals_details_label_signal)) { SignalBars(dbm = dbm) }

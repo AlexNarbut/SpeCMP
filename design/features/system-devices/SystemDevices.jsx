@@ -47,17 +47,20 @@ const INK2 = "var(--foreground-on-dark-secondary-default)";
 // Данные по состоянию. Из ответа 0x87 «информация по адресу»: model, serial, installed (версия ПО; null — нули/пусто в
 // ответе) и хвост по типу (напряжение, температура…); живые сигнал и батарея — из опроса 0x08. latest — каталог
 // сервера по модели из ответа. Модели и серийные номера — примеры.
+// MAC переносится только по двоеточиям.
+const sdMac = (addr) => addr.split(":").flatMap((part, i) => (i ? [":", <wbr key={i} />, part] : [part]));
+
 function sdData(state) {
   const latest = { tag: "2.20", fob: "1.08", relay: "2.05", siren: "1.15", pir: "1.30", door: "3.02" };
   const check = state === "checking" ? "loading" : state === "check-failed" ? "error" : "done";
   const dev = (key, kind, type, num, addr, model, serial, installed, extra = {}) => ({ key, kind, type, name: `${type} ${num}`, num, addr, link: "near", dbm: 52, model, serial, installed, extras: [], ...extra });
-  const t1 = dev("t1", "tag", "Метка", 1, "F6188313125D", "BT-760", "2207150042", "2.14", { v: "2,90", pct: 87 });
-  const t2 = dev("t2", "tag", "Метка", 2, "C9B5B94C136E", "BT-760", "2207150317", "2.20", { dbm: 49, v: "3,02", pct: 95 });
-  const f1 = dev("f1", "fob", "Брелок", 1, "E19428CD0C15", "D-030", "2104020871", "1.06", { dbm: 61 });
-  const r1 = dev("r1", "relay", "Радиореле", 1, "D40E6A71B208", "BTR-101", "2301110254", "2.05", { link: "online", dbm: 58, extras: [["Напряжение", "12,4 В"], ["Состояние", "Не заблокировано"]] });
-  const s1 = dev("s1", "siren", "Сирена RHM", 1, "CB31F09A4E77", "RHM-03BT", "2208300119", "1.12", { link: "online", dbm: 64, extras: [["Температура", "24 °C"]] });
-  const p1 = dev("p1", "pir", "PIR-датчик", 1, "EE7A21C3905B", "PIR-100", "2302170066", "1.30", { link: "online", dbm: 55, extras: [["Напряжение", "3,01 В"], ["Температура", "21 °C"], ["Адрес датчика", "2"]] });
-  const d1 = dev("d1", "door", "Датчик двери", 1, "F0A3C2185D9E", "DMS-100BT", "2210050731", "3.01", { link: "online", dbm: 57, extras: [["Напряжение", "3,05 В"], ["Температура", "19 °C"]] });
+  const t1 = dev("t1", "tag", "Метка", 1, "F6:18:83:13:12:5D", "BT-760", "2207150042", "2.14", { v: "2,90", pct: 87 });
+  const t2 = dev("t2", "tag", "Метка", 2, "C9:B5:B9:4C:13:6E", "BT-760", "2207150317", "2.20", { dbm: 49, v: "3,02", pct: 95 });
+  const f1 = dev("f1", "fob", "Брелок", 1, "E1:94:28:CD:0C:15", "D-030", "2104020871", "1.06", { dbm: 61 });
+  const r1 = dev("r1", "relay", "Радиореле", 1, "D4:0E:6A:71:B2:08", "BTR-101", "2301110254", "2.05", { link: "online", dbm: 58, extras: [["Напряжение", "12,4 В"], ["Состояние", "Не заблокировано"]] });
+  const s1 = dev("s1", "siren", "Сирена RHM", 1, "CB:31:F0:9A:4E:77", "RHM-03BT", "2208300119", "1.12", { link: "online", dbm: 64, extras: [["Температура", "24 °C"]] });
+  const p1 = dev("p1", "pir", "PIR-датчик", 1, "EE:7A:21:C3:90:5B", "PIR-100", "2302170066", "1.30", { link: "online", dbm: 55, extras: [["Напряжение", "3,01 В"], ["Температура", "21 °C"], ["Адрес датчика", "2"]] });
+  const d1 = dev("d1", "door", "Датчик двери", 1, "F0:A3:C2:18:5D:9E", "DMS-100BT", "2210050731", "3.01", { link: "online", dbm: 57, extras: [["Напряжение", "3,05 В"], ["Температура", "19 °C"]] });
   const all = [t1, t2, f1, r1, s1, p1, d1];
   if (state === "normal") all.forEach((x) => { x.installed = latest[x.kind]; });
   // Без связи блок отвечает на 0x07 нулями и статусом «не на связи»: модель, серийный и версия — «нет данных».
@@ -136,7 +139,7 @@ function SdRow({ d, selected, busy, onClick }) {
         <span style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-8)" }}>
           <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
             <span style={sdT("headline2")}>{d.name}</span>
-            <span style={{ ...sdT("mono2"), color: INK2, letterSpacing: ".02em" }}>{d.addr}</span>
+            <span style={{ ...sdT("mono2"), color: INK2, letterSpacing: ".02em" }}>{sdMac(d.addr)}</span>
           </span>
           {busy ? <span data-busy style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-8)", minHeight: "var(--h-tag)", flex: "none" }}><SdSpinner size={20} strokeWidth={2.5} progress={null} color={INK2} /><span style={{ ...sdT("paragraph3"), color: INK2 }}>Запрос…</span></span> : <SdStatusTag off={off} link={d.link} />}
         </span>
@@ -237,7 +240,7 @@ function SdFields({ d }) {
       {d.serial && <SdCell label="Серийный №">{d.serial}</SdCell>}
       <SdCell label="Тип">{d.type}</SdCell>
       <SdCell label="Номер">{d.num}</SdCell>
-      <SdCell label="Адрес" mono>{d.addr}</SdCell>
+      <SdCell label="Адрес" mono>{sdMac(d.addr)}</SdCell>
       {!off && d.dbm != null && <SdCell label="Сигнал"><SdSignal dbm={d.dbm} /></SdCell>}
       {!off && d.v && <SdCell label="Батарея"><SdBattery v={d.v} pct={d.pct} cls /></SdCell>}
       {!off && d.extras.map(([l, v]) => <SdCell key={l} label={l}>{v}</SdCell>)}

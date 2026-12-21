@@ -101,6 +101,7 @@ import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.component
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.formatDecimal
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.batteryLow
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.batteryPercent
+import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.macAddressText
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.needsAttention
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.model.ui
 
@@ -296,7 +297,7 @@ internal fun DeviceRow(
     val busyLabel = stringResource(Strings.string.peripherals_system_a11y_info_loading, title)
     CmpListItem(
         title = title,
-        subtitle = device.address,
+        subtitle = macAddressText(device.address),
         status = status,
         onClick = onClick,
         selected = selected,

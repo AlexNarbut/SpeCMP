@@ -1,5 +1,8 @@
 package ru.alarmtrade.specmp.feature.device.peripherals.ui.gallery
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import java.io.File
 import kotlin.test.Test
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralDetails
@@ -159,6 +162,14 @@ class SystemDevicesInfoGallery {
     }
 
     @Test
+    fun tagLargeFont() = StateGallery.render(outDir, "sheet_tag_large") {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = LARGE_FONT)) {
+            SystemDevicesContent(state = open(tag), actions = SystemDevicesActions())
+        }
+    }
+
+    @Test
     fun fob() = render("sheet_fob", open(fob))
 
     @Test
@@ -189,4 +200,8 @@ class SystemDevicesInfoGallery {
         PeripheralInfo(device.address, device.type, true, model, serial, version)
 
     private fun release(version: String) = PeripheralFirmwareRelease(version) { installed -> version > installed }
+
+    private companion object {
+        const val LARGE_FONT = 1.6f
+    }
 }
