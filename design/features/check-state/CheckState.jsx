@@ -1431,29 +1431,23 @@ function ModeSheet({ m, busy, canOff, onOff, onClose }) {
 }
 
 // Финал (2026-12-21, progV="sheet"): плашки нет, режим — значком на машине; команда пульта в режиме → этот шит.
-function ProgSheet({ busy, onExit, onClose, row, still }) {
+// «Выйти из режима» — команда выхода и шит сразу закрывается (ревью плана 2026-12-21: без «Блок перезагружается…»).
+function ProgSheet({ onExit, onClose, row, still }) {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 8, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-      <div onClick={busy ? undefined : onClose} style={{ position: "absolute", inset: 0, background: "var(--background-overlay)" }} />
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "var(--background-overlay)" }} />
       <div role="dialog" aria-modal="true" aria-labelledby="cs-prog-title" data-part="prog-sheet" className="cs-anim" style={{ position: "relative", maxHeight: "94%", overflow: "auto", background: "linear-gradient(var(--background-surface-card), var(--background-surface-card)), var(--background)", borderRadius: "var(--r-sheet-radius) var(--r-sheet-radius) 0 0", boxShadow: "var(--elevation-3)", padding: "var(--space-8) var(--space-24) var(--space-24)", display: "flex", flexDirection: "column", gap: "var(--space-16)", animation: still ? "none" : "csSheetIn var(--motion-standard) both", maxWidth: 640, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
         <div style={{ alignSelf: "center", width: 36, height: 4, flex: "0 0 auto", borderRadius: "var(--r-chips-radius)", background: "var(--border-tertiary)" }} />
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-16)" }}>
           <span style={{ width: 56, height: 56, flex: "0 0 auto", borderRadius: "var(--r-card-small-radius)", background: "var(--warning-highlight)", display: "grid", placeItems: "center" }}><CmpIcon icon="warning" size={32} color="var(--warning-default)" /></span>
           <span id="cs-prog-title" style={{ flex: 1, minWidth: 0 }}><CmpText variant="headline2">Блок в режиме программирования</CmpText></span>
         </div>
-        <CmpText variant="paragraph1">Команды не выполняются, охрана не работает. Выйдите из режима, чтобы управлять машиной.</CmpText>
-        {busy ? (
-          <div role="status" style={{ minHeight: row ? 56 : 120, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-12)", borderRadius: "var(--r-card-medium-radius)", background: "var(--background-surface-highlight)" }}>
-            <CmpCircularProgressIndicator size={28} strokeWidth={3} />
-            <CmpText variant="headline3">Блок перезагружается…</CmpText>
-          </div>
-        ) : (
-          // Низкое окно: кнопки в ряд, главное — справа под большим пальцем.
+        <CmpText variant="paragraph1">Команды пульта не выполняются, охрана не работает. Выйдите из режима, чтобы управлять машиной.</CmpText>
+        {/* Низкое окно: кнопки в ряд, главное — справа под большим пальцем. */}
           <div style={{ display: "flex", flexDirection: row ? "row-reverse" : "column", gap: "var(--space-8)" }}>
-            <div style={{ flex: row ? "2 1 0" : undefined, minWidth: 0 }}><CmpButton type="Accent" text={<span style={{ whiteSpace: "normal", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.15, textAlign: "center" }}>Выйти из программирования</span>} fullWidth style={{ ...BIG, height: "auto", minHeight: 56, padding: "var(--space-8) var(--space-16)" }} onClick={onExit} /></div>
+            <div style={{ flex: row ? "2 1 0" : undefined, minWidth: 0 }}><CmpButton type="Accent" text={<span style={{ whiteSpace: "normal", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.15, textAlign: "center" }}>Выйти из режима</span>} fullWidth style={{ ...BIG, height: "auto", minHeight: 56, padding: "var(--space-8) var(--space-16)" }} onClick={onExit} /></div>
             <div style={{ flex: row ? "1 1 0" : undefined, minWidth: 0 }}><CmpOutlinedButton text="Отмена" fullWidth style={BIG} onClick={onClose} /></div>
           </div>
-        )}
       </div>
     </div>
   );
@@ -1725,7 +1719,6 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
   const lead = progV === "b" && mo && moOff ? { ...(cmds.find((c) => c.k === mo.k) || { k: mo.k }), label: mo.offLabel, short: mo.short, icon: mo.offIcon } : null;
   if (lead) allCmds = [lead, ...allCmds.filter((c) => c.k !== lead.k)];
   const calm = progV === "sheet";
-  const progBusy = progExit || !!(cmdSt.prog && cmdSt.prog.st === "sending");
   const diagOn = !!diagV && !diagOff && mode === "advanced";
   const narrow = L2 === "compact" || L2 === "low" || !L2;
   const dv = !diagOn ? null : (diagV === "d5" && narrow) || (L2 === "low" && (diagV === "d1" || diagV === "d3")) ? "d4" : diagV;
@@ -2011,7 +2004,7 @@ function CheckStateScreen({ mode = "advanced", preset, zoneView = "list", respon
       ) : <CmpTopAppBar title="Проверка состояния" subtitle={`${device.name} · ID ${device.id}`} navigationIcon={<CmpIconButton icon="ArrowBack" contentDescription="Назад" onClick={back} />} actions={headActs} />}
       <HoldCtx.Provider value={holdMs}><MarkCtx.Provider value={!!progV && progV !== "now"}><IdleCtx.Provider value={idleCtx}><TempCtx.Provider value={tempV}><PinCtx.Provider value={pinned && { cmds: pinned, d }}>{navBar && navK !== "check" ? <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "var(--space-12) var(--space-16) var(--space-24)" }}><div style={{ maxWidth: 1040, margin: "0 auto" }}><DiagBody k={navK} cols={2} onSend={sendDiag} /></div></div> : body}{navBar}
         {infoSheet === "stale" && <AllCommandsSheet title={`Нет данных ${secs} с`} onClose={() => setInfoSheet(null)}><div style={{ display: "flex", flexDirection: "column", gap: "var(--space-16)" }}><CmpText variant="paragraph1">Связь с блоком есть, но он не присылает состояние. Подождите или поднесите телефон ближе к блоку.</CmpText><CmpOutlinedButton text="Понятно" fullWidth style={BIG} onClick={() => setInfoSheet(null)} /></div></AllCommandsSheet>}
-        {progSheet && <ProgSheet still={open === "prog-sheet"} row={L2 === "low"} busy={progBusy} onExit={() => send({ k: "prog" })} onClose={() => setProgSheet(false)} />}
+        {progSheet && <ProgSheet still={open === "prog-sheet"} row={L2 === "low"} onExit={() => { send({ k: "prog" }); setProgSheet(false); }} onClose={() => setProgSheet(false)} />}
         {modeSheet && mo && <ModeSheet m={mo} busy={moBusy} canOff={moOff} onOff={offMode} onClose={() => setModeSheet(false)} />}
       </PinCtx.Provider></TempCtx.Provider></IdleCtx.Provider></MarkCtx.Provider></HoldCtx.Provider>
       {diagSheet && <AllCommandsSheet title="Диагностика" onClose={() => setDiagSheet(false)}><div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>{["can", "outputs"].map((k) => <DiagEntryRow key={k} k={k} onOpen={openDiag} />)}</div></AllCommandsSheet>}

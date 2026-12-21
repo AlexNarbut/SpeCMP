@@ -15,7 +15,6 @@ const CSF_STATES = {
   normal: { label: "Норма", adv: { preset: "S2" }, fast: { preset: "F1" } },
   program: { label: "Программирование", adv: { preset: "S6p" }, fast: { preset: "FP" } },
   "program-sheet": { label: "Шит «в режиме»", adv: { preset: "S6p", open: "prog-sheet" }, fast: { preset: "FP" } },
-  "program-exit": { label: "Перезагрузка", adv: { preset: "S6p", open: "prog-sheet", progExit: true }, fast: { preset: "FP" } },
   alarm: { label: "Тревога", adv: { preset: "S5" }, fast: { preset: "F1", patch: (d) => { d.guard = "armed"; d.z.trunk = "alarm"; d.event = "Тревога: багажник"; } } },
   stale: { label: "Нет данных 27 с", adv: { preset: "S10l" }, fast: { preset: "S10l" } },
   "stale-sheet": { label: "Шит «нет данных»", adv: { preset: "S10l", open: "stale-sheet" }, fast: { preset: "S10l", open: "stale-sheet" } },
@@ -25,7 +24,7 @@ const CSF_STATES = {
 };
 const CSF_TABS = { pult: "Пульт", details: "Подробно", can: "CAN команды", outputs: "Выходы" };
 const CSF_LARGE = { "--t-paragraph1-size": "28px", "--t-paragraph1-line": "36px", "--t-paragraph2-size": "24px", "--t-paragraph2-line": "31px", "--t-paragraph3-size": "21px", "--t-paragraph3-line": "27px", "--t-mono0-size": "36px", "--t-mono0-line": "40px", "--t-headline1-size": "36px", "--t-headline1-line": "40px", "--t-headline2-size": "28px", "--t-headline2-line": "32px", "--t-headline3-size": "24px", "--t-headline3-line": "28px", "--t-additional0-size": "21px", "--t-additional0-line": "25px", "--t-additional1-size": "18px", "--t-additional1-line": "22px" };
-// Минимальная ширина вкладки (решение владельца 2026-12-21). Токена нет — нужен `--w-tab-min` = 88 (README).
+// Минимальная ширина вкладки (решение владельца 2026-12-21). Токена нет — нужен `--tab-min-width` = 88 (README).
 const CSF_TAB_MIN = 88;
 
 const csfReady = window.CheckStateScreen ? Promise.resolve() : fetch("./CheckState.jsx").then((r) => r.text()).then((src) => {
