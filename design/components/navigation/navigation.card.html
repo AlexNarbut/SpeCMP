@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" viewport="700x340" name="Navigation" subtitle="Top app bar · Tabs · Bottom navigation" -->
+<!-- @dsCard group="Components" viewport="900x1000" name="Navigation" subtitle="Top app bar · Tabs · Bottom navigation" -->
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -22,6 +22,40 @@
   const DS = window.PandoraSpecDesignSystem_b8d6e1;
   const { CmpTopAppBar, CmpTabRow, CmpNavigationBar, CmpIconButton } = DS;
   const { useState } = React;
+  // Адаптивный CmpTabRow (minTabWidth) ещё не в _ds_bundle.js — берём исходник кита; без http — версия бандла.
+  const kitTabRow = fetch("CmpTabRow.jsx").then((r) => r.text()).then((t) => {
+    const src = "const { useEffect, useRef, useState } = React;\n" + t.replace(/^import .*$/gm, "").replace("export function", "function") + "\nreturn CmpTabRow;";
+    return new Function("React", "CmpIcon", Babel.transform(src, { presets: ["react"], parserOpts: { allowReturnOutsideFunction: true } }).code)(React, DS.CmpIcon);
+  }).catch(() => CmpTabRow);
+  const SETS = {
+    2: ["Пульт", "Подробно"],
+    3: ["Пульт", "Подробно", "Выходы"],
+    4: ["Пульт", "Подробно", "CAN команды", "Выходы"],
+    5: ["Пульт", "Подробно", "Диагностика CAN", "Диагностика выходов", "Журнал"],
+  };
+  function AdaptiveRow({ T, n, w }) {
+    const [i, setI] = useState(0);
+    return (
+      <div className="frame" style={{ width: w }} data-adaptive={n + "x" + w}>
+        <T minTabWidth={88} tabs={SETS[n].map((title) => ({ title }))} selectedTabIndex={i} onTabSelected={setI} />
+      </div>
+    );
+  }
+  function Adaptive() {
+    const [T, setT] = useState(null);
+    React.useEffect(() => { kitTabRow.then((c) => setT(() => c)); }, []);
+    if (!T) return null;
+    return (
+      <div className="col">
+        {[412, 800].map((w) => (
+          <div key={w} className="col" style={{ gap: 8 }}>
+            <div className="lbl">Tabs · adaptive · minTabWidth 88 · {w}</div>
+            {[2, 3, 4, 5].map((n) => <AdaptiveRow key={n} T={T} n={n} w={w} />)}
+          </div>
+        ))}
+      </div>
+    );
+  }
   function Demo() {
     const [tab, setTab] = useState(0);
     const [nav, setNav] = useState(0);
@@ -38,6 +72,7 @@
           <CmpTabRow tabs={[{ title: "Схема" }, { title: "Точки" }, { title: "Журнал" }]}
             selectedTabIndex={tab} onTabSelected={setTab} />
         </div>
+        <Adaptive />
         <div className="lbl">Bottom navigation</div>
         <div className="frame" style={{ maxWidth: 380 }}>
           <CmpNavigationBar items={[
