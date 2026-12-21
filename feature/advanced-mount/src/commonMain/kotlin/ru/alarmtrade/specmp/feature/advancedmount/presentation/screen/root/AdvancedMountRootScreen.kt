@@ -139,7 +139,7 @@ private val ProductTileWidth = 64.dp
 
 @Composable
 internal fun AdvancedMountRootScreen(
-    onSectionClick: (MountSection, String) -> Unit,
+    onSectionClick: (section: MountSection, deviceTitle: String, checkStateDiagnostics: Boolean) -> Unit,
     onExtraClick: (MountExtra, String) -> Unit,
     onOpenSupportChat: () -> Unit,
     onOpenProductInfo: (systemId: Long) -> Unit,
@@ -152,10 +152,15 @@ internal fun AdvancedMountRootScreen(
     viewModel.sideEffect.collectSideEffect { effect ->
         val deviceTitle = viewModel.state.value.device?.title().orEmpty()
         when (effect) {
-            is AdvancedMountRootEffect.OpenSection -> onSectionClick(effect.section, deviceTitle)
+            is AdvancedMountRootEffect.OpenSection ->
+                onSectionClick(effect.section, deviceTitle, effect.checkStateDiagnostics)
+
             AdvancedMountRootEffect.OpenSupportChat -> onOpenSupportChat()
+
             is AdvancedMountRootEffect.OpenProductInfo -> onOpenProductInfo(effect.systemId)
+
             is AdvancedMountRootEffect.OpenMountPassport -> onOpenMountPassport(effect.systemId)
+
             AdvancedMountRootEffect.OpenRemoteSync -> onExtraClick(MountExtra.REMOTE_SYNC, deviceTitle)
         }
     }

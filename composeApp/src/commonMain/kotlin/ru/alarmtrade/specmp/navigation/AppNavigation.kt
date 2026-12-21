@@ -68,10 +68,12 @@ import ru.alarmtrade.specmp.feature.configurator.ui.presentation.navigation.Conf
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.bypass.BypassLearningEntry
 import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.clone.CloneEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanPanel
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.fuel.FuelEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsPanel
 import ru.alarmtrade.specmp.feature.device.eventhistory.ui.presentation.screen.EventHistoryEntry
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.FirmwareChannel
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.navigation.FirmwareBootGraph
@@ -94,6 +96,7 @@ import ru.alarmtrade.specmp.feature.device.settings.domain.model.SettingsSource
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.navigation.ConfigurationEditorEntry
 import ru.alarmtrade.specmp.feature.device.settings.ui.presentation.navigation.DeviceSettingsEntry
 import ru.alarmtrade.specmp.feature.device.signallog.ui.presentation.screen.SignalLogEntry
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateDiagnostics
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.screen.CheckStateEntry
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.navigation.FastMountRoute
 import ru.alarmtrade.specmp.feature.fastmount.ui.presentation.navigation.FastMountSelectionRoute
@@ -385,7 +388,12 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                     onOpenTechRequest = backStack.techRequestOpener(),
                 )
             },
-            checkState = { onBack -> CheckStateEntry(onBack = onBack) },
+            checkState = { onBack, diagnostics, onOpenFirmwareUpdate ->
+                val panels = remember(diagnostics, onOpenFirmwareUpdate) {
+                    if (diagnostics) checkStateDiagnostics(onOpenFirmwareUpdate) else null
+                }
+                CheckStateEntry(onBack = onBack, diagnostics = panels)
+            },
             signalLog = { onBack -> SignalLogHome(onBack) },
             eventHistory = { onBack -> EventHistoryHome(onBack) },
             climate = { onBack, onOpenFirmwareUpdate ->
@@ -747,3 +755,12 @@ private fun MainEntry(onNavigateToFeature: (MainNavigationTarget) -> Unit) {
         },
     )
 }
+
+private fun checkStateDiagnostics(onOpenFirmwareUpdate: () -> Unit) = CheckStateDiagnostics(
+    can = { modifier, compactHeader ->
+        CanPanel(onOpenFirmwareUpdate = onOpenFirmwareUpdate, modifier = modifier, compactHeader = compactHeader)
+    },
+    outputs = { modifier, compactHeader ->
+        OutputsPanel(onOpenFirmwareUpdate = onOpenFirmwareUpdate, modifier = modifier, compactHeader = compactHeader)
+    },
+)

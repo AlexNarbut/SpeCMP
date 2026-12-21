@@ -153,6 +153,7 @@ import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.labe
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.sentMessage
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.snackbarFormat
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.components.text
+import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateDiagnostics
 import ru.alarmtrade.specmp.feature.device.state.ui.presentation.model.CheckStateFastMount
 
 internal const val CHECK_STATE_NEXT_TAG = "devicestate_next"
@@ -194,9 +195,18 @@ internal data class CheckStateActions(
     val onServiceOff: () -> Unit = {},
 )
 
-/** Только BLE: при USB плитку не показывает расширенный монтаж. */
+/**
+ * Только BLE: при USB плитку не показывает расширенный монтаж. [diagnostics] — вкладки диагностики; `null` — их нет,
+ * при [fastMount] не учитывается.
+ */
+// Контракт слота уже принят навигацией, раскладки вкладок подключаются отдельно — пока параметр не читается.
+@Suppress("UnusedParameter")
 @Composable
-fun CheckStateEntry(onBack: () -> Unit, fastMount: CheckStateFastMount? = null) {
+fun CheckStateEntry(
+    onBack: () -> Unit,
+    fastMount: CheckStateFastMount? = null,
+    diagnostics: CheckStateDiagnostics? = null,
+) {
     val viewModel = koinViewModel<CheckStateViewModel> { parametersOf(fastMount != null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberCmpSnackbarHostState()
