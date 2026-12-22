@@ -203,7 +203,7 @@
     <string name="peripherals_pairing_error_refused_title">Блок не переходит в режим программирования</string>
     <string name="peripherals_pairing_error_refused_msg">Снимите с охраны и выключите зажигание</string>
     <string name="peripherals_pairing_error_read_title">Не удалось прочитать таблицу слотов</string>
-    <string name="peripherals_pairing_error_read_msg">Блок не ответил. Проверьте, что вы рядом с машиной.</string>
+    <string name="peripherals_pairing_error_read_msg">Блок не ответил. Если недавно запускали приживление или удаление, блок ещё в этом режиме и сам выйдет из него примерно через 2 минуты — тогда нажмите «Повторить». Если нет — подойдите ближе к машине.</string>
     <string name="peripherals_pairing_btn_retry">Повторить</string>
     <string name="peripherals_pairing_btn_pair">Приживить</string>
     <string name="peripherals_pairing_title_slot">Слот</string>

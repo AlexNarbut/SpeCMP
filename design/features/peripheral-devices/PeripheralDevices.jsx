@@ -938,7 +938,7 @@ function PairingScreen({ preset = "D2", pairVariant = "card", response = "ok", f
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: 28, maxWidth: 520, margin: "0 auto" }}>
         <span style={{ width: 88, height: 88, borderRadius: 999, background: "var(--error-container)", display: "grid", placeItems: "center" }}><CmpIcon icon={d ? "lock" : "sync_problem"} size={44} color="var(--on-error-container)" /></span>
         <CmpText variant="headlineSmall" align="center">{d ? "Блок не переходит в режим программирования" : "Не удалось прочитать таблицу слотов"}</CmpText>
-        <CmpText variant="bodyLarge" align="center" color="var(--on-surface)">{d ? "Снимите с охраны и выключите зажигание" : "Блок не ответил. Проверьте, что вы рядом с машиной."}</CmpText>
+        <CmpText variant="bodyLarge" align="center" color="var(--on-surface)">{d ? "Снимите с охраны и выключите зажигание" : "Блок не ответил. Если недавно запускали приживление или удаление, блок ещё в этом режиме и сам выйдет из него примерно через 2 минуты — тогда нажмите «Повторить». Если нет — подойдите ближе к машине."}</CmpText>
         <CmpButton type="Secondary" text="Повторить" icon="refresh" style={{ ...BIG, minWidth: 220 }} onClick={() => { setPhase("loading"); setLoadStep(0); }} />
       </div>
     );
