@@ -37,6 +37,12 @@ data class DeviceInteractionState(
     val linkOverlaySuppressed: Boolean
         get() = transport == ConnectionTransport.SERIAL && firmwareTransfer
 
+    // Ожидаемая перезагрузка в рабочем режиме: ожидание рисует сам flow (мастер быстрого монтажа); не дождались
+    // за тайм-аут — ожидание снимается, и обрыв снова показывается как потеря связи. Выход уже идёт — обрыв от
+    // закрытия сессии не должен мелькнуть «Потерей связи» до смены экрана.
+    val linkOverlayHidden: Boolean
+        get() = exitRequested || reboot == DeviceReboot.Restart || linkOverlaySuppressed
+
     fun withSession(session: DeviceSessionState): DeviceInteractionState = copy(
         session = session,
         // Рабочий режим — блок для дочернего flow; загрузчик сбрасывает его: дочерний flow уходит из композиции

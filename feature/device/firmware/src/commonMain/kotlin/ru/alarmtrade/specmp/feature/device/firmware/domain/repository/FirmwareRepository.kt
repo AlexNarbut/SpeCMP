@@ -30,7 +30,8 @@ interface FirmwareRepository {
 
     /**
      * Модуль для прошивки по COM — без учёта типа: единственная подсистема модели, иначе та, чьё имя системы
-     * совпадает с [deviceName], иначе первая. `null` — подсистем у модели нет.
+     * совпадает с [deviceName], иначе первая. `null` — подсистем у модели нет; устройства нет в базе —
+     * `FirmwareDeviceUnknownException`.
      */
     suspend fun serialModuleId(deviceName: String): Response<Long?>
 

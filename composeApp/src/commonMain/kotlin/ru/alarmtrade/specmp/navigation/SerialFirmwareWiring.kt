@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.platform.FirmwareFilePicker
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.serial.SerialFirmwareScreen
 import ru.alarmtrade.specmp.feature.device.firmware.ui.presentation.screen.update.FirmwareSources
+import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceExitTarget
 import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceInteractionHost
 import ru.alarmtrade.specmp.filepicker.rememberAppFirmwareFilePicker
 
@@ -11,10 +12,10 @@ import ru.alarmtrade.specmp.filepicker.rememberAppFirmwareFilePicker
 internal fun SerialFirmwareHome(onExit: () -> Unit) {
     val filePicker = rememberAppFirmwareFilePicker()
     DeviceInteractionHost(
-        onExit = onExit,
-        bootContent = { exit -> SerialFirmwareFlow(exit, filePicker) },
+        onExit = { onExit() },
+        bootContent = { exit -> SerialFirmwareFlow({ exit(DeviceExitTarget.Back) }, filePicker) },
     ) { _, exit ->
-        SerialFirmwareFlow(exit, filePicker)
+        SerialFirmwareFlow({ exit(DeviceExitTarget.Back) }, filePicker)
     }
 }
 

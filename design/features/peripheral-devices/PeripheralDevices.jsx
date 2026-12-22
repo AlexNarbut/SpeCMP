@@ -880,7 +880,12 @@ function PairingScreen({ preset = "D2", pairVariant = "card", response = "ok", f
   const doDelete = (id) => {
     setDialog(null); setSheet(null);
     setSlots((all) => all.map((x) => (x.id === id ? { ...x, st: "deleting" } : x)));
-    pending.current[id] = setTimeout(() => { setSlots((all) => all.map((x) => (x.id === id ? { id: x.id, type: x.type, n: x.n, st: "free" } : x))); showSnack("Устройство удалено"); }, freeze ? 0 : 1600);
+    const before = slots.find((x) => x.id === id);
+    pending.current[id] = setTimeout(() => {
+      setSlots((all) => all.map((x) => (x.id === id ? { ...x, st: before ? before.st : x.st } : x)));
+      showSnack("Удаление принято. Слот освободится примерно через минуту — пока блок в режиме приживления, устройство рядом может прижиться снова");
+      pending.current[id] = setTimeout(() => setSlots((all) => all.map((x) => (x.id === id ? { id: x.id, type: x.type, n: x.n, st: "free" } : x))), freeze ? 0 : 60000);
+    }, freeze ? 0 : 1600);
   };
   const tapSlot = (s) => { if (pair && pair.phase === "wait") return; setSel(s.id); if (!wide) setSheet("actions"); };
   const pairing = pair && pairSlot;
@@ -933,7 +938,7 @@ function PairingScreen({ preset = "D2", pairVariant = "card", response = "ok", f
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 14, padding: 28, maxWidth: 520, margin: "0 auto" }}>
         <span style={{ width: 88, height: 88, borderRadius: 999, background: "var(--error-container)", display: "grid", placeItems: "center" }}><CmpIcon icon={d ? "lock" : "sync_problem"} size={44} color="var(--on-error-container)" /></span>
         <CmpText variant="headlineSmall" align="center">{d ? "Блок не переходит в режим программирования" : "Не удалось прочитать таблицу слотов"}</CmpText>
-        <CmpText variant="bodyLarge" align="center" color="var(--on-surface)">{d ? "Снимите с охраны и выключите зажигание" : "Блок не ответил. Проверьте, что вы рядом с машиной."}</CmpText>
+        <CmpText variant="bodyLarge" align="center" color="var(--on-surface)">{d ? "Снимите с охраны и выключите зажигание" : "Блок может быть в режиме приживления или удаления. Подождите до 2 минут и повторите."}</CmpText>
         <CmpButton type="Secondary" text="Повторить" icon="refresh" style={{ ...BIG, minWidth: 220 }} onClick={() => { setPhase("loading"); setLoadStep(0); }} />
       </div>
     );

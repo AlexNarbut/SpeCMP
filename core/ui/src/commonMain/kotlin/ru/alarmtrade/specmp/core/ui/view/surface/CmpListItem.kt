@@ -250,7 +250,8 @@ enum class CmpTagTone { Neutral, Outline, Brand, Success, Warning, Error, Info }
 
 /**
  * Тег статуса: 32dp, радиус `CmpRadius.tags`, рамка 1dp, заливка `*-highlight` тона, Additional0 капсом;
- * [loading] — спиннер вместо иконки.
+ * [loading] — спиннер вместо иконки. [plain] — без подложки, рамки, высоты и боковых отступов: точка 8 в тоне
+ * (спиннер при [loading]) + текст чернилами.
  */
 @Composable
 fun CmpTag(
@@ -261,7 +262,19 @@ fun CmpTag(
     maxLines: Int = 1,
     loading: Boolean = false,
     uppercase: Boolean = true,
+    plain: Boolean = false,
 ) {
+    if (plain) {
+        PlainTag(
+            text = text,
+            tone = tone,
+            modifier = modifier,
+            maxLines = maxLines,
+            loading = loading,
+            uppercase = uppercase,
+        )
+        return
+    }
     val colors = CmpTheme.colors
     val (fill, content) = when (tone) {
         CmpTagTone.Neutral -> colors.backgroundSurfaceHighlight to colors.foregroundOnDarkPrimaryDefault
@@ -301,6 +314,50 @@ fun CmpTag(
                 autoSize = true,
             )
         }
+    }
+}
+
+@Composable
+private fun PlainTag(
+    text: String,
+    tone: CmpTagTone,
+    modifier: Modifier,
+    maxLines: Int,
+    loading: Boolean,
+    uppercase: Boolean,
+) {
+    val colors = CmpTheme.colors
+    val dot = when (tone) {
+        CmpTagTone.Neutral, CmpTagTone.Outline -> colors.foregroundOnDarkSecondaryDefault
+        CmpTagTone.Brand -> colors.brandPrimaryDefault
+        CmpTagTone.Success -> colors.successDefault
+        CmpTagTone.Warning -> colors.warningDefault
+        CmpTagTone.Error -> colors.errorDefault
+        CmpTagTone.Info -> colors.infoDefault
+    }
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(CmpSize.iconS),
+                color = dot,
+                strokeWidth = TagSpinnerStroke,
+            )
+        } else {
+            Box(modifier = Modifier.size(CmpSpacing.space8).background(dot, CircleShape))
+        }
+        CmpText(
+            text = text,
+            style = CmpTextStyle.Additional0,
+            color = colors.foregroundOnDarkPrimaryDefault,
+            uppercase = uppercase,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = true,
+        )
     }
 }
 

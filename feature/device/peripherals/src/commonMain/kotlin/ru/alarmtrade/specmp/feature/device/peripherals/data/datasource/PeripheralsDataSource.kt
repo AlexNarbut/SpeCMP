@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.flow
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.devices.domain.alarmDevice.connection.DeviceType
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.DynamicPeripheralDevice
+import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceDetails
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceInformation
 import ru.alarmtrade.devices.interactors.alarmDeviceInteractor.requests.DynamicDeviceCommandRequest
 import ru.alarmtrade.devices.interactors.alarmDeviceInteractor.requests.PeripheralDeviceAddressRequest
@@ -18,6 +19,7 @@ internal interface PeripheralsDataSource {
     suspend fun readByType(type: DeviceType): SpecialistResponse<List<PeripheralDeviceInformation>>?
     suspend fun blink(address: String): SpecialistResponse<Unit>?
     suspend fun setFirmwareMode(address: String): SpecialistResponse<Unit>?
+    suspend fun details(address: String): SpecialistResponse<PeripheralDeviceDetails>?
     fun dynamicDevices(): Flow<SpecialistResponse<List<DynamicPeripheralDevice>>>?
     suspend fun pairDynamic(request: DynamicDeviceCommandRequest): SpecialistResponse<Unit>?
     suspend fun deleteDynamic(request: DynamicDeviceCommandRequest): SpecialistResponse<Unit>?
@@ -35,6 +37,11 @@ internal class SpecialistPeripheralsDataSource(private val alarmDevice: () -> Bl
 
     override suspend fun setFirmwareMode(address: String): SpecialistResponse<Unit>? =
         alarmDevice.resolveOrNull()?.setPeripheralFirmwareModeUseCase?.execute(PeripheralDeviceAddressRequest(address))
+
+    override suspend fun details(address: String): SpecialistResponse<PeripheralDeviceDetails>? =
+        alarmDevice.resolveOrNull()?.readPeripheralDeviceDetailsUseCase?.execute(
+            PeripheralDeviceAddressRequest(address),
+        )
 
     override fun dynamicDevices(): Flow<SpecialistResponse<List<DynamicPeripheralDevice>>>? =
         alarmDevice.resolveOrNull()?.let { interactor ->

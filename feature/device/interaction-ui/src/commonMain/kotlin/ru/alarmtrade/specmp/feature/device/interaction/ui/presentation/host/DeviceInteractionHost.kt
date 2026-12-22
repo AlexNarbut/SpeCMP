@@ -64,7 +64,6 @@ import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
-import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceReboot
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.DeviceSessionState
 import specmp.feature.device.interaction_ui.generated.resources.Res
 import specmp.feature.device.interaction_ui.generated.resources.device_link_lost
@@ -72,38 +71,37 @@ import specmp.feature.device.interaction_ui.generated.resources.device_link_lost
 /**
  * Связь потеряна — экран состояния поверх [content]: дочерний flow остаётся в композиции (back stack и VM живы).
  * Блок в загрузчике или его ждём ([DeviceInteractionState.showBootContent]) — [bootContent] вместо оверлеев связи.
+ * Выход из flow — `onExit(target)` из слотов: хост закрывает сессию и отдаёт [onExit] цель, навигацию решает корень.
  */
 @Composable
 fun DeviceInteractionHost(
-    onExit: () -> Unit,
-    bootContent: @Composable (onExit: () -> Unit) -> Unit,
-    content: @Composable (device: AlarmDevice, onExit: () -> Unit) -> Unit,
+    onExit: (DeviceExitTarget) -> Unit,
+    bootContent: @Composable (onExit: (DeviceExitTarget) -> Unit) -> Unit,
+    content: @Composable (device: AlarmDevice, onExit: (DeviceExitTarget) -> Unit) -> Unit,
 ) {
     val viewModel = koinViewModel<DeviceInteractionViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
-            DeviceInteractionEffect.Exit -> onExit()
+            is DeviceInteractionEffect.Exit -> onExit(effect.target)
         }
     }
+    val exitTo: (DeviceExitTarget) -> Unit = remember(viewModel) { { target -> viewModel.onExit(target) } }
+    val exitBack: () -> Unit = remember(viewModel) { { viewModel.onExit() } }
 
     val device = state.device
     val linkLossHolds = remember { LinkLossHolds() }
     CmpBox(modifier = Modifier.fillMaxSize()) {
         if (device != null) {
             CompositionLocalProvider(LocalLinkLossHolds provides linkLossHolds) {
-                content(device, viewModel::onExit)
+                content(device, exitTo)
             }
         }
         if (state.showBootContent) {
-            bootContent(viewModel::onExit)
+            bootContent(exitTo)
         } else {
-            // Ожидаемая перезагрузка в рабочем режиме: ожидание рисует сам flow (мастер быстрого монтажа);
-            // не дождались за тайм-аут — ожидание снимается, и обрыв снова показывается как потеря связи.
-            val status = if (
-                state.reboot == DeviceReboot.Restart || linkLossHolds.count > 0 || state.linkOverlaySuppressed
-            ) {
+            val status = if (state.linkOverlayHidden || linkLossHolds.count > 0) {
                 null
             } else {
                 when (state.session) {
@@ -120,13 +118,13 @@ fun DeviceInteractionHost(
             status?.let {
                 NavigationBackHandler(
                     state = rememberNavigationEventState(NavigationEventInfo.None),
-                    onBackCompleted = viewModel::onExit,
+                    onBackCompleted = exitBack,
                 )
                 DeviceStatusContent(
                     status = it,
                     transport = state.transport,
                     deviceName = device?.systemName,
-                    onExit = viewModel::onExit,
+                    onExit = exitBack,
                 )
             }
         }

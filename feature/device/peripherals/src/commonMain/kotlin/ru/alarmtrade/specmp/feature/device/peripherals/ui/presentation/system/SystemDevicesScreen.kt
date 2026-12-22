@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,8 @@ import ru.alarmtrade.specmp.core.localization.resources.peripherals_common_a11y_
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_common_format_subtitle
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_common_value_bluetooth
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_error_blink
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_error_info
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_error_info_not_found
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_msg_blinking
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_details_title
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_btn_cancel
@@ -53,12 +57,15 @@ import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_btn
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_error_no_answer
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_error_refused
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_error_title
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_label_current
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_label_target
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_loading_close
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_loading_enter
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_msg_close
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_msg_confirm
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_msg_enter
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_title_confirm
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_firmware_value_unknown
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pin_msg
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_a11y_pairing
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_system_btn_pair_device
@@ -82,6 +89,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
+import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarResult
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarTone
 import ru.alarmtrade.specmp.core.ui.view.dialog.rememberCmpSnackbarHostState
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpVerticalDivider
@@ -100,6 +108,7 @@ import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
 import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralInfo
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheral
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.GroupHeader
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.components.ListInsets
@@ -133,16 +142,25 @@ internal class SystemDevicesActions(
     val onPinSubmit: (String) -> Unit = {},
     val onPinDismiss: () -> Unit = {},
     val onBlockDisarm: () -> Unit = {},
+    val onCatalogRetry: () -> Unit = {},
 )
 
 /**
  * Только BLE: при USB плитку не показывает расширенный монтаж.
  * [onOpenDeviceSearch] — закрыть сессию и открыть поиск.
+ * [keepContentOnLinkLoss] — слот корня (`KeepContentOnLinkLoss()` хоста): на шаге «Закрываем сессию» блок рвёт
+ * BLE сам, и «Потеря связи» не должна перекрыть экран до выхода в поиск.
  */
 @Composable
-fun SystemDevicesEntry(onBack: () -> Unit, onOpenPairing: () -> Unit, onOpenDeviceSearch: () -> Unit) {
+fun SystemDevicesEntry(
+    onBack: () -> Unit,
+    onOpenPairing: () -> Unit,
+    onOpenDeviceSearch: () -> Unit,
+    keepContentOnLinkLoss: @Composable () -> Unit,
+) {
     val viewModel = koinViewModel<SystemDevicesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    if (state.firmware is FirmwareStep.Closing) keepContentOnLinkLoss()
     val snackbar = rememberCmpSnackbarHostState()
     val scope = rememberCoroutineScope()
     viewModel.sideEffect.collectSideEffect { effect ->
@@ -166,6 +184,25 @@ fun SystemDevicesEntry(onBack: () -> Unit, onOpenPairing: () -> Unit, onOpenDevi
                 )
             }
 
+            is SystemDevicesEffect.InfoFailed -> scope.launch {
+                val name = getString(
+                    Strings.string.peripherals_type_format_name,
+                    getString(effect.type.ui.name),
+                    effect.number,
+                )
+                val message = if (effect.notFound) {
+                    getString(Strings.string.peripherals_details_error_info_not_found, name)
+                } else {
+                    getString(Strings.string.peripherals_details_error_info, name)
+                }
+                val result = snackbar.showSnackbar(
+                    message = message,
+                    actionLabel = getString(Strings.string.peripherals_system_btn_retry),
+                    tone = CmpSnackbarTone.Error,
+                )
+                if (result == CmpSnackbarResult.ActionPerformed) viewModel.onSelect(effect.device)
+            }
+
             SystemDevicesEffect.OpenDeviceSearch -> onOpenDeviceSearch()
         }
     }
@@ -184,6 +221,7 @@ fun SystemDevicesEntry(onBack: () -> Unit, onOpenPairing: () -> Unit, onOpenDevi
             onPinSubmit = viewModel::onPinSubmit,
             onPinDismiss = viewModel::onPinDismiss,
             onBlockDisarm = viewModel::onBlockDisarm,
+            onCatalogRetry = viewModel::onCatalogRetry,
         )
     }
     SystemDevicesContent(state = state, actions = actions, snackbar = snackbar)
@@ -285,19 +323,20 @@ private fun WideLayout(
 ) {
     val colors = CmpTheme.colors
     val devices = state.devices
-    // Широкое окно: без выбора после прохода — первое проблемное (или первое) устройство.
-    val selected = state.device(state.selected)
-        ?: if (state.firstPassDone) state.device(state.summary.focus) ?: devices.firstOrNull() else null
+    // Детали — только после ответа по адресу (или датчик шины): без него строку не выделяем и панель ждёт выбора.
+    val selected = state.device(state.selected)?.takeIf { state.detailsOpen }
+    val loading = state.info is DeviceInfoState.Loading
+    val showPanel = state.firstPassDone || selected != null || loading
     CmpRow(modifier = modifier) {
         DeviceList(
-            state = state.copy(selected = selected?.key),
+            state = state.copy(selected = selected?.key ?: state.info?.device),
             actions = actions,
             wide = true,
             insets = insets,
             modifier = Modifier.weight(1f).fillMaxHeight(),
             maxWidth = ListMaxWidth,
         )
-        if ((state.firstPassDone || selected != null) && devices.isNotEmpty()) {
+        if (devices.isNotEmpty() && showPanel) {
             CmpVerticalDivider()
             CmpBox(
                 modifier = Modifier
@@ -308,12 +347,13 @@ private fun WideLayout(
                     .padding(top = insets.top)
                     .padding(horizontal = CmpSpacing.space24, vertical = CmpSpacing.space20),
             ) {
-                if (selected != null) {
+                if (loading) {
+                    DetailsLoading()
+                } else if (selected != null) {
                     DeviceDetails(
-                        device = selected,
+                        model = state.detailsModel(selected),
                         blinking = state.blinking == selected.key,
-                        onBlink = { actions.onBlink(selected.key) },
-                        onUpdate = { actions.onUpdate(selected.key) },
+                        actions = detailsActions(selected.key, actions),
                     )
                 } else {
                     CmpText(
@@ -351,9 +391,12 @@ private fun DetailsSheetBody(state: SystemDevicesState, device: SystemPeripheral
                 contentDescription = stringResource(Strings.string.peripherals_common_a11y_close),
             )
         }
-        CmpBox(modifier = contentEnd) { DeviceDetailsHeader(device) }
+        val model = state.detailsModel(device)
+        val detailsActions = detailsActions(device.key, actions)
+        CmpBox(modifier = contentEnd) { DeviceDetailsHeader(model) }
         DeviceDetailsFields(
-            device = device,
+            model = model,
+            onCatalogRetry = actions.onCatalogRetry,
             modifier = Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
@@ -361,12 +404,7 @@ private fun DetailsSheetBody(state: SystemDevicesState, device: SystemPeripheral
                 .then(contentEnd),
         )
         CmpBox(modifier = contentEnd) {
-            DeviceDetailsActions(
-                device = device,
-                blinking = state.blinking == device.key,
-                onBlink = { actions.onBlink(device.key) },
-                onUpdate = { actions.onUpdate(device.key) },
-            )
+            DeviceDetailsActions(model = model, blinking = state.blinking == device.key, actions = detailsActions)
         }
     }
 }
@@ -440,6 +478,7 @@ private fun LazyListScope.groups(state: SystemDevicesState, actions: SystemDevic
                 selected = wide && state.selected == device.key,
                 flashSeq = state.highlight?.takeIf { it.key == device.key }?.seq,
                 onClick = { actions.onSelect(device.key) },
+                busy = state.loadingInfo(device.key),
             )
         }
     }
@@ -552,10 +591,13 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                 )
             },
             text = {
-                CmpText(
-                    text = stringResource(Strings.string.peripherals_firmware_msg_confirm),
-                    style = CmpTextStyle.Paragraph2,
-                )
+                CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space16)) {
+                    state.loadedInfo(step.device)?.let { info -> VersionChange(info, state.firmwareStatus(info)) }
+                    CmpText(
+                        text = stringResource(Strings.string.peripherals_firmware_msg_confirm),
+                        style = CmpTextStyle.Paragraph2,
+                    )
+                }
             },
             confirmButton = {
                 CmpButton(
@@ -629,6 +671,61 @@ private fun FirmwareDialogs(state: SystemDevicesState, actions: SystemDevicesAct
                 )
             },
         )
+    }
+}
+
+@Composable
+private fun detailsActions(key: DeviceKey, actions: SystemDevicesActions): DetailsActions = remember(key, actions) {
+    DetailsActions(
+        onBlink = { actions.onBlink(key) },
+        onUpdate = { actions.onUpdate(key) },
+        onCatalogRetry = actions.onCatalogRetry,
+    )
+}
+
+/** «Сейчас 2.14 → Будет 2.20»; без версии на сервере — только «Сейчас». */
+@Composable
+private fun VersionChange(info: PeripheralInfo, status: FirmwareStatus) {
+    val colors = CmpTheme.colors
+    val current = info.firmwareVersion ?: stringResource(Strings.string.peripherals_firmware_value_unknown)
+    val target = when (status) {
+        is FirmwareStatus.UpdateAvailable -> status.latest
+        is FirmwareStatus.ServerOnly -> status.latest
+        else -> null
+    }
+    val currentLabel = stringResource(Strings.string.peripherals_firmware_label_current)
+    val targetLabel = stringResource(Strings.string.peripherals_firmware_label_target)
+    val phrase = listOfNotNull("$currentLabel $current", target?.let { "$targetLabel $it" }).joinToString(", ")
+    CmpRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.backgroundSurfaceHighlight, RoundedCornerShape(CmpRadius.cardSmall))
+            .padding(CmpSpacing.space16)
+            .semantics(mergeDescendants = true) { contentDescription = phrase },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space16),
+    ) {
+        VersionValue(currentLabel, current)
+        if (target != null) {
+            CmpIcon(
+                icon = CmpIcons.ArrowForward,
+                contentDescription = null,
+                tint = colors.foregroundOnDarkSecondaryDefault,
+            )
+            VersionValue(targetLabel, target)
+        }
+    }
+}
+
+@Composable
+private fun VersionValue(label: String, value: String) {
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space4)) {
+        CmpText(
+            text = label,
+            color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+            style = CmpTextStyle.Additional0,
+        )
+        CmpText(text = value, style = CmpTextStyle.Mono0)
     }
 }
 

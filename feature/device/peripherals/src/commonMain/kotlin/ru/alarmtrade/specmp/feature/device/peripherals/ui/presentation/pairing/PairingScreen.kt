@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,7 +65,7 @@ import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_form
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_loading_program
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_loading_read
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_delete
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_deleted
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_delete_accepted
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_empty_hint
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_live
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_pin
@@ -83,6 +84,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
+import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarDuration
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarTone
@@ -154,7 +156,11 @@ fun PairingEntry(onBack: () -> Unit, onOpenSystemDevices: () -> Unit) {
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
             is PairingEffect.Snackbar -> scope.launch {
-                snackbar.showSnackbar(message = getString(effect.message.text), tone = effect.message.tone)
+                snackbar.showSnackbar(
+                    message = getString(effect.message.text),
+                    tone = effect.message.tone,
+                    duration = effect.message.duration,
+                )
             }
         }
     }
@@ -188,17 +194,20 @@ fun PairingEntry(onBack: () -> Unit, onOpenSystemDevices: () -> Unit) {
 
 private val PairingMessage.text: StringResource
     get() = when (this) {
-        PairingMessage.DELETED -> Strings.string.peripherals_pairing_msg_deleted
+        PairingMessage.DELETE_ACCEPTED -> Strings.string.peripherals_pairing_msg_delete_accepted
         PairingMessage.UPDATE_SENT -> Strings.string.peripherals_pairing_msg_update_sent
         PairingMessage.COMMAND_FAILED -> Strings.string.peripherals_pairing_error_command
     }
 
 private val PairingMessage.tone: CmpSnackbarTone
     get() = when (this) {
-        PairingMessage.DELETED -> CmpSnackbarTone.Success
+        PairingMessage.DELETE_ACCEPTED -> CmpSnackbarTone.Success
         PairingMessage.UPDATE_SENT -> CmpSnackbarTone.Info
         PairingMessage.COMMAND_FAILED -> CmpSnackbarTone.Error
     }
+
+private val PairingMessage.duration: CmpSnackbarDuration
+    get() = if (this == PairingMessage.DELETE_ACCEPTED) CmpSnackbarDuration.Long else CmpSnackbarDuration.Short
 
 @Composable
 internal fun PairingContent(
@@ -384,40 +393,52 @@ private fun SlotList(
 ) {
     val pairingSlot = state.slot(state.pairing?.slot)
     val session = state.pairing
+    val pinned = !wide && session != null && pairingSlot != null
     CmpBox(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.widthIn(max = maxWidth).fillMaxSize(),
-            contentPadding = insets.list(),
-            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-        ) {
+        CmpColumn(modifier = Modifier.widthIn(max = maxWidth).fillMaxSize()) {
+            // Не stickyHeader: LazyColumn закрепляет его у края вьюпорта, а не под шапкой (contentPadding),
+            // и плашка уезжала под шапку при прокрутке.
             if (!wide && session != null && pairingSlot != null) {
-                stickyHeader(key = "pairing") {
-                    CmpBox(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(CmpTheme.colors.backgroundPagePrimary)
-                            .padding(top = CmpSpacing.space8, bottom = CmpSpacing.space4),
-                    ) {
-                        PairingMode(
-                            session = session,
-                            slot = pairingSlot,
-                            panel = false,
-                            instructionOpen = state.instructionOpen,
-                            onToggleInstruction = actions.onInstructionToggle,
-                            onCancel = actions.onPairingCancel,
-                            onClose = actions.onPairingClose,
-                            onRetry = actions.onPairingRetry,
-                            onInstruction = { actions.onInstruction(pairingSlot.slot) },
-                        )
-                    }
+                CmpBox(
+                    modifier = Modifier.fillMaxWidth().padding(
+                        start = insets.horizontal,
+                        end = insets.horizontal,
+                        top = insets.top + CmpSpacing.space8,
+                        bottom = CmpSpacing.space4,
+                    ),
+                ) {
+                    PairingMode(
+                        session = session,
+                        slot = pairingSlot,
+                        panel = false,
+                        instructionOpen = state.instructionOpen,
+                        onToggleInstruction = actions.onInstructionToggle,
+                        onCancel = actions.onPairingCancel,
+                        onClose = actions.onPairingClose,
+                        onRetry = actions.onPairingRetry,
+                        onInstruction = { actions.onInstruction(pairingSlot.slot) },
+                    )
                 }
             }
-            item(key = "summary") { Summary(state) }
-            if (state.occupied == 0 && session == null) item(key = "hint") { EmptyHint() }
-            slotGroups(state, actions, wide)
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = if (pinned) insets.belowPinned() else insets.list(),
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+            ) {
+                item(key = "summary") { Summary(state) }
+                if (state.occupied == 0 && session == null) item(key = "hint") { EmptyHint() }
+                slotGroups(state, actions, wide)
+            }
         }
     }
 }
+
+private fun ListInsets.belowPinned(): PaddingValues = PaddingValues(
+    start = horizontal,
+    end = horizontal,
+    top = CmpSpacing.space8,
+    bottom = CmpSpacing.space32,
+)
 
 private fun LazyListScope.slotGroups(state: PairingState, actions: PairingActions, wide: Boolean) {
     state.groups.forEach { group ->

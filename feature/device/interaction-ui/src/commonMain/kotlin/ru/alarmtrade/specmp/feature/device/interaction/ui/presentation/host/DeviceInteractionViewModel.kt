@@ -24,12 +24,12 @@ class DeviceInteractionViewModel(private val deviceSession: DeviceSession) :
     }
 
     /** Закрытие идёт в скоупе сессии и не ждётся: следующее подключение (экран поиска) само его дождётся. */
-    fun onExit() {
+    fun onExit(target: DeviceExitTarget = DeviceExitTarget.Back) {
         intent {
             if (currentState.exitRequested) return@intent
             reduce { copy(exitRequested = true) }
             deviceSession.close()
-            postSideEffect(DeviceInteractionEffect.Exit)
+            postSideEffect(DeviceInteractionEffect.Exit(target))
         }
     }
 

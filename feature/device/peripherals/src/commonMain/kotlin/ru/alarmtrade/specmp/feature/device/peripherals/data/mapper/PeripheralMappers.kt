@@ -3,9 +3,13 @@ package ru.alarmtrade.specmp.feature.device.peripherals.data.mapper
 import ru.alarmtrade.alarmCpu.pcbaseProtocol.exception.PcBaseNotSupportedException
 import ru.alarmtrade.devices.domain.alarmDevice.connection.DeviceType
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.DynamicPeripheralDevice
+import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceDetails
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceInformation
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceStatus
 import ru.alarmtrade.devices.domain.errors.IncorrectServicePinException
+import ru.alarmtrade.devices.domain.errors.PeripheralDetailsTimeoutException
+import ru.alarmtrade.devices.domain.errors.PeripheralDetailsUnknownException
+import ru.alarmtrade.devices.domain.errors.PeripheralNotFoundException
 import ru.alarmtrade.devices.domain.errors.PeripheralProgramModeException
 import ru.alarmtrade.devices.domain.errors.SetProgramModeException
 import ru.alarmtrade.specmp.core.common.Response
@@ -14,6 +18,7 @@ import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.DynamicPerip
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralDetails
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralException
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralFailure
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralInfo
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralLink
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralType
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.SystemPeripheral
@@ -166,6 +171,48 @@ private fun PeripheralDeviceInformation.statusDetails(): PeripheralDetails? = wh
     else -> null
 }
 
+/** Без связи блок отвечает нулями — показатели не берём, даже если байты похожи на значения. */
+internal fun PeripheralDeviceDetails.toPeripheralInfo(): PeripheralInfo {
+    val info = PeripheralInfo(
+        address = address.uppercase(),
+        type = deviceType.toPeripheralType(),
+        online = status.isConnected,
+    )
+    if (!info.online) return info
+    return tail(info.copy(model = model, serial = serialNumber, firmwareVersion = firmwareVersion))
+}
+
+private fun PeripheralDeviceDetails.tail(info: PeripheralInfo): PeripheralInfo = when (this) {
+    is PeripheralDeviceDetails.Tag -> info.copy(voltage = voltage)
+
+    is PeripheralDeviceDetails.Relay -> info.copy(voltage = voltage)
+
+    is PeripheralDeviceDetails.Fb -> info.copy(voltage = voltage)
+
+    is PeripheralDeviceDetails.SirenModule -> info.copy(temperature = engineTemperature)
+
+    is PeripheralDeviceDetails.RhmSirenModule -> info.copy(temperature = engineTemperature)
+
+    is PeripheralDeviceDetails.VsModule -> info.copy(temperature = temperature)
+
+    is PeripheralDeviceDetails.HoodLock -> info.copy(temperature = temperature, triggerCount = triggerCount)
+
+    is PeripheralDeviceDetails.DoorModule -> info.copy(voltage = voltage, temperature = temperature)
+
+    is PeripheralDeviceDetails.PirSensor -> info.copy(voltage = voltage, temperature = temperature, pirIndex = index)
+
+    is PeripheralDeviceDetails.FuelSensor -> info.copy(
+        voltage = voltage,
+        temperature = temperature,
+        fuelLiters = fuelLevelLiters,
+        fuelPercent = fuelLevelPercents,
+    )
+
+    is PeripheralDeviceDetails.Tpms -> info.copy(voltage = voltage, temperature = temperature)
+
+    else -> info
+}
+
 /** Номер внутри типа — по порядку слотов. */
 internal fun List<DynamicPeripheralDevice>.toDynamicPeripherals(): List<DynamicPeripheral> {
     val counters = mutableMapOf<PeripheralType, Int>()
@@ -190,6 +237,8 @@ internal fun Throwable.sdkFailure(): PeripheralFailure = when (this) {
     is SetProgramModeException -> PeripheralFailure.PROGRAM_MODE_REFUSED
     is PcBaseNotSupportedException -> PeripheralFailure.UNSUPPORTED
     is PeripheralProgramModeException -> PeripheralFailure.NOT_CONFIRMED
+    is PeripheralDetailsTimeoutException, is PeripheralDetailsUnknownException -> PeripheralFailure.INFO_NO_ANSWER
+    is PeripheralNotFoundException -> PeripheralFailure.INFO_NOT_FOUND
     else -> PeripheralFailure.UNKNOWN
 }
 

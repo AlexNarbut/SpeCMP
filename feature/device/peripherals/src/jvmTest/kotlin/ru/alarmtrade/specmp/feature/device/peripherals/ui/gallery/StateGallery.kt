@@ -25,8 +25,20 @@ internal object StateGallery {
 
     fun render(outDir: File, name: String, content: @Composable () -> Unit) {
         val shots = listOf(false, true).map { dark -> windows.map { (w, h) -> shot(w, h, dark, content) } }
-        val width = windows.sumOf { it.first } + GAP * (windows.size + 1)
-        val rowHeight = windows.maxOf { it.second }
+        write(outDir, name, shots)
+    }
+
+    /** Только Compact 412×915: колонки — масштабы шрифта [fontScales], строки — светлая/тёмная тема. */
+    fun compact(outDir: File, name: String, fontScales: List<Float>, content: @Composable () -> Unit) {
+        val (w, h) = windows.first()
+        val shots = listOf(false, true).map { dark -> fontScales.map { shot(w, h, dark, content, it) } }
+        write(outDir, name, shots)
+    }
+
+    private fun write(outDir: File, name: String, shots: List<List<Image>>) {
+        val columns = shots.first()
+        val width = columns.sumOf { it.width } + GAP * (columns.size + 1)
+        val rowHeight = columns.maxOf { it.height }
         val sheet = Surface.makeRasterN32Premul(width, rowHeight * 2 + GAP * 3)
         sheet.canvas.clear(Color.makeRGB(120, 120, 120))
         shots.forEachIndexed { row, images ->
@@ -71,8 +83,14 @@ internal object StateGallery {
         }
     }
 
-    private fun shot(width: Int, height: Int, dark: Boolean, content: @Composable () -> Unit): Image {
-        val scene = ImageComposeScene(width, height, Density(1f)) {
+    private fun shot(
+        width: Int,
+        height: Int,
+        dark: Boolean,
+        content: @Composable () -> Unit,
+        fontScale: Float = 1f,
+    ): Image {
+        val scene = ImageComposeScene(width, height, Density(1f, fontScale)) {
             AppTheme(onThemeChange = {}) {
                 val isDark = LocalThemeIsDark.current
                 SideEffect { isDark.value = dark }

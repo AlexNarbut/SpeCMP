@@ -10,9 +10,13 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import ru.alarmtrade.common.core.response.Response as SpecialistResponse
 import ru.alarmtrade.devices.domain.alarmDevice.connection.DeviceType
+import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceDetails
+import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceDetailsHeader
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceInformation
 import ru.alarmtrade.devices.domain.alarmDevice.peripheral.PeripheralDeviceStatus
+import ru.alarmtrade.devices.domain.errors.PeripheralDetailsTimeoutException
 import ru.alarmtrade.devices.domain.errors.PeripheralInformationTimeoutException
+import ru.alarmtrade.devices.domain.errors.PeripheralNotFoundException
 import ru.alarmtrade.devices.domain.errors.PeripheralProgramModeException
 import ru.alarmtrade.specialist.domain.errors.ProgramModeBlockedException as SdkProgramModeBlockedException
 import ru.alarmtrade.specialist.domain.errors.ProgramModeBlocker as SdkProgramModeBlocker
@@ -21,6 +25,7 @@ import ru.alarmtrade.specmp.core.common.device.ProgramModeBlocker
 import ru.alarmtrade.specmp.core.common.device.programModeBlockers
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralException
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralFailure
+import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralInfo
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralLink
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralPollStep
 import ru.alarmtrade.specmp.feature.device.peripherals.domain.model.PeripheralType
@@ -153,5 +158,37 @@ class SpecialistSystemPeripheralsRepositoryTest {
         val error = assertIs<Response.Error>(repository.enterFirmwareMode("A1"))
 
         assertEquals(setOf(ProgramModeBlocker.ENGINE_RUNNING), error.exception.programModeBlockers)
+    }
+
+    @Test
+    fun `details by address map to the app model`() = runTest {
+        val header = PeripheralDeviceDetailsHeader(
+            address = "a1b2c3d4e5f6",
+            deviceType = DeviceType.TAG_760,
+            status = PeripheralDeviceStatus.Default(isBound = true, isConnected = true),
+            model = "BT-760",
+            serialNumber = "2207150042",
+            signalLevel = -58,
+        )
+        dataSource.details = SpecialistResponse.Success(PeripheralDeviceDetails.Tag(header, "2.14", 2.9f))
+
+        val info = assertIs<Response.Success<PeripheralInfo>>(repository.details("A1B2C3D4E5F6")).value
+
+        assertEquals("A1B2C3D4E5F6", info.address)
+        assertEquals(PeripheralType.TAG, info.type)
+        assertEquals("BT-760", info.model)
+        assertEquals("2.14", info.firmwareVersion)
+        assertEquals(listOf("details A1B2C3D4E5F6"), dataSource.calls)
+    }
+
+    @Test
+    fun `details without an answer or an unknown address are peripheral failures`() = runTest {
+        dataSource.details = SpecialistResponse.Error.General(PeripheralDetailsTimeoutException("A1"))
+        val noAnswer = assertIs<Response.Error>(repository.details("A1")).exception
+        assertEquals(PeripheralFailure.INFO_NO_ANSWER, assertIs<PeripheralException>(noAnswer).failure)
+
+        dataSource.details = SpecialistResponse.Error.General(PeripheralNotFoundException("A1"))
+        val notFound = assertIs<Response.Error>(repository.details("A1")).exception
+        assertEquals(PeripheralFailure.INFO_NOT_FOUND, assertIs<PeripheralException>(notFound).failure)
     }
 }

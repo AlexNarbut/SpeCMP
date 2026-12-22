@@ -85,6 +85,7 @@ import ru.alarmtrade.specmp.feature.device.interaction.domain.model.AlarmDevice
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.ConnectionTransport
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.displayFirmwareVersion
 import ru.alarmtrade.specmp.feature.device.interaction.domain.model.title
+import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceExitTarget
 import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.DeviceInteractionHost
 import ru.alarmtrade.specmp.feature.device.interaction.ui.presentation.host.KeepContentOnLinkLoss
 import ru.alarmtrade.specmp.feature.device.peripherals.ui.presentation.pairing.PairingEntry
@@ -317,30 +318,28 @@ private fun AuthedNavGraph(assistantTools: @Composable () -> Unit) {
 @Suppress("LongMethod")
 @Composable
 private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
-    // «Обновить» периферию: устройство уходит в режим прошивки — сессия закрывается, открывается поиск.
-    var reopenSearch by rememberSaveable { mutableStateOf(false) }
     DeviceInteractionHost(
-        onExit = {
-            if (reopenSearch) backStack.replaceCurrent(DeviceSelectionRoute) else backStack.popSafe()
+        onExit = { target ->
+            when (target) {
+                DeviceExitTarget.Back -> backStack.popSafe()
+                DeviceExitTarget.DeviceSearch -> backStack.replaceCurrent(DeviceSelectionRoute)
+            }
         },
         bootContent = { onExit ->
             FirmwareBootGraph(
-                onExit = onExit,
+                onExit = { onExit(DeviceExitTarget.Back) },
                 archivePicker = koinInject(),
                 filePicker = rememberAppFirmwareFilePicker(),
                 vehiclePicker = { deviceName, onPick, onPickerBack ->
                     ArchiveVehiclePicker(deviceName, onPick, onPickerBack)
                 },
-                onExitToSearch = {
-                    reopenSearch = true
-                    onExit()
-                },
+                onExitToSearch = { onExit(DeviceExitTarget.DeviceSearch) },
             )
         },
     ) { device, onExit ->
         val firmwareBoot = remember { PendingFirmwareBoot() }
         AdvancedMountNavGraph(
-            onExit = onExit,
+            onExit = { onExit(DeviceExitTarget.Back) },
             onOpenSupportChat = { backStack.navigateSafe(SupportChatRoute) },
             onOpenProductInfo = { systemId ->
                 backStack.navigateSafe(ProductInfoRoute(query = systemId.toString(), connectedId = systemId))
@@ -411,10 +410,8 @@ private fun AdvancedMountFlow(backStack: NavBackStack<NavKey>) {
                 SystemDevicesEntry(
                     onBack = onBack,
                     onOpenPairing = onOpenPairing,
-                    onOpenDeviceSearch = {
-                        reopenSearch = true
-                        onExit()
-                    },
+                    onOpenDeviceSearch = { onExit(DeviceExitTarget.DeviceSearch) },
+                    keepContentOnLinkLoss = { KeepContentOnLinkLoss() },
                 )
             },
             dynamicDevices = { onBack, onOpenSystemDevices ->

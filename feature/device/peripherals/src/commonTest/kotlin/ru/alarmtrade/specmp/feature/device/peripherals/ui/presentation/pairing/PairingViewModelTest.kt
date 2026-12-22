@@ -176,7 +176,7 @@ class PairingViewModelTest {
     }
 
     @Test
-    fun `delete reports after the slot is freed`() = test {
+    fun `accepted delete drops the spinner at once and says the slot frees later`() = test {
         val vm = viewModel()
         table(slot(0, paired = true))
 
@@ -184,12 +184,40 @@ class PairingViewModelTest {
         runCurrent()
         vm.onDeleteConfirm()
         runCurrent()
-        assertEquals(setOf(0), vm.state.value.deleting)
-        assertTrue(effects.isEmpty())
+
+        assertTrue(vm.state.value.deleting.isEmpty())
+        assertEquals(listOf<PairingEffect>(PairingEffect.Snackbar(PairingMessage.DELETE_ACCEPTED)), effects)
+    }
+
+    @Test
+    fun `failed delete drops the spinner and reports the error`() = test {
+        repository.reply = Response.Error(PeripheralException(PeripheralFailure.NOT_CONFIRMED))
+        val vm = viewModel()
+        table(slot(0, paired = true))
+
+        vm.onDelete(0)
+        runCurrent()
+        vm.onDeleteConfirm()
+        runCurrent()
+
+        assertTrue(vm.state.value.deleting.isEmpty())
+        assertEquals(listOf<PairingEffect>(PairingEffect.Snackbar(PairingMessage.COMMAND_FAILED)), effects)
+    }
+
+    @Test
+    fun `a freed slot in the poll after delete says nothing more`() = test {
+        val vm = viewModel()
+        table(slot(0, paired = true))
+        vm.onDelete(0)
+        runCurrent()
+        vm.onDeleteConfirm()
+        runCurrent()
+        effects.clear()
 
         table(slot(0))
-        assertTrue(vm.state.value.deleting.isEmpty())
-        assertEquals(PairingEffect.Snackbar(PairingMessage.DELETED), effects.last())
+
+        assertTrue(effects.isEmpty())
+        assertEquals(0, vm.state.value.occupied)
     }
 
     @Test
