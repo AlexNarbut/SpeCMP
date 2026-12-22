@@ -880,7 +880,12 @@ function PairingScreen({ preset = "D2", pairVariant = "card", response = "ok", f
   const doDelete = (id) => {
     setDialog(null); setSheet(null);
     setSlots((all) => all.map((x) => (x.id === id ? { ...x, st: "deleting" } : x)));
-    pending.current[id] = setTimeout(() => { setSlots((all) => all.map((x) => (x.id === id ? { id: x.id, type: x.type, n: x.n, st: "free" } : x))); showSnack("Устройство удалено"); }, freeze ? 0 : 1600);
+    const before = slots.find((x) => x.id === id);
+    pending.current[id] = setTimeout(() => {
+      setSlots((all) => all.map((x) => (x.id === id ? { ...x, st: before ? before.st : x.st } : x)));
+      showSnack("Удаление принято. Слот освободится примерно через минуту — пока блок в режиме приживления, устройство рядом может прижиться снова");
+      pending.current[id] = setTimeout(() => setSlots((all) => all.map((x) => (x.id === id ? { id: x.id, type: x.type, n: x.n, st: "free" } : x))), freeze ? 0 : 60000);
+    }, freeze ? 0 : 1600);
   };
   const tapSlot = (s) => { if (pair && pair.phase === "wait") return; setSel(s.id); if (!wide) setSheet("actions"); };
   const pairing = pair && pairSlot;

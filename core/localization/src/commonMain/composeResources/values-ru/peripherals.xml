@@ -239,7 +239,7 @@
     <string name="peripherals_pairing_format_delete_title">Удалить %1$s?</string>
     <string name="peripherals_pairing_msg_delete">Устройство перестанет работать с сигнализацией</string>
     <string name="peripherals_pairing_btn_delete">Удалить</string>
-    <string name="peripherals_pairing_msg_deleted">Устройство удалено</string>
+    <string name="peripherals_pairing_msg_delete_accepted">Удаление принято. Слот освободится примерно через минуту — пока блок в режиме приживления, устройство рядом может прижиться снова</string>
     <string name="peripherals_pairing_msg_update_sent">Устройство переводится в режим прошивки</string>
     <string name="peripherals_pairing_error_command">Блок не выполнил команду</string>
     <string name="peripherals_pairing_error_unsupported_title">Команда не поддерживается</string>

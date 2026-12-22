@@ -64,7 +64,7 @@ import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_form
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_loading_program
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_loading_read
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_delete
-import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_deleted
+import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_delete_accepted
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_empty_hint
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_live
 import ru.alarmtrade.specmp.core.localization.resources.peripherals_pairing_msg_pin
@@ -83,6 +83,7 @@ import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonSize
 import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.button.CmpIconButton
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpDialog
+import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarDuration
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHost
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarHostState
 import ru.alarmtrade.specmp.core.ui.view.dialog.CmpSnackbarTone
@@ -154,7 +155,11 @@ fun PairingEntry(onBack: () -> Unit, onOpenSystemDevices: () -> Unit) {
     viewModel.sideEffect.collectSideEffect { effect ->
         when (effect) {
             is PairingEffect.Snackbar -> scope.launch {
-                snackbar.showSnackbar(message = getString(effect.message.text), tone = effect.message.tone)
+                snackbar.showSnackbar(
+                    message = getString(effect.message.text),
+                    tone = effect.message.tone,
+                    duration = effect.message.duration,
+                )
             }
         }
     }
@@ -188,17 +193,20 @@ fun PairingEntry(onBack: () -> Unit, onOpenSystemDevices: () -> Unit) {
 
 private val PairingMessage.text: StringResource
     get() = when (this) {
-        PairingMessage.DELETED -> Strings.string.peripherals_pairing_msg_deleted
+        PairingMessage.DELETE_ACCEPTED -> Strings.string.peripherals_pairing_msg_delete_accepted
         PairingMessage.UPDATE_SENT -> Strings.string.peripherals_pairing_msg_update_sent
         PairingMessage.COMMAND_FAILED -> Strings.string.peripherals_pairing_error_command
     }
 
 private val PairingMessage.tone: CmpSnackbarTone
     get() = when (this) {
-        PairingMessage.DELETED -> CmpSnackbarTone.Success
+        PairingMessage.DELETE_ACCEPTED -> CmpSnackbarTone.Success
         PairingMessage.UPDATE_SENT -> CmpSnackbarTone.Info
         PairingMessage.COMMAND_FAILED -> CmpSnackbarTone.Error
     }
+
+private val PairingMessage.duration: CmpSnackbarDuration
+    get() = if (this == PairingMessage.DELETE_ACCEPTED) CmpSnackbarDuration.Long else CmpSnackbarDuration.Short
 
 @Composable
 internal fun PairingContent(

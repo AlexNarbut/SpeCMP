@@ -36,8 +36,9 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.viewmodel.BaseDevic
 
 /**
  * Таблица опрашивается, пока экран подписан (`repeatOnSubscription`). Блок входит в режим программирования до
- * чтения — через [ProgramModeEntry], чтобы неверный PIN давал диалог и кулдаун. Итог приживления и удаления виден
- * только по опросу: SDK подтверждает лишь приём команды.
+ * чтения — через [ProgramModeEntry], чтобы неверный PIN давал диалог и кулдаун. Итог приживления виден только по
+ * опросу: SDK подтверждает лишь приём команды. Удаление — как в старом десктопе: «принято» сразу, слот блок
+ * освобождает около минуты.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PairingViewModel(
@@ -99,7 +100,6 @@ class PairingViewModel(
     }.flowOn(dispatchers.io)
 
     private suspend fun onTable(slots: List<DynamicPeripheral>) = subIntent {
-        val removed = currentState.deleting.filter { id -> slots.firstOrNull { it.slot == id }?.paired == false }
         reduce {
             val session = pairing?.takeIf { current ->
                 current.outcome == PairingOutcome.WAITING &&
@@ -110,12 +110,10 @@ class PairingViewModel(
                 slots = slots,
                 groups = groupSlots(slots),
                 occupied = slots.count { it.paired },
-                deleting = deleting - removed.toSet(),
                 pairing = session?.copy(outcome = PairingOutcome.SUCCESS) ?: pairing,
                 flash = session?.let { SlotFlash(it.slot, (flash?.seq ?: 0) + 1) } ?: flash,
             )
         }
-        if (removed.isNotEmpty()) postSideEffect(PairingEffect.Snackbar(PairingMessage.DELETED))
     }
 
     // Таблица уже есть — переподписываемся молча (поток SDK кончается на первой ошибке); нет — экран ошибки.
@@ -291,9 +289,10 @@ class PairingViewModel(
         launchOnDevice {
             reduce { copy(deleting = deleting + slot) }
             val result = withContext(dispatchers.io) { repository.delete(slot) }
-            if (result is Response.Error) {
-                reduce { copy(deleting = deleting - slot) }
-                onCommandError(result.exception, BlockedPairingAction.Delete(slot))
+            reduce { copy(deleting = deleting - slot) }
+            when (result) {
+                is Response.Success -> postSideEffect(PairingEffect.Snackbar(PairingMessage.DELETE_ACCEPTED))
+                is Response.Error -> onCommandError(result.exception, BlockedPairingAction.Delete(slot))
             }
         }
     }

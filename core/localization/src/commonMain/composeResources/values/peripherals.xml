@@ -239,7 +239,7 @@
     <string name="peripherals_pairing_format_delete_title">Delete %1$s?</string>
     <string name="peripherals_pairing_msg_delete">The device will stop working with the alarm</string>
     <string name="peripherals_pairing_btn_delete">Delete</string>
-    <string name="peripherals_pairing_msg_deleted">Device removed</string>
+    <string name="peripherals_pairing_msg_delete_accepted">Removal accepted. The slot will be freed in about a minute — while the unit stays in pairing mode, a device nearby may pair again</string>
     <string name="peripherals_pairing_msg_update_sent">The device is entering firmware mode</string>
     <string name="peripherals_pairing_error_command">The unit did not perform the command</string>
     <string name="peripherals_pairing_error_unsupported_title">Command not supported</string>
