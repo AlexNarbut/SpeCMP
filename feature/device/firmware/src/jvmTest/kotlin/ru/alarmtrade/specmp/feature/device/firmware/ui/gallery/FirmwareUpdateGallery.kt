@@ -75,6 +75,7 @@ class FirmwareUpdateGallery {
         "05c_source_not_found_can",
         base.copy(
             blockCan = BlockCanUi("1124", "1.03"),
+            sourceCan = BlockCanUi("1124", "1.03"),
             sourceNotFound = SourceNotFoundUi("1124", FirmwareChannel.RELEASE),
         ),
     )
@@ -167,13 +168,16 @@ class FirmwareUpdateGallery {
     @Test
     fun exitDialog() = render("21_exit_dialog", base.copy(exitDialog = true))
 
-    private val withCan = base.copy(blockCan = BlockCanUi("2154", "1.03"))
+    private val withCan = base.copy(blockCan = BlockCanUi("2154", "1.03"), sourceCan = BlockCanUi("2154", "1.03"))
 
     @Test
     fun sourceCan() = render("22_source_can", withCan)
 
     @Test
-    fun sourceFactoryCan() = render("23_source_factory_can", base.copy(blockCan = BlockCanUi(null, null)))
+    fun sourceFactoryCan() = render(
+        "23_source_factory_can",
+        base.copy(blockCan = BlockCanUi(null, null), sourceCan = BlockCanUi(null, null)),
+    )
 
     @Test
     fun confirmSameCan() = render(

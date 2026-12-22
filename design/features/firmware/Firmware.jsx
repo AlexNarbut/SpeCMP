@@ -80,6 +80,7 @@ const FW_MODS = {
   bt:    { id: "bt",    type: "Bluetooth-модуль",          name: "Pandora BT (BTM2)",    cur: "1.14" },
   watch: { id: "watch", type: "Основной модуль часов",     name: "Pandora Watch (PW2)",  cur: "2.03" },
 };
+const FW_FACTORY_HINT = "Последняя версия зависит от автомобиля. Выберите его в режиме обновления.";
 function fwScenario(sc, channel) {
   const v = channel === "release" ? "3.61" : channel === "beta" ? "3.62-beta.2" : "3.63-alpha.5";
   const base = { ...FW_MODS.base, srv: { k: "update", v, desc: FW_NOTES } };
@@ -92,6 +93,7 @@ function fwScenario(sc, channel) {
   ];
   if (sc === "nodesc") return [{ ...base, srv: { ...base.srv, desc: "" } }, bt, watch];
   if (sc === "one") return [base];
+  if (sc === "factory") return [{ ...FW_MODS.base, srv: { k: "factory" } }, bt];
   return [base, bt, watch];
 }
 
@@ -109,7 +111,7 @@ function ModCard({ m, onDesc, onEnter, onRefresh, i, wide }) {
           <div style={{ fontFamily: "var(--font-sans)", fontSize: "var(--t-additional1-size)", fontWeight: 700, letterSpacing: ".06em", color: "var(--primary)", textTransform: "uppercase" }}>{L(m.type)}</div>
           <div style={wrapTxt}><CmpText variant="titleMedium">{N(m.name)}</CmpText></div>
         </div>
-        {!m.unsupported && (
+        {!m.unsupported && s.k !== "factory" && (
           <button type="button" onClick={onRefresh} aria-label={L("Проверить версию на сервере заново")} disabled={busy}
             style={{ width: 48, height: 48, margin: "-6px -8px -6px 0", border: "none", background: "transparent", borderRadius: 999, display: "grid", placeItems: "center", cursor: busy ? "default" : "pointer", color: "var(--on-surface-variant)", opacity: busy ? .38 : 1, flex: "0 0 auto" }}>
             <CmpIcon icon="refresh" size={26} color="currentColor" />
@@ -146,6 +148,12 @@ function ModCard({ m, onDesc, onEnter, onRefresh, i, wide }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}><CmpIcon icon="check_circle" size={24} color="var(--primary)" /><CmpText variant="bodyMedium">{L("Актуальная")}</CmpText><Ver v={s.v} /></div>
           <CmpTextButton text={L("Переустановить")} onClick={onEnter} style={{ ...btn48, alignSelf: "flex-start" }} />
+        </div>
+      ) : s.k === "factory" ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}><CmpIcon icon="info" size={24} color="var(--on-surface-variant)" /><CmpText variant="bodyMedium">{L("Заводские CAN-настройки")}</CmpText></div>
+          <CmpText variant="bodyMedium" color="var(--on-surface-variant)">{L(FW_FACTORY_HINT)}</CmpText>
+          <CmpButton type="Accent" text={L("В режим обновления")} onClick={onEnter} style={{ ...btn48, alignSelf: "flex-start" }} />
         </div>
       ) : s.k === "error" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14, borderRadius: "var(--r-card-small-radius)", background: "var(--error-container)", color: "var(--on-error-container)" }}>
@@ -190,7 +198,14 @@ function ModCardWide({ m, onDesc, onEnter, onRefresh, i }) {
   ) : s.k === "actual" ? row(
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}><CmpIcon icon="check_circle" size={26} color="var(--primary)" /><CmpText variant="titleSmall">{L("Актуальная")}</CmpText><Ver v={s.v} size={18} /></div>,
     <CmpOutlinedButton text={L("Переустановить")} onClick={onEnter} style={{ ...btn48, whiteSpace: "nowrap" }} />)
-  : s.k === "error" ? (
+  : s.k === "factory" ? (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {curVer}
+      {row(<div style={{ display: "flex", alignItems: "center", gap: 10 }}><CmpIcon icon="info" size={26} color="var(--on-surface-variant)" /><CmpText variant="titleSmall">{L("Заводские CAN-настройки")}</CmpText></div>,
+        <CmpButton type="Accent" text={L("В режим обновления")} onClick={onEnter} style={{ ...btn48, whiteSpace: "nowrap" }} />)}
+      <CmpText variant="bodyMedium" color="var(--on-surface-variant)">{L(FW_FACTORY_HINT)}</CmpText>
+    </div>
+  ) : s.k === "error" ? (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {curVer}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: 14, borderRadius: "var(--r-card-small-radius)", background: "var(--error-container)", color: "var(--on-error-container)" }}>
@@ -207,7 +222,7 @@ function ModCardWide({ m, onDesc, onEnter, onRefresh, i }) {
           <div style={{ fontFamily: "var(--font-sans)", fontSize: "var(--t-additional1-size)", fontWeight: 700, letterSpacing: ".06em", color: "var(--primary)", textTransform: "uppercase" }}>{L(m.type)}</div>
           <div style={wrapTxt}><CmpText variant="titleLarge">{N(m.name)}</CmpText></div>
         </div>
-        {!m.unsupported && (
+        {!m.unsupported && s.k !== "factory" && (
           <button type="button" onClick={onRefresh} aria-label={L("Проверить версию на сервере заново")} title={L("Проверить заново")} disabled={busy}
             style={{ width: 48, height: 48, border: "none", background: "transparent", borderRadius: 999, display: "grid", placeItems: "center", cursor: busy ? "default" : "pointer", color: "var(--on-surface-variant)", opacity: busy ? .38 : 1, flex: "0 0 auto" }}>
             <CmpIcon icon="refresh" size={26} color="currentColor" />
@@ -302,8 +317,9 @@ function FwCheck({ layout, scenario, dialog0, channel0, onBack, onEnter }) {
   const [target, setTarget] = React.useState(dialog0 === "pin" || dialog0 === "pinerr" ? "bt" : null);
   React.useEffect(() => { if (state !== "loading") return; const t = setTimeout(() => setState("ready"), 1600); return () => clearTimeout(t); }, [state]);
   const [mods, setMods] = React.useState(() => fwScenario(scenario, channel0));
-  const changeCh = (c) => { setChannel(c); setMods(fwScenario("list", c).map((m) => m.unsupported ? m : { ...m, srv: { k: "search" } })); setTimeout(() => setMods(fwScenario("list", c)), 1200); };
-  const refresh = (id) => { setMods((ms) => ms.map((m) => m.id === id ? { ...m, srv: { k: "search" } } : m)); setTimeout(() => setMods(fwScenario("list", channel)), 1200); };
+  const again = scenario === "factory" ? "factory" : "list";
+  const changeCh = (c) => { setChannel(c); setMods(fwScenario(again, c).map((m) => m.unsupported || m.srv.k === "factory" ? m : { ...m, srv: { k: "search" } })); setTimeout(() => setMods(fwScenario(again, c)), 1200); };
+  const refresh = (id) => { setMods((ms) => ms.map((m) => m.id === id ? { ...m, srv: { k: "search" } } : m)); setTimeout(() => setMods(fwScenario(again, channel)), 1200); };
   const upd = mods.find((m) => m.srv.k === "update");
   const pad = layout === "compact" ? 14 : 24;
   // Раскладка карточек: compact — столбик обычных; medium (раскладной 690, планшет-портрет) — столбик
@@ -373,6 +389,8 @@ const STATUS = {
 };
 const NEXT = { entering: ["source", 2200], download: ["confirm", 1800], prepare: ["transfer", 1600], verify: ["apply", 1500], apply: ["success", 1600] };
 
+// Длинная подпись кнопки — в две строки, как maxLines = 2 в приложении.
+const wrapLabel = (t) => <span style={{ display: "block", whiteSpace: "normal", textAlign: "center" }}>{t.replace("/", "/\u200B")}</span>;
 function Field({ label, children }) {
   return <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><CmpText variant="labelLarge" color="var(--on-surface-variant)">{label}</CmpText>{children}</div>;
 }
@@ -447,8 +465,10 @@ function FwUpdate({ layout, profile, phase0, channel0, reserve, live0 = false, n
       <CmpDropdown selectedValue={chName} options={FW_CHANNELS.map((c) => L(c[1]))} onOptionSelected={(i) => setChannel(FW_CHANNELS[i][0])} />
     </Field>
     {warnVer}
-    <CmpButton type="Accent" text={L("Скачать прошивку")} icon="download" fullWidth style={{ height: 52, marginTop: 4 }} onClick={start} />
-    <CmpOutlinedButton text={L("Архив прошивок")} icon="history" fullWidth style={{ height: 52 }} onClick={onArchive} />
+    {(bt || blkCan) && <CmpButton type="Accent" text={bt ? L("Скачать прошивку") : wrapLabel(L("Последняя прошивка для CAN кода") + " " + blkCan.can)} icon="download" fullWidth style={{ minHeight: 52, height: "auto", padding: "4px 12px", lineHeight: 1.1, marginTop: 4 }} onClick={start} />}
+    {bt || blkCan
+      ? <CmpOutlinedButton text={bt ? L("Архив прошивок") : wrapLabel(L("Выбор автомобиля/Архив прошивок"))} icon="history" fullWidth style={{ minHeight: 52, height: "auto", padding: "4px 12px", lineHeight: 1.1 }} onClick={onArchive} />
+      : <CmpButton type="Accent" text={wrapLabel(L("Выбор автомобиля/Архив прошивок"))} icon="history" fullWidth style={{ minHeight: 52, height: "auto", padding: "4px 12px", lineHeight: 1.1, marginTop: 4 }} onClick={onArchive} />}
     <div aria-hidden={!reserve} style={{ display: "flex", flexDirection: "column", gap: 10, visibility: reserve ? "visible" : "hidden" }}>
       <CmpOutlinedButton text={L("Файловый менеджер")} icon="folder_open" fullWidth style={{ height: 52 }} disabled={!reserve} />
     </div></React.Fragment>;
@@ -880,7 +900,7 @@ function FwArchive({ layout, scenario, channel: ch0, dialog0, entry = "a", canSc
             <span>{platform === "desktop" ? L("Файл сохранён в папку:") : L("Файл сохранён в «Файлы» → «Загрузки»:")}</span>
             {platform === "desktop" && <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--t-additional0-size)", overflowWrap: "anywhere" }}>C:\Users\Мастер\Downloads\Pandora Spec</span>}
             <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--t-paragraph2-size)", fontWeight: 700, color: "var(--on-surface)", padding: "10px 12px", borderRadius: 10, background: "var(--background-surface-highlight)", overflowWrap: "anywhere" }}>{fname(dl.it)}</span>
-            <span>{L("Установить файл можно позже: «Обновление прошивки» → «Выбрать файл…».")}</span>
+            <span>{L("Установить файл можно позже: «Обновление прошивки» → «Файловый менеджер».")}</span>
           </span>}
           dismissButton={<CmpTextButton text={L("Готово")} onClick={() => setDl(null)} style={btn48} />}
           confirmButton={platform === "desktop"
@@ -950,7 +970,7 @@ function FirmwareApp({ view = "check", entry = "a", scenario = "list", dialog = 
           onChannel={setCh} onModule={setMod} onBack={() => { setFromArch(false); go("models"); }} onModel={() => { setFromArch(true); go("models"); }} />;
   } else if (v === "archive") {
     screen = <FwArchive key={"a" + n} layout={layout} platform={platform} scenario={scenario} channel={ch} dialog0={dialog === "rollback"} canSc={canSc} module0={profile === "bt" ? "bt" : module}
-      onBack={() => { setPh("source"); setNx({ v: null, dg: false, live: false, can: null, blk: FW_BLOCK_CAN }); go("update"); }}
+      onBack={() => { setPh("source"); setNx({ v: null, dg: false, live: false, can: null, blk: blkFactory ? null : FW_BLOCK_CAN }); go("update"); }}
       onPick={(it, dg, blk) => { setNx({ v: it.v, dg, live: true, can: it.can ? { can: it.can, prof: it.prof } : null, blk }); setPh("download"); go("update"); }} />;
   } else if (v === "check") {
     screen = <FwCheck key={"c" + n} layout={layout} scenario={scenario} dialog0={dialog} channel0={ch} onBack={onBack} onEnter={(c) => { setCh(c); setPh("entering"); go("update"); }} />;
@@ -966,7 +986,7 @@ function FirmwareApp({ view = "check", entry = "a", scenario = "list", dialog = 
 function FwSeg({ items, value, onChange }) {
   return <div className={"seg" + (items.length > 4 ? " wrap" : "")}>{items.map(([k, l]) => <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>)}</div>;
 }
-const FW_CHECK_OPTS = [["list", "Список"], ["one", "Один модуль"], ["states", "Состояния карточки"], ["loading", "Загрузка"], ["error", "Ошибка списка"], ["beta", "Beta-канал"], ["desc", "Диалог описания"], ["nodesc", "Описание пустое"], ["confirm", "Подтверждение"], ["pin", "PIN-диалог"], ["pinerr", "PIN: ошибка"]];
+const FW_CHECK_OPTS = [["list", "Список"], ["one", "Один модуль"], ["factory", "Заводские CAN"], ["states", "Состояния карточки"], ["loading", "Загрузка"], ["error", "Ошибка списка"], ["beta", "Beta-канал"], ["desc", "Диалог описания"], ["nodesc", "Описание пустое"], ["confirm", "Подтверждение"], ["pin", "PIN-диалог"], ["pinerr", "PIN: ошибка"]];
 const FW_ARCH_OPTS = [["list", "Список"], ["loading", "Загрузка"], ["more", "Догрузка"], ["moreerror", "Ошибка догрузки"], ["empty", "Пусто"], ["error", "Нет связи"], ["rollback", "Откат (диалог)"]];
 const FW_ARCH_OPTS_B = [["list", "Список"], ["loading", "Загрузка"], ["more", "Догрузка"], ["moreerror", "Ошибка догрузки"], ["nofw", "У модели нет прошивок"], ["error", "Нет связи"], ["dl", "Скачано (диалог)"]];
 const FW_CAN_A = [["block", "CAN: код блока"], ["other", "Другой код"], ["car", "Из автомобиля"], ["cleared", "Поле очищено"], ["partial", "1–3 цифры"], ["factory", "Заводские CAN"], ["emptyblock", "Пусто: код блока"], ["emptyother", "Пусто: другой код"]];
@@ -977,9 +997,10 @@ function useFwCtl() {
   const setDark = (v) => { setDarkRaw(v); try { localStorage.setItem("ps-theme", v ? "dark" : "light"); } catch (e) {} };
   React.useEffect(() => { document.body.classList.toggle("page-dark", dark); }, [dark]);
   const [entry, setEntry] = React.useState(() => { try { return new URLSearchParams(location.search).get("profile") === "nounit" ? "b" : "a"; } catch (e) { return "a"; } });
-  const [view, setView] = React.useState("check");
+  const q = new URLSearchParams(location.search);
+  const [view, setView] = React.useState(q.get("view") || "check");
   const [bview, setBview] = React.useState("models");
-  const [sc, setSc] = React.useState("list");
+  const [sc, setSc] = React.useState(q.get("state") || "list");
   const [ph, setPh] = React.useState("source");
   const [asc, setAsc] = React.useState("list");
   const [bsc, setBsc] = React.useState("list");
@@ -988,14 +1009,14 @@ function useFwCtl() {
   const [amod, setAmod] = React.useState("single");
   const [ach, setAch] = React.useState("release");
   const [profile, setProfile] = React.useState("single");
-  const [reserve, setReserve] = React.useState(false);
-  const [ufac, setUfac] = React.useState(false);
+  const [reserve, setReserve] = React.useState(q.get("reserve") === "1");
+  const [ufac, setUfac] = React.useState(q.get("can") === "factory");
   const [lang, setLang] = React.useState("ru");
   const [long, setLong] = React.useState(false);
   window.FW_LANG = lang; window.FW_LONG = long;
   let props;
   if (entry === "b") props = { view: bview, entry: "b", scenario: bsc, channel: ach, canSc: bcan, module: amod };
-  else if (view === "check") props = { view, scenario: sc === "one" ? "one" : sc === "beta" || sc === "desc" || sc === "confirm" || sc === "pin" || sc === "pinerr" ? "list" : sc, dialog: sc === "desc" || sc === "nodesc" ? "desc" : sc === "confirm" ? "confirm" : sc === "pin" || sc === "pinerr" ? sc : null, channel: sc === "beta" ? "beta" : "release" };
+  else if (view === "check") props = { view, scenario: sc === "one" ? "one" : sc === "beta" || sc === "desc" || sc === "confirm" || sc === "pin" || sc === "pinerr" ? "list" : sc, dialog: sc === "desc" || sc === "nodesc" ? "desc" : sc === "confirm" ? "confirm" : sc === "pin" || sc === "pinerr" ? sc : null, channel: sc === "beta" ? "beta" : "release", blkFactory: sc === "factory", canSc: sc === "factory" ? "factory" : "block" };
   else if (view === "archive") props = { view, scenario: asc === "rollback" ? "list" : asc, dialog: asc === "rollback" ? "rollback" : null, channel: ach, canSc: acan, module: amod };
   else props = { view, phase: ph === "confirmcan" ? "confirm" : ph, profile, reserve, nextCan: ph === "confirmcan" ? { can: "3312", prof: "1.01" } : ph === "confirm" ? { can: "2154", prof: "1.03" } : null, nextVer: ph === "confirmcan" || ph === "confirm" ? "3.61" : null, blkFactory: ufac };
   const chSeg = <FwSeg items={[["release", "Готовая"], ["beta", "Beta"], ["alpha", "Alpha"]]} value={ach} onChange={setAch} />;

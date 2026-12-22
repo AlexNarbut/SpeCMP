@@ -195,7 +195,7 @@ class FirmwareUpdateViewModel(
     private suspend fun downloadLatest() = subIntent {
         val start = core
         val moduleId = start.selectedModuleId ?: return@subIntent
-        if (start.stage != UpdatePhase.Source) return@subIntent
+        if (start.stage != UpdatePhase.Source || start.vehicleRequired) return@subIntent
         reduceCore { copy(stage = UpdatePhase.Download, sourceError = null, sourceNotFound = null, fileError = null) }
         val can = start.profile?.can?.takeIf { start.selectedCanFiltered }
         val response = withContext(dispatchers.io) { repository.latest(moduleId, start.channel, can) }

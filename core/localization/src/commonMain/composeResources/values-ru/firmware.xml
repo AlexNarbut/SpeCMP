@@ -45,6 +45,7 @@
     <string name="firmware_check_error_no_server">Нет связи с сервером</string>
     <string name="firmware_check_label_not_found">Прошивок нет</string>
     <string name="firmware_check_label_not_found_can">Нет прошивки для CAN %1$s</string>
+    <string name="firmware_check_msg_factory_can">Последняя версия зависит от автомобиля. Выберите его в режиме обновления.</string>
     <string name="firmware_check_btn_enter_boot">В режим обновления</string>
     <string name="firmware_check_label_unsupported">Не поддерживается</string>
     <string name="firmware_check_msg_unsupported_hint">Обновление этого модуля в приложении пока недоступно</string>
@@ -64,8 +65,10 @@
     <string name="firmware_update_label_version">Версия ПО:</string>
     <string name="firmware_update_label_channel">Тип канала обновления:</string>
     <string name="firmware_update_btn_download">Скачать прошивку</string>
+    <string name="firmware_update_btn_download_can">Последняя прошивка для CAN кода %1$s</string>
     <string name="firmware_update_btn_archive">Архив прошивок</string>
-    <string name="firmware_update_btn_file">Выбрать файл…</string>
+    <string name="firmware_update_btn_archive_can">Выбор автомобиля/Архив прошивок</string>
+    <string name="firmware_update_btn_file">Файловый менеджер</string>
     <string name="firmware_update_error_file">Не удалось открыть выбранный файл. Выберите другой.</string>
     <string name="firmware_update_error_file_too_large">Файл слишком большой для прошивки (до 16 МБ). Выберите другой.</string>
     <string name="firmware_update_error_file_invalid">Файл не похож на прошивку или повреждён. Выберите другой.</string>
@@ -175,7 +178,7 @@
     <string name="firmware_archive_msg_saved_downloads">Файл сохранён в «Файлы» → «Загрузки»:</string>
     <string name="firmware_archive_msg_saved_folder">Файл сохранён в папку:</string>
     <string name="firmware_archive_msg_saved_chosen">Файл сохранён:</string>
-    <string name="firmware_archive_msg_saved_hint">Установить файл можно позже: «Обновление прошивки» → «Выбрать файл…».</string>
+    <string name="firmware_archive_msg_saved_hint">Установить файл можно позже: «Обновление прошивки» → «Файловый менеджер».</string>
     <string name="firmware_archive_btn_done">Готово</string>
     <string name="firmware_archive_btn_open_folder">Открыть папку</string>
     <string name="firmware_archive_title_no_model_firmware">Для %1$s прошивок нет</string>

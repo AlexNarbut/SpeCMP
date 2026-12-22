@@ -21,6 +21,7 @@ data class FirmwareCheckState(
     /** Модули блока по id — цель входа в загрузчик; карточкам [content] нужны только примитивы. */
     val modules: Map<Long, FirmwareModule> = emptyMap(),
     val deviceCan: FirmwareCan? = null,
+    val factoryCan: Boolean = false,
     val autoBootOffered: Boolean = false,
 )
 
@@ -51,6 +52,9 @@ sealed interface CardStatusUi {
 
     /** На сервере прошивок модуля нет; [canCode] — искали под CAN-код блока. */
     data class NotFound(val canCode: String?) : CardStatusUi
+
+    /** Заводской CAN: последнюю версию не ищем — нужную прошивку определяет автомобиль. */
+    data object FactoryCan : CardStatusUi
 
     data class Failed(val error: FirmwareError) : CardStatusUi
 

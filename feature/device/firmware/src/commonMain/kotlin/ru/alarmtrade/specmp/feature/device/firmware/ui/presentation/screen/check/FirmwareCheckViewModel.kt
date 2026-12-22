@@ -15,6 +15,7 @@ import ru.alarmtrade.specmp.feature.device.firmware.domain.model.displayTitle
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.installedCanVersion
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.installedVersionSource
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.isUpdateFor
+import ru.alarmtrade.specmp.feature.device.firmware.domain.model.supportsCanFilter
 import ru.alarmtrade.specmp.feature.device.firmware.domain.model.toFirmwareCan
 import ru.alarmtrade.specmp.feature.device.firmware.domain.repository.FirmwareRepository
 import ru.alarmtrade.specmp.feature.device.firmware.domain.session.BootEntryResult
@@ -46,7 +47,12 @@ class FirmwareCheckViewModel(
     private suspend fun onDeviceReady(device: AlarmDevice) = subIntent {
         val previous = currentState
         reduce {
-            copy(deviceName = device.systemName, deviceId = device.systemId, deviceCan = device.can.toFirmwareCan())
+            copy(
+                deviceName = device.systemName,
+                deviceId = device.systemId,
+                deviceCan = device.can.toFirmwareCan(),
+                factoryCan = device.can?.isFactory == true,
+            )
         }
         val sameDevice = previous.deviceId == device.systemId
         if (!sameDevice || previous.content !is LCEState.Content) load(device)
@@ -119,6 +125,10 @@ class FirmwareCheckViewModel(
     private suspend fun lookup(moduleId: Long) = subIntent {
         val start = currentState
         val channel = start.channel
+        if (start.factoryCan && start.modules[moduleId]?.kind?.supportsCanFilter == true) {
+            updateCard(moduleId) { it.copy(status = CardStatusUi.FactoryCan) }
+            return@subIntent
+        }
         updateCard(moduleId) { it.copy(status = CardStatusUi.Searching) }
         val can = start.modules[moduleId]?.kind?.canFilter(start.deviceCan)
         val response = withContext(dispatchers.io) { repository.latest(moduleId, channel, can) }
