@@ -95,9 +95,13 @@ function SdDevIcon({ kind, off, size = 56 }) {
   );
 }
 
+// Статус — CmpTag plain: без подложки и рамки, точка 8 в тоне статуса + Additional0 капсом чернилами, без боковых отступов.
 function SdStatusTag({ off, link }) {
   return (
-    <span style={{ ...sdT("additional0"), display: "inline-flex", alignItems: "center", height: "var(--h-tag)", padding: "0 var(--space-12)", boxSizing: "border-box", borderRadius: "var(--r-tags-radius)", border: "1px solid var(--border-highlight)", background: off ? "var(--error-highlight)" : "var(--success-highlight)", color: INK, textTransform: "uppercase", whiteSpace: "nowrap", flex: "none" }}>{off ? "Нет связи" : link === "online" ? "На связи" : "В зоне"}</span>
+    <span style={{ ...sdT("additional0"), display: "inline-flex", alignItems: "center", gap: "var(--space-8)", color: INK, textTransform: "uppercase", whiteSpace: "nowrap", flex: "none" }}>
+      <span aria-hidden="true" style={{ width: "var(--space-8)", height: "var(--space-8)", flex: "none", borderRadius: "var(--r-round-radius)", background: off ? "var(--error-default)" : "var(--success-default)" }} />
+      {off ? "Нет связи" : link === "online" ? "На связи" : "В зоне"}
+    </span>
   );
 }
 

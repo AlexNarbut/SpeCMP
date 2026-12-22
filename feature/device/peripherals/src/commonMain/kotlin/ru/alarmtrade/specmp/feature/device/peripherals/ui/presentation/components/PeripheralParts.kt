@@ -189,18 +189,20 @@ private fun Modifier.blinkingBackground(color: Color, shape: Shape): Modifier {
 private const val BLINK_MAX_ALPHA = 0.85f
 private const val BLINK_HALF_PERIOD_MILLIS = 500
 
-/** Статус — тег тона; ожидание и удаление — со спиннером. */
+/** Статус — тег тона ([plain] — точка тона + текст, без подложки); ожидание и удаление — со спиннером. */
 @Composable
 internal fun StatusTag(
     label: StringResource,
     tone: PeripheralTone,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
+    plain: Boolean = false,
 ) {
     CmpTag(
         text = stringResource(label),
         tone = tone.tag,
         loading = busy,
+        plain = plain,
         modifier = modifier,
     )
 }

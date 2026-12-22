@@ -57,7 +57,7 @@ class SystemDevicesGallery {
                 triggerCount = 124,
             ),
         ),
-        device(PeripheralType.DOOR_SENSOR, 1, "7F3302C1D8E0", PeripheralLink.OFFLINE, null, null),
+        device(PeripheralType.DOOR_SENSOR, 1, "F0A3C2185D9E", PeripheralLink.OFFLINE, null, null),
         device(
             PeripheralType.TPMS,
             1,
@@ -151,6 +151,12 @@ class SystemDevicesGallery {
         done.copy(firmware = FirmwareStep.Failed(devices[1].key, FirmwareFailure.NO_ANSWER)),
     )
 
+    /** Длинный статус рядом с MAC («Нет связи» у датчика двери, «Вне зоны» у метки): шрифт 100 / 115 / 130 %. */
+    @Test
+    fun longStatusCompact() = StateGallery.compact(outDir, "system_long_status", listOf(1f, LARGE_FONT, LARGEST_FONT)) {
+        SystemDevicesContent(state = done.withDevices(listOf(devices[1], devices[4])), actions = SystemDevicesActions())
+    }
+
     @Test
     fun pollFailed() = render("poll_failed", base.copy(pollFailed = true))
 
@@ -164,4 +170,9 @@ class SystemDevicesGallery {
         low: Boolean = false,
         details: PeripheralDetails? = null,
     ) = SystemPeripheral(type, number, address, link, signal, voltage, low, details)
+
+    private companion object {
+        const val LARGE_FONT = 1.15f
+        const val LARGEST_FONT = 1.3f
+    }
 }

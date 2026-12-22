@@ -311,7 +311,7 @@ internal fun DeviceRow(
             )
         },
         below = below,
-        trailing = { if (busy) InfoLoading() else StatusTag(label = link.label, tone = link.tone) },
+        trailing = { if (busy) InfoLoading() else StatusTag(label = link.label, tone = link.tone, plain = true) },
         modifier = modifier
             .fillMaxWidth()
             .then(if (busy) Modifier.semantics { contentDescription = busyLabel } else Modifier)

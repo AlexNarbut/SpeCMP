@@ -142,7 +142,7 @@ internal fun DeviceDetailsHeader(model: DetailsModel) {
         )
         CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
             CmpText(text = deviceTitle(model.device.type, model.device.number), style = CmpTextStyle.Headline1)
-            StatusTag(label = link.label, tone = link.tone)
+            StatusTag(label = link.label, tone = link.tone, plain = true)
         }
     }
 }
