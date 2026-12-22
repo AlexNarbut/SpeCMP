@@ -203,7 +203,7 @@
     <string name="peripherals_pairing_error_refused_title">The unit does not enter programming mode</string>
     <string name="peripherals_pairing_error_refused_msg">Disarm it and turn off the ignition</string>
     <string name="peripherals_pairing_error_read_title">Could not read the slot table</string>
-    <string name="peripherals_pairing_error_read_msg">The unit did not respond. If you recently started pairing or deleting a device, the unit is still in that mode and will leave it by itself in about 2 minutes — then tap “Retry”. Otherwise, move closer to the vehicle.</string>
+    <string name="peripherals_pairing_error_read_msg">The unit may be in pairing or deleting mode. Wait up to 2 minutes and retry.</string>
     <string name="peripherals_pairing_btn_retry">Retry</string>
     <string name="peripherals_pairing_btn_pair">Pair</string>
     <string name="peripherals_pairing_title_slot">Slot</string>
