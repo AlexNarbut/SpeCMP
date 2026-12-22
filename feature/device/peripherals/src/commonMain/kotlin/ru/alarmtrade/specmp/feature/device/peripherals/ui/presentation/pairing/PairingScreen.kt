@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -392,40 +393,52 @@ private fun SlotList(
 ) {
     val pairingSlot = state.slot(state.pairing?.slot)
     val session = state.pairing
+    val pinned = !wide && session != null && pairingSlot != null
     CmpBox(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.widthIn(max = maxWidth).fillMaxSize(),
-            contentPadding = insets.list(),
-            verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
-        ) {
+        CmpColumn(modifier = Modifier.widthIn(max = maxWidth).fillMaxSize()) {
+            // Не stickyHeader: LazyColumn закрепляет его у края вьюпорта, а не под шапкой (contentPadding),
+            // и плашка уезжала под шапку при прокрутке.
             if (!wide && session != null && pairingSlot != null) {
-                stickyHeader(key = "pairing") {
-                    CmpBox(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(CmpTheme.colors.backgroundPagePrimary)
-                            .padding(top = CmpSpacing.space8, bottom = CmpSpacing.space4),
-                    ) {
-                        PairingMode(
-                            session = session,
-                            slot = pairingSlot,
-                            panel = false,
-                            instructionOpen = state.instructionOpen,
-                            onToggleInstruction = actions.onInstructionToggle,
-                            onCancel = actions.onPairingCancel,
-                            onClose = actions.onPairingClose,
-                            onRetry = actions.onPairingRetry,
-                            onInstruction = { actions.onInstruction(pairingSlot.slot) },
-                        )
-                    }
+                CmpBox(
+                    modifier = Modifier.fillMaxWidth().padding(
+                        start = insets.horizontal,
+                        end = insets.horizontal,
+                        top = insets.top + CmpSpacing.space8,
+                        bottom = CmpSpacing.space4,
+                    ),
+                ) {
+                    PairingMode(
+                        session = session,
+                        slot = pairingSlot,
+                        panel = false,
+                        instructionOpen = state.instructionOpen,
+                        onToggleInstruction = actions.onInstructionToggle,
+                        onCancel = actions.onPairingCancel,
+                        onClose = actions.onPairingClose,
+                        onRetry = actions.onPairingRetry,
+                        onInstruction = { actions.onInstruction(pairingSlot.slot) },
+                    )
                 }
             }
-            item(key = "summary") { Summary(state) }
-            if (state.occupied == 0 && session == null) item(key = "hint") { EmptyHint() }
-            slotGroups(state, actions, wide)
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = if (pinned) insets.belowPinned() else insets.list(),
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
+            ) {
+                item(key = "summary") { Summary(state) }
+                if (state.occupied == 0 && session == null) item(key = "hint") { EmptyHint() }
+                slotGroups(state, actions, wide)
+            }
         }
     }
 }
+
+private fun ListInsets.belowPinned(): PaddingValues = PaddingValues(
+    start = horizontal,
+    end = horizontal,
+    top = CmpSpacing.space8,
+    bottom = CmpSpacing.space32,
+)
 
 private fun LazyListScope.slotGroups(state: PairingState, actions: PairingActions, wide: Boolean) {
     state.groups.forEach { group ->
