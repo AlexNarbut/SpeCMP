@@ -26,10 +26,12 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_can
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_climate
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_pult
 import ru.alarmtrade.specmp.core.ui.theme.AppTheme
 import ru.alarmtrade.specmp.core.ui.viewmodel.BaseViewModel
 import ru.alarmtrade.specmp.feature.device.state.ui.STUB_CAN_TAG
+import ru.alarmtrade.specmp.feature.device.state.ui.STUB_CLIMATE_TAG
 import ru.alarmtrade.specmp.feature.device.state.ui.stubDiagnostics
 import ru.alarmtrade.specmp.feature.device.state.ui.vehicle
 
@@ -50,9 +52,16 @@ class CheckStateDiagnosticsScopeTest {
     private val owner = object : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
     }
+    private val climateCounter = Counter()
     private val diagnostics = stubDiagnostics(
+        climate = {
+            viewModel(key = "climate") {
+                climateCounter.created++
+                PanelViewModel().apply { addCloseable { climateCounter.cleared++ } }
+            }
+        },
         can = {
-            viewModel {
+            viewModel(key = "can") {
                 counter.created++
                 PanelViewModel().apply { addCloseable { counter.cleared++ } }
             }
@@ -113,6 +122,25 @@ class CheckStateDiagnosticsScopeTest {
         assertEquals(1, counter.created)
         assertEquals(0, counter.cleared)
         owner.viewModelStore.clear()
+        assertEquals(1, counter.cleared)
+    }
+
+    @Test
+    fun `the climate tab keeps its own view model next to CAN in compact and low windows`() = runComposeUiTest {
+        show()
+        select(Strings.string.devicestate_tabs_item_climate)
+        onNodeWithTag(STUB_CLIMATE_TAG).assertExists()
+        select(Strings.string.devicestate_tabs_item_can)
+        select(Strings.string.devicestate_tabs_item_climate)
+
+        window = Low
+        waitForIdle()
+        onNodeWithTag(STUB_CLIMATE_TAG).assertExists()
+
+        assertEquals(1, climateCounter.created)
+        assertEquals(1, counter.created)
+        owner.viewModelStore.clear()
+        assertEquals(1, climateCounter.cleared)
         assertEquals(1, counter.cleared)
     }
 

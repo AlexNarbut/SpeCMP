@@ -110,6 +110,9 @@ class CheckStateGallery {
     @Test
     fun d05NoDiagnostics() = diagnosticsTab("05_no_diag", CheckStateTab.CAN, diagnostics = null)
 
+    @Test
+    fun d06Climate() = diagnosticsTab("06_climate", CheckStateTab.CLIMATE)
+
     private fun both(name: String, state: CheckStateState, fastMount: CheckStateFastMount? = null) {
         render("${name}_pult", state, tab = CheckStateTab.PULT, fastMount = fastMount)
         render("${name}_details", state, tab = CheckStateTab.DETAILS, fastMount = fastMount)

@@ -81,6 +81,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_dev
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_pult_btn_other_commands
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_format_checks
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_can
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_climate
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_details
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_outputs
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_tabs_item_pult
@@ -303,7 +304,7 @@ internal class ReplacingToast(private val scope: CoroutineScope, private val sna
 }
 
 /** Ключ вкладки — общий для раскладок: смена окна не сбрасывает выбор. */
-internal enum class CheckStateTab { CHECKS, PULT, DETAILS, CAN, OUTPUTS }
+internal enum class CheckStateTab { CHECKS, PULT, DETAILS, CLIMATE, CAN, OUTPUTS }
 
 @Composable
 internal fun CheckStateContent(
@@ -483,7 +484,7 @@ private class Parts(
 ) {
     val hasChecks: Boolean get() = fastMount != null && fastMount.checklist.tasks.isNotEmpty()
 
-    /** «Проверки» (быстрый с чек-листом) · «Пульт» · «Подробно» · «CAN команды» · «Выходы» (расширенный). */
+    /** «Проверки» (быстрый с чек-листом) · «Пульт» · «Подробно» · «Климат» · «CAN команды» · «Выходы» (расширенный). */
     val tabs: List<CheckStateTab> = buildList {
         if (hasChecks) add(CheckStateTab.CHECKS)
         add(CheckStateTab.PULT)
@@ -492,7 +493,7 @@ private class Parts(
     }
 }
 
-private val DiagnosticTabs = listOf(CheckStateTab.CAN, CheckStateTab.OUTPUTS)
+private val DiagnosticTabs = listOf(CheckStateTab.CLIMATE, CheckStateTab.CAN, CheckStateTab.OUTPUTS)
 
 @Composable
 private fun CompactLayout(parts: Parts) {
@@ -598,7 +599,7 @@ private fun DeskLayout(parts: Parts, width: Dp) {
             if (parts.diagnostics == null) {
                 ScrollColumn(Modifier.weight(1f)) { DeskDetails(state) }
             } else {
-                // Ряд вкладок и панели CAN / выходов со своими полями — край трека и заголовка панели по краю колонки.
+                // Ряд вкладок и панели диагностики со своими полями — край трека и заголовка панели по краю колонки.
                 CmpColumn(Modifier.weight(1f).fillMaxHeight().bleedHorizontally(CmpSpacing.screenPaddingH)) {
                     TabbedPane(parts, listOf(CheckStateTab.DETAILS) + DiagnosticTabs) { DeskDetails(state) }
                 }
@@ -715,7 +716,7 @@ private fun LowPult(parts: Parts) {
 }
 
 /**
- * Вкладки-сегменты и содержимое выбранной: своё — в прокручиваемой колонке с полями экрана, панели CAN / выходов —
+ * Вкладки-сегменты и содержимое выбранной: своё — в прокручиваемой колонке с полями экрана, панели диагностики —
  * как есть (поля и прокрутка у панели). Состояние вкладки (прокрутка) переживает переключение.
  */
 @Composable
@@ -738,6 +739,7 @@ private fun ColumnScope.TabbedPane(
     )
     val panel = parts.diagnostics?.let { diagnostics ->
         when (shown) {
+            CheckStateTab.CLIMATE -> diagnostics.climate
             CheckStateTab.CAN -> diagnostics.can
             CheckStateTab.OUTPUTS -> diagnostics.outputs
             else -> null
@@ -833,6 +835,8 @@ private fun tabTitle(tab: CheckStateTab, parts: Parts): String = when (tab) {
     CheckStateTab.PULT -> stringResource(Strings.string.devicestate_tabs_item_pult)
 
     CheckStateTab.DETAILS -> stringResource(Strings.string.devicestate_tabs_item_details)
+
+    CheckStateTab.CLIMATE -> stringResource(Strings.string.devicestate_tabs_item_climate)
 
     CheckStateTab.CAN -> stringResource(Strings.string.devicestate_tabs_item_can)
 

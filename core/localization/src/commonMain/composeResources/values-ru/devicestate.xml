@@ -4,6 +4,7 @@
     <string name="devicestate_check_a11y_back">Назад</string>
     <string name="devicestate_tabs_item_pult">Пульт</string>
     <string name="devicestate_tabs_item_details">Подробно</string>
+    <string name="devicestate_tabs_item_climate">Климат</string>
     <string name="devicestate_tabs_item_can">CAN команды</string>
     <string name="devicestate_tabs_item_outputs">Выходы</string>
     <string name="devicestate_tabs_format_checks">Проверки %1$d/%2$d</string>
