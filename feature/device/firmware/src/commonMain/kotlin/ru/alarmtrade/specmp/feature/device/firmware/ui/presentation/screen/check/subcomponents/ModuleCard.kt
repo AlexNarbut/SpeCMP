@@ -34,9 +34,11 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_check_label_upd
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_loading_search
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_loading_version
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_msg_dialog_no_description
+import ru.alarmtrade.specmp.core.localization.resources.firmware_check_msg_factory_can
 import ru.alarmtrade.specmp.core.localization.resources.firmware_check_msg_unsupported_hint
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_label_version
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_value_can_factory
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpBorderWidth
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpRadius
@@ -157,7 +159,7 @@ private fun CardHeader(module: ModuleCardUi, onRefresh: () -> Unit, wide: Boolea
             titleStyle = if (wide) CmpTextStyle.Headline1 else CmpTextStyle.Headline2,
             modifier = Modifier.weight(1f),
         )
-        if (module.status !is CardStatusUi.NotSupported) {
+        if (module.status !is CardStatusUi.NotSupported && module.status !is CardStatusUi.FactoryCan) {
             CmpIconButton(
                 onClick = onRefresh,
                 icon = CmpIcons.Refresh,
@@ -255,6 +257,8 @@ private fun StatusBlock(module: ModuleCardUi, onDescription: () -> Unit, onUpdat
         is CardStatusUi.Actual -> ActualBlock(module.id, status, onUpdate)
 
         is CardStatusUi.NotFound -> NotFoundBlock(module.id, status, onUpdate)
+
+        CardStatusUi.FactoryCan -> FactoryCanBlock(module.id, onUpdate)
 
         is CardStatusUi.Failed -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
             FailedBlock(status.error, onRefresh)
@@ -418,6 +422,18 @@ private fun ActualStatus(version: String, wide: Boolean) {
 
 @Composable
 private fun NotFoundStatus(canCode: String?, wide: Boolean) {
+    InfoStatus(
+        text = if (canCode != null) {
+            stringResource(Strings.string.firmware_check_label_not_found_can, canCode)
+        } else {
+            stringResource(Strings.string.firmware_check_label_not_found)
+        },
+        wide = wide,
+    )
+}
+
+@Composable
+private fun InfoStatus(text: String, wide: Boolean) {
     val colors = CmpTheme.colors
     CmpRow(
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
@@ -430,11 +446,7 @@ private fun NotFoundStatus(canCode: String?, wide: Boolean) {
             tint = colors.foregroundOnDarkSecondaryDefault,
         )
         CmpText(
-            text = if (canCode != null) {
-                stringResource(Strings.string.firmware_check_label_not_found_can, canCode)
-            } else {
-                stringResource(Strings.string.firmware_check_label_not_found)
-            },
+            text = text,
             style = if (wide) CmpTextStyle.Headline3 else CmpTextStyle.Paragraph2,
         )
     }
@@ -475,6 +487,29 @@ private fun NotFoundBlock(moduleId: Long, status: CardStatusUi.NotFound, onUpdat
         NotFoundStatus(status.canCode, wide = false)
         EnterBootButton(moduleId, onUpdate, type = CmpButtonType.Tertiary)
     }
+}
+
+@Composable
+private fun FactoryCanBlock(moduleId: Long, onUpdate: () -> Unit) {
+    CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
+        FactoryCanStatus(wide = false)
+        FactoryCanHint()
+        EnterBootButton(moduleId, onUpdate, type = CmpButtonType.Accent)
+    }
+}
+
+@Composable
+private fun FactoryCanStatus(wide: Boolean) {
+    InfoStatus(stringResource(Strings.string.firmware_update_value_can_factory), wide)
+}
+
+@Composable
+private fun FactoryCanHint() {
+    CmpText(
+        text = stringResource(Strings.string.firmware_check_msg_factory_can),
+        color = CmpTheme.colors.foregroundOnDarkSecondaryDefault,
+        style = CmpTextStyle.Paragraph2,
+    )
 }
 
 @Composable
@@ -534,6 +569,15 @@ private fun ModuleCardWide(
                         NotFoundStatus(status.canCode, wide = true)
                         EnterBootButton(module.id, onUpdate, type = CmpButtonType.Secondary)
                     }
+                }
+
+                CardStatusUi.FactoryCan -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {
+                    InlineCurrentVersion(module.currentVersion)
+                    WideStatusRow {
+                        FactoryCanStatus(wide = true)
+                        EnterBootButton(module.id, onUpdate, type = CmpButtonType.Accent)
+                    }
+                    FactoryCanHint()
                 }
 
                 is CardStatusUi.Failed -> CmpColumn(verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12)) {

@@ -70,6 +70,10 @@ data class UpdateCore(
     val selectedCanFiltered: Boolean
         get() = profile?.modules?.firstOrNull { it.id == selectedModuleId }?.kind?.supportsCanFilter == true
 
+    /** Заводской CAN: прошивку определяет автомобиль, последнюю версию без него не скачиваем. */
+    val vehicleRequired: Boolean
+        get() = profile?.factoryCan == true && selectedCanFiltered
+
     /** Передача по BLE, которую SDK продолжит после переподключения; на 0% продолжать нечего. */
     val resumable: Boolean
         get() = running && stage is UpdatePhase.Transfer && (stage.percent ?: 0) > 0 && profile?.overBle == true
@@ -216,6 +220,7 @@ internal fun UpdateCore.toState(): FirmwareUpdateState {
         fileError = core.fileError,
         fileOnly = profile?.fileOnly == true,
         blockCan = blockCanOf(profile),
+        sourceCan = blockCanOf(profile).takeIf { core.selectedCanFiltered },
         core = core,
     )
 }

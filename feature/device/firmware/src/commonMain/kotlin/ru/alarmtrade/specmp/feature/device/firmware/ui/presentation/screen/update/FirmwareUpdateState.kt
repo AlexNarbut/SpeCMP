@@ -74,6 +74,8 @@ data class FirmwareUpdateState(
     /** Модулей устройства в базе нет: на выборе источника — только файл. */
     val fileOnly: Boolean = false,
     val blockCan: BlockCanUi? = null,
+    /** CAN для кнопок источника: [blockCan], если прошивки выбранного модуля привязаны к CAN-коду. */
+    val sourceCan: BlockCanUi? = null,
     /** Данные процесса и связи; поля экрана выше считаются из них ([toState]). */
     val core: UpdateCore = UpdateCore(),
 ) {

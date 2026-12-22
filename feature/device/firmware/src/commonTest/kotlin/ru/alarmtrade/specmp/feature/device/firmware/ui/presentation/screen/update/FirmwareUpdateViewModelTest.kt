@@ -496,6 +496,18 @@ class FirmwareUpdateViewModelTest {
     }
 
     @Test
+    fun `latest requested before the bootloader stays on the source step with factory can`() = test {
+        sessionRepository.device = bootDevice.copy(can = CanInfo("0.00", "0000", isFactory = true))
+        prepareMain()
+        repository.latest[1L to FirmwareChannel.RELEASE] = Response.Success(version("3.61"))
+        requester.request(FirmwareBootRequest(1, FirmwareChannel.RELEASE, FirmwarePreselect.Latest))
+        val (vm, _) = viewModel()
+
+        assertEquals(UpdatePhase.Source, vm.state.value.phase)
+        assertEquals(emptyList(), repository.latestCalls)
+    }
+
+    @Test
     fun `download fetches the latest version and asks for confirmation`() = test {
         prepareMain()
         repository.latest[1L to FirmwareChannel.RELEASE] = Response.Success(version("3.61", "notes"))
@@ -1357,6 +1369,7 @@ class FirmwareUpdateViewModelTest {
             val (vm, effects) = viewModel()
 
             assertEquals(BlockCanUi("2154", "1.03"), vm.state.value.blockCan)
+            assertEquals(BlockCanUi("2154", "1.03"), vm.state.value.sourceCan)
 
             vm.onArchiveClick()
             runCurrent()
@@ -1380,6 +1393,7 @@ class FirmwareUpdateViewModelTest {
         val (vm, effects) = viewModel()
 
         assertEquals(BlockCanUi(null, null), vm.state.value.blockCan)
+        assertEquals(BlockCanUi(null, null), vm.state.value.sourceCan)
         vm.onArchiveClick()
         runCurrent()
         val request = (effects.single() as FirmwareUpdateEffect.OpenArchive).args
@@ -1388,11 +1402,27 @@ class FirmwareUpdateViewModelTest {
     }
 
     @Test
+    fun `source buttons ignore the block can for a module without can firmware`() = test {
+        sessionRepository.device = bootDevice.copy(can = CanInfo("0.00", "0000", isFactory = true))
+        val gps = alarmModule.copy(id = 7, kind = FirmwareModuleKind.GpsTracker, systemName = "GPS")
+        repository.modulesResult = Response.Success(listOf(alarmModule, gps))
+        val (vm, _) = viewModel()
+        assertEquals(BlockCanUi(null, null), vm.state.value.sourceCan)
+
+        vm.onModuleSelected(1)
+        runCurrent()
+
+        assertEquals(BlockCanUi(null, null), vm.state.value.blockCan)
+        assertNull(vm.state.value.sourceCan)
+    }
+
+    @Test
     fun `block without single can firmware has no can row`() = test {
         prepareMain()
         val (vm, _) = viewModel()
 
         assertNull(vm.state.value.blockCan)
+        assertNull(vm.state.value.sourceCan)
     }
 
     @Test

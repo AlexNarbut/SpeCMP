@@ -118,6 +118,12 @@ class FirmwareCheckGallery {
     )
 
     @Test
+    fun factoryCan() = render(
+        "04d_factory_can",
+        base.copy(content = LCEState.Content(listOf(update.copy(status = CardStatusUi.FactoryCan), actual))),
+    )
+
+    @Test
     fun betaChannel() = render("05_beta_channel", base.copy(channel = FirmwareChannel.BETA))
 
     @Test

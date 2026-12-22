@@ -36,8 +36,10 @@ import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_ch
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_channel_beta
 import ru.alarmtrade.specmp.core.localization.resources.firmware_common_value_channel_release
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_archive
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_archive_can
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_disconnect
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_download
+import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_download_can
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_exit_boot
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_file
 import ru.alarmtrade.specmp.core.localization.resources.firmware_update_btn_ok
@@ -153,6 +155,7 @@ private val ProgressHeight = 12.dp
 private val PercentRowHeight = 56.dp
 private val SpinnerStroke = 2.5.dp
 private val HighlightBorder = 2.dp
+private const val CAN_LABEL_LINES = 2
 
 /** Предел высоты блока «Что нового»: длинный текст прокручивается внутри, кнопки остаются на экране. */
 private val WhatsNewMaxHeight = 220.dp
@@ -228,6 +231,7 @@ internal fun SourceBody(state: FirmwareUpdateState, actions: FirmwareUpdateActio
         fileOnly = fileOnly || state.fileOnly,
         actions = panelActions,
         blockCan = state.blockCan,
+        sourceCan = state.sourceCan,
         messages = {
             if (state.exitError) {
                 CmpBanner(
@@ -262,7 +266,10 @@ class SourcePanelActions(
     val onFileClick: () -> Unit = {},
 )
 
-/** Выбор источника: блок и версия, канал, «Скачать» / «Архив» / «Файл»; [fileOnly] — только файл. */
+/**
+ * Выбор источника: блок и версия, канал, «Скачать» / «Архив» / «Файл»; [fileOnly] — только файл. При заводском CAN
+ * ([sourceCan] без кода) «Скачать» нет: нужную прошивку определяет автомобиль, его выбирают в архиве.
+ */
 @Composable
 internal fun SourcePanel(
     moduleTitles: List<String>,
@@ -272,6 +279,7 @@ internal fun SourcePanel(
     fileOnly: Boolean,
     actions: SourcePanelActions,
     blockCan: BlockCanUi? = null,
+    sourceCan: BlockCanUi? = blockCan,
     fileTag: String = SOURCE_FILE_TAG,
     versionBadge: @Composable () -> Unit = {},
     messages: @Composable () -> Unit = {},
@@ -318,29 +326,41 @@ internal fun SourcePanel(
             if (channel.isTest) CmpBanner(text = stringResource(Strings.string.firmware_common_msg_test_channel))
         }
         messages()
-        SourceButtons(fileOnly, actions, fileTag)
+        SourceButtons(fileOnly, sourceCan, actions, fileTag)
         footer()
     }
 }
 
 @Composable
-private fun SourceButtons(fileOnly: Boolean, actions: SourcePanelActions, fileTag: String) {
-    if (!fileOnly) {
+private fun SourceButtons(fileOnly: Boolean, can: BlockCanUi?, actions: SourcePanelActions, fileTag: String) {
+    val factoryCan = can != null && can.code == null
+    if (!fileOnly && !factoryCan) {
         CmpButton(
-            text = stringResource(Strings.string.firmware_update_btn_download),
+            text = can?.code?.let { stringResource(Strings.string.firmware_update_btn_download_can, it) }
+                ?: stringResource(Strings.string.firmware_update_btn_download),
             onClick = actions.onDownloadClick,
             fullWidth = true,
             icon = CmpIcons.Download,
             modifier = Modifier.testTag(SOURCE_DOWNLOAD_TAG),
+            maxLines = if (can != null) CAN_LABEL_LINES else 1,
             type = CmpButtonType.Accent,
         )
+    }
+    if (!fileOnly) {
         CmpButton(
-            text = stringResource(Strings.string.firmware_update_btn_archive),
+            text = stringResource(
+                if (can != null) {
+                    Strings.string.firmware_update_btn_archive_can
+                } else {
+                    Strings.string.firmware_update_btn_archive
+                },
+            ),
             onClick = actions.onArchiveClick,
-            type = CmpButtonType.Secondary,
+            type = if (factoryCan) CmpButtonType.Accent else CmpButtonType.Secondary,
             fullWidth = true,
             icon = CmpIcons.History,
             modifier = Modifier.testTag(SOURCE_ARCHIVE_TAG),
+            maxLines = if (can != null) CAN_LABEL_LINES else 1,
         )
     }
     CmpButton(

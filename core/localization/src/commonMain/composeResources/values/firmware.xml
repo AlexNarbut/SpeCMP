@@ -45,6 +45,7 @@
     <string name="firmware_check_error_no_server">No connection to the server</string>
     <string name="firmware_check_label_not_found">No firmware</string>
     <string name="firmware_check_label_not_found_can">No firmware for CAN %1$s</string>
+    <string name="firmware_check_msg_factory_can">The latest version depends on the vehicle. Choose it in update mode.</string>
     <string name="firmware_check_btn_enter_boot">To update mode</string>
     <string name="firmware_check_label_unsupported">Not supported</string>
     <string name="firmware_check_msg_unsupported_hint">Updating this module in the app is not available yet</string>
@@ -64,8 +65,10 @@
     <string name="firmware_update_label_version">Software version:</string>
     <string name="firmware_update_label_channel">Update channel:</string>
     <string name="firmware_update_btn_download">Download firmware</string>
+    <string name="firmware_update_btn_download_can">Latest firmware for CAN code %1$s</string>
     <string name="firmware_update_btn_archive">Firmware archive</string>
-    <string name="firmware_update_btn_file">Choose a file…</string>
+    <string name="firmware_update_btn_archive_can">Select vehicle/Firmware archive</string>
+    <string name="firmware_update_btn_file">File manager</string>
     <string name="firmware_update_error_file">Could not open the selected file. Choose another one.</string>
     <string name="firmware_update_error_file_too_large">The file is too large for firmware (up to 16 MB). Choose another one.</string>
     <string name="firmware_update_error_file_invalid">The file does not look like firmware or is damaged. Choose another one.</string>
@@ -175,7 +178,7 @@
     <string name="firmware_archive_msg_saved_downloads">File saved to Files → Downloads:</string>
     <string name="firmware_archive_msg_saved_folder">File saved to folder:</string>
     <string name="firmware_archive_msg_saved_chosen">File saved:</string>
-    <string name="firmware_archive_msg_saved_hint">You can install it later: Firmware update → Choose file…</string>
+    <string name="firmware_archive_msg_saved_hint">You can install it later: Firmware update → File manager</string>
     <string name="firmware_archive_btn_done">Done</string>
     <string name="firmware_archive_btn_open_folder">Open folder</string>
     <string name="firmware_archive_title_no_model_firmware">No firmware for %1$s</string>

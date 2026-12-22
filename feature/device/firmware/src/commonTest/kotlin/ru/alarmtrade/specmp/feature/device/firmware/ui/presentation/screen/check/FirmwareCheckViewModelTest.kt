@@ -562,13 +562,28 @@ class FirmwareCheckViewModelTest {
     }
 
     @Test
-    fun `factory can settings look up the latest version without a can filter`() = test {
+    fun `factory can settings skip the latest version and lead to the bootloader`() = test {
         sessionRepository.device = device.copy(can = CanInfo("0.00", "0000", isFactory = true))
-        repository.modulesResult = Response.Success(listOf(alarmModule))
+        repository.modulesResult = Response.Success(listOf(alarmModule, bluetoothModule))
         repository.latest[1L to FirmwareChannel.RELEASE] = Response.Success(version("3.61"))
-        viewModel()
+        repository.latest[2L to FirmwareChannel.RELEASE] = Response.Success(version("1.14"))
+        val vm = viewModel()
 
-        assertEquals(listOf<FirmwareCan?>(null), repository.latestCans)
+        assertEquals(CardStatusUi.FactoryCan, vm.card(1).status)
+        assertEquals(CardStatusUi.Actual("1.14"), vm.card(2).status)
+
+        vm.onRefreshModule(1)
+        vm.onChannelSelected(FirmwareChannel.BETA)
+        runCurrent()
+        assertEquals(CardStatusUi.FactoryCan, vm.card(1).status)
+        assertTrue(repository.latestCalls.none { it.first == 1L })
+
+        vm.onUpdateClick(1)
+        runCurrent()
+        assertEquals(CheckDialog.ConfirmBoot(1), vm.state.value.dialog)
+        vm.onConfirmBoot()
+        runCurrent()
+        assertEquals(1, sessionRepository.bootCalls)
     }
 
     @Test
