@@ -70,6 +70,7 @@ import ru.alarmtrade.specmp.feature.device.autostart.ui.presentation.screen.clon
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.can.CanPanel
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateEntry
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimatePanel
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.fuel.FuelEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.heater.HeaterEntry
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.outputs.OutputsEntry
@@ -754,6 +755,7 @@ private fun MainEntry(onNavigateToFeature: (MainNavigationTarget) -> Unit) {
 }
 
 private fun checkStateDiagnostics(onOpenFirmwareUpdate: () -> Unit) = CheckStateDiagnostics(
+    climate = { modifier, _ -> ClimatePanel(onOpenFirmwareUpdate = onOpenFirmwareUpdate, modifier = modifier) },
     can = { modifier, compactHeader ->
         CanPanel(onOpenFirmwareUpdate = onOpenFirmwareUpdate, modifier = modifier, compactHeader = compactHeader)
     },

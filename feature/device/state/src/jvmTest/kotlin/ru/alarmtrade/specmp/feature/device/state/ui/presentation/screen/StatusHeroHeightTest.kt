@@ -101,10 +101,10 @@ class StatusHeroHeightTest {
     fun `tabs stay put with a large font`() = check(LARGE_FONT)
 
     @Test
-    fun `four tabs stay put with the normal font`() = check(1f, stubDiagnostics())
+    fun `five tabs stay put with the normal font`() = check(1f, stubDiagnostics())
 
     @Test
-    fun `four tabs stay put with a large font`() = check(LARGE_FONT, stubDiagnostics())
+    fun `five tabs stay put with a large font`() = check(LARGE_FONT, stubDiagnostics())
 
     private companion object {
         const val LARGE_FONT = 1.6f

@@ -243,4 +243,10 @@ class MountSectionTest {
         val sections = (null as Set<DeviceFeature>?).toSections(bluetooth = true)
         assertEquals(false, sections.hasCheckStateDiagnostics(canLocked = false))
     }
+
+    @Test
+    fun `state check diagnostics - none without the climate section`() {
+        val sections = DeviceFeature.entries.toSet().toSections(bluetooth = true) - MountSection.CLIMATE
+        assertEquals(false, sections.hasCheckStateDiagnostics(canLocked = false))
+    }
 }

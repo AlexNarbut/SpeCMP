@@ -42,29 +42,47 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.cl
 fun ClimateEntry(onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) {
     val viewModel = koinViewModel<ClimateViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, onBack, onOpenFirmwareUpdate) {
-        ClimateActions(
-            onBack = onBack,
-            onCommand = viewModel::onCommand,
-            onOpenFirmware = onOpenFirmwareUpdate,
-            onTemperatureOpen = viewModel::onTemperatureOpen,
-            onTemperatureChange = viewModel::onTemperatureChange,
-            onTemperatureSubmit = viewModel::onTemperatureSubmit,
-            onTemperatureDismiss = viewModel::onTemperatureDismiss,
-        )
-    }
+    val actions = remember(viewModel, onBack, onOpenFirmwareUpdate) { viewModel.actions(onBack, onOpenFirmwareUpdate) }
     ClimateScreen(state = state, actions = actions)
-    state.temperatureInput?.let { input ->
-        DiagnosticsInputSheet(
-            value = input.text,
-            isError = input.error,
-            texts = temperatureInputTexts(state.temperatureRange),
-            keyboardType = signedNumberKeyboard(),
-            onChange = actions.onTemperatureChange,
-            onConfirm = actions.onTemperatureSubmit,
-            onDismiss = actions.onTemperatureDismiss,
-        )
-    }
+    ClimateTemperatureSheet(state, actions)
+}
+
+/**
+ * «Управление климатом» без своей шапки и полосы статуса — вкладка другого экрана, заголовок — на вкладке.
+ * VM — в скоупе записи навигации этого экрана: переключение вкладок её не сбрасывает, опрос идёт, пока вкладка на
+ * экране. Компактной шапки нет: шапки у панели нет ни в каком окне.
+ */
+@Composable
+fun ClimatePanel(onOpenFirmwareUpdate: () -> Unit, modifier: Modifier = Modifier) {
+    val viewModel = koinViewModel<ClimateViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val actions = remember(viewModel, onOpenFirmwareUpdate) { viewModel.actions(onBack = {}, onOpenFirmwareUpdate) }
+    ClimateContent(state = state, actions = actions, modifier = modifier, statusStrip = false)
+    ClimateTemperatureSheet(state, actions)
+}
+
+private fun ClimateViewModel.actions(onBack: () -> Unit, onOpenFirmwareUpdate: () -> Unit) = ClimateActions(
+    onBack = onBack,
+    onCommand = ::onCommand,
+    onOpenFirmware = onOpenFirmwareUpdate,
+    onTemperatureOpen = ::onTemperatureOpen,
+    onTemperatureChange = ::onTemperatureChange,
+    onTemperatureSubmit = ::onTemperatureSubmit,
+    onTemperatureDismiss = ::onTemperatureDismiss,
+)
+
+@Composable
+private fun ClimateTemperatureSheet(state: ClimateState, actions: ClimateActions) {
+    val input = state.temperatureInput ?: return
+    DiagnosticsInputSheet(
+        value = input.text,
+        isError = input.error,
+        texts = temperatureInputTexts(state.temperatureRange),
+        keyboardType = signedNumberKeyboard(),
+        onChange = actions.onTemperatureChange,
+        onConfirm = actions.onTemperatureSubmit,
+        onDismiss = actions.onTemperatureDismiss,
+    )
 }
 
 @Composable
@@ -75,33 +93,45 @@ internal fun ClimateScreen(state: ClimateState, actions: ClimateActions, modifie
         modifier = modifier,
         subtitle = diagnosticsDeviceSubtitle(state.device),
     ) { padding ->
-        CmpAdaptiveBox(modifier = Modifier.fillMaxSize().padding(padding)) { window ->
-            val layout = ClimateLayout.of(window)
-            CmpColumn(modifier = Modifier.fillMaxSize()) {
+        ClimateContent(state = state, actions = actions, modifier = Modifier.padding(padding))
+    }
+}
+
+@Composable
+internal fun ClimateContent(
+    state: ClimateState,
+    actions: ClimateActions,
+    modifier: Modifier = Modifier,
+    statusStrip: Boolean = true,
+) {
+    CmpAdaptiveBox(modifier = modifier.fillMaxSize()) { window ->
+        val layout = ClimateLayout.of(window)
+        CmpColumn(modifier = Modifier.fillMaxSize()) {
+            if (statusStrip) {
                 ClimateStatusStrip(
                     loading = state.loading,
                     stale = state.stale,
                     receivedSecondsAgo = state.receivedSecondsAgo,
                     padding = PaddingValues(horizontal = layout.paddingH),
                 )
+            }
+            CmpColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 CmpColumn(
                     modifier = Modifier
+                        .widthIn(max = ContentMaxWidth)
                         .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(horizontal = layout.paddingH)
+                        .padding(top = layout.paddingTop, bottom = CmpSpacing.space32),
+                    verticalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
                 ) {
-                    CmpColumn(
-                        modifier = Modifier
-                            .widthIn(max = ContentMaxWidth)
-                            .fillMaxWidth()
-                            .padding(horizontal = layout.paddingH)
-                            .padding(top = layout.paddingTop, bottom = CmpSpacing.space32),
-                        verticalArrangement = Arrangement.spacedBy(CmpSpacing.space24),
-                    ) {
-                        ClimateGroup.entries.forEach { group ->
-                            GroupSection(group = group, columns = layout.columns, state = state, actions = actions)
-                        }
+                    ClimateGroup.entries.forEach { group ->
+                        GroupSection(group = group, columns = layout.columns, state = state, actions = actions)
                     }
                 }
             }

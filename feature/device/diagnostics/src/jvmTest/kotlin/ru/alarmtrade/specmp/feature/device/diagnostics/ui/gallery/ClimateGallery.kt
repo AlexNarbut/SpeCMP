@@ -38,6 +38,7 @@ import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.component
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.components.DiagnosticsInputContent
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.AwaitingStatus
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateActions
+import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateContent
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateScreen
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.ClimateState
 import ru.alarmtrade.specmp.feature.device.diagnostics.ui.presentation.screen.climate.TemperatureInput
@@ -54,6 +55,19 @@ class ClimateGallery {
     private fun render(name: String, scenario: String, state: ClimateState) {
         StateGallery.render(outDir, "climate_$name") { Screen(state) }
         ClimateCompare.pairs(outDir, "climate_$name", scenario)
+    }
+
+    @Test
+    fun panel() {
+        StateGallery.render(outDir, "climate_panel", StateGallery.Panel) { Panel(base) }
+        StateGallery.render(outDir, "climate_panel_compact", StateGallery.PanelCompactHeader) { Panel(base) }
+    }
+
+    @Composable
+    private fun Panel(state: ClimateState) {
+        StateGallery.PanelFrame { modifier ->
+            ClimateContent(state = state, actions = ClimateActions(), modifier = modifier, statusStrip = false)
+        }
     }
 
     @Composable

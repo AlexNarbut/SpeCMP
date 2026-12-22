@@ -96,9 +96,14 @@ internal fun Set<DeviceFeature>?.toSections(bluetooth: Boolean, microbot: Boolea
     }
 }
 
-/** Вкладки «CAN команды» и «Выходы» в «Проверке состояния»: оба раздела диагностики доступны и CAN не заводской. */
-internal fun List<MountSection>.hasCheckStateDiagnostics(canLocked: Boolean): Boolean =
-    MountSection.CAN_DIAGNOSTICS in this && MountSection.OUTPUTS_DIAGNOSTICS in this && !canLocked
+/**
+ * Вкладки «Климат», «CAN команды» и «Выходы» в «Проверке состояния»: все три раздела диагностики доступны и CAN не
+ * заводской.
+ */
+internal fun List<MountSection>.hasCheckStateDiagnostics(canLocked: Boolean): Boolean = MountSection.CLIMATE in this &&
+    MountSection.CAN_DIAGNOSTICS in this &&
+    MountSection.OUTPUTS_DIAGNOSTICS in this &&
+    !canLocked
 
 @Serializable
 @SerialName("advanced-mount.MountExtra")
