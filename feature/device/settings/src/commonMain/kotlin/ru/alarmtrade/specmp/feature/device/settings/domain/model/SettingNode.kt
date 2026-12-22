@@ -13,6 +13,8 @@ data class SettingsSection(
     override val name: String,
     override val description: String?,
     val children: List<SettingNode>,
+    /** Имя прототипа раздела в меню SDK (`SettingsSubmenu.uuid`); у одинаковых разделов разных блоков — одно. */
+    val uuid: String? = null,
 ) : SettingNode
 
 /** [value] — текущее значение в форме, в которой оно уходит в `setValue`. */

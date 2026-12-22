@@ -22,6 +22,10 @@
     <string name="settings_editor_msg_empty_section">This section has no settings</string>
     <string name="settings_editor_msg_empty_section_hint">The device sent no items for this section.</string>
     <string name="settings_editor_label_changed">Changed: %1$d</string>
+    <plurals name="settings_editor_label_timer_actions">
+        <item quantity="one">%1$d action</item>
+        <item quantity="other">%1$d actions</item>
+    </plurals>
     <string name="settings_editor_btn_write">Write</string>
     <string name="settings_editor_msg_written">Changes written: %1$d</string>
     <string name="settings_editor_error_set_value">Couldn't change the setting. Try again.</string>

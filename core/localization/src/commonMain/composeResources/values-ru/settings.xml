@@ -22,6 +22,12 @@
     <string name="settings_editor_msg_empty_section">В разделе нет настроек</string>
     <string name="settings_editor_msg_empty_section_hint">Устройство не передало пунктов для этого раздела.</string>
     <string name="settings_editor_label_changed">Изменено: %1$d</string>
+    <plurals name="settings_editor_label_timer_actions">
+        <item quantity="one">%1$d действие</item>
+        <item quantity="few">%1$d действия</item>
+        <item quantity="many">%1$d действий</item>
+        <item quantity="other">%1$d действия</item>
+    </plurals>
     <string name="settings_editor_btn_write">Записать</string>
     <string name="settings_editor_msg_written">Записано изменений: %1$d</string>
     <string name="settings_editor_error_set_value">Не удалось изменить настройку. Попробуйте ещё раз.</string>
