@@ -6,6 +6,6 @@
 • PIN prompt when it isn't 1111.
 
 State check:
-• "CAN commands" and "Outputs" tabs in advanced mount.
+• "Climate", "CAN commands" and "Outputs" tabs in advanced mount.
 • Your own command buttons: choose and reorder.
 • Idle speed, temperatures on the outline.
