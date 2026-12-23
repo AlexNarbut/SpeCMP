@@ -57,7 +57,7 @@ android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 
-alarmtrade-common-specialist = "1.2.49"
+alarmtrade-common-specialist = "1.2.50"
 alarmtrade-common = "2.0.155"
 alarmtrade-permissions = "2.0.145"
 
