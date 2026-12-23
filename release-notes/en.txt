@@ -1,9 +1,9 @@
 • System devices: firmware version, model, serial number, newer firmware.
-• Pairing: faster deleting.
 • Timer channels: number of actions per block.
 • Event history: alarms with cause, arming, starts, location.
 • Firmware: file version shown; factory CAN: choose the car in update mode.
 • PIN prompt when it isn't 1111.
+• Logs: correct unit model.
 
 State check:
 • "Climate", "CAN commands" and "Outputs" tabs in advanced mount.
