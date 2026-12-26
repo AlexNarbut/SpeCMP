@@ -1,0 +1,154 @@
+<!-- @dsCard group="Components" viewport="1440x1200" name="Плашка состояния" subtitle="Сцены состояний и плашки: ошибка, пусто, не найдено, сбой, загрузка, низкое место, строка — ?state= ?theme= ?font=xxl ?contrast=" -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pandora Spec — Плашка состояния и сцены</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  html, body { margin: 0; }
+  body { font-family: var(--font-sans); background: var(--background-surface-medium-highlight); }
+  button { font-family: var(--font-sans); }
+  [data-contrast="b"] .state-art.state-art {
+    --art-body: color-mix(in oklab, var(--foreground-on-dark-primary-default) 24%, var(--background-page-primary));
+    --art-bodyShade: color-mix(in oklab, var(--foreground-on-dark-primary-default) 44%, var(--background-page-primary));
+  }
+  [data-contrast="c"] .state-art.state-art {
+    --art-body: color-mix(in oklab, var(--foreground-on-dark-primary-default) 40%, var(--background-page-primary));
+    --art-bodyShade: color-mix(in oklab, var(--foreground-on-dark-primary-default) 60%, var(--background-page-primary));
+  }
+  .spb-pane { box-sizing: border-box; background: var(--background-page-primary); color: var(--foreground-on-dark-primary-default);
+    border-radius: var(--r-card-large-radius); padding: var(--space-16); display: flex; align-items: flex-end; gap: var(--space-16); }
+  .spb-draft { display: inline-flex; align-self: flex-start; padding: 0 var(--space-8); border-radius: var(--r-tags-radius);
+    background: var(--warning-highlight); color: var(--foreground-on-dark-primary-default); }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../res/nav.js"></script>
+<script src="../../res/illustrations/state/state-art.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel" src="./StatePlaque.jsx"></script>
+<script type="text/babel">
+const { CmpText } = window.PandoraSpecDesignSystem_b8d6e1;
+const qp = (k, d) => new URLSearchParams(location.search).get(k) || d;
+const INK2 = "var(--foreground-on-dark-secondary-default)";
+const XXL = Object.fromEntries([["paragraph1", 38, 50], ["paragraph2", 32, 42], ["paragraph3", 28, 36], ["headline1", 48, 52], ["headline2", 38, 44], ["headline3", 32, 38], ["additional0", 28, 32], ["title1", 64, 68], ["title2", 56, 60]].flatMap(([k, s, l]) => [[`--t-${k}-size`, `${s}px`], [`--t-${k}-line`, `${l}px`]]));
+const SIZES = [[112, 84], [168, 126], [224, 168]];
+const KIND = { error: "ошибка", notFound: "не найдено", empty: "пусто" };
+
+const PLAQUES = {
+  error: { label: "Ошибка загрузки (нет связи)", kind: "error", art: "errorRemote", title: "Не получилось загрузить", message: "Проверьте связь и попробуйте ещё раз", action: { text: "Повторить" } },
+  local: { label: "Сбой", kind: "error", art: "errorLocal", title: "Не удалось открыть раздел", message: "Данные на месте — попробуйте ещё раз", action: { text: "Повторить" }, draft: true },
+  notFound: { label: "Не найдено", kind: "notFound", art: "notFound", title: "Ничего не найдено", message: "Измените запрос или сбросьте фильтры", action: { text: "Сбросить фильтры" }, draft: true },
+  empty: { label: "Пусто", kind: "empty", art: "empty", title: "Здесь пока пусто", message: "Добавьте первую запись — она появится в этом списке", action: { text: "Добавить", type: "Accent" }, draft: true },
+  loading: { label: "Загрузка", kind: "loading", message: "Загружаем…", draft: true },
+  short: { label: "Низкое место (альбомная, низкое окно) — без картинки", kind: "error", art: "errorRemote", short: true, low: true, title: "Не получилось загрузить", message: "Проверьте связь и попробуйте ещё раз", action: { text: "Повторить" } },
+  compact: { label: "Строка в блоке", kind: "error", compact: true, icon: "AlertCircle", title: "Не получилось загрузить", message: "Проверьте связь и попробуйте ещё раз", action: { text: "Повторить" } },
+};
+
+const Col = ({ gap = 16, children, style }) => <div style={{ display: "flex", flexDirection: "column", gap: `var(--space-${gap})`, ...style }}>{children}</div>;
+const Row = ({ gap = 16, children, style }) => <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: `var(--space-${gap})`, ...style }}>{children}</div>;
+
+function Seg({ items, value, onChange }) {
+  return <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-4)" }}>{Object.entries(items).map(([k, l]) => (
+    <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} style={{ minHeight: "var(--touch-min)", padding: "0 var(--space-12)", border: 0, borderRadius: "var(--r-buttons-radius)", cursor: "pointer", background: value === k ? "var(--background-surface-primary)" : "var(--background-surface-card)", color: value === k ? "var(--foreground-on-light-primary-default)" : "var(--foreground-on-dark-primary-default)" }}><CmpText variant="headline3">{l}</CmpText></button>
+  ))}</div>;
+}
+
+function SceneRow({ name }) {
+  const d = window.SPEC_STATE_ART[name];
+  return (
+    <Col gap={8}>
+      <Row gap={8} style={{ alignItems: "baseline" }}>
+        <CmpText variant="headline2">{d.title}</CmpText>
+        <CmpText variant="paragraph3" color={INK2}>{name} · {KIND[d.kind]}</CmpText>
+      </Row>
+      <CmpText variant="paragraph2" color={INK2} style={{ maxWidth: "72ch" }}>{d.meaning}</CmpText>
+      <Row gap={12}>{["light", "dark"].map((t) => (
+        <div key={t} data-theme={t} className="spb-pane">
+          {SIZES.map(([w, h]) => <SpecStateArt key={w} name={name} width={w} height={h} />)}
+        </div>
+      ))}</Row>
+    </Col>
+  );
+}
+
+function Sheet() {
+  return (
+    <Col gap={24}>
+      <Col gap={4}>
+        <CmpText variant="title2">Сцены состояний</CmpText>
+        <CmpText variant="paragraph2" color={INK2}>112 × 84 · 168 × 126 · 224 × 168, светлая и тёмная тема.</CmpText>
+      </Col>
+      {window.SPEC_STATE_ART_NAMES.map((n) => <SceneRow key={n} name={n} />)}
+    </Col>
+  );
+}
+
+// low — место плашки в альбомной ориентации телефона (800 × 360 без тулбара): плашка с картинкой выше, картинка уходит.
+const LOW = { width: 640, height: 296, display: "flex", flexDirection: "column", justifyContent: "center" };
+
+function Screen({ id, theme, font, shot }) {
+  const p = PLAQUES[id];
+  return (
+    <div data-theme={theme} data-font={font} data-shot={shot ? "screen" : undefined}
+      style={{ width: 412, boxSizing: "border-box", padding: p.low ? "var(--space-16)" : "var(--space-24)", background: "var(--background-page-primary)", color: "var(--foreground-on-dark-primary-default)", borderRadius: shot ? 0 : "var(--r-card-large-radius)", ...(p.low ? LOW : null), ...(font === "xxl" ? XXL : null) }}>
+      <StatePlaque {...p} />
+    </div>
+  );
+}
+
+function Plaques({ font, replay }) {
+  return (
+    <Col gap={24}>
+      <Col gap={4}>
+        <CmpText variant="title2">Плашка состояния</CmpText>
+        <CmpText variant="paragraph2" color={INK2}>Картинка → факт → одна фраза-путь → одно действие. Ошибка нейтральная, без красного; пусто — мягкий тон бренда.</CmpText>
+      </Col>
+      {Object.entries(PLAQUES).map(([id, p]) => (
+        <Col key={id} gap={8}>
+          <Row gap={8} style={{ alignItems: "center" }}><CmpText variant="headline2">{p.label}</CmpText><CmpText variant="paragraph3" color={INK2}>?state={id}</CmpText></Row>
+          <Row gap={12}>{["light", "dark"].map((t) => <Screen key={t + replay} id={id} theme={t} font={font} />)}</Row>
+        </Col>
+      ))}
+    </Col>
+  );
+}
+
+function App() {
+  const state = qp("state", "");
+  const [contrast, setContrast] = React.useState(qp("contrast", "a"));
+  const [font, setFont] = React.useState(qp("font") === "large" ? "xxl" : qp("font", "normal"));
+  const [replay, setReplay] = React.useState(0);
+  if (PLAQUES[state]) {
+    return <div data-contrast={contrast}><Screen id={state} theme={qp("theme", "light")} font={font} shot /></div>;
+  }
+  return (
+    <div data-contrast={contrast} style={{ boxSizing: "border-box", padding: "var(--space-24)", color: "var(--foreground-on-dark-primary-default)" }}>
+      <Col gap={12} style={{ marginBottom: "var(--space-32)" }}>
+        <CmpText variant="title1">Плашка состояния и сцены</CmpText>
+        <Row gap={12} style={{ alignItems: "center" }}>
+          <CmpText variant="headline3">Контраст сцен (принят a)</CmpText>
+          <Seg items={{ a: "a · 32/52 % принят", b: "b · 24/44 % мягче", c: "c · 40/60 % контрастнее" }} value={contrast} onChange={setContrast} />
+        </Row>
+        <Row gap={12} style={{ alignItems: "center" }}>
+          <Seg items={{ normal: "Обычный текст", xxl: "XXL 200 %" }} value={font} onChange={setFont} />
+          <Seg items={{ go: "Повторить движение" }} value="" onChange={() => setReplay((n) => n + 1)} />
+        </Row>
+      </Col>
+      <Col gap={48} key={replay}>
+        <Sheet />
+        {state === "sheet" ? null : <Plaques font={font} replay={replay} />}
+      </Col>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

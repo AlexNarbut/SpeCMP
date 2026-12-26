@@ -9,6 +9,8 @@
     <string name="configurator_empty_msg">Create the first one: from scratch, from the cloud or from a file.</string>
     <string name="configurator_mine_title_empty_pick">No configurations for %1$s</string>
     <string name="configurator_mine_msg_empty_pick">Save unit settings with “Save to…” or clear the model filter.</string>
+    <string name="configurator_mine_title_empty_pick_all">No saved configurations yet</string>
+    <string name="configurator_mine_msg_empty_pick_all">Create a configuration — it will appear here for selection.</string>
     <string name="configurator_nothing_title">Nothing found</string>
     <string name="configurator_nothing_msg">Check the query or the model filter.</string>
     <string name="configurator_common_btn_reset_filter">Reset filter</string>

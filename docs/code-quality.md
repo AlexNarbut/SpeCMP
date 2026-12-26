@@ -59,15 +59,16 @@ Claude Bash          ──► scripts/agent-hooks/protect-main.sh   (не вл�
 | [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) | версии `detekt`, `spotless`, `ktlint`, `composeRules`, `junit`; плагины `detekt`, `spotless`; `detekt-api`/`detekt-test` для своих правил |
 | [`.editorconfig`](../.editorconfig) | правила ktlint и compose-rules (стиль, отключённые правила, allowlist `CompositionLocal`) |
 | [`config/detekt/detekt.yml`](../config/detekt/detekt.yml) | только отличия от дефолтов detekt и раздел `specmp:` своих правил |
-| [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) | локальные хуки `ai-generate`, `spotless-check`, `ui-audit`, `ds-tokens`, `token-lint`, `serial-name-check`, `strings-check` (pre-commit), `architecture-checks`, `script-tests`, `master-from-develop-push` (pre-push) и `master-from-develop-merge` (pre-merge-commit) |
+| [`.pre-commit-config.yaml`](../.pre-commit-config.yaml) | локальные хуки `ai-generate`, `spotless-check`, `ui-audit`, `ds-tokens`, `state-art`, `token-lint`, `serial-name-check`, `strings-check` (pre-commit), `architecture-checks`, `script-tests`, `master-from-develop-push` (pre-push) и `master-from-develop-merge` (pre-merge-commit) |
 | [`config/hooks/check-master-from-develop.sh`](../config/hooks/check-master-from-develop.sh) | в `main`/`master` — только `develop`: `merge` проверяет вливаемую ветку, `push` — что каждый новый коммит достижим из `develop` (или это merge-коммит `develop` → `master`); fast-forward чужой ветки ловит `push` |
 | [`config/hooks/check-strings.py`](../config/hooks/check-strings.py) | строки: только в `core/localization`, формат ключей, одинаковые ключи во всех языках ([`localization.md`](localization.md)) |
 | [`config/hooks/check-serial-name.sh`](../config/hooks/check-serial-name.sh) | у каждого `@Serializable` есть `@SerialName` (`docs/patterns.md`, «Сериализация»); без аргументов — весь репозиторий |
 | [`scripts/agent-hooks/kotlin-quality.sh`](../scripts/agent-hooks/kotlin-quality.sh) | хук агентов (Claude, Gemini, Codex) после правки `.kt`/`.kts`: Spotless `ideHook` по этому файлу, без git; вручную — `scripts/agent-hooks/kotlin-quality.sh <файлы>` (plain-отчёт, exit 1 при замечаниях) |
 | [`scripts/ui-audit/`](../scripts/ui-audit) | `ui_audit.py` — UI-аудит, `baseline.json` — допущенные находки по файлам; корневая задача `uiAudit` в [`build.gradle.kts`](../build.gradle.kts) |
 | [`scripts/ds-tokens/`](../scripts/ds-tokens) | `generate.py` — Kotlin-токены `core/ui/theme/tokens` из CSS дизайн-системы; `--check` — pre-commit хук `ds-tokens` |
+| [`scripts/state-art/`](../scripts/state-art) | `state_art.py` — иллюстрации состояний `design/res/illustrations/state/` и Kotlin-сцены `core/ui/.../view/state/CmpStateArtScenes.kt` из одного источника; `build --check` — pre-commit хук `state-art` |
 | [`scripts/design-lint/`](../scripts/design-lint) | `token_lint.py` — токены в макетах `design/`, `baseline.json` — допущенные находки по файлам; pre-commit хук `token-lint` |
-| [`quality/script-tests/`](../quality/script-tests) | `unittest`-тесты скриптов выше (`config/hooks/*`, `scripts/agent-hooks/*`, `ui_audit.py`, `ds-tokens/generate.py`, `design-lint/token_lint.py`); корневая задача `scriptTest` |
+| [`quality/script-tests/`](../quality/script-tests) | `unittest`-тесты скриптов выше (`config/hooks/*`, `scripts/agent-hooks/*`, `ui_audit.py`, `ds-tokens/generate.py`, `state-art/state_art.py`, `design-lint/token_lint.py`); корневая задача `scriptTest` |
 | [`.ai/hooks/*.json`](../.ai/hooks) | регистрация хуков: `.ai/generate.sh` сливает их в `.claude/settings.json`, `.gemini/settings.json`, `.codex/hooks.json` (остальные ключи сохраняются); руками сгенерированные файлы не править |
 
 Почему так устроено:
@@ -134,6 +135,7 @@ Claude Bash          ──► scripts/agent-hooks/protect-main.sh   (не вл�
 | SDK чужого магазина во флейворе `androidApp` | `./gradlew :androidApp:checkStoreDependencies` ([`build.md`](build.md) → «Флейворы магазина») |
 | Обходы дизайн-системы (UI-аудит) | `./gradlew uiAudit`; подробно по модулю — `python3 scripts/ui-audit/ui_audit.py feature/<x>` |
 | Токены в макетах `design/` | `scripts/design-lint/token_lint.py`; все находки — `--all [файлы]` |
+| Иллюстрации состояний: правила и контраст / перегенерация | `scripts/state-art/state_art.py check` / `build` |
 | Тесты скриптов проверок | `./gradlew scriptTest` |
 | Граф модулей: статистика / Graphviz | `./gradlew generateModulesGraphStatistics` / `./gradlew generateModulesGraphvizText -Pmodules.graph.output.gv=<файл>` |
 | Сверка сгенерированных агентских конфигов | `.ai/generate.sh --check` |
@@ -154,7 +156,8 @@ Claude Bash          ──► scripts/agent-hooks/protect-main.sh   (не вл�
 ./gradlew assertModuleGraph                # если менялись *.gradle.kts, build-logic или libs.versions.toml
 ./gradlew :quality:detekt-rules:test       # если менялись свои правила detekt
 scripts/design-lint/token_lint.py          # если менялись макеты design/features, design/components
-./gradlew scriptTest                       # если менялись config/hooks, scripts/agent-hooks, scripts/ui-audit, scripts/ds-tokens, scripts/design-lint
+scripts/state-art/state_art.py build       # если менялись scripts/state-art или colors.css
+./gradlew scriptTest                       # если менялись config/hooks, scripts/agent-hooks, scripts/ui-audit, scripts/ds-tokens, scripts/state-art, scripts/design-lint
 ```
 
 Особенности `spotlessApply`:
@@ -252,7 +255,8 @@ printf '{"tool_input":{"file_path":"%s"}}' "$PWD/<путь>.kt" | scripts/agent-
 
 Разрешены собственные `CompositionLocal` (`compose_allowed_composition_locals`): `LocalCmpImageLoader`,
 `LocalThemeIsDark`, `LocalClock`, `LocalTimeZoneSource`, значения пользовательской темы `LocalCmpColors`,
-`LocalCmpRadii`, `LocalCmpControlStyle`, `LocalCmpTextScale`, `LocalCmpPageBackground` (`core/ui`, internal) и
+`LocalCmpRadii`, `LocalCmpControlStyle`, `LocalCmpTextScale`, `LocalCmpPageBackground` (`core/ui`, internal),
+`LocalCmpStateAreaHeight` (`core/ui`, internal: высота `CmpStateArea` для плашки внутри прокрутки) и
 `LocalWizardWide` (`fast-mount`, ширина окна мастера на все его шаги). Новый `CompositionLocal` добавляется в этот список.
 
 Остальные правила включены. Частые требования: имена лямбд событий в настоящем времени (`onClick`, не
@@ -482,10 +486,11 @@ baseline не вносятся. Пересекается с `_adherence.oxlintrc
 ### Тесты скриптов проверок (`scriptTest`)
 
 Скрипты-гейты вне Gradle (git-хуки `config/hooks/*`, хуки агентов `scripts/agent-hooks/*`, `ui_audit.py`, генератор
-токенов `scripts/ds-tokens/generate.py`, `design-lint/token_lint.py`) покрыты
+токенов `scripts/ds-tokens/generate.py`, иллюстраций состояний `scripts/state-art/state_art.py`,
+`design-lint/token_lint.py`) покрыты
 `unittest` в [`quality/script-tests/`](../quality/script-tests) — только stdlib Python, без зависимостей. Тест копирует
 скрипт во временный git-репозиторий по тому же относительному пути (`support.RepoTestCase`) и проверяет код выхода и
-вывод на минимальных фикстурах; `ui_audit.py` и `token_lint.py` импортируются модулем с подменой `ROOT`. У `kotlin-quality.sh`
+вывод на минимальных фикстурах; `ui_audit.py` и `token_lint.py` импортируются модулем с подменой `ROOT`, `state_art.py` — с корнем-параметром `main()`. У `kotlin-quality.sh`
 проверяются только ветки без Gradle (аргументы, разбор payload агентов, отбор файлов). Правка скрипта — с тестом на
 новый случай в том же изменении. Запуск — `./gradlew scriptTest` (pre-push хук `script-tests`, если менялись скрипты
 или тесты).
@@ -578,6 +583,7 @@ lookahead конец имени модуля слева — пробел, а н�
 | Фичи и корни не обходят дизайн-систему: цвета — роли темы, визуальные компоненты — `Cmp*` (`ui-kit.md`) | UI-аудит `hex_color`, `raw_color`, `material_import`, `ui_component_import`, `coil_import` (baseline) | ✅ |
 | Текст — только стилями шкалы `CmpTextStyle`: без своих размеров, межстрочного, `TextStyle`/`TextUnit` вне `core/ui` (`ui-kit.md`, «Типографика») | `CmpText` без параметров размера/веса; detekt `RawTextSize`; UI-аудит `raw_sp`, `bare_text_style`, `text_size_arg`, `text_unit` (строгие, без baseline) | ✅ |
 | Kotlin-токены `core/ui/theme/tokens` совпадают с CSS дизайн-системы (`ui-kit.md`, «Система тем») | pre-commit `ds-tokens` (`scripts/ds-tokens/generate.py --check`) | ✅ |
+| Иллюстрации состояний: роли над семантическими токенами, правила стиля сцен, вывод `design/res/illustrations/state/` и `CmpStateArtScenes.kt` совпадает с источником (`ui-kit.md`, «Иллюстрации состояний») | pre-commit `state-art` (`scripts/state-art/state_art.py build --check`) | ✅ |
 | Макеты `design/features`, `design/components` — на токенах дизайн-системы: цвета, размеры текста, радиусы (`design/CLAUDE.md`) | pre-commit `token-lint` (`scripts/design-lint/token_lint.py`, `color`, `font_size`, `radius`, baseline) | ✅ |
 
 ---

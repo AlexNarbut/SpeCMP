@@ -154,6 +154,105 @@ CmpIconButton(onClick = onBack, icon = CmpIcons.ArrowBack, contentDescription = 
 CmpIconButton(onClick = onBack) { CmpText(text = "←") }
 ```
 
+## Иллюстрации состояний
+
+Картинки плашек «пусто», «ошибка», «не найдено» — не иконки: небольшие сцены из залитых форм, общие для всего
+приложения. Источник — словарь `SCENES` в [`scripts/state-art/state_art.py`](../scripts/state-art/state_art.py)
+(stdlib Python); вывод руками не правится.
+
+```bash
+scripts/state-art/state_art.py check           # правила стиля + контраст главного предмета к странице/карточке по темам
+scripts/state-art/state_art.py build           # правила + перегенерировать design/res/illustrations/state/
+scripts/state-art/state_art.py build --check   # то же без записи: падает при нарушении или расхождении (pre-commit state-art)
+```
+
+- **Вывод.** `design/res/illustrations/state/state-art.js` — глобальный компонент макетов
+  `<SpecStateArt name="…" width height still />` (`window.SPEC_STATE_ART_NAMES` — список сцен), цвета — CSS-переменные
+  `--art-*` через `color-mix(in oklab, …)` над `var()` токенов, поэтому сцена следует теме и пользовательскому бренду;
+  `svg/<name>.svg` и `svg/<name>-dark.svg` — посчитанные hex светлой и тёмной темы (имя сцены в kebab-case).
+  Токены с альфой для hex композятся над `--background-page-primary` темы. Kotlin —
+  `core/ui/.../view/state/CmpStateArtScenes.kt`: `enum CmpStateScene` (имена сцен в PascalCase), пути элементов,
+  роли и их формулы над полями `CmpTheme.colors` (имя поля = токен в camelCase), параметры движения. Hex в Kotlin нет:
+  цвет роли считается во время выполнения (`lerp` Compose — интерполяция в Oklab, как `color-mix(in oklab)`; токен с
+  альфой композится над `backgroundPagePrimary`), поэтому сцена следует пользовательской теме; светлая/тёмная формула —
+  по `LocalThemeIsDark`. Совпадение с hex SVG по умолчанию проверяет `CmpStateArtColorTest`. Android-drawable не
+  генерируются.
+- **Роли.** Только они задают цвет, формулы — над семантическими токенами (`--brand-*`, `--foreground-*`,
+  `--background-*`, `--border-*`; примитивы `--p-*` запрещены). Нейтраль — чернила над страницей, акцент — от бренда.
+  `INK` = `--foreground-on-dark-primary-default`, `PAGE` = `--background-page-primary`, `BRAND` = `--brand-primary-default`:
+
+  | Роль | Светлая | Тёмная | Для чего |
+  |---|---|---|---|
+  | `floor` | INK 10% / PAGE | INK 12% / PAGE | полоса пола под сценой |
+  | `body` | INK 32% / PAGE | INK 32% / PAGE | основные предметы |
+  | `bodyShade` | INK 52% / PAGE | INK 52% / PAGE | тени, детали, линии на предметах |
+  | `paper` | `--background-surface-card` | INK 6% / PAGE | светлая вставка (лист, экран, проём) |
+  | `accent` | BRAND 40% / PAGE | BRAND 85% / INK | заливка смыслового предмета |
+  | `accentLine` | BRAND | BRAND 60% / INK | линии и детали смыслового предмета |
+
+- **Правила (`check`).** Поле 112×84, safe-area 2…110 × 2…83 (с учётом половины толщины линии); сцена стоит на полосе
+  пола (`FLOOR`, y 76); формы залитые, скругление r ≥ 1; линии только 1.5 и 2, концы круглые; ≤ 20 элементов; роль —
+  из набора; у сцены `title`, `kind` (`empty` / `error` / `notFound`) и `meaning` — метафора словами. Акцент — один
+  смысловой предмет сцены, остальное нейтрально (скрипт не проверяет, отчёт `check` печатает число акцент-элементов). Примитивы — `rect`, `circle`, `ellipse`, `shape`, `line`,
+  `rrect_rot`, `poly_rot`, `segs_rot` (поворот без `transform`), `stitch` (пунктир отрезками); `rr_d`, `circle_d` —
+  контуры для составного `shape` (несколько отверстий или деталей одной ролью — один элемент).
+- **Движение.** Одноразовое при появлении: `anim="sway"` (качнуться), `settle` (осесть), `rise` (подняться),
+  длительность и кривая — `--motion-standard` (`CmpMotion.STANDARD_MS` / `standardEasing`); центр поворота — точка bbox
+  элемента, подъём — на `--space-4` единиц поля. Параметры — словарь `ANIMS` генератора (CSS и Kotlin). Кадр покоя —
+  сам рисунок: движение снимается при `prefers-reduced-motion`, `[data-motion="reduce"]` и пропе `still`, в Compose —
+  при `still = true` и `cmpReduceMotion()`.
+
+### Плашка состояния и смена состояний (Compose)
+
+Доска — `design/components/progress/StatePlaque.card.html`. Один каркас на ошибку, «не найдено», «пусто» и загрузку:
+картинка → заголовок `Headline1` → пояснение `Paragraph2` вторичными чернилами → одно действие.
+
+| Что | API | Когда |
+|---|---|---|
+| Сцена | `CmpStateArt(scene, modifier, still = false)` | сама по себе — редко; размер задаёт вызывающий, пропорции 4:3 |
+| Плашка вместо содержимого | `CmpStatePlaque(scene, onAction, modifier, actionModifier, title, text, actionText, visual, actionLoading, still)` | ошибка загрузки (`ErrorRemote`), сбой раздела (`ErrorLocal`), «не найдено», «пусто» на месте списка или экрана |
+| Строка в блоке | `CmpStatePlaqueRow(scene, icon, onAction, modifier, actionModifier, …)` | ошибка внутри карточки/секции, где плашка велика |
+| Место под плашку | `CmpStateArea(modifier, contentPadding = 16, minHeight) { … }` | плашка на всю область экрана/панели: по центру высоты, пока помещается, иначе прокрутка; внутри чужой прокрутки (элемент `LazyColumn`) — без своей прокрутки, по центру `minHeight` |
+| Загрузка в каркасе | `CmpStatePlaqueLoading(modifier, text)` | загрузка блока без известной формы контента |
+| Смена состояний | `CmpStateContent(state: CmpStateKind, error = { retrying -> }, modifier, refreshing, loading, empty) { content }` | экран/блок с Loading · Content · Error · Empty |
+| Смена состояний по `LCEState` | `CmpStateContent(state: LCEState<T, E>, error = { e, retrying -> }, modifier, isEmpty = { false }, showUpdating = true, loading, empty = { data -> }) { data -> }` | экран на `LCEState`: `None`/`Loading` — загрузка, `Error` — ошибка фичи, `Content` — данные или «пусто» по `isEmpty` (обычно `{ it.isEmpty() }`), `isUpdating` — линия сверху (`showUpdating = false` — без линии, если обновление показывает сам экран, например pull-to-refresh); `updateError` экран показывает сам |
+
+- **Ширина.** Плашка, строка и загрузка не шире `CmpSize.stateMaxWidth` (`--state-max-width`, 420) и стоят по
+  центру доступной ширины; тот же предел у `CmpStateBox`.
+- **Высота.** Плашка на месте списка или экрана — внутри `CmpStateArea`: по центру доступной высоты, при крупном
+  шрифте или в низком окне — прокрутка; соседние блоки (карточка под плашкой) — в том же `CmpStateArea` с шагом 16.
+  Если плашка прокручивается вместе с шапкой экрана (поиск и фильтры — элементы того же `LazyColumn`), область
+  получает неограниченную высоту и `minHeight` = видимая высота списка: своей прокрутки нет, вложенных прокруток
+  тоже, после прокрутки шапки плашка по центру экрана.
+- **Тег действия.** `testTag` кнопки — через `actionModifier` (Maestro жмёт кнопку, а не карточку); `modifier` —
+  размеры и отступы плашки.
+- **Тон.** Ошибки (`ErrorRemote`, `ErrorLocal`) и «не найдено» — нейтральная карточка (`backgroundSurfaceCard`, рамка
+  `borderHighlight`, `CmpRadius.cardLarge`), кнопка `Secondary`; **красного у ошибки загрузки нет**. «Пусто» —
+  `brandPrimaryHighlight` без рамки, кнопка `Accent`. Ошибка — `liveRegion = Polite`.
+- **Картинка.** `visual`: `CmpStateVisual.Art` (сцена 168 × 126, по умолчанию), `Icon(CmpIcons)` (знак `iconM` в
+  круге `iconXl` на `backgroundSurfaceHighlight`) или `None`. Крупный текст (системный масштаб × масштаб темы ≥ 1,5) —
+  сцена скрывается, отступы 24/16/16; у строки — столбец без знака, кнопка во всю ширину. Низкое место
+  (альбомная ориентация, низкое окно) — сцена тоже скрывается, если плашка с ней выше доступной высоты: внутри
+  `CmpStateArea` это высота области без `contentPadding` (соседние блоки не вычитаются), у плашки без области —
+  ограничения родителя. Решение — по измерению (тексты + сцена 126 + шаг 12), без порога в dp; заголовок, пояснение и
+  кнопка видны без прокрутки, не помещаются и без сцены — прокрутка `CmpStateArea`. Знак (`Icon`) не скрывается.
+- **Строка.** Знак, заголовок `Headline3` + пояснение `Paragraph3`, кнопка `Secondary S`; если тексту остаётся
+  меньше 200 dp, кнопка переносится под текст вправо.
+- **Тексты по умолчанию** — от `scene` (`common_state_*`): «Не получилось загрузить» / «Проверьте связь и попробуйте
+  ещё раз» / «Повторить»; «Не удалось открыть раздел» / «Данные на месте — попробуйте ещё раз»; «Ничего не найдено» /
+  «Измените запрос или сбросьте фильтры» / «Сбросить фильтры»; «Здесь пока пусто» / «Добавьте первую запись — она
+  появится в этом списке» / «Добавить»; загрузка — «Загружаем…». Текст причины (`AppError.message()`) передаётся в
+  `text`. `onAction = null` — без кнопки.
+- **`CmpStateContent`.** Загрузка видна только после `CmpMotion.STATE_DELAY_MS` (450) — быстрый ответ без вспышки;
+  показанная держится не меньше `STATE_HOLD_MS` (600). Смена вида — кроссфейд `STATE_SWAP_MS` (240) по типу
+  состояния, высота не анимируется; обновление данных внутри `Content` перехода не даёт. `refreshing` и повторная
+  загрузка при показанном контенте (`Content` → `Loading`) — контент стоит, сверху `CmpLinearProgressIndicator`,
+  плашки загрузки нет. Повтор из ошибки (`Error` → `Loading`) — плашка стоит, в `error`
+  приходит `retrying = true` (передайте в `actionLoading`), дальше сразу `Content` или снова `Error`. «Уменьшить
+  движение» — фейд `CmpMotion.FAST_MS`. Тайминги — токены `--motion-state-*` (`spacing.css`).
+- **`CmpStateBox`** — прежний блок (иконка в круге без карточки); `CmpStateTone.Error` выглядит как `Neutral` (без
+  красного), но остаётся `liveRegion`. Новые экраны — на `CmpStatePlaque`.
+
 ---
 
 ## Подключение к модулю
@@ -207,7 +306,10 @@ commonMain.dependencies {
 | Стрелочный тахометр (обороты): шкала 240° 0–6000, зона холостого хода и красная зона, стрелка с перелётом 450 мс (новое значение прерывает поворот, «Уменьшить движение» — без анимации), `null` — загрузка со скелетоном числа, выше max — упор, `marker` — штрих записанного значения; число — `Accent3`; ширина до 340 / 400 dp, в низком окне 260 (`CmpTachometerDefaults`), пропорции 320:262; геометрия — `CmpTachometerGeometry` (тест `CmpTachometerGeometryTest`), галерея — `CmpTachometerGalleryTest` | `progress/CmpTachometer.kt` |
 | Плашка-предупреждение (тон Info/Success/Warning/Error, иконка, заголовок, текст, действие, крестик закрытия `onDismiss`) | `banner/CmpBanner.kt` (`CmpBanner`) |
 | Закреплённая нижняя панель действий (ступень 5%, линия сверху, отступ системной навигации) | `banner/CmpBanner.kt` (`CmpActionBar`) |
-| Блок состояния вместо содержимого (ошибка, пусто, ничего не найдено + действия) | `state/CmpStateBox.kt` |
+| Плашка состояния вместо содержимого: сцена (или знак) → заголовок → пояснение → одно действие; ошибка нейтральная, «пусто» — тон бренда; строка в блоке, загрузка в каркасе (раздел «Плашка состояния и смена состояний») | `state/CmpStatePlaque.kt` (`CmpStatePlaque`, `CmpStatePlaqueRow`, `CmpStatePlaqueLoading`), место по центру с прокруткой — `state/CmpStateArea.kt` |
+| Сцена состояния (ошибка связи, сбой, не найдено, пусто), цвета из темы, одноразовое движение | `state/CmpStateArt.kt` + сгенерированный `state/CmpStateArtScenes.kt` |
+| Смена Loading · Content · Error · Empty: задержка и удержание загрузки, кроссфейд, обновление линией, повтор из ошибки | `state/CmpStateContent.kt` |
+| Блок состояния вместо содержимого без карточки (иконка в круге; `CmpStateTone.Error` — нейтральный, с `liveRegion`) | `state/CmpStateBox.kt` |
 | Чип (фильтр, недавнее, тип; только текст, без иконки; выбранный, с «✕», `dropdown` — стрелка выбора; отступы по умолчанию — «Малые» из «Оформления») | `chip/CmpChip.kt` |
 | Card (`backgroundSurfaceCard` + рамка, без тени) | `surface/CmpCard.kt` |
 | Строка списка: иконка в круге со статусом, заголовок/подзаголовок, шеврон; `flat` — пункт меню без фона; `leading` — фото/логотип вместо иконки, `below` — кнопка под текстом; `status` — точка 12 в правом нижнем углу иконки/`leading`, `badge` (+ `badgeContentDescription`) — нейтральный значок `CmpSize.iconXs` в кружке `iconS` с кольцом цвета страницы в правом верхнем углу (выступ 6dp; транспорт на плитке устройства) | `surface/CmpListItem.kt` (`CmpListItem`) |
@@ -300,8 +402,9 @@ CmpAdaptiveBox(modifier = Modifier.fillMaxSize()) { window ->
   зарезервированном месте фиксированной высоты. Образец — `AuthBody(error = …)` в `feature/login`.
 - **Поля подсвечиваются (`isError`) только когда виноват ввод** (сервер отклонил логин/пароль, не заполнено поле).
   При общей ошибке (`Common(AppError)` — нет связи и т.п.) поля не красятся.
-- Блоки состояния вместо содержимого (ошибка загрузки списка, карточки) — `CmpStateBox` с заголовком
-  `error.text(…)` и кнопкой «Повторить»; они заменяют содержимое целиком, поэтому прыжка формы нет.
+- Блоки состояния вместо содержимого (ошибка загрузки списка, карточки) — `CmpStatePlaque` (`CmpStateBox` в старых
+  экранах) с текстом причины и кнопкой «Повторить»; ошибка загрузки нейтральная, без красного. Они заменяют
+  содержимое целиком, поэтому прыжка формы нет.
 
 ## Поля ввода и клавиатура
 
@@ -439,8 +542,9 @@ fun CmpTextField(style: CmpTextFieldStyle = CmpTextFieldStyle.Outlined) {
 | `--space-16`, `--screen-padding-h` (+ `@media ≥600`) | `CmpSpacing.space16`, `CmpSpacing.screenPaddingH` / `screenPaddingHMedium` |
 | `--r-buttons-radius`, `--r-card-medium-radius` | `CmpRadius.buttons`, `CmpRadius.cardMedium` (9999 — пилюля) |
 | `--w-inputs-width`, `--w-focus-width` | `CmpBorderWidth.inputs`, `CmpBorderWidth.focus` (0 — рамку не рисовать) |
-| `--icon-m`, `--icon-xs` (12, значок бейджа), `--h-button-l`, `--h-input`, `--touch-min`, `--tab-min-width` | `CmpSize.iconM`, `CmpSize.iconXs`, `CmpSize.buttonL`, `CmpSize.input`, `CmpSize.touchMin`, `CmpSize.tabMinWidth` |
+| `--icon-m`, `--icon-xs` (12, значок бейджа), `--h-button-l`, `--h-input`, `--touch-min`, `--tab-min-width`, `--state-max-width` | `CmpSize.iconM`, `CmpSize.iconXs`, `CmpSize.buttonL`, `CmpSize.input`, `CmpSize.touchMin`, `CmpSize.tabMinWidth`, `CmpSize.stateMaxWidth` |
 | `--blur-glass`, `--press-scale`, `--motion-standard` | `CmpBlur.glass`, `CmpMotion.PRESS_SCALE`, `CmpMotion.STANDARD_MS` / `standardEasing` |
+| `--motion-state-delay` (только `<N>ms`, без кривой) | `CmpMotion.STATE_DELAY_MS` |
 | `--t-paragraph2-size/-line` | только через `CmpText(style = CmpTextStyle.Paragraph2)` |
 | `--t-mono1-size/-line`, `--font-mono` | только через `CmpText(style = CmpTextStyle.Mono1)`; стили `mono*` — Medium и шрифт `--font-mono` (Roboto Mono) |
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.common.device.DeviceModel
@@ -19,7 +20,6 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_clear
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_cancel
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_other_model
-import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.configurator_file_error_msg
 import ru.alarmtrade.specmp.core.localization.resources.configurator_file_error_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_file_loading_checking
@@ -34,7 +34,6 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_models_plac
 import ru.alarmtrade.specmp.core.localization.resources.configurator_models_subtitle_file
 import ru.alarmtrade.specmp.core.localization.resources.configurator_models_subtitle_new
 import ru.alarmtrade.specmp.core.localization.resources.configurator_models_title
-import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
@@ -50,14 +49,16 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpLinearProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateContent
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStatePlaque
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateScene
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.ConfiguratorTestTags
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.ListStateArea
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.LoadErrorPlaque
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.SkeletonCards
-import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.text
 
 @Composable
 internal fun ModelsScreen(
@@ -100,25 +101,24 @@ internal fun ModelsScreen(
                     )
                     .testTag(ConfiguratorTestTags.MODELS_SEARCH),
             )
-            when (val list = state.list) {
-                LCEState.None, LCEState.Loading -> SkeletonCards(SKELETON_ROWS, cardHeight = CmpSize.listItem)
-
-                is LCEState.Error -> CmpStateBox(
-                    icon = CmpIcons.CloudOff,
-                    title = list.error.text(Strings.string.configurator_models_error),
-                    text = stringResource(Strings.string.configurator_models_error_msg),
-                    tone = CmpStateTone.Error,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    CmpButton(
-                        text = stringResource(Strings.string.configurator_common_btn_retry),
-                        onClick = onRetry,
-                        modifier = Modifier.testTag(ConfiguratorTestTags.RETRY),
-                        type = CmpButtonType.Secondary,
-                    )
-                }
-
-                is LCEState.Content -> ModelsList(state, list.content, onPick, onRecentRemove)
+            CmpStateContent(
+                state = state.list,
+                error = { error, retrying ->
+                    ListStateArea(Dp.Unspecified) {
+                        LoadErrorPlaque(
+                            error = error,
+                            title = Strings.string.configurator_models_error,
+                            fallback = Strings.string.configurator_models_error_msg,
+                            retrying = retrying,
+                            onRetry = onRetry,
+                            retryTag = ConfiguratorTestTags.RETRY,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+                loading = { SkeletonCards(SKELETON_ROWS, cardHeight = CmpSize.listItem) },
+            ) { models ->
+                ModelsList(state, models, onPick, onRecentRemove)
             }
         }
     }
@@ -181,6 +181,10 @@ private fun ModelsList(
     val filtered = models.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
     val recent = state.recent.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
     val connected = state.connected?.takeIf { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+    if (filtered.isEmpty() && recent.isEmpty() && connected == null) {
+        ListStateArea(Dp.Unspecified) { NothingFound(q) }
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().hideKeyboardOnScroll(),
         contentPadding = PaddingValues(
@@ -203,17 +207,21 @@ private fun ModelsList(
             )
         }
         if (filtered.isEmpty()) {
-            item(key = "nothing") {
-                CmpStateBox(
-                    icon = CmpIcons.SearchOff,
-                    title = stringResource(Strings.string.configurator_models_msg_nothing, q),
-                    compact = true,
-                )
-            }
+            item(key = "nothing") { NothingFound(q) }
         } else {
             group(Strings.string.configurator_models_label_all, filtered, CmpIcons.Memory, onPick)
         }
     }
+}
+
+@Composable
+private fun NothingFound(query: String) {
+    CmpStatePlaque(
+        scene = CmpStateScene.NotFound,
+        onAction = null,
+        title = stringResource(Strings.string.configurator_models_msg_nothing, query),
+        text = null,
+    )
 }
 
 private fun LazyListScope.group(

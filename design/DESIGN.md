@@ -90,8 +90,8 @@ ID, CAN-коды, лог — `Mono*`). **Не берём:** тюнинг-эст�
 | Группа | Роль на экране |
 |---|---|
 | `Accent1–3` (88 / 56 / 40) | одно крупное значение экрана: обороты, таймер, напряжение |
-| `Title1–2` (32 / 28) | заголовок в контенте, модала, состояния вместо содержимого |
-| `Headline1–3` (24 / 19 / 16) | топбар (`Headline2`), кнопки и табы (сами), значение в строке, название карточки и плитки |
+| `Title1–2` (32 / 28) | заголовок в контенте, модала |
+| `Headline1–3` (24 / 19 / 16) | топбар (`Headline2`), кнопки и табы (сами), значение в строке, название карточки и плитки, заголовок плашки состояния (ошибка, пусто, не найдено) |
 | `Paragraph1` (19/25) | название строки списка (как в event-history) |
 | `Paragraph2–3` (16 / 14) | описание, вторичная строка, подсобытие |
 | `Additional0` (14) | заголовок группы капсом (`CmpListSectionHeader`), подпись под значением |
@@ -141,6 +141,9 @@ ID, CAN-коды, лог — `Mono*`). **Не берём:** тюнинг-эст�
 - Нажатие: `--press-scale` 0.96 пружиной `--motion-press` (220 мс) — только у нажатия.
 - Смена состояния: `--motion-standard` 300 мс, мелкое — `--motion-fast` 150 мс; блок, сдвигающий соседей, —
   `CmpAnimatedVisibility` 320 мс.
+- Состояние вместо содержимого (`CmpStateContent`): загрузка видна после `--motion-state-delay` 450 мс и держится
+  ≥ `--motion-state-hold` 600 мс, смена вида — кроссфейд `--motion-state-swap` 240 мс; сцена плашки — одно движение
+  при появлении (`--motion-standard`), reduced — без него.
 - Бесконечная анимация — только у реального процесса: пропеллер двигателя (оборот 1,2 с), пульс «говорит» (1,6 с),
   ожидание шага обхода (signature 2). Ворота частоты — `.ai/skills/ui-design/references/principles.md` §17.
 - «Уменьшить движение» (`cmpReduceMotion`): бесконечное — статично, состояние передают подпись, иконка, обводка.
@@ -157,7 +160,8 @@ ID, CAN-коды, лог — `Mono*`). **Не берём:** тюнинг-эст�
 
 | Тип | Образец |
 |---|---|
-| Шапка, список, состояние вместо содержимого | `design/features/event-history/EventHistory.dc.html` (`?state=list|long|error|empty|offline`) |
+| Шапка, список | `design/features/event-history/EventHistory.dc.html` (`?state=list|long|error|empty|offline`) |
+| Состояние вместо содержимого (ошибка — нейтральная, не найдено, пусто, загрузка, строка в блоке) | плашка `design/components/progress/StatePlaque.card.html` (`?state=error|local|notFound|empty|loading|compact`) → `CmpStatePlaque` / `CmpStateContent` |
 | Форма / настройки | `design/features/device-settings/DeviceSettings.html` (`CmpActionBar` «Изменено: N · Записать») |
 | Мастер | `design/features/fast-mount/FastMount.html` (+ `FastMountTablet.html`) |
 | Долгая операция | `design/features/bypass-clone/BypassClone.html` (старт → процесс → итог) |

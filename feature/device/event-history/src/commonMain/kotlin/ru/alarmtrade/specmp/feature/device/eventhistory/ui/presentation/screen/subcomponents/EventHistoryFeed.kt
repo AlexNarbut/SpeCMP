@@ -40,8 +40,6 @@ import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.badge.CmpIconTile
-import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
-import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.divider.CmpDivider
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
@@ -50,8 +48,8 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStatePlaqueRow
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateScene
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListSectionHeader
@@ -280,22 +278,16 @@ internal fun LoadingFooter(loaded: Int, total: Int) {
 
 @Composable
 private fun ErrorFooter(onRetry: () -> Unit) {
-    CmpStateBox(
+    CmpStatePlaqueRow(
+        scene = CmpStateScene.ErrorRemote,
         icon = CmpIcons.ErrorOutline,
+        onAction = onRetry,
         title = stringResource(Strings.string.eventhistory_more_title),
         text = stringResource(Strings.string.eventhistory_more_error),
-        tone = CmpStateTone.Error,
-        compact = true,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        CmpButton(
-            text = stringResource(Strings.string.eventhistory_list_btn_retry),
-            onClick = onRetry,
-            type = CmpButtonType.Secondary,
-            icon = CmpIcons.Replay,
-            modifier = Modifier.testTag(EVENT_HISTORY_MORE_RETRY_TAG),
-        )
-    }
+        actionText = stringResource(Strings.string.eventhistory_list_btn_retry),
+        modifier = Modifier.padding(CmpSpacing.space16),
+        actionModifier = Modifier.testTag(EVENT_HISTORY_MORE_RETRY_TAG),
+    )
 }
 
 @Composable

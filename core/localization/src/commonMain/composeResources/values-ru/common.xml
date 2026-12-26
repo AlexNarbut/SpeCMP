@@ -34,4 +34,16 @@
     <string name="common_gallery_a11y_zoom">Масштаб</string>
     <string name="common_html_a11y_back">Назад</string>
     <string name="common_attachment_a11y_open">Открыть «%1$s»</string>
+    <string name="common_state_title_load_error">Не получилось загрузить</string>
+    <string name="common_state_msg_load_error">Проверьте связь и попробуйте ещё раз</string>
+    <string name="common_state_btn_retry">Повторить</string>
+    <string name="common_state_title_failure">Не удалось открыть раздел</string>
+    <string name="common_state_msg_failure">Данные на месте — попробуйте ещё раз</string>
+    <string name="common_state_title_not_found">Ничего не найдено</string>
+    <string name="common_state_msg_not_found">Измените запрос или сбросьте фильтры</string>
+    <string name="common_state_btn_reset_filters">Сбросить фильтры</string>
+    <string name="common_state_title_empty">Здесь пока пусто</string>
+    <string name="common_state_msg_empty">Добавьте первую запись — она появится в этом списке</string>
+    <string name="common_state_btn_add">Добавить</string>
+    <string name="common_state_loading">Загружаем…</string>
 </resources>

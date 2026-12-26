@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -24,9 +27,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.localization.resources.Strings
+import ru.alarmtrade.specmp.core.localization.resources.common_state_msg_failure
 import ru.alarmtrade.specmp.core.localization.resources.configurator_card_label_updated
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_clear
@@ -35,7 +42,6 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_delete
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_open
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_reset_filter
-import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_retry
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_error_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_format_copy_name
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_title
@@ -56,7 +62,6 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_create_titl
 import ru.alarmtrade.specmp.core.localization.resources.configurator_delete_msg
 import ru.alarmtrade.specmp.core.localization.resources.configurator_delete_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_detail_label_created
-import ru.alarmtrade.specmp.core.localization.resources.configurator_detail_msg_empty
 import ru.alarmtrade.specmp.core.localization.resources.configurator_detail_msg_no_description
 import ru.alarmtrade.specmp.core.localization.resources.configurator_empty_msg
 import ru.alarmtrade.specmp.core.localization.resources.configurator_empty_title
@@ -69,9 +74,11 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_item_w
 import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_subtitle_other_model
 import ru.alarmtrade.specmp.core.localization.resources.configurator_menu_subtitle_unit_busy
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_msg_empty_pick
+import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_msg_empty_pick_all
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_placeholder_search
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_title
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_title_empty_pick
+import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_title_empty_pick_all
 import ru.alarmtrade.specmp.core.localization.resources.configurator_mine_value_all_models
 import ru.alarmtrade.specmp.core.localization.resources.configurator_nothing_msg
 import ru.alarmtrade.specmp.core.localization.resources.configurator_nothing_title
@@ -99,26 +106,32 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpFlowRow
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
+import ru.alarmtrade.specmp.core.ui.view.layout.cmpWindowSize
 import ru.alarmtrade.specmp.core.ui.view.menu.CmpDropdownMenu
 import ru.alarmtrade.specmp.core.ui.view.menu.CmpDropdownMenuItem
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateContent
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStatePlaque
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateScene
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpCard
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 import ru.alarmtrade.specmp.feature.configurator.domain.model.LocalConfiguration
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.ConfiguratorTestTags
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.BusyOverlay
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.HeaderScrollList
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.ListDetailPane
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.ListDetailWideFrom
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.ListStateArea
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.LoadErrorPlaque
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.MineCard
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.SelectConfigurationPlaque
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.SkeletonCards
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.rememberDateTimeText
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.ConfiguratorError
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.ModelOption
-import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationInfoDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationOptionRow
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationOptionsPanel
@@ -131,6 +144,8 @@ import ru.alarmtrade.specmp.feature.device.presentation.core.components.UnitSett
 internal fun MineScreen(state: MineState, actions: MineActions, snackbarHostState: CmpSnackbarHostState) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wide = maxWidth >= ListDetailWideFrom
+        val lowHeight = cmpWindowSize.isLowHeight
+        val twoPane = wide && !lowHeight
         CmpScaffold(
             topBar = {
                 CmpTopAppBar(
@@ -169,14 +184,18 @@ internal fun MineScreen(state: MineState, actions: MineActions, snackbarHostStat
             snackbarHost = { CmpSnackbarHost(hostState = snackbarHostState) },
         ) { padding ->
             ListDetailPane(
-                wide = wide,
+                wide = twoPane,
                 listWidthDp = state.listWidthDp,
                 onListWidthChange = actions.onListWidthChange,
                 detail = { MineDetail(state, actions) },
                 modifier = Modifier.padding(padding),
             ) {
-                MineToolbar(state, actions)
-                MineContent(state, actions, wide)
+                if (lowHeight) {
+                    MineScrolling(state, actions)
+                } else {
+                    MineToolbar(state, actions)
+                    MineContent(state, actions, twoPane = twoPane, fab = !wide)
+                }
             }
         }
         MineDialogs(state, actions, wide)
@@ -202,13 +221,13 @@ private fun CreateFab(onClick: () -> Unit) {
 }
 
 @Composable
-private fun MineToolbar(state: MineState, actions: MineActions) {
+private fun MineToolbar(state: MineState, actions: MineActions, bottom: Dp = CmpSpacing.space8) {
     CmpColumn(
         modifier = Modifier.fillMaxWidth().padding(
             start = CmpSpacing.screenPaddingH,
             end = CmpSpacing.screenPaddingH,
             top = CmpSpacing.space4,
-            bottom = CmpSpacing.space8,
+            bottom = bottom,
         ),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
     ) {
@@ -270,81 +289,122 @@ internal fun ModelFilterChip(
     }
 }
 
+/** Низкое окно: поиск и фильтр прокручиваются вместе со списком или плашкой. */
 @Composable
-private fun MineContent(state: MineState, actions: MineActions, wide: Boolean) {
-    when (state.list) {
-        LCEState.None, LCEState.Loading -> SkeletonCards(SKELETON_ROWS)
+private fun MineScrolling(state: MineState, actions: MineActions) {
+    val listState = rememberLazyListState()
+    val list = state.list
+    val showList = list is LCEState.Content && !state.isListEmpty(list.content) && state.filtered.isNotEmpty()
+    val shown = state.filtered.take(state.shown)
+    val hasMore = shown.size < state.filtered.size
+    if (showList) LoadMoreEffect(listState, hasMore, actions.onLoadMore)
+    val dateText = rememberDateTimeText()
+    HeaderScrollList(
+        header = { MineToolbar(state, actions, bottom = 0.dp) },
+        state = if (showList) {
+            null
+        } else {
+            { viewport -> MineContent(state, actions, twoPane = false, fab = false, areaMinHeight = viewport) }
+        },
+        listState = listState,
+    ) {
+        mineItems(
+            state = state,
+            shown = shown,
+            hasMore = hasMore,
+            actions = actions,
+            twoPane = false,
+            dateText = dateText,
+            itemModifier = Modifier.padding(horizontal = CmpSpacing.screenPaddingH),
+        )
+    }
+}
 
-        is LCEState.Error -> CmpStateBox(
-            icon = CmpIcons.ErrorOutline,
-            title = state.list.error.text(Strings.string.configurator_common_error_title),
-            tone = CmpStateTone.Error,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            CmpButton(
-                text = stringResource(Strings.string.configurator_common_btn_retry),
-                onClick = actions.onRetry,
-                modifier = Modifier.testTag(ConfiguratorTestTags.RETRY),
-                type = CmpButtonType.Secondary,
-            )
-        }
+private fun MineState.isListEmpty(all: List<LocalConfiguration>) =
+    all.isEmpty() || (pickMode && filtered.isEmpty() && query.isBlank())
 
-        is LCEState.Content -> {
-            val items = state.filtered
-            when {
-                state.all.isEmpty() || (state.pickMode && items.isEmpty() && state.query.isBlank()) -> EmptyState(
-                    state,
-                    actions,
-                )
-
-                items.isEmpty() -> CmpStateBox(
-                    icon = CmpIcons.SearchOff,
+@Composable
+private fun MineContent(
+    state: MineState,
+    actions: MineActions,
+    twoPane: Boolean,
+    fab: Boolean,
+    areaMinHeight: Dp = Dp.Unspecified,
+) {
+    CmpStateContent(
+        state = state.list,
+        error = { error, retrying -> MineError(error, retrying, actions.onRetry, areaMinHeight) },
+        modifier = Modifier.fillMaxSize(),
+        isEmpty = state::isListEmpty,
+        loading = { SkeletonCards(SKELETON_ROWS) },
+        empty = { EmptyState(state, actions, areaMinHeight) },
+    ) {
+        val items = state.filtered
+        if (items.isEmpty()) {
+            ListStateArea(areaMinHeight) {
+                CmpStatePlaque(
+                    scene = CmpStateScene.NotFound,
+                    onAction = actions.onResetFilter,
                     title = stringResource(Strings.string.configurator_nothing_title),
                     text = stringResource(Strings.string.configurator_nothing_msg),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    ResetFilterButton(actions.onResetFilter)
-                }
-
-                else -> MineList(state, items, actions, wide)
+                    actionText = stringResource(Strings.string.configurator_common_btn_reset_filter),
+                )
             }
+        } else {
+            MineList(state, items, actions, twoPane = twoPane, fab = fab)
         }
     }
 }
 
 @Composable
-private fun EmptyState(state: MineState, actions: MineActions) {
-    if (state.pickMode) {
-        CmpStateBox(
-            icon = CmpIcons.Inventory2,
-            title = stringResource(Strings.string.configurator_mine_title_empty_pick, state.modelFilterName.orEmpty()),
-            text = stringResource(Strings.string.configurator_mine_msg_empty_pick),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            if (state.modelFilter != null) ResetFilterButton(actions.onResetFilter)
-        }
-    } else {
-        CmpStateBox(
-            icon = CmpIcons.Inventory2,
-            title = stringResource(Strings.string.configurator_empty_title),
-            text = stringResource(Strings.string.configurator_empty_msg),
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        ) {
-            CmpCard(modifier = Modifier.fillMaxWidth().padding(top = CmpSpacing.space4)) {
+private fun MineError(error: ConfiguratorError, retrying: Boolean, onRetry: () -> Unit, areaMinHeight: Dp) {
+    ListStateArea(areaMinHeight) {
+        LoadErrorPlaque(
+            error = error,
+            title = Strings.string.configurator_common_error_title,
+            fallback = Strings.string.common_state_msg_failure,
+            retrying = retrying,
+            onRetry = onRetry,
+            scene = CmpStateScene.ErrorLocal,
+            retryTag = ConfiguratorTestTags.RETRY,
+        )
+    }
+}
+
+@Composable
+private fun EmptyState(state: MineState, actions: MineActions, areaMinHeight: Dp) {
+    ListStateArea(areaMinHeight) {
+        if (state.pickMode) {
+            val filtered = state.modelFilter != null
+            CmpStatePlaque(
+                scene = CmpStateScene.NotFound,
+                onAction = actions.onResetFilter.takeIf { filtered },
+                title = if (filtered) {
+                    stringResource(Strings.string.configurator_mine_title_empty_pick, state.modelFilterName.orEmpty())
+                } else {
+                    stringResource(Strings.string.configurator_mine_title_empty_pick_all)
+                },
+                text = stringResource(
+                    if (filtered) {
+                        Strings.string.configurator_mine_msg_empty_pick
+                    } else {
+                        Strings.string.configurator_mine_msg_empty_pick_all
+                    },
+                ),
+                actionText = stringResource(Strings.string.configurator_common_btn_reset_filter),
+            )
+        } else {
+            CmpStatePlaque(
+                scene = CmpStateScene.Empty,
+                onAction = null,
+                title = stringResource(Strings.string.configurator_empty_title),
+                text = stringResource(Strings.string.configurator_empty_msg),
+            )
+            CmpCard(modifier = Modifier.widthIn(max = CmpSize.stateMaxWidth).fillMaxWidth()) {
                 CreateOptions(state, actions, tagged = false)
             }
         }
     }
-}
-
-@Composable
-private fun ResetFilterButton(onClick: () -> Unit) {
-    CmpButton(
-        text = stringResource(Strings.string.configurator_common_btn_reset_filter),
-        onClick = onClick,
-        type = CmpButtonType.Secondary,
-        icon = CmpIcons.FilterAltOff,
-    )
 }
 
 @Composable
@@ -400,46 +460,71 @@ private fun ColumnScope.CreateOptions(state: MineState, actions: MineActions, ta
 }
 
 @Composable
-private fun MineList(state: MineState, items: List<LocalConfiguration>, actions: MineActions, wide: Boolean) {
+private fun MineList(
+    state: MineState,
+    items: List<LocalConfiguration>,
+    actions: MineActions,
+    twoPane: Boolean,
+    fab: Boolean,
+) {
     val listState = rememberLazyListState()
     val dateText = rememberDateTimeText()
     val shown = items.take(state.shown)
     val hasMore = shown.size < items.size
-    val loadMore by rememberUpdatedState(actions.onLoadMore)
-    LaunchedEffect(listState, hasMore) {
-        if (!hasMore) return@LaunchedEffect
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .distinctUntilChanged()
-            .collect { last -> if (last >= listState.layoutInfo.totalItemsCount - LOAD_MORE_AHEAD) loadMore() }
-    }
+    LoadMoreEffect(listState, hasMore, actions.onLoadMore)
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().hideKeyboardOnScroll(),
         contentPadding = PaddingValues(
             start = CmpSpacing.screenPaddingH,
             end = CmpSpacing.screenPaddingH,
-            bottom = if (wide) CmpSpacing.screenPaddingBottom else FabClearance,
+            bottom = if (fab) FabClearance else CmpSpacing.screenPaddingBottom,
         ),
         verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
     ) {
-        items(shown, key = { it.id }) { item ->
-            MineCard(
-                item = item,
-                modelName = state.modelName(item.deviceName),
-                selected = wide && item.id == state.selectedId,
-                dateText = dateText,
-                onClick = { if (wide && !state.pickMode) actions.onSelect(item.id) else actions.onOpen(item) },
-                onMenu = if (state.pickMode) null else ({ actions.onMenu(item) }),
-            )
-        }
-        if (hasMore) {
-            item(key = "more") {
-                CmpBox(
-                    modifier = Modifier.fillMaxWidth().padding(CmpSpacing.space8),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CmpCircularProgressIndicator()
-                }
+        mineItems(state, shown, hasMore, actions, twoPane, dateText)
+    }
+}
+
+@Composable
+private fun LoadMoreEffect(listState: LazyListState, hasMore: Boolean, onLoadMore: () -> Unit) {
+    val loadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(listState, hasMore) {
+        if (!hasMore) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .distinctUntilChanged()
+            .collect { last -> if (last >= listState.layoutInfo.totalItemsCount - LOAD_MORE_AHEAD) loadMore() }
+    }
+}
+
+@Suppress("LongParameterList")
+private fun LazyListScope.mineItems(
+    state: MineState,
+    shown: List<LocalConfiguration>,
+    hasMore: Boolean,
+    actions: MineActions,
+    twoPane: Boolean,
+    dateText: (LocalDateTime) -> String,
+    itemModifier: Modifier = Modifier,
+) {
+    items(shown, key = { it.id }) { item ->
+        MineCard(
+            item = item,
+            modelName = state.modelName(item.deviceName),
+            selected = twoPane && item.id == state.selectedId,
+            dateText = dateText,
+            onClick = { if (twoPane && !state.pickMode) actions.onSelect(item.id) else actions.onOpen(item) },
+            onMenu = if (state.pickMode) null else ({ actions.onMenu(item) }),
+            modifier = itemModifier,
+        )
+    }
+    if (hasMore) {
+        item(key = "more") {
+            CmpBox(
+                modifier = Modifier.fillMaxWidth().padding(CmpSpacing.space8),
+                contentAlignment = Alignment.Center,
+            ) {
+                CmpCircularProgressIndicator()
             }
         }
     }
@@ -450,12 +535,8 @@ private fun MineDetail(state: MineState, actions: MineActions) {
     val colors = CmpTheme.colors
     val item = state.selected
     if (item == null) {
-        CmpStateBox(
-            icon = CmpIcons.Inventory2,
-            title = stringResource(Strings.string.configurator_detail_msg_empty),
-            compact = true,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (state.list !is LCEState.Content || state.filtered.isEmpty()) return
+        SelectConfigurationPlaque()
         return
     }
     val dateText = rememberDateTimeText()
