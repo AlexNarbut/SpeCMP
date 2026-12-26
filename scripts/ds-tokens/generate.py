@@ -57,6 +57,10 @@ def camel(name: str) -> str:
     return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
 
 
+def key_snake(name: str) -> str:
+    return re.sub(r"(?<!^)([A-Z])", r"_\1", name).upper()
+
+
 def strip_comments(css: str) -> str:
     return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 
@@ -251,7 +255,7 @@ def gen_dimens(css: str) -> str:
     width = [(camel(n[2:-6]), n) for n in root if re.fullmatch(r"w-[a-z-]+-width", n)]
     size = [(camel(n), n) for n in root if re.fullmatch(r"icon-(x*s|m|l|x+l)", n)]
     size += [(camel(n[2:]), n) for n in root if re.fullmatch(r"h-[a-z-]+", n)]
-    size += [("touchMin", "touch-min"), ("tabMinWidth", "tab-min-width")]
+    size += [("touchMin", "touch-min"), ("tabMinWidth", "tab-min-width"), ("stateMaxWidth", "state-max-width")]
     blur = [(camel(n[5:]), n) for n in root if re.fullmatch(r"blur-[a-z]+", n)]
     out = [HEADER.format(src=TOKENS / "spacing.css"), f"package {PACKAGE}\n",
            "import androidx.compose.animation.core.CubicBezierEasing",
@@ -269,16 +273,17 @@ def gen_dimens(css: str) -> str:
     out += group("CmpBorderWidth", "Толщины рамок (`--w-<тип>-width`); 0 — рамку не рисовать.", width)
     out += group("CmpSize", "Иконки и высоты контролов (зона касания ≥ `touchMin`).", size)
     out += group("CmpBlur", "Радиусы блюра поверхностей.", blur)
-    out += ["/** Движение: нажатие и стандартные переходы. */", "object CmpMotion {",
+    out += ["/** Движение: нажатие, стандартные переходы и смена состояния блока. */", "object CmpMotion {",
             f"    const val PRESS_SCALE: Float = {float(resolve('press-scale', root))}f"]
-    for name in ("motion-standard", "motion-fast", "motion-press"):
-        m = re.fullmatch(r"(\d+)ms cubic-bezier\(([^)]+)\)", resolve(name, root).strip())
+    for name in (n for n in root if n.startswith("motion-")):
+        m = re.fullmatch(r"(\d+)ms(?: cubic-bezier\(([^)]+)\))?", resolve(name, root).strip())
         if not m:
-            raise TokenError(f"--{name}: ожидалось «<N>ms cubic-bezier(a, b, c, d)»")
+            raise TokenError(f"--{name}: ожидалось «<N>ms» или «<N>ms cubic-bezier(a, b, c, d)»")
         key = camel(name[7:])
-        args = ", ".join(f"{float(x)}f" for x in m.group(2).split(","))
-        out.append(f"    const val {key.upper()}_MS: Int = {m.group(1)}")
-        out.append(f"    val {key}Easing: CubicBezierEasing = CubicBezierEasing({args})")
+        out.append(f"    const val {key_snake(key)}_MS: Int = {m.group(1)}")
+        if m.group(2):
+            args = ", ".join(f"{float(x)}f" for x in m.group(2).split(","))
+            out.append(f"    val {key}Easing: CubicBezierEasing = CubicBezierEasing({args})")
     out.append("}")
     return "\n".join(out) + "\n"
 

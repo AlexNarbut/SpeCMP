@@ -35,4 +35,16 @@
     <string name="common_gallery_a11y_zoom">Zoom</string>
     <string name="common_html_a11y_back">Back</string>
     <string name="common_attachment_a11y_open">Open “%1$s”</string>
+    <string name="common_state_title_load_error">Couldn’t load</string>
+    <string name="common_state_msg_load_error">Check the connection and try again</string>
+    <string name="common_state_btn_retry">Retry</string>
+    <string name="common_state_title_failure">Couldn’t open this section</string>
+    <string name="common_state_msg_failure">Your data is safe — try again</string>
+    <string name="common_state_title_not_found">Nothing found</string>
+    <string name="common_state_msg_not_found">Change the search or reset the filters</string>
+    <string name="common_state_btn_reset_filters">Reset filters</string>
+    <string name="common_state_title_empty">Nothing here yet</string>
+    <string name="common_state_msg_empty">Add the first entry — it will appear in this list</string>
+    <string name="common_state_btn_add">Add</string>
+    <string name="common_state_loading">Loading…</string>
 </resources>

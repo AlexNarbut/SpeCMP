@@ -39,6 +39,15 @@ repos:
         files: ^(design/design-system/tokens/|scripts/ds-tokens/|core/ui/src/commonMain/kotlin/ru/alarmtrade/specmp/core/ui/theme/tokens/)
         pass_filenames: false
         stages: [pre-commit]
+      # Иллюстрации состояний: правила стиля сцен и сверка design/res/illustrations/state и Kotlin-сцен core/ui с источником
+      # (docs/ui-kit.md → «Иллюстрации состояний»).
+      - id: state-art
+        name: state-art (scripts/state-art → design/res/illustrations/state, core/ui CmpStateArtScenes.kt)
+        entry: scripts/state-art/state_art.py build --check
+        language: script
+        files: ^(scripts/state-art/|design/res/illustrations/state/|design/design-system/tokens/colors\.css$|core/ui/src/commonMain/kotlin/ru/alarmtrade/specmp/core/ui/view/state/CmpStateArtScenes\.kt$)
+        pass_filenames: false
+        stages: [pre-commit]
       # Макеты design/features и design/components: цвета, размеры текста и радиусы мимо токенов сверх baseline
       # (docs/code-quality.md → «Токены в макетах»).
       - id: token-lint

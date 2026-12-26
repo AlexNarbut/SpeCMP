@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,10 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import ru.alarmtrade.specmp.core.common.ApiError
 import ru.alarmtrade.specmp.core.localization.resources.Strings
 import ru.alarmtrade.specmp.core.localization.resources.configurator_card_btn_firmware
 import ru.alarmtrade.specmp.core.localization.resources.configurator_card_btn_less
@@ -54,7 +55,7 @@ import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_value
 import ru.alarmtrade.specmp.core.localization.resources.configurator_cloud_value_order_new
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_a11y_back
 import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_close
-import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_retry
+import ru.alarmtrade.specmp.core.localization.resources.configurator_common_btn_reset_filter
 import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.lce.content
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
@@ -81,11 +82,14 @@ import ru.alarmtrade.specmp.core.ui.view.layout.CmpBreakpoints
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpFlowRow
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
+import ru.alarmtrade.specmp.core.ui.view.layout.cmpWindowSize
 import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBar
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpCircularProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateArea
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateContent
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStatePlaque
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateScene
 import ru.alarmtrade.specmp.core.ui.view.surface.CmpListItem
 import ru.alarmtrade.specmp.core.ui.view.text.CmpHtmlText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
@@ -98,14 +102,16 @@ import ru.alarmtrade.specmp.feature.configurator.domain.model.ConfigurationAttac
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.ConfiguratorTestTags
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.BusyOverlay
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.CloudItemCard
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.HeaderScrollList
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.ListDetailPane
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.ListDetailWideFrom
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.ListStateArea
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.LoadErrorPlaque
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.OnlyAuthorTag
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.RatingLabel
+import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.SelectConfigurationPlaque
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.SkeletonCards
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.components.rememberDateTimeText
-import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.ConfiguratorError
-import ru.alarmtrade.specmp.feature.configurator.ui.presentation.model.text
 import ru.alarmtrade.specmp.feature.configurator.ui.presentation.screen.mine.ModelFilterChip
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ConfigurationInfoDialog
 import ru.alarmtrade.specmp.feature.device.presentation.core.components.ModelBadge
@@ -125,7 +131,8 @@ internal fun CloudListScreen(
     detail: @Composable (id: Int) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val wide = maxWidth >= ListDetailWideFrom
+        val lowHeight = cmpWindowSize.isLowHeight
+        val twoPane = maxWidth >= ListDetailWideFrom && !lowHeight
         CmpScaffold(
             topBar = {
                 CmpTopAppBar(
@@ -137,14 +144,49 @@ internal fun CloudListScreen(
             snackbarHost = { CmpSnackbarHost(hostState = snackbarHostState) },
         ) { padding ->
             ListDetailPane(
-                wide = wide,
+                wide = twoPane,
                 listWidthDp = state.listWidthDp,
                 onListWidthChange = onListWidthChange,
-                detail = { state.selectedId?.let { detail(it) } },
+                detail = {
+                    val id = state.selectedId
+                    if (id != null) {
+                        detail(id)
+                    } else if (state.hasItems) {
+                        SelectConfigurationPlaque()
+                    }
+                },
                 modifier = Modifier.padding(padding),
             ) {
-                CloudToolbar(state, onOrder, onModelFilter)
-                CloudListContent(state, wide, onRetry, onOpen, onSelect)
+                if (lowHeight) {
+                    HeaderScrollList(
+                        header = { CloudToolbar(state, onOrder, onModelFilter, bottom = 0.dp) },
+                        state = if (state.hasItems) {
+                            null
+                        } else {
+                            { viewport ->
+                                CloudListContent(
+                                    state = state,
+                                    wide = false,
+                                    onRetry = onRetry,
+                                    onOpen = onOpen,
+                                    onSelect = onSelect,
+                                    onResetFilter = { onModelFilter(null) },
+                                    areaMinHeight = viewport,
+                                )
+                            }
+                        },
+                    ) {
+                        cloudItems(
+                            state = state,
+                            twoPane = false,
+                            onClick = onOpen,
+                            itemModifier = Modifier.padding(horizontal = CmpSpacing.screenPaddingH),
+                        )
+                    }
+                } else {
+                    CloudToolbar(state, onOrder, onModelFilter)
+                    CloudListContent(state, twoPane, onRetry, onOpen, onSelect, onResetFilter = { onModelFilter(null) })
+                }
             }
         }
     }
@@ -164,13 +206,14 @@ private fun CloudToolbar(
     state: CloudListState,
     onOrder: (CloudConfigurationOrder) -> Unit,
     onModelFilter: (String?) -> Unit,
+    bottom: Dp = CmpSpacing.space8,
 ) {
     CmpFlowRow(
         modifier = Modifier.fillMaxWidth().padding(
             start = CmpSpacing.screenPaddingH,
             end = CmpSpacing.screenPaddingH,
             top = CmpSpacing.space4,
-            bottom = CmpSpacing.space8,
+            bottom = bottom,
         ),
         itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CmpSpacing.space8),
@@ -196,6 +239,7 @@ private fun CloudToolbar(
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun CloudListContent(
     state: CloudListState,
@@ -203,76 +247,84 @@ private fun CloudListContent(
     onRetry: () -> Unit,
     onOpen: (CloudConfigurationSummary) -> Unit,
     onSelect: (Int) -> Unit,
+    onResetFilter: () -> Unit,
+    areaMinHeight: Dp = Dp.Unspecified,
 ) {
-    when (val list = state.list) {
-        LCEState.None, LCEState.Loading -> SkeletonCards(SKELETON_ROWS, cardHeight = CloudSkeletonHeight)
-
-        is LCEState.Error -> CloudLoadError(
-            error = list.error,
-            title = Strings.string.configurator_cloud_error,
-            onRetry = onRetry,
-            retryModifier = Modifier.testTag(ConfiguratorTestTags.RETRY),
-        )
-
-        is LCEState.Content -> {
-            val items = state.shown
-            if (items.isEmpty()) {
-                CmpStateBox(
-                    icon = CmpIcons.Inventory2,
-                    title = stringResource(Strings.string.configurator_cloud_title_empty),
-                    text =
-                        state.modelFilterName?.let { stringResource(Strings.string.configurator_cloud_msg_empty, it) }
-                            ?: stringResource(Strings.string.configurator_cloud_msg_empty_all),
-                    modifier = Modifier.fillMaxSize(),
+    CmpStateContent(
+        state = state.list,
+        error = { error, retrying ->
+            ListStateArea(areaMinHeight) {
+                LoadErrorPlaque(
+                    error = error,
+                    title = Strings.string.configurator_cloud_error,
+                    fallback = Strings.string.configurator_cloud_error_msg,
+                    retrying = retrying,
+                    onRetry = onRetry,
+                    retryTag = ConfiguratorTestTags.RETRY,
                 )
-            } else {
-                val dateText = rememberDateTimeText()
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = CmpSpacing.screenPaddingH,
-                        end = CmpSpacing.screenPaddingH,
-                        bottom = CmpSpacing.screenPaddingBottom,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
-                ) {
-                    items(items, key = { it.id }) { item ->
-                        CloudItemCard(
-                            item = item,
-                            modelName = state.modelName(item.deviceName),
-                            selected = wide && item.id == state.selectedId,
-                            dateText = dateText,
-                            onClick = { if (wide) onSelect(item.id) else onOpen(item) },
-                        )
-                    }
-                }
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+        isEmpty = { it.isEmpty() },
+        loading = { SkeletonCards(SKELETON_ROWS, cardHeight = CloudSkeletonHeight) },
+        empty = {
+            ListStateArea(areaMinHeight) {
+                CmpStatePlaque(
+                    scene = CmpStateScene.Empty,
+                    onAction = null,
+                    title = stringResource(Strings.string.configurator_cloud_title_empty),
+                    text = state.cloudEmptyText(),
+                )
+            }
+        },
+    ) {
+        if (state.shown.isEmpty()) {
+            ListStateArea(areaMinHeight) {
+                CmpStatePlaque(
+                    scene = CmpStateScene.NotFound,
+                    onAction = onResetFilter.takeIf { state.modelFilter != null },
+                    title = stringResource(Strings.string.configurator_cloud_title_empty),
+                    text = state.cloudEmptyText(),
+                    actionText = stringResource(Strings.string.configurator_common_btn_reset_filter),
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = CmpSpacing.screenPaddingH,
+                    end = CmpSpacing.screenPaddingH,
+                    bottom = CmpSpacing.screenPaddingBottom,
+                ),
+                verticalArrangement = Arrangement.spacedBy(CmpSpacing.space12),
+            ) {
+                cloudItems(state, wide, onClick = { item -> if (wide) onSelect(item.id) else onOpen(item) })
             }
         }
     }
 }
 
+private val CloudListState.hasItems get() = list is LCEState.Content && shown.isNotEmpty()
+
 @Composable
-private fun CloudLoadError(
-    error: ConfiguratorError,
-    title: StringResource,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-    retryModifier: Modifier = Modifier,
+private fun CloudListState.cloudEmptyText(): String =
+    modelFilterName?.let { stringResource(Strings.string.configurator_cloud_msg_empty, it) }
+        ?: stringResource(Strings.string.configurator_cloud_msg_empty_all)
+
+private fun LazyListScope.cloudItems(
+    state: CloudListState,
+    twoPane: Boolean,
+    onClick: (CloudConfigurationSummary) -> Unit,
+    itemModifier: Modifier = Modifier,
 ) {
-    val offline = error == ConfiguratorError.Common(ApiError.NoConnection)
-    CmpStateBox(
-        icon = if (offline) CmpIcons.WifiOff else CmpIcons.CloudOff,
-        title = error.text(title),
-        text = stringResource(Strings.string.configurator_cloud_error_msg),
-        tone = if (offline) CmpStateTone.Neutral else CmpStateTone.Error,
-        modifier = modifier.fillMaxSize(),
-    ) {
-        CmpButton(
-            text = stringResource(Strings.string.configurator_common_btn_retry),
-            onClick = onRetry,
-            icon = CmpIcons.Refresh,
-            modifier = retryModifier,
-            type = CmpButtonType.Secondary,
+    items(state.shown, key = { it.id }) { item ->
+        CloudItemCard(
+            item = item,
+            modelName = state.modelName(item.deviceName),
+            selected = twoPane && item.id == state.selectedId,
+            dateText = rememberDateTimeText(),
+            onClick = { onClick(item) },
+            modifier = itemModifier,
         )
     }
 }
@@ -324,22 +376,30 @@ internal fun CloudCardContent(
     pinnedActions: Boolean = false,
 ) {
     CmpBox(modifier = Modifier.fillMaxSize()) {
-        when (val card = state.card) {
-            LCEState.None, LCEState.Loading -> CmpBox(
-                modifier = Modifier.fillMaxSize().padding(contentPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                CmpCircularProgressIndicator()
-            }
-
-            is LCEState.Error -> CloudLoadError(
-                error = card.error,
-                title = Strings.string.configurator_card_error,
-                onRetry = actions.onRetry,
-                modifier = Modifier.padding(contentPadding),
-            )
-
-            is LCEState.Content -> CardBody(state, card.content, actions, contentPadding, pinnedActions)
+        CmpStateContent(
+            state = state.card,
+            error = { error, retrying ->
+                CmpStateArea(modifier = Modifier.padding(contentPadding)) {
+                    LoadErrorPlaque(
+                        error = error,
+                        title = Strings.string.configurator_card_error,
+                        fallback = Strings.string.configurator_cloud_error_msg,
+                        retrying = retrying,
+                        onRetry = actions.onRetry,
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            loading = {
+                CmpBox(
+                    modifier = Modifier.fillMaxSize().padding(contentPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CmpCircularProgressIndicator()
+                }
+            },
+        ) { card ->
+            CardBody(state, card, actions, contentPadding, pinnedActions)
         }
         state.viewer?.let { AttachmentViewer(it, actions.onViewerClose) }
         state.saveForm?.let { form ->

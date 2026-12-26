@@ -61,7 +61,6 @@ import ru.alarmtrade.specmp.core.localization.resources.supportchat_common_a11y_
 import ru.alarmtrade.specmp.core.localization.resources.supportchat_common_btn_retry
 import ru.alarmtrade.specmp.core.ui.effect.collectSideEffect
 import ru.alarmtrade.specmp.core.ui.format.rememberCmpDateLabeler
-import ru.alarmtrade.specmp.core.ui.lce.LCEState
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.time.currentTimeZone
@@ -82,6 +81,7 @@ import ru.alarmtrade.specmp.core.ui.view.navigation.CmpTopAppBarStyle
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpLinearProgressIndicator
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpScaffold
 import ru.alarmtrade.specmp.core.ui.view.scaffold.CmpTopBarBlur
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateContent
 import ru.alarmtrade.specmp.feature.supportchat.domain.model.SupportChatMessage
 import ru.alarmtrade.specmp.feature.supportchat.presentation.model.SupportChatActions
 import ru.alarmtrade.specmp.feature.supportchat.presentation.model.SupportChatEffect
@@ -337,9 +337,9 @@ private fun SupportChatBody(
             actions = actions,
             onSend = { scrollToNewestRequests.intValue++ },
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(horizontal = contentPadding, vertical = CmpSpacing.space8)
-                .widthIn(max = columnMaxWidth),
+                .widthIn(max = columnMaxWidth)
+                .fillMaxWidth(),
         )
     }
 }
@@ -409,45 +409,44 @@ private fun SupportChatHistory(
     scrollToNewestRequests: MutableIntState,
     showRequestHint: Boolean,
 ) {
-    when (val history = state.value.history) {
-        is LCEState.None, is LCEState.Loading -> {
+    CmpStateContent(
+        state = state.value.history,
+        error = { error, retrying ->
+            SupportChatErrorState(
+                error = error,
+                retrying = retrying,
+                onRetry = actions.onHistoryRetry,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = topPadding, start = contentPadding, end = contentPadding),
+            )
+        },
+        modifier = Modifier.fillMaxSize(),
+        loading = {
             CmpBox(
                 modifier = Modifier.fillMaxSize().padding(top = topPadding),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 SupportChatLoadingSkeleton(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .padding(horizontal = contentPadding)
                         .widthIn(max = columnMaxWidth)
-                        .padding(horizontal = contentPadding),
+                        .fillMaxWidth(),
                 )
             }
-        }
-
-        is LCEState.Error -> {
-            SupportChatErrorState(
-                error = history.error,
-                onRetry = actions.onHistoryRetry,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = topPadding)
-                    .widthIn(max = columnMaxWidth),
-            )
-        }
-
-        is LCEState.Content -> {
-            SupportChatMessageList(
-                state = state,
-                columnMaxWidth = columnMaxWidth,
-                contentPadding = contentPadding,
-                topPadding = topPadding,
-                actions = actions,
-                onImageClick = onImageClick,
-                onDocumentClick = onDocumentClick,
-                scrollToNewestRequests = scrollToNewestRequests,
-                showRequestHint = showRequestHint,
-            )
-        }
+        },
+    ) {
+        SupportChatMessageList(
+            state = state,
+            columnMaxWidth = columnMaxWidth,
+            contentPadding = contentPadding,
+            topPadding = topPadding,
+            actions = actions,
+            onImageClick = onImageClick,
+            onDocumentClick = onDocumentClick,
+            scrollToNewestRequests = scrollToNewestRequests,
+            showRequestHint = showRequestHint,
+        )
     }
 }
 

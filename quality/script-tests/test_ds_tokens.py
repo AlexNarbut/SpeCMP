@@ -133,6 +133,24 @@ class DsTokensTest(unittest.TestCase):
         size = size[size.index("object CmpSize"):size.index("object CmpBlur")]
         self.assertIn("    val tabMinWidth: Dp = 96.dp", size)
 
+    def test_state_max_width_is_size_token(self):
+        css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
+        css = css.replace("--state-max-width: 420px", "--state-max-width: 440px")
+        size = self.gen.gen_dimens(css)
+        size = size[size.index("object CmpSize"):size.index("object CmpBlur")]
+        self.assertIn("    val stateMaxWidth: Dp = 440.dp", size)
+
+    def test_motion_duration_without_easing_is_constant_only(self):
+        css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
+        css = css.replace("--motion-state-hold: 600ms", "--motion-state-hold: 700ms")
+        motion = self.gen.gen_dimens(css)
+        motion = motion[motion.index("object CmpMotion"):]
+        self.assertIn("    const val STATE_HOLD_MS: Int = 700", motion)
+        self.assertNotIn("stateHoldEasing", motion)
+        self.assertIn("    val standardEasing: CubicBezierEasing", motion)
+        with self.assertRaises(self.gen.TokenError):
+            self.gen.gen_dimens(css.replace("--motion-state-hold: 700ms", "--motion-state-hold: 0.7s"))
+
     def test_radius_reads_theme_and_holder_keeps_css_defaults(self):
         css = (ROOT / "design/design-system/tokens/spacing.css").read_text(encoding="utf-8")
         css = css.replace("--r-buttons-radius: 12px", "--r-buttons-radius: 10px")

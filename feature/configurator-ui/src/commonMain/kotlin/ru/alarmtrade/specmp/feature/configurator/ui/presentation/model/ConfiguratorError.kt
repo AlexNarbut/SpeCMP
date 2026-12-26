@@ -1,8 +1,6 @@
 package ru.alarmtrade.specmp.feature.configurator.ui.presentation.model
 
 import androidx.compose.runtime.Composable
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import ru.alarmtrade.specmp.core.common.AppError
 import ru.alarmtrade.specmp.core.common.appError
 import ru.alarmtrade.specmp.core.ui.error.message
@@ -17,9 +15,6 @@ internal sealed interface ConfiguratorError {
     }
 }
 
-/** [loadFailed] — фраза экрана для своего отказа. */
+/** Причина отказа для пояснения плашки; `null` — своя фраза экрана. */
 @Composable
-internal fun ConfiguratorError.text(loadFailed: StringResource): String = when (this) {
-    is ConfiguratorError.Common -> error.message()
-    ConfiguratorError.LoadFailed -> stringResource(loadFailed)
-}
+internal fun ConfiguratorError.reason(): String? = (this as? ConfiguratorError.Common)?.error?.message()

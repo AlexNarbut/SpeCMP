@@ -21,11 +21,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ru.alarmtrade.specmp.core.ui.theme.CmpTheme
+import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcon
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.text.CmpText
 import ru.alarmtrade.specmp.core.ui.view.text.CmpTextStyle
 
+/** `Error` выглядит как `Neutral` (ошибка загрузки — без красного), но объявляется читалкам экрана. */
 enum class CmpStateTone { Neutral, Error }
 
 @Composable
@@ -43,7 +45,7 @@ fun CmpStateBox(
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .widthIn(max = 420.dp)
+                .widthIn(max = CmpSize.stateMaxWidth)
                 .padding(horizontal = if (compact) 16.dp else 20.dp, vertical = if (compact) 24.dp else 40.dp)
                 .then(if (error) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -52,13 +54,13 @@ fun CmpStateBox(
             Box(
                 modifier = Modifier
                     .size(if (compact) 64.dp else 80.dp)
-                    .background(if (error) colors.errorHighlight else colors.backgroundSurfaceHighlight, CircleShape),
+                    .background(colors.backgroundSurfaceHighlight, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 CmpIcon(
                     icon = icon,
                     contentDescription = null,
-                    tint = if (error) colors.errorDefault else colors.foregroundOnDarkSecondaryDefault,
+                    tint = colors.foregroundOnDarkSecondaryDefault,
                     modifier = Modifier.size(if (compact) 32.dp else 40.dp),
                 )
             }

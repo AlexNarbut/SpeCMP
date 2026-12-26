@@ -1,0 +1,296 @@
+<!-- @dsCard group="Прошивка" viewport="480x1000" name="Выбор прошивки под автомобиль" subtitle="Быстрый монтаж: четыре варианта, все состояния по ?variant= и ?state=" -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pandora Spec — Выбор прошивки под автомобиль (быстрый монтаж)</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>html, body { margin: 0; } body { font-family: var(--font-sans); } button, input { font-family: var(--font-sans); }</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../res/nav.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel">
+const { CmpText, CmpIcon, CmpButton, CmpIconButton, CmpTopAppBar, CmpDropdown, CmpCircularProgressIndicator } = window.PandoraSpecDesignSystem_b8d6e1;
+// CmpTag ещё не в _ds_bundle.js — копия components/surfaces/CmpTag.jsx.
+const TONES = {
+  neutral: ["var(--background-surface-highlight)", "var(--foreground-on-dark-primary-default)", "var(--foreground-on-dark-secondary-default)"],
+  outline: ["transparent", "var(--foreground-on-dark-secondary-default)", "var(--foreground-on-dark-secondary-default)"],
+  brand: ["var(--brand-primary-highlight)", "var(--brand-primary-default)", "var(--brand-primary-default)"],
+  success: ["var(--success-highlight)", "var(--success-default)", "var(--success-default)"],
+  warning: ["var(--warning-highlight)", "var(--warning-default)", "var(--warning-default)"],
+  error: ["var(--error-highlight)", "var(--error-default)", "var(--error-default)"],
+  info: ["var(--info-highlight)", "var(--info-default)", "var(--info-default)"],
+};
+
+function CmpTag({ text, tone = "neutral", plain = false, uppercase = true, style }) {
+  const [fill, content, dot] = TONES[tone] || TONES.neutral;
+  if (plain) {
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-8)", whiteSpace: "nowrap", flex: "none", ...style }}>
+        <span aria-hidden="true" style={{ width: "var(--space-8)", height: "var(--space-8)", flex: "none", borderRadius: "var(--r-round-radius)", background: dot }} />
+        <CmpText variant="additional0" uppercase={uppercase} color="var(--foreground-on-dark-primary-default)">{text}</CmpText>
+      </span>
+    );
+  }
+  return (
+    <span
+      style={{
+        display: "inline-flex", alignItems: "center", gap: "var(--space-4)", minHeight: "var(--h-tag)", boxSizing: "border-box",
+        padding: "0 var(--space-12)", borderRadius: "var(--r-tags-radius)", border: "var(--w-tags-width) solid var(--border-highlight)",
+        background: fill, whiteSpace: "nowrap", flex: "none", ...style,
+      }}
+    >
+      <CmpText variant="additional0" uppercase={uppercase} color={content}>{text}</CmpText>
+    </span>
+  );
+}
+const q = (k, d) => new URLSearchParams(location.search).get(k) || d;
+const INK2 = "var(--foreground-on-dark-secondary-default)";
+const BRAND = "var(--brand-primary-default)";
+const LINE = "1px solid var(--border-highlight)";
+const WINDOWS = { compact: [412, 915, "Телефон"], landscape: [915, 412, "Ландшафт"], medium: [800, 1280, "Планшет"], expanded: [1280, 800, "Desktop"] };
+const VARIANTS = { now: "Сейчас", d: "Г. Сразу каталог", a: "А. Отдельный шаг", b: "Б. Две кнопки", c: "В. Архив закрыт" };
+const STATES = {
+  source: "Заводской CAN", known: "CAN известен", choose: "Способ выбора", archive: "Архив", brands: "Марки", models: "Модели", trims: "Комплектации",
+  code: "Ввод кода", found: "Код найден", nocar: "Нет в каталоге", loading: "Скачивание", confirm: "Подтверждение", versions: "Другие версии", empty: "Нет прошивки", error: "Нет сети",
+};
+const only = (list) => Object.fromEntries(Object.entries(STATES).filter(([k]) => list.includes(k)));
+const FLOW = ["source", "known", "brands", "models", "trims", "code", "found", "nocar", "loading", "confirm", "versions", "empty", "error"];
+const STATES_OF = {
+  now: only(["source", "known", "archive"]), d: only(FLOW), b: only(FLOW), a: only([...FLOW, "choose"]),
+  c: only(["source", "known", "archive", "brands", "models", "trims", "code", "found", "nocar", "versions", "loading", "confirm", "error"]),
+};
+const CHANNELS = ["Готовая (протестированная)", "Beta-версия", "Alpha-версия"];
+const CAR = { name: "Toyota Camry", trim: "2017–2023 · 2.5 AT", can: "2154" };
+const LEXUS = { name: "Lexus ES", trim: "2018–2024 · 250", can: "2154" };
+const NOTES = ["• Улучшена стабильность связи по Bluetooth при слабом сигнале", "• Исправлена ошибка запуска двигателя по расписанию", "• Добавлена поддержка новых CAN-профилей"];
+const MINE = [["3.61", "14.10.2026", NOTES[0]], ["3.60", "02.09.2026", "• Ускорено подключение по Bluetooth"], ["3.58", "19.07.2026", ""]];
+const ALL = [["3.61", "14.10.2026", NOTES[0], "4410 · 1.02"], ["3.61", "14.10.2026", "", "3312 · 1.01"], ["3.61", "14.10.2026", "", "2154 · 1.03"], ["3.61", "14.10.2026", "", "0188 · 1.00"], ["3.60", "02.09.2026", "", "4410 · 1.02"]];
+const LARGE = Object.fromEntries([["paragraph1", 28, 36], ["paragraph2", 24, 31], ["paragraph3", 21, 27], ["headline1", 36, 40], ["headline2", 28, 32], ["headline3", 24, 28], ["additional0", 21, 25], ["title1", 48, 52], ["title2", 42, 46]].flatMap(([k, s, l]) => [[`--t-${k}-size`, `${s}px`], [`--t-${k}-line`, `${l}px`]]));
+
+const Col = ({ gap = 16, children, style }) => <div style={{ display: "flex", flexDirection: "column", gap: `var(--space-${gap})`, ...style }}>{children}</div>;
+const Row = ({ gap = 8, children, style }) => <div style={{ display: "flex", alignItems: "center", gap: `var(--space-${gap})`, ...style }}>{children}</div>;
+// В коде подпись переносится (maxLines = 2) или ужимается сама; у двойника в макетах этого нет.
+const Btn = ({ text, small, ...p }) => <CmpButton fullWidth {...p} style={{ height: "auto", minHeight: "var(--h-button-l)", padding: "var(--space-4) var(--space-12)", ...(small ? { fontSize: "var(--t-additional0-size)" } : null) }}><span style={{ whiteSpace: "normal", lineHeight: 1.15, textAlign: "center" }}>{text}</span></CmpButton>;
+const Field = ({ label, children }) => <Col gap={8}><CmpText variant="headline3" color={INK2}>{label}</CmpText>{children}</Col>;
+const Banner = ({ icon, error, children }) => (
+  <div role="status" style={{ display: "flex", gap: "var(--space-12)", padding: "var(--space-16)", borderRadius: "var(--r-card-small-radius)", border: `1px solid var(--${error ? "error-default" : "border-tertiary"})`, background: `var(--${error ? "error-highlight" : "background-surface-highlight"})` }}>
+    <CmpIcon icon={icon} size={24} color={error ? "var(--error-default)" : INK2} /><CmpText variant="paragraph3" color={error ? undefined : INK2} style={{ flex: 1 }}>{children}</CmpText>
+  </div>
+);
+const Card = ({ children, accent }) => <div style={{ borderRadius: "var(--r-card-medium-radius)", border: accent ? `2px solid ${BRAND}` : LINE, background: accent ? "var(--brand-primary-highlight)" : "var(--background-surface-card)", padding: "var(--space-16)" }}>{children}</div>;
+const Photo = ({ letter, size = 72 }) => <span style={{ width: size, height: size, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--r-card-small-radius)", border: LINE, background: "var(--background-surface-highlight)" }}>{letter ? <CmpText variant="headline2" color={INK2}>{letter}</CmpText> : <CmpIcon icon="directions_car" size={24} color={INK2} />}</span>;
+const Line = ({ title, sub, letter, size, onClick, pick }) => {
+  const box = { display: "flex", alignItems: "center", gap: "var(--space-16)", width: "100%", boxSizing: "border-box", padding: "var(--space-8) var(--space-16)", border: LINE, borderRadius: "var(--r-list-item-radius)", background: "var(--background-surface-ultra-highlight)", color: "inherit", textAlign: "left" };
+  const text = <Col gap={4} style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}><CmpText variant="headline2">{title}</CmpText>{sub && <CmpText variant="additional0" color={INK2}>{sub}</CmpText>}{pick && <CmpButton type="Secondary" size="S" text="Выбрать" onClick={onClick} />}</Col>;
+  if (pick) return <div style={box}><Photo size={size} />{text}</div>;
+  return <button type="button" onClick={onClick} style={{ ...box, cursor: "pointer" }}><Photo letter={letter} size={size} />{text}<CmpIcon icon="chevron_right" size={32} color={INK2} /></button>;
+};
+const VersionCard = ({ v, d, note, can, onPick }) => (
+  <Card><Col gap={12}>
+    <Row style={{ justifyContent: "space-between" }}><CmpText variant="headline1" color={BRAND}>{v}</CmpText><CmpText variant="additional0" color={INK2}>{d}</CmpText></Row>
+    {can && <div><CmpTag tone="outline" text={`CAN ${can}`} /></div>}
+    {note && <CmpText variant="paragraph2" color={INK2}>{note}</CmpText>}
+    <CmpButton type="Secondary" size="S" fullWidth text="Выбрать" onClick={onPick} />
+  </Col></Card>
+);
+const Hero = ({ size, pulse }) => <span aria-hidden="true" style={{ width: size, height: size, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--r-round-radius)", background: "var(--brand-primary-highlight)", outline: pulse ? "3px solid var(--brand-primary-disabled)" : "none", outlineOffset: "var(--space-8)" }}><CmpIcon icon="system_update" size={Math.round(size * 0.46)} color={BRAND} /></span>;
+const Circle = ({ icon }) => <span style={{ width: 80, height: 80, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--r-round-radius)", background: "var(--background-surface-highlight)" }}><CmpIcon icon={icon} size={32} color={INK2} /></span>;
+
+function Screen({ variant, state, go, win }) {
+  const [code, setCode] = React.useState({ code: "21", found: "2154", nocar: "9999", empty: "9999" }[state] || "");
+  const [car, setCar] = React.useState(state === "empty" ? null : CAR);
+  const [same, setSame] = React.useState(false);
+  const [ver, setVer] = React.useState(MINE[0]);
+  const [channel, setChannel] = React.useState(CHANNELS[0]);
+  const wide = win !== "compact", now = variant === "now";
+  const can = car ? car.can : code;
+  React.useEffect(() => {
+    if (state !== "loading" || q("state")) return;
+    const t = setTimeout(() => go(can === "9999" ? "empty" : "confirm"), 900);
+    return () => clearTimeout(t);
+  }, [state]);
+  const take = (picked) => { setCar(picked); setSame(false); setVer(MINE[0]); go(variant === "c" ? "versions" : "loading"); };
+  const up = variant === "a" ? "choose" : variant === "c" ? "archive" : "source";
+  const TITLE = { fw: "Обновление прошивки", cat: "Выберите автомобиль" };
+
+  const bar = (title, back, action, sub = "Pandora DX-4GS  107131") => <CmpTopAppBar title={title} subtitle={sub} navigationIcon={<CmpIconButton icon="arrow_back" contentDescription="Назад" onClick={() => back && go(back)} />} actions={action && <CmpIconButton icon={action[0]} contentDescription={action[1]} />} />;
+  // Каркас FirmwareScreenFrame: узкое окно — герой 128 сверху, широкое — герой 220 слева; всё прокручивается вместе.
+  const framed = (body, center, pulse) => wide ? (
+    <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}><Hero size={220} pulse={pulse} /></div>
+      <div style={{ flex: 1, overflowY: "auto", display: "flex", padding: "var(--space-24) var(--space-32) var(--space-24) var(--space-8)" }}><Col style={{ width: "100%", maxWidth: 480, margin: "auto", textAlign: center ? "center" : "left" }}>{body}</Col></div>
+    </div>
+  ) : (
+    <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+      <div style={{ display: "flex", justifyContent: "center", padding: "var(--space-20) 0 var(--space-4)" }}><Hero size={128} pulse={pulse} /></div>
+      <Col style={{ padding: "var(--space-12) var(--screen-padding-h)", textAlign: center ? "center" : "left" }}>{body}</Col>
+    </div>
+  );
+  const page = (body) => <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "var(--space-24) var(--screen-padding-h)" }}><div style={{ maxWidth: 760, margin: "0 auto" }}>{body}</div></div>;
+  let top, body;
+
+  if (["source", "known", "empty", "error"].includes(state)) {
+    const known = state === "known";
+    const files = <Btn type="Secondary" icon="folder_open" text="Файловый менеджер" />;
+    const open = now || variant === "c" ? "archive" : variant === "a" ? "choose" : "brands";
+    const main = known ? "Secondary" : "Accent";
+    top = bar(TITLE.fw);
+    body = framed(<React.Fragment>
+      <Field label="Подсистема:"><CmpText variant="headline2" color={BRAND}>Pandora DX 4G (DX4G)</CmpText></Field>
+      <Field label="Версия ПО:"><CmpText variant="headline2" color={BRAND}>3.57</CmpText></Field>
+      <Field label="CAN-прошивка:">{known ? <Row gap={12}><CmpText variant="headline2" color={BRAND}>CAN 2154</CmpText><CmpText variant="paragraph2" color={INK2}>профиль 1.03</CmpText></Row> : <CmpText variant="paragraph2">Заводские CAN-настройки</CmpText>}</Field>
+      <Field label="Тип канала обновления:"><CmpDropdown selectedValue={channel} options={CHANNELS} onOptionSelected={(i, v) => setChannel(v)} /></Field>
+      {state === "empty" && <Banner icon="info">{car ? `Нет прошивки для ${car.name} (CAN ${can})` : `Нет прошивки для CAN ${can}`} в канале «{channel}». Проверьте автомобиль или код.</Banner>}
+      {state === "error" && <Banner error icon="cloud_off">Не удалось получить прошивку с сервера. Проверьте интернет и повторите.</Banner>}
+      {state === "error" && <Btn type="Accent" icon="download" text={`Повторить для CAN ${CAR.can}`} onClick={() => go("loading")} />}
+      {known && <Btn type="Accent" icon="download" text="Последняя прошивка для CAN кода 2154" onClick={() => { setCar(null); setSame(true); setCode("2154"); setVer(MINE[0]); go("loading"); }} />}
+      {now && <Btn small type={main} icon="history" text="Выбор автомобиля/Архив прошивок" onClick={() => go(open)} />}
+      {!now && <Btn type={state === "error" ? "Secondary" : main} icon="directions_car" text={variant === "b" ? "Выбрать автомобиль" : "Выбор автомобиля"} onClick={() => go(open)} />}
+      {variant === "b" && <Btn type="Secondary" icon="sell" text="Ввести CAN-код" onClick={() => { setCode(""); go("code"); }} />}
+      {files}
+    </React.Fragment>);
+  } else if (state === "choose") {
+    top = bar("Выбор автомобиля", "source");
+    body = page(<Col gap={24}><CmpText variant="title2">Как найти прошивку?</CmpText>
+      <div style={{ display: "grid", gridTemplateColumns: wide ? "1fr 1fr" : "1fr", gap: "var(--space-12)" }}>
+        {[["directions_car", "По автомобилю", "Марка, модель, комплектация", "brands"], ["sell", "По CAN-коду", "4 цифры, если код известен", "code"]].map(([i, t, s, to]) => (
+          <button key={to} type="button" onClick={() => { setCode(""); go(to); }} style={{ display: "flex", alignItems: "center", gap: "var(--space-16)", minHeight: "var(--h-row-section)", padding: "var(--space-20) var(--space-16)", border: LINE, borderRadius: "var(--r-card-medium-radius)", background: "var(--background-surface-card)", color: "inherit", textAlign: "left", cursor: "pointer" }}>
+            <CmpIcon icon={i} size={32} color={BRAND} /><Col gap={4} style={{ flex: 1 }}><CmpText variant="headline1">{t}</CmpText><CmpText variant="paragraph2" color={INK2}>{s}</CmpText></Col><CmpIcon icon="chevron_right" size={32} color={INK2} />
+          </button>
+        ))}
+      </div></Col>);
+  } else if (["brands", "models", "trims", "code", "found", "nocar"].includes(state)) {
+    const byCode = ["code", "found", "nocar"].includes(state);
+    const type = (v) => { setCode(v); go(v.length < 4 ? "code" : v === "2154" ? "found" : "nocar"); };
+    const crumbs = state === "models" ? ["Марки", "Toyota"] : state === "trims" ? ["Марки", "Toyota", "Camry (2017–2023)"] : [];
+    const direct = <Btn type="Accent" icon="download" text={`Прошивка для CAN ${code}`} onClick={() => take(null)} />;
+    top = bar(TITLE.cat, state === "trims" ? "models" : state === "models" ? "brands" : up, ["filter_list", "Фильтр"], null);
+    body = page(<Col gap={16} style={{ marginTop: "calc(-1 * var(--space-20))" }}>
+      <div role="tablist" style={{ display: "flex", overflow: "hidden", border: "1px solid var(--border-light)", borderRadius: "var(--r-round-radius)", background: "var(--background-surface-ultra-highlight)" }}>
+        {[["По названию", "brands", !byCode], ["По CAN-коду", "code", byCode]].map(([t, to, on]) => <button key={to} type="button" role="tab" aria-selected={on} onClick={() => { if (!on) { setCode(""); go(to); } }} style={{ flex: 1, minHeight: "var(--h-chip)", display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-8)", border: 0, cursor: "pointer", background: on ? "var(--background-surface-primary)" : "transparent", color: on ? "var(--foreground-on-light-primary-default)" : INK2 }}>{on && <CmpIcon icon="check" size={16} color="currentColor" />}<CmpText variant="headline3">{t}</CmpText></button>)}
+      </div>
+      {byCode ? <Col gap={8}>
+        <Row gap={12}><label style={{ position: "relative", display: "flex", gap: "var(--space-8)" }}>
+          {[0, 1, 2, 3].map((i) => <span key={i} style={{ width: "var(--space-56)", height: "var(--h-code-cell)", display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${i === code.length ? "var(--border-focus)" : "var(--border-light)"}`, borderRadius: "var(--r-inputs-radius)", background: "var(--background-surface-ultra-highlight)" }}><CmpText variant="title1">{code[i] || ""}</CmpText></span>)}
+          <input aria-label="CAN-код, 4 цифры" inputMode="numeric" value={code} onChange={(e) => type(e.target.value.replace(/\D/g, "").slice(0, 4))} style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, cursor: "text" }} />
+        </label>{code && <CmpIconButton icon="close" contentDescription="Очистить" onClick={() => type("")} />}</Row>
+        {state === "code" && <CmpText variant="paragraph3" color={INK2}>Поиск начнётся после 4-й цифры</CmpText>}
+      </Col> : <Row gap={12} style={{ minHeight: "var(--h-input)", padding: "0 var(--space-16)", border: "1px solid var(--border-light)", borderRadius: "var(--r-search-radius)", background: "var(--background-surface-ultra-highlight)" }}><CmpIcon icon="search" size={24} color={INK2} /><CmpText variant="paragraph1" color={INK2} maxLines={1}>{state === "models" ? "Модель Toyota" : state === "trims" ? "Комплектация Camry" : "Марка, модель или CAN-код"}</CmpText></Row>}
+      {crumbs.length > 0 && <Row style={{ flexWrap: "wrap" }}>{crumbs.map((c, i) => <React.Fragment key={c}>{i > 0 && <CmpIcon icon="chevron_right" size={24} color={INK2} />}<CmpText variant={i < crumbs.length - 1 ? "paragraph2" : "headline3"} color={i < crumbs.length - 1 ? BRAND : undefined}>{c}</CmpText></React.Fragment>)}</Row>}
+      {state === "brands" && <Col gap={8}><CmpText variant="headline3" color={INK2}>Недавние</CmpText><Line size={48} title="Toyota Camry 2.5 AT" sub="2017–2023 · CAN 2154" onClick={() => take(CAR)} />
+        {[["A", "Audi"], ["B", "BMW"], ["H", "Hyundai"], ["T", "Toyota"]].map(([l, b]) => <React.Fragment key={b}><CmpText variant="headline2" color={BRAND} style={{ padding: "var(--space-12) var(--space-16) 0" }}>{l}</CmpText><Line size={48} letter={l} title={b} onClick={() => go("models")} /></React.Fragment>)}</Col>}
+      {state === "models" && <Col gap={8}>{[["Camry", "2017–2023"], ["Corolla", "2018–2022"], ["Land Cruiser 300", "2021–2025"], ["RAV4", "2019"]].map(([m, y]) => <Line key={m} title={m} sub={y} onClick={() => go("trims")} />)}</Col>}
+      {state === "trims" && <Col gap={8}>{["2.5 AT", "3.5 AT", "XV70 Hybrid"].map((t) => <Line key={t} size={48} title={t} pick onClick={() => take(CAR)} />)}</Col>}
+      {state === "code" && <CmpText variant="paragraph2" color={INK2}>Введите 4 цифры CAN-кода — покажем все комплектации с этим кодом.</CmpText>}
+      {state === "found" && <Col gap={8}>{direct}<CmpText variant="headline3" color={INK2} style={{ paddingTop: "var(--space-8)" }}>Найдено: 2</CmpText><Line pick title="Toyota Camry" sub={CAR.trim} onClick={() => take(CAR)} /><Line pick title={LEXUS.name} sub={LEXUS.trim} onClick={() => take(LEXUS)} /></Col>}
+      {state === "nocar" && <Col gap={12} style={{ alignItems: "center", textAlign: "center", paddingTop: "var(--space-32)" }}><Circle icon="search_off" /><CmpText variant="title2">Автомобили с CAN-кодом {code} не найдены</CmpText><CmpText variant="paragraph2" color={INK2}>Проверьте код или найдите автомобиль по названию.</CmpText>{direct}<Btn type="Secondary" text="Искать по названию" onClick={() => go("brands")} /></Col>}
+    </Col>);
+  } else if (state === "loading") {
+    top = bar(TITLE.fw);
+    body = framed(<Col gap={16} style={{ alignItems: "center" }}><CmpText variant="headline1">Скачивание прошивки</CmpText><CmpText variant="paragraph2" color={INK2}>Ожидайте</CmpText><CmpCircularProgressIndicator size={44} strokeWidth={4} /></Col>, true, true);
+  } else if (state === "confirm") {
+    const pair = (l, v) => <Row style={{ justifyContent: "space-between", minHeight: "var(--touch-min)" }}><CmpText variant="paragraph1" color={INK2}>{l}</CmpText><CmpText variant="headline2" color={BRAND}>{v}</CmpText></Row>;
+    top = bar(TITLE.fw, "source");
+    body = framed(<React.Fragment>
+      <CmpText variant="headline1" align="center">Подтвердите версию</CmpText>
+      <Card>{pair("Текущая версия", "3.57")}<div style={{ borderTop: LINE }} />{pair("Найденная версия ПО", ver[0])}</Card>
+      <Card accent={!same}><Col gap={8}>
+        <Row gap={12}><Photo size={48} /><Col gap={4} style={{ flex: 1 }}><CmpText variant="headline2">{car ? car.name : `CAN-код ${can}`}</CmpText><CmpText variant="additional0" color={INK2}>{car ? car.trim : same ? "Как в блоке" : "Введён вручную"}</CmpText></Col></Row>
+        <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}><CmpText variant="paragraph1">CAN блока</CmpText><Row>{!same && <React.Fragment><CmpText variant="paragraph2">заводские</CmpText><CmpIcon icon="arrow_forward" size={24} color={BRAND} /><CmpText variant="paragraph2">будет</CmpText></React.Fragment>}<CmpText variant="headline2">{can}</CmpText></Row></Row>
+      </Col></Card>
+      <div style={{ padding: "var(--space-16)", borderRadius: "var(--r-card-small-radius)", background: "var(--background-surface-highlight)" }}><Col gap={4}><CmpText variant="headline3" color={INK2}>Что нового</CmpText>{(ver === MINE[0] ? NOTES : [ver[2] || "Описание отсутствует"]).map((n) => <CmpText key={n} variant="paragraph2">{n}</CmpText>)}</Col></div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-12)" }}><Btn type="Accent" text="Обновить" /><Btn type="Secondary" text="Отмена" onClick={() => go("source")} /></div>
+      <Btn type="Tertiary" icon="history" text="Другие версии" onClick={() => go("versions")} />
+    </React.Fragment>);
+  } else {
+    // Архив: «Сейчас» и В до выбора; «Другие версии» — тот же список, но только под выбранный CAN.
+    const mine = state === "versions";
+    top = bar(mine && variant !== "c" ? "Другие версии" : "Архив прошивок", mine ? (variant === "c" ? "archive" : "confirm") : "source", ["refresh", "Обновить список"]);
+    body = page(<Col gap={24}>
+      {mine && variant !== "c" ? <Row gap={12}><Photo size={48} /><Col gap={4}><CmpText variant="headline2">{car ? car.name : `CAN-код ${can}`}</CmpText><CmpText variant="additional0" color={INK2}>{car ? `${car.trim} · CAN ${can}` : "Только версии под этот код"}</CmpText></Col></Row> : (
+        <Col gap={8}>
+          <CmpText variant="headline3" color={INK2}>CAN-код автомобиля</CmpText>
+          <Row gap={12} style={{ minHeight: "var(--h-input)", padding: "0 0 0 var(--space-12)", border: "1px solid var(--border-light)", borderRadius: "var(--r-inputs-radius)", background: "var(--background-surface-highlight)" }}>
+            <CmpIcon icon="sell" size={24} color={INK2} />
+            <button type="button" onClick={() => !now && go("code")} style={{ flex: 1, minHeight: "var(--touch-min)", border: 0, padding: 0, background: "transparent", textAlign: "left", cursor: "pointer", color: mine ? "inherit" : INK2 }}><CmpText variant={mine ? "headline1" : "paragraph1"}>{mine ? can : "4 цифры"}</CmpText></button>
+            <CmpIconButton icon="directions_car" contentDescription="Выбрать автомобиль" onClick={() => !now && go("brands")} />
+          </Row>
+          {mine && car && <Row><Photo size={48} /><CmpText variant="headline3">{car.name}</CmpText></Row>}
+          {!mine && <Row style={{ alignItems: "flex-start" }}><CmpIcon icon="info" size={24} color={INK2} /><CmpText variant="paragraph2" color={INK2} style={{ flex: 1 }}>У блока заводские CAN-настройки — выберите автомобиль или введите CAN-код</CmpText></Row>}
+        </Col>
+      )}
+      {mine ? <Col gap={12}>{MINE.map((m) => <VersionCard key={m[0]} v={m[0]} d={m[1]} note={m[2]} can={`${can} · 1.03`} onPick={() => { setVer(m); go("confirm"); }} />)}</Col>
+        : now ? <Col gap={12}>{ALL.map(([v, d, n, c], i) => <VersionCard key={i} v={v} d={d} note={n} can={c} />)}</Col>
+        : <Col gap={12} style={{ alignItems: "center", textAlign: "center" }}><Circle icon="directions_car" /><CmpText variant="title2">Укажите автомобиль</CmpText><CmpText variant="paragraph2" color={INK2}>Покажем только прошивки, которые к нему подходят</CmpText><Btn type="Accent" icon="directions_car" text="Выбрать автомобиль" onClick={() => go("brands")} /></Col>}
+    </Col>);
+  }
+  return <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "var(--background-page-primary)", color: "var(--foreground-on-dark-primary-default)" }}>{top}{body}</div>;
+}
+
+function Frame({ variant, state, go, win = "compact", theme, font, shot }) {
+  const [w, h] = WINDOWS[win];
+  return (
+    <div data-theme={theme} data-shot={shot ? "screen" : undefined} style={{ width: w, height: h, flexShrink: 0, overflow: "hidden", fontFamily: "var(--font-sans)", ...(font === "large" ? LARGE : null) }}>
+      <Screen key={variant} variant={variant} state={state} go={go} win={win} />
+    </div>
+  );
+}
+const Live = ({ variant, start, theme }) => { const [s, setS] = React.useState(start); return <Frame variant={variant} state={s} go={setS} theme={theme} />; };
+
+function Seg({ items, value, onChange }) {
+  return <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-4)", justifyContent: "center" }}>{Object.entries(items).map(([k, l]) => (
+    <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} style={{ minHeight: "var(--touch-min)", padding: "0 var(--space-12)", border: 0, borderRadius: "var(--r-buttons-radius)", cursor: "pointer", background: value === k ? "var(--background-surface-primary)" : "var(--background-surface-card)", color: value === k ? "var(--foreground-on-light-primary-default)" : "var(--foreground-on-dark-primary-default)" }}><CmpText variant="headline3">{l}</CmpText></button>
+  ))}</div>;
+}
+const BOARD = [
+  ["Сейчас", "Как в приложении: за кнопкой — прошивки под все CAN-коды подряд", "now", ["source", "archive", "known"]],
+  ["Г. Сразу каталог — рекомендуем", "«Выбор автомобиля» открывает каталог, где уже есть «По названию / По CAN-коду»; новых экранов нет", "d", ["source", "brands", "trims", "found", "confirm", "versions"]],
+  ["А. Отдельный шаг", "Буквально предложение партнёров: сначала способ, потом тот же каталог", "a", ["source", "choose", "brands", "confirm"]],
+  ["Б. Две кнопки на экране обновления", "Каждая открывает каталог на своей вкладке", "b", ["source", "brands", "code", "confirm"]],
+  ["В. Архив закрыт до выбора", "Прежний архив, список появляется после выбора автомобиля", "c", ["source", "archive", "versions"]],
+  ["Состояния (общие для Г, А, Б)", "CAN известен, код не из каталога, скачивание, нет прошивки, нет сети", "d", ["known", "nocar", "loading", "empty", "error"]],
+];
+function App() {
+  const [view, setView] = React.useState(q("view", q("state") || q("variant") ? "proto" : "board"));
+  const [variant, setVariant] = React.useState(q("variant", "d"));
+  const [state, setState] = React.useState(q("state", "source"));
+  const [win, setWin] = React.useState(q("window", "compact"));
+  const [theme, setTheme] = React.useState(q("theme", "light"));
+  const [font, setFont] = React.useState(q("font", "normal"));
+  const bare = q("bare") || (q("window") && window.innerWidth <= WINDOWS[win][0]);
+  if (bare && view === "proto") return <Frame shot variant={variant} state={state} go={setState} win={win} theme={theme} font={font} />;
+  const change = (v) => { setVariant(v); if (!STATES_OF[v][state]) setState("source"); };
+  return (
+    <div data-theme={theme} style={{ minHeight: "100vh", boxSizing: "border-box", padding: "var(--space-24)", background: "var(--background-surface-medium-highlight)", color: "var(--foreground-on-dark-primary-default)" }}>
+      <Col gap={12} style={{ marginBottom: "var(--space-24)" }}>
+        <Seg items={{ board: "Все варианты рядом", proto: "Прототип" }} value={view} onChange={setView} />
+        <Seg items={{ light: "Светлая", dark: "Тёмная" }} value={theme} onChange={setTheme} />
+        {view === "proto" && <React.Fragment>
+          <Seg items={VARIANTS} value={variant} onChange={change} />
+          <Seg items={STATES_OF[variant]} value={state} onChange={setState} />
+          <Seg items={Object.fromEntries(Object.entries(WINDOWS).map(([k, v]) => [k, v[2]]))} value={win} onChange={setWin} />
+          <Seg items={{ normal: "Обычный текст", large: "Крупный 150 %" }} value={font} onChange={setFont} />
+        </React.Fragment>}
+      </Col>
+      {view === "proto" ? <div style={{ display: "flex", justifyContent: "safe center", overflowX: "auto" }}><Frame shot variant={variant} state={state} go={setState} win={win} theme={theme} font={font} /></div> : (
+        <Col gap={32}>{BOARD.map(([t, s, v, list]) => (
+          <Col key={t} gap={16}>
+            <Col gap={4}><CmpText variant="title2">{t}</CmpText><CmpText variant="paragraph1" color={INK2}>{s}</CmpText></Col>
+            <div style={{ display: "flex", gap: "var(--space-24)", overflowX: "auto" }}>{list.map((st) => <Live key={st} variant={v} start={st} theme={theme} />)}</div>
+          </Col>
+        ))}</Col>
+      )}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

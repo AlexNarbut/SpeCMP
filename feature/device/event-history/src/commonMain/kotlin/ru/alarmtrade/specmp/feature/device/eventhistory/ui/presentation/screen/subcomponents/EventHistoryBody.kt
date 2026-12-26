@@ -34,16 +34,16 @@ import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSize
 import ru.alarmtrade.specmp.core.ui.theme.tokens.CmpSpacing
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBanner
 import ru.alarmtrade.specmp.core.ui.view.banner.CmpBannerTone
-import ru.alarmtrade.specmp.core.ui.view.button.CmpButton
-import ru.alarmtrade.specmp.core.ui.view.button.CmpButtonType
 import ru.alarmtrade.specmp.core.ui.view.icon.CmpIcons
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpBox
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpColumn
 import ru.alarmtrade.specmp.core.ui.view.layout.CmpRow
 import ru.alarmtrade.specmp.core.ui.view.progress.CmpSkeleton
 import ru.alarmtrade.specmp.core.ui.view.scroll.CmpPullToRefreshBox
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateBox
-import ru.alarmtrade.specmp.core.ui.view.state.CmpStateTone
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateArea
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateContent
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStatePlaque
+import ru.alarmtrade.specmp.core.ui.view.state.CmpStateScene
 import ru.alarmtrade.specmp.feature.device.eventhistory.ui.presentation.screen.EventDetailsMode
 import ru.alarmtrade.specmp.feature.device.eventhistory.ui.presentation.screen.EventHistoryActions
 import ru.alarmtrade.specmp.feature.device.eventhistory.ui.presentation.screen.EventHistoryLayout
@@ -70,28 +70,28 @@ internal fun EventHistoryBody(
     listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
+    val connected = state.connection == HistoryConnection.CONNECTED
     CmpBox(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         val width = if (layout.mode == EventDetailsMode.INLINE) Modifier.widthIn(max = InlineMaxWidth) else Modifier
         CmpColumn(modifier = width.fillMaxSize()) {
             StatusBanners(state = state, onRetry = actions.onRetry)
-            when (val initial = state.initial) {
-                LCEState.None, LCEState.Loading ->
-                    if (state.connection == HistoryConnection.CONNECTED) FeedSkeleton(state.tail) else WaitBox()
-
-                is LCEState.Error -> LoadErrorBox(
-                    enabled = state.connection == HistoryConnection.CONNECTED,
-                    onRetry = actions.onRetry,
-                )
-
-                is LCEState.Content -> if (state.items.isEmpty()) {
-                    EmptyBox(
-                        canRefresh = state.canRefresh,
-                        refreshing = initial.isUpdating,
-                        onRefresh = actions.onRefresh,
+            CmpStateContent(
+                state = state.initial,
+                isEmpty = { state.items.isEmpty() },
+                showUpdating = false,
+                loading = { if (connected) FeedSkeleton(state.tail) else WaitPlaque() },
+                error = { _, retrying ->
+                    LoadErrorPlaque(onRetry = actions.onRetry.takeIf { connected }, retrying = retrying)
+                },
+                empty = {
+                    EmptyPlaque(
+                        onRefresh = actions.onRefresh.takeIf { connected },
+                        refreshing = state.refreshing,
                     )
-                } else {
-                    FeedWithRefresh(state = state, actions = actions, layout = layout, listState = listState)
-                }
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                FeedWithRefresh(state = state, actions = actions, layout = layout, listState = listState)
             }
         }
     }
@@ -143,7 +143,7 @@ private fun StatusBanners(state: EventHistoryState, onRetry: () -> Unit) {
             CmpBanner(
                 title = stringResource(Strings.string.eventhistory_load_title),
                 text = stringResource(Strings.string.eventhistory_load_error),
-                tone = CmpBannerTone.Error,
+                tone = CmpBannerTone.Neutral,
                 icon = CmpIcons.SyncProblem,
                 actionLabel = stringResource(Strings.string.eventhistory_list_btn_retry),
                 onAction = onRetry,
@@ -193,50 +193,42 @@ private fun FeedSkeleton(tail: HistoryTail) {
 }
 
 @Composable
-private fun WaitBox() {
-    CmpStateBox(
-        icon = CmpIcons.BluetoothDisabled,
-        title = stringResource(Strings.string.eventhistory_wait_title),
-        text = stringResource(Strings.string.eventhistory_wait_msg),
-        modifier = Modifier.fillMaxSize(),
-    )
-}
-
-@Composable
-private fun LoadErrorBox(enabled: Boolean, onRetry: () -> Unit) {
-    CmpStateBox(
-        icon = CmpIcons.SyncProblem,
-        title = stringResource(Strings.string.eventhistory_load_title),
-        text = stringResource(Strings.string.eventhistory_load_error),
-        tone = CmpStateTone.Error,
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        CmpButton(
-            text = stringResource(Strings.string.eventhistory_list_btn_retry),
-            onClick = onRetry,
-            type = CmpButtonType.Secondary,
-            icon = CmpIcons.Replay,
-            enabled = enabled,
-            modifier = Modifier.testTag(EVENT_HISTORY_RETRY_TAG),
+private fun WaitPlaque() {
+    CmpStateArea {
+        CmpStatePlaque(
+            scene = CmpStateScene.ErrorRemote,
+            onAction = null,
+            title = stringResource(Strings.string.eventhistory_wait_title),
+            text = stringResource(Strings.string.eventhistory_wait_msg),
         )
     }
 }
 
 @Composable
-private fun EmptyBox(canRefresh: Boolean, refreshing: Boolean, onRefresh: () -> Unit) {
-    CmpStateBox(
-        icon = CmpIcons.History,
-        title = stringResource(Strings.string.eventhistory_empty_title),
-        text = stringResource(Strings.string.eventhistory_empty_msg),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        CmpButton(
-            text = stringResource(Strings.string.eventhistory_list_btn_refresh),
-            onClick = onRefresh,
-            type = CmpButtonType.Secondary,
-            icon = CmpIcons.Refresh,
-            enabled = canRefresh,
-            loading = refreshing,
+private fun LoadErrorPlaque(onRetry: (() -> Unit)?, retrying: Boolean) {
+    CmpStateArea {
+        CmpStatePlaque(
+            scene = CmpStateScene.ErrorRemote,
+            onAction = onRetry,
+            title = stringResource(Strings.string.eventhistory_load_title),
+            text = stringResource(Strings.string.eventhistory_load_error),
+            actionText = stringResource(Strings.string.eventhistory_list_btn_retry),
+            actionLoading = retrying,
+            actionModifier = Modifier.testTag(EVENT_HISTORY_RETRY_TAG),
+        )
+    }
+}
+
+@Composable
+private fun EmptyPlaque(onRefresh: (() -> Unit)?, refreshing: Boolean) {
+    CmpStateArea {
+        CmpStatePlaque(
+            scene = CmpStateScene.Empty,
+            onAction = onRefresh,
+            title = stringResource(Strings.string.eventhistory_empty_title),
+            text = stringResource(Strings.string.eventhistory_empty_msg),
+            actionText = stringResource(Strings.string.eventhistory_list_btn_refresh),
+            actionLoading = refreshing,
         )
     }
 }

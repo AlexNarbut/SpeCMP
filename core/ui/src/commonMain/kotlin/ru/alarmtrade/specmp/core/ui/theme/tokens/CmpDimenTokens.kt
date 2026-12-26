@@ -140,6 +140,7 @@ object CmpSize {
     val rowSection: Dp = 96.dp
     val touchMin: Dp = 48.dp
     val tabMinWidth: Dp = 88.dp
+    val stateMaxWidth: Dp = 420.dp
 }
 
 /** Радиусы блюра поверхностей. */
@@ -148,7 +149,7 @@ object CmpBlur {
     val sheet: Dp = 32.dp
 }
 
-/** Движение: нажатие и стандартные переходы. */
+/** Движение: нажатие, стандартные переходы и смена состояния блока. */
 object CmpMotion {
     const val PRESS_SCALE: Float = 0.96f
     const val STANDARD_MS: Int = 300
@@ -157,4 +158,7 @@ object CmpMotion {
     val fastEasing: CubicBezierEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
     const val PRESS_MS: Int = 220
     val pressEasing: CubicBezierEasing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1.0f)
+    const val STATE_DELAY_MS: Int = 450
+    const val STATE_HOLD_MS: Int = 600
+    const val STATE_SWAP_MS: Int = 240
 }

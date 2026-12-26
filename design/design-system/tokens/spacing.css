@@ -61,6 +61,7 @@
 
   /* ── Control widths ── */
   --tab-min-width: 88px;
+  --state-max-width: 420px;    /* плашка состояния вместо содержимого (CmpStatePlaque, CmpStateBox) */
 
   /* legacy */
   --touch-min: 48px;
@@ -91,6 +92,10 @@
   --motion-standard: 300ms cubic-bezier(0.2, 0.0, 0, 1.0); /* @kind other */
   --motion-fast: 150ms cubic-bezier(0.2, 0.0, 0, 1.0); /* @kind other */
   --motion-press: 220ms cubic-bezier(0.34, 1.56, 0.64, 1); /* @kind other */
+  /* Смена состояния блока (CmpStateContent): загрузка видна после задержки, показанная держится, смена — кроссфейд. */
+  --motion-state-delay: 450ms; /* @kind other */
+  --motion-state-hold: 600ms; /* @kind other */
+  --motion-state-swap: 240ms; /* @kind other */
 }
 
 @media (min-width: 600px) { :root { --screen-padding-h: 32px; } }
