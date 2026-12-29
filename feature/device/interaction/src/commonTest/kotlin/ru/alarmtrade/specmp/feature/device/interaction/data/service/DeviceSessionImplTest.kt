@@ -374,6 +374,29 @@ class DeviceSessionImplTest {
     }
 
     @Test
+    fun `ble link lost again before ready is reconnected again`() = runTest(UnconfinedTestDispatcher()) {
+        val repository = FakeDeviceSessionRepository(DeviceLinkState.READY)
+        val session = testSession(repository, FakeDeviceConnectionRepository())
+        session.attach(ConnectionTransport.BLE)
+        backgroundScope.launch { session.state.collect {} }
+        runCurrent()
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        repository.link.value = DeviceLinkState.CONNECTING
+        runCurrent()
+        advanceTimeBy(3_001)
+        assertEquals(1, repository.reconnectCount)
+
+        repository.link.value = DeviceLinkState.DISCONNECTED
+        runCurrent()
+        assertEquals(2, repository.reconnectCount)
+        assertEquals(DeviceSessionState.Disconnected, session.state.value)
+        advanceTimeBy(1_001)
+        assertEquals(3, repository.reconnectCount)
+    }
+
+    @Test
     fun `ble reconnect keeps Disconnected instead of Connecting`() = runTest(UnconfinedTestDispatcher()) {
         val repository = FakeDeviceSessionRepository(DeviceLinkState.CONNECTING)
         val session = testSession(repository)
