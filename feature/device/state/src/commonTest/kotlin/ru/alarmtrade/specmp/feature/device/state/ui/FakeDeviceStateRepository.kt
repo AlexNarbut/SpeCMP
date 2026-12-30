@@ -11,6 +11,8 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
 import ru.alarmtrade.specmp.feature.device.state.domain.model.CommandReply
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
+import ru.alarmtrade.specmp.feature.device.state.domain.model.EvCharging
+import ru.alarmtrade.specmp.feature.device.state.domain.model.EvInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.LinkInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.PowerInfo
@@ -82,7 +84,7 @@ internal fun vehicle(
     link = LinkInfo(gsmLevel = 3, gpsFix = true, sms = true, calls = true),
     event = null,
     can = null,
-    ev = null,
+    ev = EvInfo(EvCharging.NONE, ready = false, socPercent = 0f, sohPercent = 0f, batteryTemp = 0, rangeKm = 0),
     heater = null,
     camera = null,
     siren = SirenMode.SIGNALS,

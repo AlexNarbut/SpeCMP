@@ -54,6 +54,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_mileage
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_power
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_range
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_ready
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_recorded
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_recording
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_label_siren
@@ -93,6 +94,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_no
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_normal
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_off
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_on
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_recording
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_siren_signals
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_extra_value_siren_warnings
@@ -115,6 +117,7 @@ import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_km
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_minutes
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_percent
+import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_percent_decimal
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_format_volt
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_label_celsius
 import ru.alarmtrade.specmp.core.localization.resources.devicestate_unit_label_kmh
@@ -402,11 +405,9 @@ private fun SignalBars(level: Int) {
 @Composable
 internal fun ExtraGroups(vehicle: VehicleState, modifier: Modifier = Modifier) {
     val can = vehicle.can
-    val ev = vehicle.ev
     val heater = vehicle.heater
     val camera = vehicle.camera
     val sirenShown = vehicle.siren != SirenMode.OFF || vehicle.handsFree != HandsFreeMode.OFF
-    if (listOf(can, ev, heater, camera).all { it == null } && !sirenShown) return
     CmpColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CmpSpacing.space8)) {
         CmpText(
             text = stringResource(Strings.string.devicestate_extra_title_section),
@@ -414,7 +415,7 @@ internal fun ExtraGroups(vehicle: VehicleState, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(start = CmpSpacing.space4, top = CmpSpacing.space8),
         )
         if (can != null) CanGroup(can)
-        if (ev != null) EvGroup(ev)
+        EvGroup(vehicle.ev)
         if (heater != null) HeaterGroup(heater)
         if (camera != null) CameraGroup(camera)
         if (sirenShown) SirenGroup(vehicle)
@@ -430,7 +431,7 @@ private fun EvGroup(ev: EvInfo) {
         title = stringResource(Strings.string.devicestate_extra_title_ev),
         summary = stringResource(
             Strings.string.devicestate_extra_format_ev,
-            ev.socPercent,
+            formatOneDecimal(ev.socPercent),
             charging.lowercase(),
         ),
     ) {
@@ -440,23 +441,28 @@ private fun EvGroup(ev: EvInfo) {
             tone = if (ev.charging == EvCharging.NONE) ZoneTone.REST else ZoneTone.ACTIVE,
         )
         KeyValueRow(
+            label = stringResource(Strings.string.devicestate_extra_label_ready),
+            value = stringResource(
+                if (ev.ready) Strings.string.devicestate_extra_value_on else Strings.string.devicestate_extra_value_off,
+            ),
+            tone = if (ev.ready) ZoneTone.ACTIVE else ZoneTone.REST,
+        )
+        KeyValueRow(
             stringResource(Strings.string.devicestate_extra_label_soc),
-            stringResource(Strings.string.devicestate_unit_format_percent, ev.socPercent),
+            stringResource(Strings.string.devicestate_unit_format_percent_decimal, formatOneDecimal(ev.socPercent)),
         )
         KeyValueRow(
             stringResource(Strings.string.devicestate_extra_label_soh),
-            stringResource(Strings.string.devicestate_unit_format_percent, ev.sohPercent),
+            stringResource(Strings.string.devicestate_unit_format_percent_decimal, formatOneDecimal(ev.sohPercent)),
         )
         KeyValueRow(
             stringResource(Strings.string.devicestate_extra_label_battery_temp),
             stringResource(Strings.string.devicestate_unit_format_celsius, ev.batteryTemp),
         )
-        ev.rangeKm?.let {
-            KeyValueRow(
-                stringResource(Strings.string.devicestate_extra_label_battery_range),
-                stringResource(Strings.string.devicestate_unit_format_km, it.toString()),
-            )
-        }
+        KeyValueRow(
+            stringResource(Strings.string.devicestate_extra_label_battery_range),
+            stringResource(Strings.string.devicestate_unit_format_km, ev.rangeKm.toString()),
+        )
     }
 }
 

@@ -104,6 +104,7 @@
     <string name="devicestate_unit_format_celsius">%1$d °C</string>
     <string name="devicestate_unit_format_degree">%1$d°</string>
     <string name="devicestate_unit_format_percent">%1$d %</string>
+    <string name="devicestate_unit_format_percent_decimal">%1$s %</string>
     <string name="devicestate_unit_format_kmh">%1$d km/h</string>
     <string name="devicestate_unit_format_km">%1$s km</string>
     <string name="devicestate_unit_format_consumption">%1$d l/100 km</string>
@@ -163,12 +164,13 @@
     <string name="devicestate_extra_label_tire_rear_right">Rear R</string>
     <string name="devicestate_extra_label_tire_spare">Spare</string>
     <string name="devicestate_extra_title_ev">Electric vehicle</string>
-    <string name="devicestate_extra_format_ev">Charge %1$d % · charging: %2$s</string>
+    <string name="devicestate_extra_format_ev">Charge %1$s % · charging: %2$s</string>
     <string name="devicestate_extra_label_charging">Charging</string>
     <string name="devicestate_extra_value_charging_none">None</string>
     <string name="devicestate_extra_value_charging_connected">Connected</string>
     <string name="devicestate_extra_value_charging_slow">Slow</string>
     <string name="devicestate_extra_value_charging_fast">Fast</string>
+    <string name="devicestate_extra_label_ready">Ready</string>
     <string name="devicestate_extra_label_soc">Battery charge (SOC)</string>
     <string name="devicestate_extra_label_soh">Battery health (SOH)</string>
     <string name="devicestate_extra_label_battery_temp">Battery temperature</string>
@@ -177,6 +179,7 @@
     <string name="devicestate_extra_label_status">Status</string>
     <string name="devicestate_extra_value_working">Running</string>
     <string name="devicestate_extra_value_off">Off</string>
+    <string name="devicestate_extra_value_on">On</string>
     <string name="devicestate_extra_format_heater_errors">%1$s · has errors</string>
     <string name="devicestate_extra_label_temperature">Temperature</string>
     <string name="devicestate_extra_label_voltage">Voltage</string>
