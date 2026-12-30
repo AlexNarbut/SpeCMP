@@ -104,6 +104,7 @@
     <string name="devicestate_unit_format_celsius">%1$d °C</string>
     <string name="devicestate_unit_format_degree">%1$d°</string>
     <string name="devicestate_unit_format_percent">%1$d %</string>
+    <string name="devicestate_unit_format_percent_decimal">%1$s %</string>
     <string name="devicestate_unit_format_kmh">%1$d км/ч</string>
     <string name="devicestate_unit_format_km">%1$s км</string>
     <string name="devicestate_unit_format_consumption">%1$d л/100 км</string>
@@ -163,12 +164,13 @@
     <string name="devicestate_extra_label_tire_rear_right">Задн. прав.</string>
     <string name="devicestate_extra_label_tire_spare">Запасное</string>
     <string name="devicestate_extra_title_ev">Электромобиль</string>
-    <string name="devicestate_extra_format_ev">Заряд %1$d % · зарядка: %2$s</string>
+    <string name="devicestate_extra_format_ev">Заряд %1$s % · зарядка: %2$s</string>
     <string name="devicestate_extra_label_charging">Зарядка</string>
     <string name="devicestate_extra_value_charging_none">Нет</string>
     <string name="devicestate_extra_value_charging_connected">Подключена</string>
     <string name="devicestate_extra_value_charging_slow">Медленная</string>
     <string name="devicestate_extra_value_charging_fast">Быстрая</string>
+    <string name="devicestate_extra_label_ready">Готовность (Ready)</string>
     <string name="devicestate_extra_label_soc">Заряд батареи (SOC)</string>
     <string name="devicestate_extra_label_soh">Состояние батареи (SOH)</string>
     <string name="devicestate_extra_label_battery_temp">Температура батареи</string>
@@ -177,6 +179,7 @@
     <string name="devicestate_extra_label_status">Статус</string>
     <string name="devicestate_extra_value_working">Работает</string>
     <string name="devicestate_extra_value_off">Выкл</string>
+    <string name="devicestate_extra_value_on">Вкл</string>
     <string name="devicestate_extra_format_heater_errors">%1$s · есть ошибки</string>
     <string name="devicestate_extra_label_temperature">Температура</string>
     <string name="devicestate_extra_label_voltage">Напряжение</string>

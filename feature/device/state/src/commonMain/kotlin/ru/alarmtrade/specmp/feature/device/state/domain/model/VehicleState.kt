@@ -13,7 +13,7 @@ data class VehicleState(
     val link: LinkInfo,
     val event: DeviceEventKind?,
     val can: CanInfo?,
-    val ev: EvInfo?,
+    val ev: EvInfo,
     val heater: HeaterInfo?,
     val camera: CameraInfo?,
     val siren: SirenMode,
@@ -128,10 +128,11 @@ data class TirePressure(
 
 data class EvInfo(
     val charging: EvCharging,
-    val socPercent: Int,
-    val sohPercent: Int,
+    val ready: Boolean,
+    val socPercent: Float,
+    val sohPercent: Float,
     val batteryTemp: Int,
-    val rangeKm: Int?,
+    val rangeKm: Int,
 )
 
 enum class EvCharging { NONE, CONNECTED, SLOW, FAST }

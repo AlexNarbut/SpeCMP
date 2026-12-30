@@ -24,6 +24,7 @@ import ru.alarmtrade.specmp.feature.device.state.domain.model.Autostart
 import ru.alarmtrade.specmp.feature.device.state.domain.model.DeviceEventKind
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EngineStatus
 import ru.alarmtrade.specmp.feature.device.state.domain.model.EvCharging
+import ru.alarmtrade.specmp.feature.device.state.domain.model.EvInfo
 import ru.alarmtrade.specmp.feature.device.state.domain.model.HandsFreeMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.SirenMode
 import ru.alarmtrade.specmp.feature.device.state.domain.model.TirePressure
@@ -86,7 +87,6 @@ class DeviceStateMappersTest {
     fun `groups without data are hidden`() {
         val car = CarState.Empty
         assertNull(car.canState.toCan())
-        assertNull(EvState.Undef.toEv())
         assertNull(HeaterState.Undef.toHeater())
     }
 
@@ -105,14 +105,21 @@ class DeviceStateMappersTest {
     }
 
     @Test
-    fun `ev group appears when charging or battery is known`() {
-        val ev = EvState.Undef.copy(
-            chargingState = EvState.ChargingState.SLOW_CHARGING,
-            batteryStateOfCharge = 78f,
-        ).toEv()
-        assertNotNull(ev)
-        assertEquals(EvCharging.SLOW, ev.charging)
-        assertEquals(78, ev.socPercent)
+    fun `ev group is shown even when the block sent nothing`() {
+        val ev = assertNotNull(DeviceState.getDefault(77).copy(isValid = true).toVehicleState()).ev
+        assertEquals(EvInfo(EvCharging.NONE, false, 0f, 0f, 0, 0), ev)
+    }
+
+    @Test
+    fun `ev values are mapped with tenths`() {
+        val ev = EvState(EvState.ChargingState.SLOW_CHARGING, 96.5f, 78.4f, -7, 312).toEv(SdkEngineStatus.READY)
+        assertEquals(EvInfo(EvCharging.SLOW, true, 78.4f, 96.5f, -7, 312), ev)
+    }
+
+    @Test
+    fun `ready is kept while the engine is running`() {
+        assertEquals(true, EvState.Undef.toEv(SdkEngineStatus.READY_AND_START).ready)
+        assertEquals(false, EvState.Undef.toEv(SdkEngineStatus.START).ready)
     }
 
     @Test

@@ -40,7 +40,8 @@ private const val GSM_LEVEL_MAX = 3
 
 /**
  * SDK не отдаёт `null`, а заполняет отсутствующее нулями (`-1`, `UNKNOWN`): группа считается присланной, если в ней
- * есть ненулевое значение. Пустой стартовый снимок (`deviceId == -1`) — `null`.
+ * есть ненулевое значение; «Электромобиль» показывается всегда, как в старом приложении.
+ * Пустой стартовый снимок (`deviceId == -1`) — `null`.
  */
 internal fun DeviceState.toVehicleState(): VehicleState? {
     if (deviceId < 0 || !isValid) return null
@@ -84,7 +85,7 @@ internal fun DeviceState.toVehicleState(): VehicleState? {
         link = alarmDevice.toLink(),
         event = lastEvent.event.eventType.toEventKind(),
         can = car.canState.toCan(),
-        ev = car.evState.toEv(),
+        ev = car.evState.toEv(car.engineState.engineStatus),
         heater = car.heaterState.toHeater(),
         camera = alarmDevice.cameraState.toCamera(),
         siren = alarmDevice.sirenSignalStatus.toSiren(),
@@ -156,24 +157,19 @@ internal fun CanState.toCan(): CanInfo? {
     return can.takeUnless { empty }
 }
 
-internal fun EvState.toEv(): EvInfo? {
-    val charging = when (chargingState) {
-        EvState.ChargingState.UNKNOWN -> null
-        EvState.ChargingState.DISCONNECTED -> EvCharging.NONE
+internal fun EvState.toEv(engine: SdkEngineStatus): EvInfo = EvInfo(
+    charging = when (chargingState) {
+        EvState.ChargingState.UNKNOWN, EvState.ChargingState.DISCONNECTED -> EvCharging.NONE
         EvState.ChargingState.CONNECTED -> EvCharging.CONNECTED
         EvState.ChargingState.SLOW_CHARGING -> EvCharging.SLOW
         EvState.ChargingState.FAST_CHARGING -> EvCharging.FAST
-    }
-    val noBattery = batteryStateOfCharge <= 0f && batteryStateOfHealth <= 0f
-    if (noBattery && (charging == null || charging == EvCharging.NONE)) return null
-    return EvInfo(
-        charging = charging ?: EvCharging.NONE,
-        socPercent = batteryStateOfCharge.toInt(),
-        sohPercent = batteryStateOfHealth.toInt(),
-        batteryTemp = batteryTemperature,
-        rangeKm = distanceToEmpty.takeIf { it > 0 },
-    )
-}
+    },
+    ready = engine == SdkEngineStatus.READY || engine == SdkEngineStatus.READY_AND_START,
+    socPercent = batteryStateOfCharge,
+    sohPercent = batteryStateOfHealth,
+    batteryTemp = batteryTemperature,
+    rangeKm = distanceToEmpty,
+)
 
 internal fun HeaterState.toHeater(): HeaterInfo? {
     val on = heaterStatus == ServiceZoneStatus.OPEN
