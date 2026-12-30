@@ -1,11 +1,11 @@
-• System devices: firmware version, model, serial number, newer firmware.
-• Timer channels: number of actions per block.
+• Bluetooth: steadier link, reconnect after the unit restarts.
+• System devices: firmware version, model, serial number, updates.
 • Event history: alarms with cause, arming, starts, location.
-• Firmware: file version shown; factory CAN: choose the car in update mode.
+• Firmware: file version shown; factory CAN: choose the car.
 • PIN prompt when it isn't 1111.
-• Logs: correct unit model.
 
 State check:
-• "Climate", "CAN commands" and "Outputs" tabs in advanced mount.
-• Your own command buttons: choose and reorder.
+• Electric vehicle: charge, SOH, battery temperature, Ready.
+• "Climate", "CAN commands" and "Outputs" tabs.
+• Your own command buttons: pick and reorder.
 • Idle speed, temperatures on the outline.
